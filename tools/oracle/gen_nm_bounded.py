@@ -26,7 +26,7 @@ PROBLEMS = [
 ]
 
 
-def bounded_mirror(problem: tuple, w: gen.Writer, opts: mi.Opts) -> mi.Vector:
+def bounded_mirror(problem: tuple, w: gen.Writer, opts: mi.Opts) -> mi.Minimum:
     """Adapt the independent mirror by clipping its mutable evaluation points."""
     name, start, lower, upper, _ = problem
     x0 = [w.t(v) for v in start]
