@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: lm
 module: lm
-status: planned
+status: implemented
 row: LEVENBERG-MARQUARDT
 items: [levenberg_marquardt, levenberg_marquardt_fd, lm_work_len]
 signatures: |
