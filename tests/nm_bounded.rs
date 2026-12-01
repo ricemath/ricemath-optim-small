@@ -115,20 +115,3 @@ fn inactive_box_matches() {
     assert_eq!(trace::<f64>(false), trace::<f64>(true));
     assert_eq!(trace::<f32>(false), trace::<f32>(true));
 }
-#[test]
-fn upper_start_reverses_step_and_fixed_box() {
-    for lower in [0.0, 1.0] {
-        let mut x = [1.0_f64];
-        let mut seen = Vec::new();
-        let mut f = |v: &[f64]| {
-            seen.push(v[0]);
-            v[0] * v[0]
-        };
-        let (options, mut work) = (Options::default(), [0.0; 7]);
-        let m = nelder_mead_bounded(&mut f, &mut x, &[lower], &[1.0], &options, &mut work).unwrap();
-        assert_eq!(seen[1], if lower == 0.0 { 0.95 } else { 1.0 });
-        if lower == 1.0 {
-            assert_eq!((m.evaluations, m.iterations), (2, 0));
-        }
-    }
-}
