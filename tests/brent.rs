@@ -70,7 +70,11 @@ fn nan_trial_values_count_as_infinity() {
     let s = brent_min(
         |x: f64| {
             calls += 1;
-            if calls == 2 { f64::NAN } else { (x - 1.0).powi(2) }
+            if calls == 2 {
+                f64::NAN
+            } else {
+                (x - 1.0).powi(2)
+            }
         },
         0.0,
         3.0,
@@ -85,7 +89,10 @@ fn nan_trial_values_count_as_infinity() {
 fn equal_endpoints_are_invalid_before_evaluation() {
     let mut calls = 0;
     let result = brent_min(
-        |x: f32| { calls += 1; x * x },
+        |x: f32| {
+            calls += 1;
+            x * x
+        },
         1.0,
         1.0,
         &Options::default(),
