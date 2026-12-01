@@ -1,20 +1,7 @@
 //! A downhill search for three points that bracket a minimum (golden-ratio growth).
 //!
-//! Status: planned. Row `BRACKET-MINIMUM` writes this module and its test file
-//! `tests/bracket.rs`, and sets `status: implemented` in `spec/bracket.yaml`. Nothing else is
-//! in this file yet.
-//!
-//! Item to write (keep the signature exactly; the spec file holds the formula, the input rules,
-//! the citations and the routes):
-//!
-//! ```text
-//! pub fn bracket_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Bracket<T>, Error<T>>
-//! ```
-//!
-//! `a` and `b` are two start points (not an interval). Inputs, in this order: `a` finite
-//! (`"a"`), `b` finite and not equal to `a` (`"b"`), then `options.validate()`. Uses only
-//! `max_evals`. The result type is `crate::outcome::Bracket` (a struct literal inside the
-//! crate).
+//! Status: implemented. Validated by `tests/bracket.rs` and `spec/bracket.yaml`.
+//! Design point D9 of `PLAN.md`.
 //!
 //! The method (this operation order; `phi = 1.618033988749895` as an `f64` literal; the
 //! generator runs these steps in exact arithmetic for route O and in floats for the mirror):
@@ -31,6 +18,102 @@
 //! return Bracket { a, b, c, fa, fb, fc, evaluations }
 //! ```
 //!
-//! Fixture rows: `bracket_min` (index 0 to 5: `a`, `b`, `c`, `fa`, `fb`, `fc`; unit eps: the
-//! float run must equal the exact run to rounding), with the error rows `InvalidInput:a`,
-//! `InvalidInput:b`, `NonFiniteValue` and `IterationLimit` (a function that falls without end).
+//! A unimodal function has its minimum between `a` and `c`. The middle value is the smallest
+//! of the three (`fb <= fa` and `fb <= fc`). Equal values do not swap and do not grow.
+
+use core::cmp::Ordering;
+
+use crate::error::{Error, check_finite, invalid};
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Bracket, value};
+
+/// The golden-ratio growth factor `(1 + sqrt(5)) / 2` as an `f64` literal.
+const PHI: f64 = 1.618_033_988_749_895;
+
+/// Finds three points that bracket a minimum of `f` by downhill golden-ratio growth.
+///
+/// `a` and `b` are start points, not an interval. Inputs are checked in this order: `a`
+/// finite (`"a"`), `b` finite and different from `a` (`"b"`), then [`Options::validate`].
+/// Only `max_evals` limits the search. The points are ordered so that the step from `a` to
+/// `b` goes downhill (`f(b) > f(a)` swaps the pair; equal values stay). Then
+/// `c = b + phi * (b - a)` with `phi = 1.618033988749895`, and the triple shifts forward
+/// while `f(c) < f(b)`. An equal value stops. After `f(a)`, a value that is not finite
+/// counts as `+infinity`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for a non-finite `a` or `b`, for `a == b`, or for an invalid
+/// option. [`Error::NonFiniteValue`] when `f(a)` is not finite, with one evaluation.
+/// [`Error::IterationLimit`] (iterations `0`, the best point so far) when the next growth
+/// step would pass `max_evals`, or when that next `c` is not finite.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_optim_small::Options;
+/// use ricemath_optim_small::bracket::bracket_min;
+/// let found = bracket_min(|x: f64| (x - 2.0) * (x - 2.0), 5.0, 4.0, &Options::default()).unwrap();
+/// assert!(found.fb <= found.fa && found.fb <= found.fc);
+/// let lo = found.a.min(found.c);
+/// let hi = found.a.max(found.c);
+/// assert!(lo < 2.0 && 2.0 < hi);
+/// ```
+pub fn bracket_min<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    mut a: T,
+    mut b: T,
+    options: &Options<T>,
+) -> Result<Bracket<T>, Error<T>> {
+    check_finite("a", a)?;
+    check_finite("b", b)?;
+    if a.partial_cmp(&b) == Some(Ordering::Equal) {
+        return Err(invalid("b", "must differ from a"));
+    }
+    options.validate()?;
+    let mut fa = f(a);
+    let mut evaluations = 1_u32;
+    if !fa.is_finite() {
+        return Err(Error::NonFiniteValue { evaluations });
+    }
+    let mut fb = value(f(b));
+    evaluations += 1;
+    if fb > fa {
+        (a, b, fa, fb) = (b, a, fb, fa);
+    }
+    let phi = T::from_f64(PHI);
+    let mut c = b + phi * (b - a);
+    let mut fc = value(f(c));
+    evaluations += 1;
+    while fc < fb {
+        if evaluations >= options.max_evals {
+            return Err(Error::IterationLimit {
+                x: c,
+                value: fc,
+                iterations: 0,
+                evaluations,
+            });
+        }
+        (a, fa, b, fb) = (b, fb, c, fc);
+        c = b + phi * (b - a);
+        if !c.is_finite() {
+            return Err(Error::IterationLimit {
+                x: b,
+                value: fb,
+                iterations: 0,
+                evaluations,
+            });
+        }
+        fc = value(f(c));
+        evaluations += 1;
+    }
+    Ok(Bracket {
+        a,
+        b,
+        c,
+        fa,
+        fb,
+        fc,
+        evaluations,
+    })
+}
