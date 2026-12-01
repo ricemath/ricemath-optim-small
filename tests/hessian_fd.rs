@@ -134,26 +134,36 @@ fn replay<T: Float>(data: &str) {
         )
         .unwrap();
         assert_eq!((evaluations, bits(&x)), (calls, before));
-        let o: f64 = row[5].parse().unwrap();
         if row[0] == "evaluations" {
+            let o: f64 = row[5].parse().unwrap();
             assert!((f64::from(evaluations) - o).abs() < 0.5);
             counts[1] += 1;
             continue;
         }
         assert_eq!(row[0], "hessian_fd");
-        let i: usize = row[3].parse().unwrap();
-        let j: usize = row[4].parse().unwrap();
-        assert_eq!(bits(&[h[i * n + j]]), bits(&[h[j * n + i]]));
-        let k: f64 = row[6].parse().unwrap();
-        let scale: f64 = row[7].parse().unwrap();
-        let cross: f64 = row[8].parse().unwrap();
-        assert!(
-            (h[i * n + j].to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
-            "{line}: {}",
-            h[i * n + j]
-        );
-        assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0));
-        counts[0] += 1;
+        let columns: Vec<Vec<f64>> = row[3..]
+            .iter()
+            .map(|c| c.split(',').map(|v| v.parse().unwrap()).collect())
+            .collect();
+        for (column, (i, j)) in (0..n).flat_map(|i| (0..n).map(move |j| (i, j))).enumerate() {
+            assert_eq!(columns[0][column], f64::from(u32::try_from(i).unwrap()));
+            assert_eq!(columns[1][column], f64::from(u32::try_from(j).unwrap()));
+            assert_eq!(bits(&[h[i * n + j]]), bits(&[h[j * n + i]]));
+            let (o, k, scale, cross) = (
+                columns[2][column],
+                columns[3][column],
+                columns[4][column],
+                columns[5][column],
+            );
+            assert!(
+                (h[i * n + j].to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
+                "{line}: {}",
+                h[i * n + j]
+            );
+            assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0));
+            counts[0] += 1;
+        }
+        assert!(columns.iter().all(|c| c.len() == n * n));
     }
     assert_eq!(counts, [148, 20, 7]);
 }

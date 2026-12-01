@@ -52,7 +52,7 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
         lambda v: fo.fn(name, list(v), fo.Num(np.float64)), np.asarray(x, dtype=np.float64)
     ).ddf
     exact_hessian = fo.hessian(lambda v: fo.fn(name, v, m), xm)
-    rows = []
+    columns = [[] for _ in range(6)]
     for i in range(len(x)):
         for j in range(len(x)):
             exact = float(exact_hessian[i, j])
@@ -64,9 +64,9 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
             if not math.isfinite(cross_error) or cross_error > 1e-6 * max(1.0, abs(exact)):
                 msg = f"scipy Hessian disagrees: {name} {text} {i} {j}"
                 raise ValueError(msg)
-            rows.append(
-                f"hessian_fd\t{name}\t{text}\t{i}\t{j}\t{exact!r}\t{k}\t{scale!r}\t{cross[i, j]!s}"
-            )
+            for column, value in zip(columns, (i, j, exact, k, scale, cross[i, j]), strict=True):
+                column.append(str(value))
+    rows = ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)])]
     n = len(x)
     rows.append(f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * n + 2 * n * (n - 1)}\t0\t0\t0")
     return rows
