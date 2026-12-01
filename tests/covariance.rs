@@ -9,9 +9,13 @@ use ricemath_optim_small::{Error, Float};
 fn covariance_row<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
     let (m, n, jac, cost) = c.covariance::<T>();
     let mut cov = vec![T::ZERO; (n * n).saturating_sub(usize::from(c.variant == "short_cov"))];
-    let mut work = vec![T::ZERO; (n * n + n).saturating_sub(usize::from(c.variant == "short_work"))];
+    let mut work =
+        vec![T::ZERO; (n * n + n).saturating_sub(usize::from(c.variant == "short_work"))];
     covariance(&jac, m, n, cost, &mut cov, &mut work)?;
-    Ok(Outcome { values: cov, evals: None })
+    Ok(Outcome {
+        values: cov,
+        evals: None,
+    })
 }
 
 #[test]
@@ -89,11 +93,23 @@ fn input_errors<T: Float>() {
     input_name(covariance(&[], 1, 1, T::NAN, &mut cov, &mut work), "m");
     input_name(covariance(&[], 3, 1, T::NAN, &mut cov, &mut work), "jac");
     for cost in [-T::ONE, T::NAN, T::INFINITY] {
-        input_name(covariance(&[T::ONE; 3], 3, 1, cost, &mut [], &mut []), "cost");
+        input_name(
+            covariance(&[T::ONE; 3], 3, 1, cost, &mut [], &mut []),
+            "cost",
+        );
     }
-    input_name(covariance(&[T::ONE; 3], 3, 1, T::ONE, &mut [], &mut []), "cov");
-    input_name(covariance(&[T::ONE; 3], 3, 1, T::ONE, &mut cov, &mut work[..1]), "work");
-    input_name(covariance(&[], usize::MAX, 2, T::ONE, &mut cov, &mut work), "jac");
+    input_name(
+        covariance(&[T::ONE; 3], 3, 1, T::ONE, &mut [], &mut []),
+        "cov",
+    );
+    input_name(
+        covariance(&[T::ONE; 3], 3, 1, T::ONE, &mut cov, &mut work[..1]),
+        "work",
+    );
+    input_name(
+        covariance(&[], usize::MAX, 2, T::ONE, &mut cov, &mut work),
+        "jac",
+    );
     assert_eq!(cov[0].to_f64().to_bits(), 7.0_f64.to_bits());
     for value in work {
         assert_eq!(value.to_f64().to_bits(), 9.0_f64.to_bits());
