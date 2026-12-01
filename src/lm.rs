@@ -1,9 +1,8 @@
 //! The Levenberg-Marquardt method for nonlinear least squares, with a caller Jacobian or a
 //! forward-difference Jacobian.
 //!
-//! Status: planned. Row `LEVENBERG-MARQUARDT` writes this module and its test file
-//! `tests/lm.rs`, and sets `status: implemented` in `spec/lm.yaml`. Nothing else is in this file
-//! yet. It uses `crate::linalg::{cholesky_factor, cholesky_solve}` (row `CHOLESKY-SOLVE`) and
+//! Row `LEVENBERG-MARQUARDT`; replay and property tests are in `tests/lm.rs`.
+//! Uses `crate::linalg::{cholesky_factor, cholesky_solve}` (row `CHOLESKY-SOLVE`) and
 //! `crate::diff::jacobian_fd` (row `FINITE-DIFFERENCES`).
 //!
 //! Items to write (keep each signature exactly; the spec file holds the formula, the input
@@ -51,3 +50,248 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `levenberg_marquardt` and `levenberg_marquardt_fd` (`extra` = `m`; index
 //! `0..n`: the components of `x`, index `n`: the cost).
+
+use crate::diff::jacobian_fd;
+use crate::error::invalid;
+use crate::linalg::{cholesky_factor, cholesky_solve};
+use crate::{Error, Float, Minimum, Options, Stop};
+
+/// Workspace length `m n + 2 m + 2 n n + 3 n` for residuals `m` and parameters `n`; saturates on overflow.
+/// # Errors
+/// None; this function does not validate dimensions.
+/// # Example
+/// ```
+/// assert_eq!(ricemath_optim_small::lm::lm_work_len(8, 2), 46);
+/// ```
+#[must_use]
+pub const fn lm_work_len(m: usize, n: usize) -> usize {
+    m.saturating_mul(n)
+        .saturating_add(m.saturating_mul(2))
+        .saturating_add(n.saturating_mul(n).saturating_mul(2))
+        .saturating_add(n.saturating_mul(3))
+}
+
+/// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
+/// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
+/// Callbacks fill all entries. Leaves the best point in `x`.
+/// # Errors
+/// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite starting residuals,
+/// or `IterationLimit` with the best cost at a limit.
+/// # Example
+/// ```
+/// use ricemath_optim_small::{lm::levenberg_marquardt, Options};
+/// let mut x = [0.0_f64];
+/// levenberg_marquardt(|x, r| r[0] = x[0] - 2.0, |_, j| j[0] = 1.0,
+///     &mut x, 1, &Options::default(), &mut [0.0; 8])?;
+/// assert!((x[0] - 2.0).abs() < 1e-7);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+pub fn levenberg_marquardt<T, R, J>(
+    residual: R,
+    mut jacobian: J,
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+where
+    T: Float,
+    R: FnMut(&[T], &mut [T]),
+    J: FnMut(&[T], &mut [T]),
+{
+    let evaluate = |_: &mut R, x: &mut [T], _: &[T], jac: &mut [T], _: &mut [T]| {
+        jacobian(x, jac);
+        Ok(0)
+    };
+    run(residual, evaluate, x, m, options, work)
+}
+
+/// Minimizes half the squared residual norm with forward differences and gain-ratio Cholesky steps.
+/// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
+/// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
+///
+/// # Errors
+/// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite
+/// starting or difference residuals, or `IterationLimit` with the best cost.
+/// # Example
+/// ```
+/// use ricemath_optim_small::{lm::levenberg_marquardt_fd, Options};
+/// let mut x = [0.0_f64];
+/// levenberg_marquardt_fd(|x, r| r[0] = x[0] - 2.0,
+///     &mut x, 1, &Options::default(), &mut [0.0; 8])?;
+/// assert!((x[0] - 2.0).abs() < 1e-7);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(
+    residual: R,
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>> {
+    let evaluate =
+        |r: &mut R, x: &mut [T], r0: &[T], j: &mut [T], w: &mut [T]| jacobian_fd(r, x, r0, j, w);
+    run(residual, evaluate, x, m, options, work)
+}
+
+fn cost<T: Float>(r: &[T]) -> T {
+    if r.iter().any(|v| !v.is_finite()) {
+        return T::INFINITY;
+    }
+    T::HALF * r.iter().fold(T::ZERO, |sum, &v| sum + v * v)
+}
+
+fn norm<T: Float>(x: &[T]) -> T {
+    x.iter().fold(T::ZERO, |largest, &v| largest.max(v.abs()))
+}
+
+fn normal<T: Float>(jac: &[T], r: &[T], a: &mut [T], g: &mut [T]) {
+    let n = g.len();
+    for (i, (row, gi)) in a.chunks_exact_mut(n).zip(g).enumerate() {
+        *gi = T::ZERO;
+        for (jr, &rk) in jac.chunks_exact(n).zip(r) {
+            if let Some(&ji) = jr.get(i) {
+                *gi = *gi + ji * rk;
+            }
+        }
+        for (j, aij) in row.iter_mut().enumerate() {
+            *aij = T::ZERO;
+            for jr in jac.chunks_exact(n) {
+                if let (Some(&ji), Some(&jj)) = (jr.get(i), jr.get(j)) {
+                    *aij = *aij + ji * jj;
+                }
+            }
+        }
+    }
+}
+
+fn run<T, R, J>(
+    mut residual: R,
+    mut jacobian: J,
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+where
+    T: Float,
+    R: FnMut(&[T], &mut [T]),
+    J: FnMut(&mut R, &mut [T], &[T], &mut [T], &mut [T]) -> Result<u32, Error<T>>,
+{
+    let n = x.len();
+    let len = check_inputs(x, m, options, work.len())?;
+    let (work, _) = work.split_at_mut(len);
+    let (jac, work) = work.split_at_mut(m * n);
+    let (r, work) = work.split_at_mut(m);
+    let (rn, work) = work.split_at_mut(m);
+    let (a, work) = work.split_at_mut(n * n);
+    let (l, work) = work.split_at_mut(n * n);
+    let (g, work) = work.split_at_mut(n);
+    let (dx, xn) = work.split_at_mut(n);
+    residual(x, r);
+    if r.iter().any(|v| !v.is_finite()) {
+        return Err(Error::NonFiniteValue { evaluations: 1 });
+    }
+    let mut fit = Minimum {
+        value: cost(r),
+        iterations: 0,
+        evaluations: 1,
+        jacobians: 1,
+        stop: Stop::Gradient,
+    };
+    fit.evaluations += jacobian(&mut residual, x, r, jac, rn)?;
+    normal(jac, r, a, g);
+    let diagonal = a
+        .chunks_exact(n)
+        .enumerate()
+        .filter_map(|(i, row)| row.get(i));
+    let mut mu = T::from_f64(1e-3) * diagonal.fold(T::ZERO, |v, &d| v.max(d));
+    let mut nu = T::TWO;
+    loop {
+        if norm(g) <= options.gtol {
+            return Ok(fit);
+        }
+        if fit.iterations >= options.max_iter || fit.evaluations >= options.max_evals {
+            return Err(Error::IterationLimit {
+                x: T::NAN,
+                value: fit.value,
+                iterations: fit.iterations,
+                evaluations: fit.evaluations,
+            });
+        }
+        fit.iterations += 1;
+        if !step(a, l, g, dx, mu)? {
+            mu = mu * nu;
+            nu = T::TWO * nu;
+            continue;
+        }
+        if norm(dx) <= options.x_tolerance(norm(x)) {
+            fit.stop = Stop::SmallStep;
+            return Ok(fit);
+        }
+        for (v, (&xi, &di)) in xn.iter_mut().zip(x.iter().zip(dx.iter())) {
+            *v = xi + di;
+        }
+        residual(xn, rn);
+        fit.evaluations += 1;
+        let next = cost(rn);
+        let pred = T::HALF
+            * dx.iter()
+                .zip(g.iter())
+                .fold(T::ZERO, |sum, (&d, &gi)| sum + d * (mu * d - gi));
+        let rho = (fit.value - next) / pred;
+        if next.is_finite() && rho > T::ZERO {
+            x.copy_from_slice(xn);
+            r.copy_from_slice(rn);
+            fit.value = next;
+            fit.evaluations += jacobian(&mut residual, x, r, jac, rn)?;
+            fit.jacobians += 1;
+            normal(jac, r, a, g);
+            let t = T::TWO * rho - T::ONE;
+            mu = mu * (T::ONE / T::from_f64(3.0)).max(T::ONE - t * t * t);
+            nu = T::TWO;
+        } else {
+            mu = mu * nu;
+            nu = T::TWO * nu;
+        }
+    }
+}
+
+fn check_inputs<T: Float>(
+    x: &[T],
+    m: usize,
+    options: &Options<T>,
+    work_len: usize,
+) -> Result<usize, Error<T>> {
+    let n = x.len();
+    if n == 0 || x.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("x", "must be nonempty and finite"));
+    }
+    if m < n {
+        return Err(invalid("m", "must be at least x.len()"));
+    }
+    options.validate()?;
+    let len = lm_work_len(m, n);
+    if len == usize::MAX || work_len < len {
+        return Err(invalid("work", "must hold lm_work_len(m, n) entries"));
+    }
+    Ok(len)
+}
+
+fn step<T: Float>(a: &[T], l: &mut [T], g: &[T], dx: &mut [T], mu: T) -> Result<bool, Error<T>> {
+    let n = g.len();
+    l.copy_from_slice(a);
+    for (i, row) in l.chunks_exact_mut(n).enumerate() {
+        if let Some(d) = row.get_mut(i) {
+            *d = *d + mu;
+        }
+    }
+    if cholesky_factor(l, n).is_err() {
+        return Ok(false);
+    }
+    for (d, &gi) in dx.iter_mut().zip(g) {
+        *d = -gi;
+    }
+    cholesky_solve(l, n, dx)?;
+    Ok(true)
+}
