@@ -25,7 +25,6 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
-
 The method is `s²(JᵀJ)⁻¹`, with `s² = 2 cost / (m - n)`.
 Let `R` denote common residual units and `U_i` parameter units.
 
@@ -63,6 +62,5 @@ covariance only when the normal matrix factors. Ill-conditioning and `f32`
 rounding can destroy positive definiteness. This is a linearized estimate.
 
 ## Related
-
 [Fit nonlinear least squares](fit-nonlinear-least-squares.md),
 [finite-difference Jacobian](../../src/diff.rs), [Cholesky helpers](../../src/linalg.rs).
