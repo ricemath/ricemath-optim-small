@@ -4,7 +4,8 @@ Release preparation only: nothing has been published or tagged. The owner perfor
 publish. `publish = false` remains in the prepared manifest.
 
 1. Review this checklist, the README measurements and the open points below. Decide whether to
-   include `tests/fixtures/` (about 0.3 MB) and `tools/` in the published package.
+   include `tests/fixtures/` and `tools/` in the published package. The task estimate was
+   about 0.3 MB for fixtures; the observed size is recorded below.
 2. Remove `publish = false` from `Cargo.toml` when ready to publish.
 3. Run `tools/gate.sh`; require exit 0 and the last line `GATE GREEN`.
 4. Run `cargo package --offline --locked --list` and review the complete file list again.
@@ -45,7 +46,7 @@ The list below records that command's output for the prepared checkout. Cargo ge
 `Cargo.toml.orig` and `.cargo_vcs_info.json` for the package. Recheck after owner edits.
 
 Both `tests/fixtures/` and `tools/` are included. Fixture files total 138,311 bytes
-(about 0.3 MB); the owner decides whether to retain them.
+(about 0.14 MB); the owner decides whether to retain them.
 
 - `.cargo/config.toml`
 - `.cargo_vcs_info.json`
