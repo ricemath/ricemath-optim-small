@@ -113,3 +113,122 @@ fn search_metadata_limits_and_terms() {
     );
     assert!((10..=20).contains(&string_array(metadata, "search_phrases").len()));
 }
+
+#[test]
+fn guide_pages_have_contracts_and_tested_blocks() {
+    // Given each guide, when read, then its contract and each runnable block are present.
+    let guides = [
+        include_str!("../docs/guide/minimize-scalar-function.md"),
+        include_str!("../docs/guide/minimize-without-derivatives.md"),
+        include_str!("../docs/guide/fit-nonlinear-least-squares.md"),
+        include_str!("../docs/guide/compute-parameter-covariance.md"),
+    ];
+    let source = include_str!("doc_examples.rs");
+    let compact = |s: &str| s.split_whitespace().collect::<String>();
+    for page in guides {
+        let name = page.lines().next().expect("page title");
+        assert!(page.lines().count() <= 70, "{name}: page too long");
+        for heading in [
+            "## Inputs",
+            "## Errors",
+            "## Accuracy",
+            "## Pitfalls",
+            "## Related",
+        ] {
+            assert!(page.contains(heading), "{name}: missing {heading}");
+        }
+        assert!(page.contains("| Input | Unit | Valid range | Outside range |"));
+        assert!(page.contains("../validation-report.json"));
+        let mut blocks = 0;
+        for (index, tail) in page.split("```rust\n").skip(1).enumerate() {
+            let (body, _) = tail.split_once("```").expect("closed Rust fence");
+            assert!(index == 0, "one named example per page");
+            assert!(
+                compact(source).contains(&compact(body)),
+                "{name}: example drift"
+            );
+            blocks += 1;
+        }
+        assert!(blocks > 0, "{name}: no runnable example");
+    }
+}
+
+#[test]
+fn minimize_scalar_function_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, Options, bracket_min, brent_min, golden};
+
+    let options = Options::<f64>::default();
+    let objective = |x: f64| (x - 2.0) * (x - 2.0);
+    let bounded = brent_min(objective, 0.0, 5.0, &options)?;
+    let section = golden(objective, 0.0, 5.0, &options)?;
+    let bracket = bracket_min(objective, 0.0, 1.0, &options)?;
+    let searched = brent_min(objective, bracket.a, bracket.c, &options)?;
+    for result in [bounded, section, searched] {
+        println!("x={} (dimensionless), f={}", result.x, result.value);
+        assert!((result.x - 2.0).abs() <= options.x_tolerance(2.0));
+    }
+    assert!(bracket.fb <= bracket.fa && bracket.fb <= bracket.fc);
+    Ok::<(), Error<f64>>(())
+}
+
+#[test]
+fn minimize_without_derivatives_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, Options, nelder_mead, nelder_mead_work_len};
+    use ricemath_optim_small::{powell, powell_work_len};
+
+    let options = Options::<f64>::default();
+    let objective = |x: &[f64]| x.iter().map(|v| v * v).sum::<f64>();
+    let mut x = [1.0, 2.0, 3.0];
+    let mut work = vec![0.0; nelder_mead_work_len(x.len())];
+    let minimum = nelder_mead(objective, &mut x, &options, &mut work)?;
+    println!("Nelder-Mead: x={x:?} (dimensionless), f={}", minimum.value);
+    assert!(x.iter().all(|v| v.abs() <= options.x_tolerance(3.0)));
+    let mut x = [1.0, 2.0, 3.0];
+    let mut work = vec![0.0; powell_work_len(x.len())];
+    let minimum = powell(objective, &mut x, &options, &mut work)?;
+    println!("Powell: x={x:?} (dimensionless), f={}", minimum.value);
+    assert!(x.iter().all(|v| v.abs() <= options.x_tolerance(3.0)));
+    Ok::<(), Error<f64>>(())
+}
+
+#[test]
+fn fit_nonlinear_least_squares_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, Options, levenberg_marquardt};
+    use ricemath_optim_small::{levenberg_marquardt_fd, lm_work_len};
+
+    let residual = |p: &[f64], r: &mut [f64]| {
+        for (ri, t) in r.iter_mut().zip([1.0, 2.0, 3.0]) {
+            *ri = p[0] * t - 2.0 * t;
+        }
+    };
+    let jacobian = |_: &[f64], j: &mut [f64]| j.copy_from_slice(&[1.0, 2.0, 3.0]);
+    let options = Options::<f64>::default();
+    let mut work = vec![0.0; lm_work_len(3, 1)];
+    let mut p = [0.5];
+    let fit = levenberg_marquardt(residual, jacobian, &mut p, 3, &options, &mut work)?;
+    println!("supplied J: a={} (dimensionless), cost={}", p[0], fit.value);
+    assert!((p[0] - 2.0).abs() <= options.x_tolerance(2.0));
+    let mut p = [0.5];
+    let fit = levenberg_marquardt_fd(residual, &mut p, 3, &options, &mut work)?;
+    println!(
+        "estimated J: a={} (dimensionless), cost={}",
+        p[0], fit.value
+    );
+    assert!((p[0] - 2.0).abs() <= options.x_tolerance(2.0));
+    Ok::<(), Error<f64>>(())
+}
+
+#[test]
+fn compute_parameter_covariance_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, covariance};
+
+    let jacobian = [1.0_f64, 1.0, 1.0];
+    let residuals = [1.0_f64, 0.0, -1.0];
+    let cost = residuals.iter().map(|r| r * r).sum::<f64>() / 2.0;
+    let mut cov = [0.0];
+    let mut work = [0.0; 2];
+    covariance(&jacobian, 3, 1, cost, &mut cov, &mut work)?;
+    println!("variance={} (dimensionless squared)", cov[0]);
+    assert!((cov[0] - 1.0 / 3.0).abs() <= f64::EPSILON);
+    Ok::<(), Error<f64>>(())
+}
