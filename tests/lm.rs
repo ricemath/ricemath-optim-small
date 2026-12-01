@@ -77,28 +77,30 @@ fn rosen<T: Float>(tol: T) {
     p.residual(&start, &mut start_r);
     let start_cost = T::HALF * (start_r[0] * start_r[0] + start_r[1] * start_r[1]);
     let options = Options::default();
-    let mut x = start;
-    let mut work = vec![T::ZERO; lm_work_len(2, 2)];
-    let fit = levenberg_marquardt(
-        |v, r| p.residual(v, r),
-        |v, j| p.jacobian(v, j),
-        &mut x,
-        2,
-        &options,
-        &mut work,
-    )
-    .unwrap();
-    assert!((x[0] - T::ONE).abs() <= tol && (x[1] - T::ONE).abs() <= tol);
-    assert!(matches!(fit.stop, Stop::Gradient | Stop::SmallStep));
-    assert!(fit.value <= start_cost);
-    let mut x_fd = start;
-    let fd =
-        levenberg_marquardt_fd(|v, r| p.residual(v, r), &mut x_fd, 2, &options, &mut work).unwrap();
-    assert!((x_fd[0] - T::ONE).abs() <= tol && (x_fd[1] - T::ONE).abs() <= tol);
-    assert!(matches!(fd.stop, Stop::Gradient | Stop::SmallStep));
-    assert!(fd.value <= start_cost);
-    let n = u32::try_from(x_fd.len()).unwrap();
-    assert!(fd.evaluations > n * fd.jacobians);
+    for finite_difference in [false, true] {
+        let mut x = start;
+        let mut work = vec![T::ZERO; lm_work_len(2, 2)];
+        let fit = if finite_difference {
+            levenberg_marquardt_fd(|v, r| p.residual(v, r), &mut x, 2, &options, &mut work)
+        } else {
+            levenberg_marquardt(
+                |v, r| p.residual(v, r),
+                |v, j| p.jacobian(v, j),
+                &mut x,
+                2,
+                &options,
+                &mut work,
+            )
+        }
+        .unwrap();
+        assert!((x[0] - T::ONE).abs() <= tol && (x[1] - T::ONE).abs() <= tol);
+        assert!(matches!(fit.stop, Stop::Gradient | Stop::SmallStep));
+        assert!(fit.value <= start_cost);
+        if finite_difference {
+            let n = u32::try_from(x.len()).unwrap();
+            assert!(fit.evaluations > n * fit.jacobians);
+        }
+    }
 }
 
 /// Route P: Rosenbrock least squares from `(-1.2, 1)` reaches `(1, 1)`, and the cost does not rise.
@@ -110,7 +112,11 @@ fn rosen_ls_reaches_the_minimum_without_raising_the_cost() {
 
 fn nan_trials<T: Float>(finite_difference: bool) {
     let start = [T::ZERO, T::ZERO];
-    let near = T::EPSILON.sqrt();
+    let near = if finite_difference {
+        T::EPSILON.sqrt()
+    } else {
+        T::ZERO
+    };
     let mut x = start;
     let options = Options::default();
     let mut work = vec![T::ZERO; lm_work_len(2, 2)];
@@ -130,10 +136,7 @@ fn nan_trials<T: Float>(finite_difference: bool) {
         levenberg_marquardt(
             residual,
             |_, j| {
-                j[0] = T::ONE;
-                j[1] = T::ZERO;
-                j[2] = T::ZERO;
-                j[3] = T::ONE;
+                j.copy_from_slice(&[T::ONE, T::ZERO, T::ZERO, T::ONE]);
             },
             &mut x,
             2,
