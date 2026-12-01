@@ -56,12 +56,9 @@ use crate::error::invalid;
 use crate::linalg::{cholesky_factor, cholesky_solve};
 use crate::{Error, Float, Minimum, Options, Stop};
 
-/// Workspace length for the eight LM blocks: `m n + 2 m + 2 n n + 3 n`.
-/// Supply the residual count `m` and parameter count `n`. Overflow saturates.
-///
+/// Workspace length `m n + 2 m + 2 n n + 3 n` for residuals `m` and parameters `n`; saturates on overflow.
 /// # Errors
 /// None; this function does not validate dimensions.
-///
 /// # Example
 /// ```
 /// assert_eq!(ricemath_optim_small::lm::lm_work_len(8, 2), 46);
@@ -74,15 +71,13 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
         .saturating_add(n.saturating_mul(3))
 }
 
-/// Minimizes half the squared residual norm with a caller's row-major Jacobian.
-/// Uses Cholesky steps with gain-ratio damping, as described in the module.
+/// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
 /// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
-/// Callbacks fill all residual or Jacobian entries. Leaves the best point in `x`.
+/// Callbacks fill all entries. Leaves the best point in `x`.
 ///
 /// # Errors
 /// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite
 /// starting residuals, or `IterationLimit` with the best cost at a limit.
-///
 /// # Example
 /// ```
 /// use ricemath_optim_small::{lm::levenberg_marquardt, Options};
@@ -118,15 +113,13 @@ where
     )
 }
 
-/// Minimizes half the squared residual norm using forward-difference Jacobians.
-/// Uses the same gain-ratio damping and input order as [`levenberg_marquardt`].
+/// Minimizes half the squared residual norm with forward differences and gain-ratio Cholesky steps.
+/// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
 /// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
-/// Callbacks fill all residual entries; `x` retains the best accepted point.
 ///
 /// # Errors
 /// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite
 /// starting or difference residuals, or `IterationLimit` with the best cost.
-///
 /// # Example
 /// ```
 /// use ricemath_optim_small::{lm::levenberg_marquardt_fd, Options};
