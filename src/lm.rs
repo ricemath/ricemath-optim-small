@@ -106,6 +106,61 @@ where
     run(residual, evaluate, x, m, options, work)
 }
 
+/// Minimizes `sum(weights[k] * residual[k]^2) / 2` using the shared LM loop.
+/// Scales residuals and Jacobian rows by the square roots of the weights after each call.
+/// Uses [`lm_work_len`] workspace entries and leaves the best point in `x`.
+/// Checks the usual LM inputs, then finite, nonnegative weights of length `m`.
+/// Zero weights are permitted; callbacks must still fill every entry with finite values
+/// at the starting point. All-zero weights return a zero cost with `Stop::Gradient`.
+/// # Errors
+/// Returns `InvalidInput` (name `"weights"` for bad weights), `NonFiniteValue` for
+/// nonfinite starting residuals, or `IterationLimit` with the best cost.
+/// # Examples
+/// ```
+/// use ricemath_optim_small::{lm::levenberg_marquardt_weighted, Options};
+/// let mut x = [0.0_f64];
+/// levenberg_marquardt_weighted(|x, r| r[0] = x[0] - 2.0,
+///     |_, j| j[0] = 1.0, &[4.0], &mut x, 1, &Options::default(), &mut [0.0; 8])?;
+/// assert!((x[0] - 2.0).abs() < 1e-7);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+pub fn levenberg_marquardt_weighted<T, R, J>(
+    mut residual: R,
+    mut jacobian: J,
+    weights: &[T],
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+where
+    T: Float,
+    R: FnMut(&[T], &mut [T]),
+    J: FnMut(&[T], &mut [T]),
+{
+    check_inputs(x, m, options, work.len())?;
+    if weights.len() != m || weights.iter().any(|w| !w.is_finite() || *w < T::ZERO) {
+        return Err(invalid("weights", "must have m finite nonnegative entries"));
+    }
+    let scaled_residual = |v: &[T], r: &mut [T]| {
+        residual(v, r);
+        for (rk, &w) in r.iter_mut().zip(weights) {
+            *rk = *rk * w.sqrt();
+        }
+    };
+    let n = x.len();
+    let scaled_jacobian = |v: &[T], j: &mut [T]| {
+        jacobian(v, j);
+        for (row, &w) in j.chunks_exact_mut(n).zip(weights) {
+            let scale = w.sqrt();
+            for entry in row {
+                *entry = *entry * scale;
+            }
+        }
+    };
+    levenberg_marquardt(scaled_residual, scaled_jacobian, x, m, options, work)
+}
+
 /// Minimizes half the squared residual norm with forward differences and gain-ratio Cholesky steps.
 /// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
 /// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
