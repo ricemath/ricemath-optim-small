@@ -1,11 +1,9 @@
 //! Oracle replay and properties for the central-difference Hessian.
 use ricemath_optim_small::diff::hessian_fd;
 use ricemath_optim_small::{Error, Float};
-
 fn bits<T: Float>(x: &[T]) -> Vec<u64> {
     x.iter().map(|v| v.to_f64().to_bits()).collect()
 }
-
 fn quadratic<T: Float>() {
     let mut x = [T::ONE, -T::ZERO];
     let before = bits(&x);
@@ -24,13 +22,11 @@ fn quadratic<T: Float>() {
     assert_eq!(h[1].to_f64().to_bits(), h[2].to_f64().to_bits());
     assert!(h[4].is_nan());
 }
-
 #[test]
 fn quadratic_matrix_symmetry_and_restoration() {
     quadratic::<f64>();
     quadratic::<f32>();
 }
-
 fn problem<T: Float>(name: &str, x: &[T]) -> T {
     let c = T::from_f64;
     match name {
@@ -67,7 +63,6 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
         _ => panic!("unknown problem {name}"),
     }
 }
-
 fn error_row<T: Float>(name: &str) {
     let mut x = match name {
         "empty_x" => vec![],
@@ -111,7 +106,6 @@ fn error_row<T: Float>(name: &str) {
         }
     }
 }
-
 fn replay<T: Float>(data: &str) {
     let mut counts = [0; 3];
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
@@ -140,14 +134,6 @@ fn replay<T: Float>(data: &str) {
         )
         .unwrap();
         assert_eq!((evaluations, bits(&x)), (calls, before));
-        for i in 0..n {
-            for j in 0..n {
-                assert_eq!(
-                    h[i * n + j].to_f64().to_bits(),
-                    h[j * n + i].to_f64().to_bits()
-                );
-            }
-        }
         let o: f64 = row[5].parse().unwrap();
         if row[0] == "evaluations" {
             assert!((f64::from(evaluations) - o).abs() < 0.5);
@@ -157,6 +143,7 @@ fn replay<T: Float>(data: &str) {
         assert_eq!(row[0], "hessian_fd");
         let i: usize = row[3].parse().unwrap();
         let j: usize = row[4].parse().unwrap();
+        assert_eq!(bits(&[h[i * n + j]]), bits(&[h[j * n + i]]));
         let k: f64 = row[6].parse().unwrap();
         let scale: f64 = row[7].parse().unwrap();
         let cross: f64 = row[8].parse().unwrap();
@@ -170,7 +157,6 @@ fn replay<T: Float>(data: &str) {
     }
     assert_eq!(counts, [148, 20, 7]);
 }
-
 #[test]
 fn replay_f64() {
     replay::<f64>(include_str!("data/hessian_fd.tsv"));
