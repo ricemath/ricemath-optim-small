@@ -8,7 +8,7 @@ import math
 import pathlib
 import platform
 import sys
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -22,7 +22,8 @@ mi = importlib.import_module("mirror")
 gen = importlib.import_module("gen_fixtures")
 Num, Opts, levenberg_marquardt = fo.Num, mi.Opts, mi.levenberg_marquardt
 
-# Num supports both mpmath and numpy arithmetic; its legacy return types are object.
+# Num exposes object-valued operations for both numeric backends.
+Scalar = np.float32 | np.float64 | mp.mpf
 Precision = type[np.float32] | type[np.float64]
 
 COLUMNS = ["function", "problem", "variant", "a", "b", "x0", "xtol", "ftol", "max_evals",
@@ -31,25 +32,27 @@ STARTS = {"line": [0., 0.], "decay": [1., -.25], "gaussian": [1., .75]}
 WEIGHTS = ([1., 2., 1., 4., 2., 1.], [0., 1., 4., 1., 2., 3.])
 
 
-def model(name: str, x: list[Any], t: Any, num: Any) -> Any:
+def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
     """Evaluate the line, decay, or fixed-width Gaussian model."""
+    arithmetic = cast(Any, num)
     if name == "line":
         return x[0] + x[1] * t
     if name == "decay":
-        return x[0] * num.exp(x[1] * t)
+        return x[0] * arithmetic.exp(x[1] * t)
     d = t - x[1]
-    return x[0] * num.exp(-d * d)
+    return x[0] * arithmetic.exp(-d * d)
 
 
-def callbacks(name: str, num: Any, weights: list[float]) -> tuple:
+def callbacks(name: str, num: object, weights: list[float]) -> tuple:
     """Return scaled residual and analytic Jacobian callbacks."""
-    truth = [num.c(1.), num.c(2.)] if name == "line" else [num.c(2.), num.c(-.5)]
+    arithmetic = cast(Any, num)
+    truth = [arithmetic.c(1.), arithmetic.c(2.)] if name == "line" else [arithmetic.c(2.), arithmetic.c(-.5)]
     if name == "gaussian":
-        truth = [num.c(2.), num.c(1.)]
-    times = [num.c(i / 2) for i in range(6)]
-    obs = [model(name, truth, t, num) + num.c((i % 3 - 1) / 16)
+        truth = [arithmetic.c(2.), arithmetic.c(1.)]
+    times = [arithmetic.c(i / 2) for i in range(6)]
+    obs = [model(name, truth, t, num) + arithmetic.c((i % 3 - 1) / 16)
            for i, t in enumerate(times)]
-    scales = [num.sqrt(num.c(w)) for w in weights]
+    scales = [arithmetic.sqrt(arithmetic.c(w)) for w in weights]
 
     def residual(x: list) -> list:
         return [s * (model(name, x, t, num) - y)
@@ -59,14 +62,14 @@ def callbacks(name: str, num: Any, weights: list[float]) -> tuple:
         rows = []
         for t, s in zip(times, scales, strict=True):
             if name == "line":
-                row = [num.c(1.), t]
+                row = [arithmetic.c(1.), t]
             elif name == "decay":
-                e = num.exp(x[1] * t)
+                e = arithmetic.exp(x[1] * t)
                 row = [e, x[0] * t * e]
             else:
                 d = t - x[1]
-                e = num.exp(-d * d)
-                row = [e, num.c(2.) * x[0] * d * e]
+                e = arithmetic.exp(-d * d)
+                row = [e, arithmetic.c(2.) * x[0] * d * e]
             rows.extend(v * s for v in row)
         return rows
     return residual, jacobian
@@ -76,10 +79,10 @@ def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     """Solve the normal equations and produce mirror-bounded reference rows."""
     res, jac = callbacks(name, Num(None, dtype), weights)
 
-    def cost(a: Any, b: Any) -> Any:
+    def cost(a: Scalar, b: Scalar) -> Scalar:
         return sum(v * v for v in res([a, b])) / 2
 
-    def normal(a: Any, b: Any) -> tuple:
+    def normal(a: Scalar, b: Scalar) -> tuple:
         r, j = res([a, b]), jac([a, b])
         return tuple(sum(j[2 * k + i] * r[k] for k in range(6)) for i in range(2))
 
@@ -129,7 +132,8 @@ if __name__ == "__main__":
             path = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data"
             path.mkdir(exist_ok=True)
             suffix = "_f32" if dtype is np.float32 else ""
-            with (path / f"lm_weighted{suffix}.tsv").open("w", encoding="utf-8", newline="") as stream:
+            output = path / f"lm_weighted{suffix}.tsv"
+            with output.open("w", encoding="utf-8", newline="") as stream:
                 stream.write("# generator: tools/oracle/gen_lm_weighted.py 1.0; "
                              f"python {platform.python_version()}; "
                              f"mpmath {mp.__version__}; numpy {np.__version__}; "
@@ -138,7 +142,8 @@ if __name__ == "__main__":
                              "X: scipy least_squares lm.\n"
                              "# Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|"
                              "+sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.\n"
-                             "# k: power of two >= 4*mirror error/scale, at least 2; mirror uses numpy.\n"
+                             "# k: power of two >= 4*mirror error/scale, at least 2; "
+                             "mirror uses numpy.\n"
                              "# X check: |y-x| <= k*scale+|x-o|; "
                              "evaluation count <= max(2*evals,evals+30).\n")
                 writer = csv.DictWriter(stream, COLUMNS, delimiter="\t")
