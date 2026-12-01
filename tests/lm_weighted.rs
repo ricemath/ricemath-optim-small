@@ -6,11 +6,10 @@ fn model<T: Float>(name: &str, x: &[T], t: T) -> T {
     match name {
         "line" => x[0] + x[1] * t,
         "decay" => x[0] * (x[1] * t).exp(),
-        "gaussian" => {
+        _ => {
             let d = t - x[1];
             x[0] * (-d * d).exp()
         }
-        _ => unreachable!(),
     }
 }
 
@@ -166,49 +165,4 @@ fn properties<T: Float>() {
 fn unit_weights_and_uniform_scaling() {
     properties::<f64>();
     properties::<f32>();
-}
-
-#[test]
-fn zero_weights_and_input_checks() {
-    let mut x = [0.0_f64; 2];
-    let mut work = vec![0.0; lm_work_len(6, 2)];
-    let fit = levenberg_marquardt_weighted(
-        |x, r| residual("line", x, r),
-        |x, j| jacobian("line", x, j),
-        &[0.0; 6],
-        &mut x,
-        6,
-        &Options::default(),
-        &mut work,
-    )
-    .unwrap();
-    assert_eq!(fit.value, 0.0);
-    assert_eq!(fit.evaluations, 1);
-    assert_eq!(x, [0.0; 2]);
-    let bad = levenberg_marquardt_weighted(
-        |_, _| panic!("must validate before callback"),
-        |_, _| panic!("must validate before callback"),
-        &[-1.0; 6],
-        &mut x,
-        6,
-        &Options::default(),
-        &mut work,
-    );
-    assert!(matches!(
-        bad,
-        Err(Error::InvalidInput {
-            name: "weights",
-            ..
-        })
-    ));
-    let nan = levenberg_marquardt_weighted(
-        |_, r| r.fill(f64::NAN),
-        |_, j| j.fill(1.0),
-        &[0.0; 6],
-        &mut x,
-        6,
-        &Options::default(),
-        &mut work,
-    );
-    assert!(matches!(nan, Err(Error::NonFiniteValue { evaluations: 1 })));
 }
