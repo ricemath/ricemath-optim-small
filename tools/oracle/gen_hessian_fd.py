@@ -2,7 +2,6 @@
 
 import argparse
 import importlib
-import math
 import pathlib
 import sys
 
@@ -14,7 +13,6 @@ gen = importlib.import_module("gen_fixtures")
 mp, scipy = fo.mp, gen.scipy
 hessian = importlib.import_module("scipy.differentiate").hessian
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-VERSION = "1.0"
 
 
 def mirror(name: str, x: list, dtype: type) -> np.ndarray:
@@ -53,19 +51,16 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
     ).ddf
     exact_hessian = fo.hessian(lambda v: fo.fn(name, v, m), xm)
     columns = [[] for _ in range(6)]
-    for i in range(len(x)):
-        for j in range(len(x)):
-            exact = float(exact_hessian[i, j])
-            scale = max(1.0, abs(float(fo.fn(name, xm, m)))) / max(1.0, abs(float(x[i] * x[j])))
-            unit = math.sqrt(float(np.finfo(dtype).eps)) * scale
-            ratio = abs(float(approx[i, j]) - exact) / unit
-            k = int(gen.pow2ceil(max(16.0, 4.0 * ratio)))
-            cross_error = abs(float(cross[i, j]) - exact)
-            if not math.isfinite(cross_error) or cross_error > 1e-6 * max(1.0, abs(exact)):
-                msg = f"scipy Hessian disagrees: {name} {text} {i} {j}"
-                raise ValueError(msg)
-            for column, value in zip(columns, (i, j, exact, k, scale, cross[i, j]), strict=True):
-                column.append(str(value))
+    for i, j in np.ndindex(approx.shape):
+        exact = float(exact_hessian[i, j])
+        scale = max(1.0, abs(float(fo.fn(name, xm, m)))) / max(1.0, abs(float(x[i] * x[j])))
+        ratio = abs(float(approx[i, j]) - exact) / (float(np.sqrt(np.finfo(dtype).eps)) * scale)
+        k = int(gen.pow2ceil(max(16.0, 4.0 * ratio)))
+        if not abs(float(cross[i, j]) - exact) <= 1e-6 * max(1.0, abs(exact)):
+            msg = f"scipy Hessian disagrees: {name} {text} {i} {j}"
+            raise ValueError(msg)
+        for column, value in zip(columns, (i, j, exact, k, scale, cross[i, j]), strict=True):
+            column.append(str(value))
     rows = ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)])]
     n = len(x)
     rows.append(f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * n + 2 * n * (n - 1)}\t0\t0\t0")
@@ -75,8 +70,8 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
 def generate(dtype: type, date: str) -> None:
     """Write one generated file with provenance, value, count and error rows."""
     rows = [
-        f"# gen_hessian_fd.py {VERSION}; date {date}; Python {sys.version.split()[0]}",
-        f"# mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}",
+        f"# gen_hessian_fd.py 1.1; date {date}; Python {sys.version.split()[0]}; "
+        f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
         "# precision 70 digits; |h-o| <= k sqrt(eps) scale; "
         "scale=max(1,|f(x)|)/max(1,|x_i*x_j|); "
         "k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian",
@@ -91,12 +86,10 @@ def generate(dtype: type, date: str) -> None:
     rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
     suffix = "_f32" if dtype == np.float32 else ""
     dest = ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv"
-    dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
-def main() -> None:
-    """Read the required generation date and generate both float types."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -104,6 +97,3 @@ def main() -> None:
         for dtype in (np.float64, np.float32):
             generate(dtype, args.date)
 
-
-if __name__ == "__main__":
-    main()

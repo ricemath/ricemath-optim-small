@@ -64,18 +64,24 @@ fn error_row<T: Float>(name: &str) {
         let before = bits(&x);
         let mut h = vec![T::ZERO; if name == "short_hess" { 3 } else { 4 }];
         let mut calls = 0;
-        let result = hessian_fd(|_| {
-            calls += 1;
-            match name {
-                "nan_f" => T::NAN,
-                "inf_f" => T::INFINITY,
-                "trial_nan" if calls == fail_at => T::NAN,
-                _ => T::ZERO,
-            }
-        }, &mut x, &mut h);
+        let result = hessian_fd(
+            |_| {
+                calls += 1;
+                match name {
+                    "nan_f" => T::NAN,
+                    "inf_f" => T::INFINITY,
+                    "trial_nan" if calls == fail_at => T::NAN,
+                    _ => T::ZERO,
+                }
+            },
+            &mut x,
+            &mut h,
+        );
         assert_eq!(bits(&x), before);
         match result.unwrap_err() {
-            Error::NonFiniteValue { evaluations } => assert_eq!((evaluations, calls), (fail_at, fail_at)),
+            Error::NonFiniteValue { evaluations } => {
+                assert_eq!((evaluations, calls), (fail_at, fail_at))
+            }
             Error::InvalidInput { name: got, .. } => {
                 assert_eq!(got, if name == "short_hess" { "hess" } else { "x" });
                 assert_eq!(calls, 0);
@@ -126,9 +132,15 @@ fn replay<T: Float>(data: &str) {
             assert_eq!(columns[0][entry], i.to_string());
             assert_eq!(columns[1][entry], j.to_string());
             assert_eq!(bits(&[*got]), bits(&[h[j * n + i]]));
-            let values: Vec<f64> = columns[2..].iter().map(|c| c[entry].parse().unwrap()).collect();
+            let values: Vec<f64> = columns[2..]
+                .iter()
+                .map(|c| c[entry].parse().unwrap())
+                .collect();
             let (o, k, scale, cross) = (values[0], values[1], values[2], values[3]);
-            assert!((got.to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale, "{line}: {got}");
+            assert!(
+                (got.to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
+                "{line}: {got}"
+            );
             assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0));
             counts[0] += 1;
         }
