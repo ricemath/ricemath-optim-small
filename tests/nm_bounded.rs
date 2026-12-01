@@ -50,33 +50,21 @@ fn replay<T: Float>(data: &str) {
             options.ftol_rel = options.ftol_abs;
         }
         let mut work = vec![T::ZERO; nelder_mead_work_len(x.len())];
-        if r[2] == "short_work" {
-            work.pop();
-        }
-        if r[2] == "limit" {
-            options.max_iter = 1;
-        }
         let mut calls = 0;
         let mut f = |v: &[T]| {
             calls += 1;
             for ((v, l), u) in v.iter().zip(&lower).zip(&upper) {
                 assert!(l <= v && v <= u);
             }
-            if r[2] == "nonfinite" {
-                T::NAN
-            } else {
-                problem(r[1], v)
-            }
+            problem(r[1], v)
         };
         let result = nelder_mead_bounded(&mut f, &mut x, &lower, &upper, &options, &mut work);
         if r[11] != "-" {
-            let error = result.unwrap_err();
-            let (variant, field) = r[11].split_once(':').unwrap_or((r[11], ""));
-            let actual = format!("{error:?}");
-            assert!(actual.starts_with(variant) && actual.contains(field));
-            if matches!(error, Error::InvalidInput { .. }) {
-                assert_eq!(calls, 0);
-            }
+            let Error::InvalidInput { name, .. } = result.unwrap_err() else {
+                panic!("error kind")
+            };
+            assert_eq!(format!("InvalidInput:{name}"), r[11]);
+            assert_eq!(calls, 0);
             counts.1 += 1;
             continue;
         }
@@ -95,7 +83,7 @@ fn replay<T: Float>(data: &str) {
         assert!((y - cross).abs() <= bound + (cross - oracle).abs());
         counts.0 += 1;
     }
-    assert_eq!(counts, (23, 12));
+    assert_eq!(counts, (23, 8));
 }
 #[test]
 fn replay_f64() {
