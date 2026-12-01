@@ -1,11 +1,9 @@
 //! The Nelder-Mead simplex method for a minimum without derivatives.
 //!
-//! Status: planned. Row `NELDER-MEAD` writes this module and its test file
-//! `tests/nelder_mead.rs`, and sets `status: implemented` in `spec/nelder_mead.yaml`. Nothing
-//! else is in this file yet.
+//! Row `NELDER-MEAD`; validated by `tests/nelder_mead.rs`. The spec holds the
+//! formula, input rules, citations and validation routes.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
+//! Public signatures:
 //!
 //! ```text
 //! pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
@@ -44,3 +42,259 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`):
 //! use `split_at_mut`, `chunks_exact(n)`, `chunks_exact_mut(n)`, `zip` and `get`. Fixture rows:
 //! `nelder_mead` (index `0..n`: the components of `x`, index `n`: the value).
+
+use crate::error::{Error, invalid};
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Minimum, Stop, value};
+
+/// Work length for `n` variables: vertices, values, centroid and two trial points.
+///
+/// `n` is the length of the point passed to [`nelder_mead`].
+///
+/// # Errors
+///
+/// No error is returned; the arithmetic must fit in `usize`.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_optim_small::nelder_mead::nelder_mead_work_len;
+/// assert_eq!(nelder_mead_work_len(2), 15);
+/// ```
+#[must_use]
+pub const fn nelder_mead_work_len(n: usize) -> usize {
+    (n + 1) * n + (n + 1) + 3 * n
+}
+
+/// Minimize by reflection, expansion, contraction and shrink of a simplex.
+///
+/// Checks a nonempty finite `x`, valid options, then sufficient work memory.
+/// Uses the x and f tolerances and both iteration and evaluation limits.
+/// The best vertex is copied to `x`, including on an iteration limit.
+/// Trial values that are not finite count as positive infinity.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] for invalid inputs, [`Error::NonFiniteValue`]
+/// for a nonfinite start value, or [`Error::IterationLimit`] at either limit.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_optim_small::{Options, nelder_mead::nelder_mead};
+/// let mut x = [1.0_f64, 2.0];
+/// let mut work = [0.0; 15];
+/// let m = nelder_mead(|v| v.iter().map(|t| t * t).sum(),
+///     &mut x, &Options::default(), &mut work)?;
+/// assert!(m.value < 1e-12);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>> {
+    let n = x.len();
+    if x.is_empty() || x.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("x", "must be nonempty and finite"));
+    }
+    options.validate()?;
+    if work.len() < nelder_mead_work_len(n) {
+        return Err(invalid("work", "must hold the simplex and trial points"));
+    }
+    let (vertices, rest) = work.split_at_mut((n + 1) * n);
+    let (values, rest) = rest.split_at_mut(n + 1);
+    let (centroid, rest) = rest.split_at_mut(n);
+    let (reflected, rest) = rest.split_at_mut(n);
+    let (trial, _) = rest.split_at_mut(n);
+    let mut simplex = Simplex {
+        vertices,
+        values,
+        n,
+    };
+    simplex.initialize(&mut f, x)?;
+    let mut evaluations = u32::try_from(n + 1).unwrap_or(u32::MAX);
+    let mut iterations = 0;
+    loop {
+        let (b, w, s) = simplex.rank();
+        let best = simplex.vertex(b);
+        let fb = simplex.value(b);
+        let scale = best.iter().fold(T::ZERO, |a, v| a.max(v.abs()));
+        let size = simplex
+            .vertices
+            .chunks_exact(n)
+            .flat_map(|v| v.iter().zip(best))
+            .fold(T::ZERO, |a, (v, b)| a.max((*v - *b).abs()));
+        let converged =
+            size <= options.x_tolerance(scale) && simplex.value(w) - fb <= options.f_tolerance(fb);
+        if converged || iterations >= options.max_iter || evaluations >= options.max_evals {
+            x.copy_from_slice(best);
+            return if converged {
+                Ok(Minimum {
+                    value: fb,
+                    iterations,
+                    evaluations,
+                    jacobians: 0,
+                    stop: Stop::Tolerance,
+                })
+            } else {
+                Err(Error::IterationLimit {
+                    x: T::NAN,
+                    value: fb,
+                    iterations,
+                    evaluations,
+                })
+            };
+        }
+        iterations += 1;
+        centroid.fill(T::ZERO);
+        for (i, v) in simplex.vertices.chunks_exact(n).enumerate() {
+            if i != w {
+                for (c, v) in centroid.iter_mut().zip(v) {
+                    *c = *c + *v;
+                }
+            }
+        }
+        for c in centroid.iter_mut() {
+            *c = *c / T::from_len(n);
+        }
+        for ((r, c), v) in reflected
+            .iter_mut()
+            .zip(centroid.iter())
+            .zip(simplex.vertex(w))
+        {
+            *r = *c + (*c - *v);
+        }
+        let fr = value(f(reflected));
+        evaluations += 1;
+        evaluations += simplex.step(&mut f, (b, w, s), centroid, reflected, trial, fr);
+    }
+}
+
+struct Simplex<'a, T> {
+    vertices: &'a mut [T],
+    values: &'a mut [T],
+    n: usize,
+}
+
+impl<T: Float> Simplex<'_, T> {
+    fn initialize<F: FnMut(&[T]) -> T>(&mut self, f: &mut F, x: &[T]) -> Result<(), Error<T>> {
+        for (i, v) in self.vertices.chunks_exact_mut(self.n).enumerate() {
+            v.copy_from_slice(x);
+            for (j, component) in v.iter_mut().enumerate() {
+                if i == j + 1 {
+                    *component = *component + T::from_f64(0.05) * component.abs().max(T::ONE);
+                }
+            }
+        }
+        for (i, (v, fv)) in self
+            .vertices
+            .chunks_exact(self.n)
+            .zip(self.values.iter_mut())
+            .enumerate()
+        {
+            let raw = f(v);
+            if i == 0 && !raw.is_finite() {
+                return Err(Error::NonFiniteValue { evaluations: 1 });
+            }
+            *fv = value(raw);
+        }
+        Ok(())
+    }
+
+    fn vertex(&self, i: usize) -> &[T] {
+        self.vertices.split_at(i * self.n).1.split_at(self.n).0
+    }
+
+    fn value(&self, i: usize) -> T {
+        self.values.get(i).copied().unwrap_or(T::INFINITY)
+    }
+
+    fn rank(&self) -> (usize, usize, usize) {
+        let (mut b, mut w) = (0, 0);
+        for (i, v) in self.values.iter().enumerate() {
+            if *v < self.value(b) {
+                b = i;
+            }
+            if *v >= self.value(w) {
+                w = i;
+            }
+        }
+        let mut s = usize::from(w == 0);
+        for (i, v) in self.values.iter().enumerate() {
+            if i != w && *v > self.value(s) {
+                s = i;
+            }
+        }
+        (b, w, s)
+    }
+
+    fn replace(&mut self, i: usize, point: &[T], fv: T) {
+        self.vertices
+            .split_at_mut(i * self.n)
+            .1
+            .split_at_mut(self.n)
+            .0
+            .copy_from_slice(point);
+        if let Some(v) = self.values.get_mut(i) {
+            *v = fv;
+        }
+    }
+
+    fn step<F: FnMut(&[T]) -> T>(
+        &mut self,
+        f: &mut F,
+        (b, w, s): (usize, usize, usize),
+        centroid: &[T],
+        reflected: &[T],
+        trial: &mut [T],
+        fr: T,
+    ) -> u32 {
+        if fr < self.value(b) {
+            for ((t, c), v) in trial.iter_mut().zip(centroid).zip(self.vertex(w)) {
+                *t = *c + T::TWO * (*c - *v);
+            }
+            let fe = value(f(trial));
+            if fe < fr {
+                self.replace(w, trial, fe);
+            } else {
+                self.replace(w, reflected, fr);
+            }
+            return 1;
+        }
+        if fr < self.value(s) {
+            self.replace(w, reflected, fr);
+            return 0;
+        }
+        let outside = fr < self.value(w);
+        let target = if outside { reflected } else { self.vertex(w) };
+        for ((t, c), v) in trial.iter_mut().zip(centroid).zip(target) {
+            *t = *c + T::HALF * (*v - *c);
+        }
+        let fc = value(f(trial));
+        if (outside && fc <= fr) || (!outside && fc < self.value(w)) {
+            self.replace(w, trial, fc);
+            return 1;
+        }
+        // Reuse the trial buffer for the best vertex throughout the shrink.
+        trial.copy_from_slice(self.vertex(b));
+        let mut evaluations = 1;
+        for (i, (v, fv)) in self
+            .vertices
+            .chunks_exact_mut(self.n)
+            .zip(self.values.iter_mut())
+            .enumerate()
+        {
+            if i != b {
+                for (v, best) in v.iter_mut().zip(trial.iter()) {
+                    *v = *best + T::HALF * (*v - *best);
+                }
+                *fv = value(f(v));
+                evaluations += 1;
+            }
+        }
+        evaluations
+    }
+}
