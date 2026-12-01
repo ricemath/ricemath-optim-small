@@ -115,7 +115,7 @@ if __name__ == "__main__":
                 stream.write("# generator: tools/oracle/gen_lm_weighted.py 1.0; "
                              f"python {sys.version.split()[0]}; mpmath {mp.__version__}; "
                              f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}\n")
-                stream.write("""# O: mpmath weighted normal equations, 70 digits; X: scipy least_squares lm.
+                stream.write("""# O: mpmath normal equations, 70 digits; X: scipy least_squares lm.
 # Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|
 # +sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.
 # k: power of two >= 4*mirror error/scale, at least 2; mirror uses numpy.

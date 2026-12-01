@@ -92,10 +92,7 @@ fn replay<T: Float>(data: &str) {
         let actual = if index == 2 { fit.value } else { x[index] };
         let oracle = number::<T>(c[12]);
         let bound = number::<T>(c[15]) * number::<T>(c[16]);
-        assert!(
-            (actual - oracle).abs() <= bound,
-            "{line}: {actual:?}, bound {bound:?}"
-        );
+        assert!((actual - oracle).abs() <= bound, "{actual:?}: {line}");
         let mut plain_x = list::<T>(c[5]);
         let mut unit_x = plain_x.clone();
         let plain = solve(c[1], None, &mut plain_x, &options).unwrap();
@@ -105,11 +102,7 @@ fn replay<T: Float>(data: &str) {
         let scaled: Vec<_> = weights.iter().map(|w| *w * T::from_f64(4.0)).collect();
         let mut y = list::<T>(c[5]);
         let scaled_fit = solve(c[1], Some(&scaled), &mut y, &options).unwrap();
-        let scaled_actual = if index == 2 {
-            scaled_fit.value / T::from_f64(4.0)
-        } else {
-            y[index]
-        };
+        let scaled_actual = [y[0], y[1], scaled_fit.value / T::from_f64(4.0)][index];
         assert!((scaled_actual - actual).abs() <= bound);
         let cross = number::<T>(c[17]);
         assert!((actual - cross).abs() <= bound + (cross - oracle).abs());
