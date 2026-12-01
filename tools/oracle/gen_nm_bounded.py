@@ -7,6 +7,7 @@ import importlib
 import pathlib
 import platform
 import sys
+from typing import cast
 
 import numpy as np
 from gen_fixtures import Writer
@@ -71,7 +72,7 @@ def rows(problem: tuple, w: Writer) -> list:
     )):
         key = gen.key("nelder_mead_bounded", name, variant, x0=gen.ltext(start),
                       xtol=xtol, ftol=ftol, index=index)
-        w.add(key, oracle, "abs", scale, float(actual), x=float(xref), evals=result.evaluations)
+        w.add(key, oracle, "abs", scale, cast(float, actual), x=float(xref), evals=result.evaluations)
         row = w.rows.pop()
         out.append([*row, gen.ltext(lower), gen.ltext(upper)])
     return out
