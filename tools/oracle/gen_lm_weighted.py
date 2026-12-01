@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib
-import math
 import pathlib
 import platform
 import sys
@@ -30,7 +29,6 @@ COLUMNS = [*gen.COLUMNS, "weights"]
 STARTS = {"line": [0., 0.], "decay": [1., -.25], "gaussian": [1., .75]}
 WEIGHTS = ([1., 2., 1., 4., 2., 1.], [0., 1., 4., 1., 2., 3.])
 
-
 def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
     """Evaluate the line, decay, or fixed-width Gaussian model."""
     arithmetic = typing.cast("typing.Any", num)
@@ -40,7 +38,6 @@ def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
         return x[0] * arithmetic.exp(x[1] * t)
     d = t - x[1]
     return x[0] * arithmetic.exp(-d * d)
-
 
 def callbacks(name: str, num: object, weights: list[float]) -> tuple:
     """Return scaled residual and analytic Jacobian callbacks."""
@@ -74,7 +71,6 @@ def callbacks(name: str, num: object, weights: list[float]) -> tuple:
         return rows
     return residual, jacobian
 
-
 def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     """Solve the normal equations and produce mirror-bounded reference rows."""
     res, jac = callbacks(name, Num(None, dtype), weights)
@@ -100,24 +96,20 @@ def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     # All input constants are binary fractions shared by both precisions.
     sp = least_squares(xr, STARTS[name], method="lm", xtol=1e-13, ftol=1e-13, gtol=1e-13)
     scales = [tol * (1 + abs(float(v))) + 4 * eps * abs(float(v))
-              + math.sqrt(8 * eps * abs(float(optimum)) / lo) for v in root]
+              + gen.math.sqrt(8 * eps * abs(float(optimum)) / lo) for v in root]
     scales.append(hi * max(scales) ** 2 + 4 * eps * abs(float(optimum)))
-    out = []
+    writer = gen.Writer(dtype)
     values = zip([*root, optimum], [*fit.x, fit.value], scales, strict=True)
     for i, (oracle, actual, scale) in enumerate(values):
-        error = abs(float(actual) - float(oracle)) / scale
-        k = max(2., gen.pow2ceil(max(1., 4 * error)))
-        row: dict[str, str | float | int] = dict.fromkeys(COLUMNS, "-")
-        row.update(function="levenberg_marquardt_weighted", problem=name,
-                   variant="x" if i < 2 else "f", x0=gen.ltext(STARTS[name]),
-                   xtol=tol, ftol=0, extra=6, index=i, o=float(oracle), o_dec=mp.nstr(oracle, 30),
-                   unit="abs", scale=scale, k=k, x=sp.x[i] if i < 2 else sp.cost,
-                   evals=fit.evaluations, weights=gen.ltext(weights))
-        out.append(row)
+        key = gen.key("levenberg_marquardt_weighted", name, "x" if i < 2 else "f",
+                      x0=gen.ltext(STARTS[name]), xtol=tol, ftol=0, extra=6, index=i)
+        writer.add(key, oracle, "abs", scale, actual,
+                   x=sp.x[i] if i < 2 else sp.cost, evals=fit.evaluations)
+    out = [dict(zip(gen.COLUMNS, row, strict=True), weights=gen.ltext(weights))
+           for row in writer.rows]
     out.append(out[0] | {"variant": "evaluations", "o": fit.evaluations,
                          "o_dec": fit.evaluations, "scale": 0, "k": 2, "x": "-"})
     return out
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
