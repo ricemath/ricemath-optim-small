@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: linalg
 module: linalg
-status: planned
+status: implemented
 row: CHOLESKY-SOLVE
 items: [cholesky_factor, cholesky_solve]
 signatures: |
