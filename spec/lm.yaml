@@ -1,0 +1,38 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: lm
+module: lm
+status: planned
+row: LEVENBERG-MARQUARDT
+items: [levenberg_marquardt, levenberg_marquardt_fd, lm_work_len]
+signatures: |
+  pub fn levenberg_marquardt<T, R, J>(residual: R, jacobian: J, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(residual: R, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub const fn lm_work_len(m: usize, n: usize) -> usize
+summary: "nonlinear least squares by the Levenberg-Marquardt method with a caller Jacobian or a forward-difference Jacobian"
+fixture: cases.tsv levenberg_marquardt
+formula: "(J^T J + mu I) dx = -J^T r by Cholesky; gain ratio rho = (F - F(x + dx)) / (dx^T (mu dx - g) / 2); accept when rho > 0 and mu = mu max(1/3, 1 - (2 rho - 1)^3), else mu = mu nu, nu = 2 nu; mu0 = 1e-3 max a_ii"
+range_note: "x not empty and finite; m >= n; Options::validate; work at least m n + 2 m + 2 n n + 3 n; NonFiniteValue when r(x0) is not finite; IterationLimit at max_iter or max_evals (x holds the best point)"
+citations:
+  - source: "Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2"
+    locator: "missing"
+    read: none
+  - source: "Marquardt, D. W. (1963), An algorithm for least-squares estimation of nonlinear parameters, Journal of the Society for Industrial and Applied Mathematics 11"
+    locator: "missing"
+    read: none
+  - source: "Madsen, K., Nielsen, H. B. and Tingleff, O. (2004), Methods for Non-Linear Least Squares Problems, lecture notes, Technical University of Denmark (the gain-ratio damping rule)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.least_squares (method lm)"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the root of J^T r found by mpmath.findroot at 70 digits (closed form for rosen_ls); route S: Gauss-Newton iterations in mpmath; bound k * (xtol (1 + |o|) + 4 eps |o| + sqrt(8 eps |F*| / lmin))"
+    test: tests/lm.rs
+  - route: X
+    what: "scipy.optimize.least_squares lm with xtol, the x column"
+    test: tests/lm.rs
+  - route: P
+    what: "the evaluations are at most max(2 e, e + 30) of the mirror; the cost is not above the start cost; levenberg_marquardt_fd counts the Jacobian evaluations"
+    test: tests/lm.rs
+types: [f32, f64]

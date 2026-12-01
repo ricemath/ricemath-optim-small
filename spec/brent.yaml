@@ -1,0 +1,30 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: brent
+module: brent
+status: planned
+row: BRENT-MINIMIZE
+items: [brent_min]
+signatures: |
+  pub fn brent_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+summary: "the minimum of a function on a closed interval by Brent's method (golden-section and parabolic steps)"
+fixture: cases.tsv brent_min
+formula: "parabolic step p / q through x, w, v when it falls inside the interval and is less than half the step before last; else a golden-section step into the larger part; steps of at least t1 = xtol_abs + xtol_rel |x|; stop when |x - mid| <= 2 t1 - (hi - lo) / 2"
+range_note: "a, b finite and different (either order); Options::validate; NonFiniteValue when the first value is not finite; IterationLimit at max_iter or max_evals"
+citations:
+  - source: "Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-Hall (book; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.minimize_scalar (method bounded)"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the minimizer in closed form (mpmath at 70 digits); route S: mpmath.findroot of the derivative; the bound of golden"
+    test: tests/brent.rs
+  - route: X
+    what: "scipy.optimize.minimize_scalar bounded, the x column"
+    test: tests/brent.rs
+  - route: P
+    what: "the evaluations are at most max(2 e, e + 30) of the mirror; fewer evaluations than golden over the fixture rows; x stays in the returned bracket"
+    test: tests/brent.rs
+types: [f32, f64]
