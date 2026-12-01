@@ -53,7 +53,7 @@ fn error_row<T: Float>(name: &str) {
                 assert_eq!(
                     (evaluations, calls),
                     (u32::try_from(fail_at).unwrap(), fail_at)
-                )
+                );
             }
             Error::InvalidInput { name: got, .. } => {
                 assert_eq!(got, if name == "short_hess" { "hess" } else { "x" });
@@ -102,7 +102,7 @@ fn replay<T: Float>(data: &str) {
             assert_eq!(columns[0][entry], f64::from(u32::try_from(i).unwrap()));
             assert_eq!(columns[1][entry], f64::from(u32::try_from(j).unwrap()));
             assert_eq!(bits(&[*got]), bits(&[h[j * n + i]]));
-            let [o, k, scale, cross] = std::array::from_fn(|i| columns[i + 2][entry]);
+            let [o, k, scale, cross] = core::array::from_fn(|i| columns[i + 2][entry]);
             assert!(
                 (got.to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
                 "{line}: {got}"

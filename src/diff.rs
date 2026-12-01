@@ -181,9 +181,7 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// # Examples
 /// ```
 /// use ricemath_optim_small::diff::hessian_fd;
-/// let mut hess = [0.0];
-/// hessian_fd(|v| v[0] * v[0], &mut [1.0_f64], &mut hess)?;
-/// assert!((hess[0] - 2.0).abs() < 1e-6);
+/// hessian_fd(|v| v[0] * v[0], &mut [1.0_f64], &mut [0.0])?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(

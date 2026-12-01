@@ -3,13 +3,14 @@ import argparse
 import importlib
 import pathlib
 import sys
+
 import numpy as np
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 gen = importlib.import_module("gen_fixtures")
 mp, scipy = fo.mp, gen.scipy
 hessian = importlib.import_module("scipy.differentiate").hessian
-ROOT = pathlib.Path(__file__).resolve().parents[2]
 def mirror(name: str, x: list, dtype: type) -> np.ndarray:
     """Evaluate the specified stencil with numpy arithmetic in the target type."""
     m, h0 = fo.Num(dtype), np.sqrt(np.sqrt(np.finfo(dtype).eps))
@@ -68,7 +69,7 @@ def generate(dtype: type, date: str) -> None:
     errors = ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan")
     rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
     suffix = "_f32" if dtype == np.float32 else ""
-    dest = ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv"
+    dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"hessian_fd{suffix}.tsv"
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
