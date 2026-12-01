@@ -1,108 +1,128 @@
 # ricemath-optim-small
 
-Small optimizers in Rust for `f32` and `f64`: bounded 1-D minimization (golden section, Brent), a downhill
-bracket search, Nelder-Mead and Powell for minimization without derivatives, Levenberg-Marquardt for
-nonlinear least squares (with a caller Jacobian or a forward-difference Jacobian), the covariance of the
-fitted parameters, and the helpers that these need (Cholesky solve, finite-difference gradient and
-Jacobian). The caller gives the function as a closure and the work memory as slices: no allocation,
-`no_std`, no unsafe code, results bit-identical on every platform (all transcendental math through `libm`).
+Rust optimization for engineers and scientists: golden-section and Brent scalar minimization,
+Nelder-Mead and Powell derivative-free minimization, and Levenberg-Marquardt nonlinear least squares,
+with caller-defined units for parameters, objective values, and residuals.
 
-## Status: release 0.1 ready for the owner
+## What you can compute
 
-All release 0.1 items are implemented and validated. Version 0.1.0 is ready for the owner;
-nothing is on crates.io yet, and `publish = false` remains set. See the
-[release checklist](docs/release-checklist-0.1.md) and [changelog](CHANGELOG.md).
+These guide paths are reserved for the next documentation rows; the pages are not yet present.
+Until then, use the function index and module rustdoc.
 
-Every method is checked against an mpmath oracle at 70 digits: the minimizer of each test problem in closed
-form (or the root of its gradient), with a bound from the tolerances, the Hessian at the minimizer and the
-rounding of the function; an independent mpmath route; scipy values as a coarse check; and evaluation counts
-against a float mirror of the stated method.
+- [Minimize a scalar function within bounds](docs/guide/minimize-scalar-function.md): golden-section search and Brent's method; downhill bracketing from two starts.
+- [Minimize a function without derivatives](docs/guide/minimize-without-derivatives.md): Nelder-Mead simplex and Powell direction-set methods.
+- [Fit nonlinear least squares](docs/guide/fit-nonlinear-least-squares.md): Levenberg-Marquardt with a caller or finite-difference Jacobian.
+- [Compute fitted parameter covariance](docs/guide/compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
+- [Compute finite-difference derivatives](docs/guide/compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
+- [Solve a positive definite linear system](docs/guide/solve-positive-definite-system.md): Cholesky factorization and solve.
 
-```rust
-use ricemath_optim_small::{Options, golden};
+## Install and minimize a scalar function
 
-let m = golden(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()).unwrap();
-// m.x is close to 2; m.evaluations counts the calls of the closure.
+Release 0.1.0 is implemented but unpublished, with `publish = false`.
+Add a local checkout dependency to your application's `Cargo.toml`; adjust the path to your checkout:
+
+```toml
+[dependencies]
+ricemath-optim-small = { path = "../ricemath-optim-small" }
 ```
 
-Minimize a two-variable quadratic without derivatives. The work array is caller-owned:
+Find a bounded scalar minimum with Brent's method. This example uses a dimensionless quadratic.
+`Scalar` contains the point, value, final bracket, evaluation and iteration counts, and stop reason.
 
 ```rust
-use ricemath_optim_small::{Options, nelder_mead, nelder_mead_work_len};
+use ricemath_optim_small::{Error, Options, brent_min};
 
-let mut x = [0.0_f64, 0.0];
-let mut work = [0.0; nelder_mead_work_len(2)];
-let minimum = nelder_mead(
-    |p| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2),
-    &mut x,
-    &Options::default(),
-    &mut work,
-).unwrap();
-assert!((x[0] - 1.0).abs() < 1e-6 && (x[1] + 2.0).abs() < 1e-6);
-assert!(minimum.value < 1e-12);
+let options = Options::<f64>::default();
+let objective = |x: f64| (x - 2.0) * (x - 2.0);
+let minimum = brent_min(objective, 0.0, 5.0, &options)?;
+assert!((minimum.x - 2.0).abs() <= options.x_tolerance(2.0));
+assert!(minimum.value >= 0.0);
+assert!(minimum.evaluations > 0);
+// Propagate input and convergence errors to the caller.
+Ok::<(), Error<f64>>(())
 ```
 
-Fit `y = a x` to (1, 2), (2, 4), (3, 6), supplying the residuals and row-major Jacobian:
+For slice-based minimizers, allocate the work slice yourself using the corresponding length helper.
+The library allocates nothing and leaves the best parameters in your mutable `x` slice.
+See the [release checklist](docs/release-checklist-0.1.md) and [changelog](CHANGELOG.md).
 
-```rust
-use ricemath_optim_small::{Options, levenberg_marquardt, lm_work_len};
+## Function index
 
-let residual = |p: &[f64], r: &mut [f64]| {
-    for (ri, xi) in r.iter_mut().zip([1.0, 2.0, 3.0]) {
-        *ri = (p[0] - 2.0) * xi;
-    }
-};
-let jacobian = |_p: &[f64], j: &mut [f64]| j.copy_from_slice(&[1.0, 2.0, 3.0]);
-let mut p = [0.5_f64];
-let mut work = [0.0; lm_work_len(3, 1)];
-levenberg_marquardt(
-    residual, jacobian, &mut p, 3, &Options::default(), &mut work,
-).unwrap();
-assert!((p[0] - 2.0).abs() < 1e-8);
-```
+Every free function re-exported by [the crate root](src/lib.rs) appears below.
+Units are caller-defined: `U_i` denotes parameter `x_i` units, `V` objective units, and `R`
+common residual units. Scale residuals to compatible units before summing their squares.
+`n` (parameters), `m` (residuals), evaluation counts, and workspace lengths are dimensionless counts.
+Outputs written to slices are described even when the function returns `Result<(), Error<T>>`.
 
-The crate is unit-neutral: `x`, `f` and the tolerances are in the units of the caller.
+| Function | Returns or writes (units) | Main inputs (units) | Method and input note |
+|---|---|---|---|
+| `golden` | `Scalar`: point and bracket (`U`), value (`V`), counts and stop | Closure `f: U → V`; endpoints `a`, `b` (`U`); options | Kiefer golden-section search; finite distinct endpoints; assumes a unimodal objective for a minimum over the interval. |
+| `brent_min` | `Scalar`: point and bracket (`U`), value (`V`), counts and stop | Closure `f: U → V`; endpoints `a`, `b` (`U`); options | Brent golden and parabolic steps; finite distinct endpoints; assumes a unimodal objective for a minimum over the interval. |
+| `bracket_min` | `Bracket`: three points (`U`), their values (`V`), evaluation count | Closure `f: U → V`; starts `a`, `b` (`U`); options | Downhill golden-ratio growth; starts are not bounds; returns `fb <= fa` and `fb <= fc`. |
+| `nelder_mead` | `Minimum`: value (`V`), counts and stop; best `x_i` (`U_i`) | Objective (`V`); mutable start `x_i` (`U_i`); options; work | Nelder-Mead simplex; finite nonempty start; no box constraints in this root function. |
+| `nelder_mead_work_len` | Workspace length (elements) | Parameter count `n` | `(n + 1)n + (n + 1) + 3n`; reserve this many float elements. |
+| `powell` | `Minimum`: value (`V`), counts and stop; best `x_i` (`U_i`) | Objective (`V`); mutable start `x_i` (`U_i`); options; work | Powell direction sets with bracket and Brent line searches; finite nonempty start. |
+| `powell_work_len` | Workspace length (elements) | Parameter count `n` | `n² + 3n`; reserve this many float elements. |
+| `levenberg_marquardt` | `Minimum`: cost `sum(r²)/2` (`R²`), counts and stop; best `x_i` (`U_i`) | Residual closure (`R`); Jacobian closure (`R/U_i`); start (`U_i`); `m`; options; work | Levenberg-Marquardt with caller Jacobian; row-major `m × n` Jacobian; `m >= n`. |
+| `levenberg_marquardt_fd` | `Minimum`: cost `sum(r²)/2` (`R²`), counts and stop; best `x_i` (`U_i`) | Residual closure (`R`); start (`U_i`); `m`; options; work | Same damping method with forward differences; Jacobian residual calls count as evaluations. |
+| `lm_work_len` | Workspace length (elements) | Residual count `m`, parameter count `n` | `mn + 2m + 2n² + 3n`; shared by both least-squares methods. |
+| `covariance` | Row-major covariance entry `cov_ij` (`U_i U_j`); success `()` | Final Jacobian (`R/U_i`); `m`, `n`; cost (`R²`); output; work | `s²(JᵀJ)⁻¹`, `s² = 2 cost / (m - n)`; `m > n`; work `n² + n`; requires positive definite `JᵀJ`. |
+| `gradient_fd` | Writes `g_i` (`V/U_i`); returns evaluation count | Objective (`V`); mutable `x_i` (`U_i`); output `g` | Central differences; `2n` evaluations; restores `x` bits, including on errors. |
+| `jacobian_fd` | Writes row-major `J_ki` (`R/U_i`); returns evaluation count | Residual closure (`R`); mutable `x_i` (`U_i`); baseline `r0` (`R`); output; work | Forward differences; `n` evaluations; restores `x`; `m = r0.len()`; work `m`. |
+| `cholesky_factor` | Writes lower factor `L` (`sqrt(A units)` for uniform-unit `A`); success `()` | Row-major symmetric positive definite `A` (caller units); order `n` | Cholesky `A = LLᵀ`; reads and overwrites only the lower triangle; requires `n²` storage. |
+| `cholesky_solve` | Replaces `b` with solution (`b units / A units` for uniform-unit `A`); success `()` | Lower factor `L` (`sqrt(A units)`); order `n`; right-hand side `b` | Solves `LLᵀx = b`; supply the factor from `cholesky_factor`; `n²` factor entries and `n` right-hand-side entries. |
 
-## Functions
+## Errors and input rules
 
-The summaries and input ranges below condense `spec/*.yaml`. Errors are the `worst` values in
-[the validation report](docs/validation-report.json): the largest route O error
-`|result - oracle| / (u * scale)` over each function's fixture rows, for each type.
-Here `u` is the type's epsilon or 1, as specified by the row; the acceptance bound is `k`.
-These are measured errors on the fixtures, not absolute errors or a global accuracy guarantee.
-A dash means no separate numerical measurement; Cholesky factorization is measured with the solve.
+Fallible functions return `Result<_, Error<T>>`. `Error<T>` is non-exhaustive; handle additional
+variants with a fallback when matching. Length helpers return `usize` and do not validate dimensions.
 
-| Item | What it gives | Stated range (short form) | O error f64 | O error f32 |
-|---|---|---|---:|---:|
-| `golden` | Closed-interval minimum by golden-section search | Finite, distinct endpoints; valid options | 7.559e-1 | 7.330e-1 |
-| `brent_min` | Closed-interval minimum by golden and parabolic steps | Finite, distinct endpoints; valid options | 1.979e0 | 1.919e0 |
-| `bracket_min` | Downhill bracket with f(b) <= f(a), f(c) | Finite, distinct starts; valid max_evals | 5.172e-1 | 4.329e-1 |
-| `nelder_mead` | Derivative-free minimum by a simplex | Finite, nonempty x; valid options; sufficient work | 3.133e-1 | 2.021e-1 |
-| `nelder_mead_work_len` | Work length for the simplex method | (n + 1)n + (n + 1) + 3n elements | — | — |
-| `powell` | Derivative-free minimum by direction sets | Finite, nonempty x; valid options; sufficient work | 5.271e-3 | 8.128e-2 |
-| `powell_work_len` | Work length for the direction-set method | n² + 3n elements | — | — |
-| `cholesky_factor` | Factorization A = L Lᵀ | n >= 1; n² storage; positive definite | — (solve below) | — (solve below) |
-| `cholesky_solve` | Solve using a Cholesky factor | n >= 1; n² factor; n right-hand-side values | 2.500e-1 | 5.349e-1 |
-| `gradient_fd` | Central-difference gradient | Finite, nonempty x; n output values | 1.550e0 | 1.410e0 |
-| `jacobian_fd` | Forward-difference Jacobian | Finite, nonempty x; nonempty r0; mn output; m work | 1.760e0 | 8.704e-1 |
-| `levenberg_marquardt` | Nonlinear least squares with a caller Jacobian | Finite, nonempty x; m >= n; valid options; sufficient work | 7.106e-1 | 5.310e-1 |
-| `levenberg_marquardt_fd` | Nonlinear least squares with a forward-difference Jacobian | Finite, nonempty x; m >= n; valid options; sufficient work | 5.412e-1 | 4.867e-1 |
-| `lm_work_len` | Work length for either least-squares method | mn + 2m + 2n² + 3n elements | — | — |
-| `covariance` | Parameter covariance s²(JᵀJ)⁻¹, s² = 2 cost / (m - n) | n >= 1; m > n; finite cost >= 0; mn Jacobian; n² output; n²+n work; positive definite JᵀJ | 9.467e-1 | 1.115e0 |
-| `Float` | Sealed floating-point operations through libm | f32 and f64 | — | — |
-| `Error` | Input, non-finite, iteration-limit and factorization errors | Generic over the value type; non-exhaustive | — | — |
-| `Options` | Tolerances and iteration/evaluation limits | Finite, nonnegative tolerances; positive limits | — | — |
-| `Stop` | Successful termination reason | Tolerance, Gradient, SmallStep, NoProgress | — | — |
-| `Scalar` | 1-D point, value, bracket, counts and stop reason | Same units as the caller | — | — |
-| `Bracket` | Three points, function values and evaluation count | Middle point brackets a downhill minimum | — | — |
-| `Minimum` | n-D value, counts and stop reason | Best point returned in the caller's x | — | — |
-| `VERSION` | Crate version from Cargo.toml | 0.1.0 | — | — |
+| Error | When it occurs |
+|---|---|
+| `InvalidInput { name, reason }` | Non-finite scalar endpoints, equal endpoints, empty or non-finite parameter slices, invalid dimensions, short output/work slices, invalid options, or covariance cost that is negative or non-finite. The named argument identifies the failure. |
+| `NonFiniteValue { evaluations }` | A minimizer's starting objective or residual is NaN/infinite, or a finite-difference helper samples a non-finite value. |
+| `IterationLimit { x, value, iterations, evaluations }` | An iteration/evaluation limit, bracket growth overflow, or failed Powell line search. Carries the best value; scalar methods also carry the best point. Slice methods leave the best point in `x` and set this error's scalar `x` to NaN. |
+| `NotPositiveDefinite { column }` | A Cholesky pivot is not positive in the selected arithmetic, including factorization of `JᵀJ` for covariance. Earlier factor columns may already be overwritten. |
 
-For n-D methods, use the corresponding work-length helper. A non-finite starting value is an
-error; non-finite trial values in minimizers compare as positive infinity. Finite-difference
-helpers reject non-finite evaluations. `IterationLimit` carries the best value; slice methods
-leave the best point in `x`. See the specs and API docs for the complete input checks.
+Minimizers compare non-finite trial values as positive infinity. Finite-difference helpers instead
+reject non-finite samples. Supply a valid factor to `cholesky_solve`; it assumes valid pivots.
+Inputs are checked before computation; see [specs](spec/) and each function's rustdoc for check order.
+Options require finite nonnegative tolerances and positive limits. Absolute position and objective
+tolerances use parameter and objective units; relative tolerances are dimensionless. For least squares,
+`gtol` applies to the largest component of `Jᵀr`; scale parameters and residuals consistently.
 
-## Licence
+Use `f32` or `f64` throughout the closures and slices; the sealed `Float` trait supports those types.
+`Options::<f32>::default()` and `Options::<f64>::default()` choose tolerances from the type's epsilon.
+Disable the default `std` feature with `default-features = false` in the dependency table for `no_std`.
+Work slices remain caller-owned. Transcendental operations go through `libm`.
 
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+## Accuracy and validation
+
+[The validation report](docs/validation-report.json) records 1,014 fixture rows: 545 for `f64`, 469 for `f32`, including 120 expected-error rows.
+Route O compares against mpmath at 70 digits; independent route S checks the oracle during fixture generation.
+Route X supplies scipy/numpy float64 comparisons where available: 264 report rows have an `x` comparison; bracketing and covariance use property checks instead.
+Route P checks invariants and evaluation counts: 616 report rows have count checks against the float mirror, alongside method-specific properties.
+`worst` is the largest route O ratio `|result - oracle| / (u × scale)`, compared with each fixture's factor `k`; it is not a global error bound. See [PLAN.md](PLAN.md) and [specs](spec/) for bounds and route details.
+
+## Citations and licence
+
+The [specs](spec/) record all method citations below as `read: none`, `locator: missing`.
+No paper or book text was read to write these methods; the module docs state the mathematics used.
+
+- Kiefer, J. (1953), *Sequential minimax search for a maximum*, Proceedings of the American Mathematical Society 4: golden-section search.
+- Brent, R. P. (1973), *Algorithms for Minimization without Derivatives*, Prentice-Hall: scalar minimization.
+- Nelder, J. A. and Mead, R. (1965), *A simplex method for function minimization*, The Computer Journal 7.
+- Lagarias, J. C., Reeds, J. A., Wright, M. H. and Wright, P. E. (1998), *Convergence properties of the Nelder-Mead simplex method in low dimensions*, SIAM Journal on Optimization 9.
+- Powell, M. J. D. (1964), *An efficient method for finding the minimum of a function of several variables without calculating derivatives*, The Computer Journal 7.
+- Levenberg, K. (1944), *A method for the solution of certain non-linear problems in least squares*, Quarterly of Applied Mathematics 2.
+- Marquardt, D. W. (1963), *An algorithm for least-squares estimation of nonlinear parameters*, Journal of the Society for Industrial and Applied Mathematics 11.
+- Madsen, K., Nielsen, H. B. and Tingleff, O. (2004), *Methods for Non-Linear Least Squares Problems*, Technical University of Denmark: gain-ratio damping.
+- Golub, G. H. and Van Loan, C. F., *Matrix Computations*: Cholesky factorization.
+
+Bracketing, finite-difference step rules, and linearized covariance cite textbook mathematics without
+an identified source text (`read: none`, `locator: missing`). Oracle software: mpmath 1.4.1,
+numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause); called for reference values only, source not read.
+The specs record numpy/scipy entries as `read: none`, with route-use notes as locators.
+See [PROVENANCE.md](PROVENANCE.md) and [NOTICE](NOTICE) for the complete record.
+
+Licence: MIT OR Apache-2.0, as declared in [Cargo.toml](Cargo.toml).
