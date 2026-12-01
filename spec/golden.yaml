@@ -1,0 +1,30 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: golden
+module: golden
+status: implemented
+row: seed
+items: [golden]
+signatures: |
+  pub fn golden<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+summary: "the minimum of a function on a closed interval by golden-section search"
+fixture: cases.tsv golden
+formula: "x1 = lo + g (hi - lo), x2 = hi - g (hi - lo), g = (3 - sqrt 5) / 2; keep the part of the interval around the smaller value; stop when hi - lo <= 2 (xtol_abs + xtol_rel |x|)"
+range_note: "a, b finite and different (either order); Options::validate; NonFiniteValue when both first values are not finite; IterationLimit at max_iter or max_evals"
+citations:
+  - source: "Kiefer, J. (1953), Sequential minimax search for a maximum, Proceedings of the American Mathematical Society 4"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.minimize_scalar (method bounded)"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the minimizer in closed form (mpmath at 70 digits, the constants of the problem rounded to the type); route S: mpmath.findroot of the derivative (agreement 1e-60); bound k * (xtol (1 + |o|) + 4 eps |o| + sqrt(8 eps |f*| / f''))"
+    test: tests/golden.rs
+  - route: X
+    what: "scipy.optimize.minimize_scalar bounded with xatol = xtol (1 + |o|), the x column"
+    test: tests/golden.rs
+  - route: P
+    what: "the evaluations are at most max(2 e, e + 30) of the mirror; x stays in the returned bracket; evaluations = iterations + 2; a minimum at an end of the interval (problem edge)"
+    test: tests/golden.rs
+types: [f32, f64]

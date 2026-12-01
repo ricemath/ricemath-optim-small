@@ -1,0 +1,31 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: diff
+module: diff
+status: planned
+row: FINITE-DIFFERENCES
+items: [gradient_fd, jacobian_fd]
+signatures: |
+  pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], g: &mut [T]) -> Result<u32, Error<T>>
+  pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(f: F, x: &mut [T], r0: &[T], jac: &mut [T], work: &mut [T]) -> Result<u32, Error<T>>
+summary: "the central-difference gradient and the forward-difference Jacobian"
+fixture: cases.tsv gradient_fd
+formula: "g_j = (f(x + h e_j) - f(x - h e_j)) / (x_j + h - (x_j - h)), h = cbrt(eps) |x_j| (cbrt(eps) at 0); J_kj = (r_k(x + h e_j) - r_k(x)) / h, h = sqrt(eps) |x_j| (sqrt(eps) at 0), h made exact"
+range_note: "x not empty and finite; g at least n; r0 not empty, jac at least m n, work at least m; NonFiniteValue for a value that is not finite"
+citations:
+  - source: "finite-difference derivatives with the step rules sqrt(eps) |x| and cbrt(eps) |x| (textbook rules; no source text was read)"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.approx_fprime"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the exact gradient (mpmath.diff at 70 digits) and the exact Jacobian (closed form); bound k * eps^(2/3) (1 + |o| + |f| + |x_i o|) and k * sqrt(eps) (1 + |o| + |r_k| + |x_j o|)"
+    test: tests/diff.rs
+  - route: X
+    what: "scipy.optimize.approx_fprime float64 for the gradient, the x column"
+    test: tests/diff.rs
+  - route: P
+    what: "x is unchanged after the call (bits); the evaluation counts are 2 n and n"
+    test: tests/diff.rs
+types: [f32, f64]

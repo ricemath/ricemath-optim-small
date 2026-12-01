@@ -1,0 +1,30 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: covariance
+module: covariance
+status: planned
+row: PARAMETER-COVARIANCE
+items: [covariance]
+signatures: |
+  pub fn covariance<T: Float>(jac: &[T], m: usize, n: usize, cost: T, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+summary: "the covariance s^2 (J^T J)^-1 of the parameters of a least-squares fit, s^2 = 2 cost / (m - n)"
+fixture: cases.tsv covariance
+formula: "A = J^T J; Cholesky A = L L^T; column j of A^-1 from L L^T c = e_j; cov = s^2 A^-1"
+range_note: "n >= 1; m > n; jac at least m n; cost finite and at least 0; cov at least n n; work at least n n + n; NotPositiveDefinite for a J^T J that is not positive definite"
+citations:
+  - source: "the linearized covariance of least-squares estimates (textbook statistics; no source text was read)"
+    locator: "missing"
+    read: none
+  - source: "numpy (BSD-3-Clause), numpy 2.5.5"
+    locator: "not used for route X of this item"
+    read: none
+validation:
+  - route: O
+    what: "s^2 (J^T J)^-1 with mpmath.inverse at 70 digits (route S: R^-1 R^-T from mpmath.qr of J); bound k * eps * s^2 (|A^-1| |A| |A^-1|)_ij"
+    test: tests/covariance.rs
+  - route: X
+    what: "none (the x column is '-'): the route X check is the symmetry of the result and A cov = s^2 I to the bound"
+    test: tests/covariance.rs
+  - route: P
+    what: "cov is symmetric; A cov = s^2 I to the bound; a zero column of J gives NotPositiveDefinite"
+    test: tests/covariance.rs
+types: [f32, f64]

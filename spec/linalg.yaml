@@ -1,0 +1,31 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: linalg
+module: linalg
+status: planned
+row: CHOLESKY-SOLVE
+items: [cholesky_factor, cholesky_solve]
+signatures: |
+  pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>>
+  pub fn cholesky_solve<T: Float>(l: &[T], n: usize, b: &mut [T]) -> Result<(), Error<T>>
+summary: "the Cholesky factorization A = L L^T of a symmetric positive definite matrix and the solve with it"
+fixture: cases.tsv cholesky_solve
+formula: "l_jj = sqrt(a_jj - sum l_jk^2), l_ij = (a_ij - sum l_ik l_jk) / l_jj; L y = b forward, L^T x = y back"
+range_note: "n >= 1; a (l) at least n n, b at least n values; a pivot that is not greater than 0 gives NotPositiveDefinite"
+citations:
+  - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (book; the Cholesky factorization; not on this machine)"
+    locator: "missing"
+    read: none
+  - source: "numpy (BSD-3-Clause), numpy 2.5.5, numpy.linalg.solve"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.lu_solve at 70 digits (route S: the inverse matrix, agreement 1e-60); bound k * eps * (|A^-1| (|A| |x| + |b|))_i, k from a float mirror"
+    test: tests/linalg.rs
+  - route: X
+    what: "numpy.linalg.solve float64, the x column"
+    test: tests/linalg.rs
+  - route: P
+    what: "A x = b holds for the result to the bound; an indefinite matrix gives NotPositiveDefinite"
+    test: tests/linalg.rs
+types: [f32, f64]

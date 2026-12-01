@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-optim-small"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Small optimizers for f32 and f64: bounded 1-D minimization, Nelder-Mead and Powell without derivatives, Levenberg-Marquardt least squares and the parameter covariance; no allocation, no_std."

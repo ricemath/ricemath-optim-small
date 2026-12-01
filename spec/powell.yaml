@@ -1,0 +1,31 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: powell
+module: powell
+status: planned
+row: POWELL
+items: [powell, powell_work_len]
+signatures: |
+  pub fn powell<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub const fn powell_work_len(n: usize) -> usize
+summary: "a minimum of a function of n variables without derivatives by Powell's direction-set method"
+fixture: cases.tsv powell
+formula: "line searches (bracket_min, then brent_min) along each direction; the new direction x - x_start replaces the direction of the largest decrease when the extrapolation test t < 0 holds; stop when 2 (fs - fx) <= ftol_rel (|fs| + |fx|) + ftol_abs"
+range_note: "x not empty and finite; Options::validate; work at least n n + 3 n; NonFiniteValue when f(x) is not finite; IterationLimit at max_iter or max_evals or a failed line search (x holds the best point)"
+citations:
+  - source: "Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7"
+    locator: "missing"
+    read: none
+  - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.minimize (method Powell)"
+    locator: "route X values only (called, source not read)"
+    read: none
+validation:
+  - route: O
+    what: "the minimizer in closed form (mpmath at 70 digits); route S: mpmath.findroot of the gradient; the bound of nelder_mead"
+    test: tests/powell.rs
+  - route: X
+    what: "scipy.optimize.minimize Powell with xtol and ftol, the x column"
+    test: tests/powell.rs
+  - route: P
+    what: "the evaluations are at most max(2 e, e + 30) of the mirror; the value is not above f(x0)"
+    test: tests/powell.rs
+types: [f32, f64]

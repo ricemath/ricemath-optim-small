@@ -1,0 +1,27 @@
+# Spec of public items; checked by tools/check_specs.py.
+name: bracket
+module: bracket
+status: planned
+row: BRACKET-MINIMUM
+items: [bracket_min]
+signatures: |
+  pub fn bracket_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Bracket<T>, Error<T>>
+summary: "three points a, b, c with b between a and c and f(b) <= f(a), f(b) <= f(c), by a downhill search with golden-ratio growth"
+fixture: cases.tsv bracket_min
+formula: "order the start points so that f falls from a to b; c = b + phi (b - a), phi = 1.618033988749895; while f(c) < f(b): shift (a, b) = (b, c), new c"
+range_note: "a, b finite and different; Options::validate (max_evals only); NonFiniteValue when f(a) is not finite; IterationLimit when the search makes max_evals evaluations or c overflows"
+citations:
+  - source: "the downhill bracket search with golden-ratio growth (textbook method; no source text was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the same steps in mpmath at 70 digits from the rounded start points (the exact run); route S: the bracket property in mpmath; unit eps, scale |o| + 4 max(|a|, |b|, |c|)"
+    test: tests/bracket.rs
+  - route: X
+    what: "none: the method has no independent library value (the x column is '-'); the check of route X is the property fb <= fa, fb <= fc of the result"
+    test: tests/bracket.rs
+  - route: P
+    what: "b lies strictly between a and c, fb <= fa and fb <= fc; the evaluations equal those of the exact run"
+    test: tests/bracket.rs
+types: [f32, f64]
