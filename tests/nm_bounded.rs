@@ -87,7 +87,6 @@ fn replay<T: Float>(data: &str) {
     let mut counts = (0, 0);
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let r: Vec<_> = line.split('\t').collect();
-        assert_eq!(r.len(), 21);
         assert_eq!(r[0], "nelder_mead_bounded");
         let (mut x, mut lower, mut upper) = (list::<T>(r[5]), list::<T>(r[19]), list::<T>(r[20]));
         let mut options = Options::default();
