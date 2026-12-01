@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib
+import math
 import pathlib
-import platform
 import sys
 import typing
 
@@ -42,10 +42,8 @@ def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
 def callbacks(name: str, num: object, weights: list[float]) -> tuple:
     """Return scaled residual and analytic Jacobian callbacks."""
     arithmetic = typing.cast("typing.Any", num)
-    truth = ([arithmetic.c(1.), arithmetic.c(2.)] if name == "line"
-             else [arithmetic.c(2.), arithmetic.c(-.5)])
-    if name == "gaussian":
-        truth = [arithmetic.c(2.), arithmetic.c(1.)]
+    truth = [arithmetic.c(v) for v in {"line": [1., 2.], "decay": [2., -.5],
+                                      "gaussian": [2., 1.]}[name]]
     times = [arithmetic.c(i / 2) for i in range(6)]
     obs = [model(name, truth, t, num) + arithmetic.c((i % 3 - 1) / 16)
            for i, t in enumerate(times)]
@@ -96,7 +94,7 @@ def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     # All input constants are binary fractions shared by both precisions.
     sp = least_squares(xr, STARTS[name], method="lm", xtol=1e-13, ftol=1e-13, gtol=1e-13)
     scales = [tol * (1 + abs(float(v))) + 4 * eps * abs(float(v))
-              + gen.math.sqrt(8 * eps * abs(float(optimum)) / lo) for v in root]
+              + math.sqrt(8 * eps * abs(float(optimum)) / lo) for v in root]
     scales.append(hi * max(scales) ** 2 + 4 * eps * abs(float(optimum)))
     writer = gen.Writer(dtype)
     values = zip([*root, optimum], [*fit.x, fit.value], scales, strict=True)
@@ -126,18 +124,13 @@ if __name__ == "__main__":
             suffix = "_f32" if dtype is np.float32 else ""
             output = path / f"lm_weighted{suffix}.tsv"
             with output.open("w", encoding="utf-8", newline="") as stream:
-                stream.write("# generator: tools/oracle/gen_lm_weighted.py 1.0; "
-                             f"python {platform.python_version()}; "
-                             f"mpmath {mp.__version__}; numpy {np.__version__}; "
-                             f"scipy {scipy.__version__}; date {date}\n")
-                stream.write("# O: weighted normal equations, mpmath 70 digits; "
-                             "X: scipy least_squares lm.\n"
-                             "# Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|"
-                             "+sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.\n"
-                             "# k: power of two >= 4*mirror error/scale, at least 2; "
-                             "mirror uses numpy.\n"
-                             "# X check: |y-x| <= k*scale+|x-o|; "
-                             "evaluation count <= max(2*evals,evals+30).\n")
+                stream.write(f"""# generator: tools/oracle/gen_lm_weighted.py 1.0; python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}
+# O: weighted normal equations, mpmath 70 digits; X: scipy least_squares lm.
+# Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|
+# +sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.
+# k: power of two >= 4*mirror error/scale, at least 2; mirror uses numpy.
+# X check: |y-x| <= k*scale+|x-o|; evaluation count <= max(2*evals,evals+30).
+""")
                 writer = csv.DictWriter(stream, COLUMNS, delimiter="\t")
                 writer.writeheader()
                 writer.writerows(data)

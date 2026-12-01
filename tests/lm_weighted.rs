@@ -81,13 +81,10 @@ fn replay<T: Float>(data: &str) {
         let result = solve(c[1], Some(&weights), &mut x, &options);
         counts.0 += 1;
         if c[11] != "-" {
-            assert!(matches!(
-                result,
-                Err(Error::InvalidInput {
-                    name: "weights",
-                    ..
-                })
-            ));
+            let Err(Error::InvalidInput { name, .. }) = result else {
+                panic!("{line}");
+            };
+            assert_eq!(name, "weights");
             counts.1 += 1;
             continue;
         }
