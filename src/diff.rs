@@ -227,12 +227,10 @@ pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(
     }
     Ok(evaluations)
 }
-
 fn hessian_step<T: Float>(x: T, h0: T) -> T {
     let h = h0 * x.abs();
     (x + if h == T::ZERO { h0 } else { h }) - x
 }
-
 fn hessian_sample<T: Float, F: FnMut(&[T]) -> T>(
     f: &mut F,
     x: &mut [T],

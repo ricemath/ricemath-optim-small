@@ -1,7 +1,5 @@
 """Generate Hessian reference data using independent mpmath and scipy routes."""
 
-from __future__ import annotations
-
 import argparse
 import importlib
 import math
@@ -17,12 +15,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VERSION = "1.0"
-
-
-def points(name: str) -> list[list[float]]:
-    """Return four points, including a zero component, for each problem."""
-    n = {"sphere3": 3, "ellipse4": 4}.get(name, 2)
-    return [[0.0] * n, [1.0] * n, [-1.25, 0.75, 2.0, -0.5][:n], [2.5, -0.5, 1.5, 3.0][:n]]
 
 
 def mirror(name: str, x: list, dtype: type) -> np.ndarray:
@@ -42,12 +34,9 @@ def mirror(name: str, x: list, dtype: type) -> np.ndarray:
     for i, hi in enumerate(hs):
         out[i, i] = (sample(i, i, 1, 1) - dtype(2) * f0 + sample(i, i, -1, -1)) / (hi * hi)
         for j in range(i + 1, len(x)):
-            out[i, j] = (
-                sample(i, j, 1, 1)
-                - sample(i, j, 1, -1)
-                - sample(i, j, -1, 1)
-                + sample(i, j, -1, -1)
-            ) / (dtype(4) * hi * hs[j])
+            out[i, j] = ((sample(i, j, 1, 1) - sample(i, j, 1, -1)
+                          - sample(i, j, -1, 1) + sample(i, j, -1, -1))
+                         / (dtype(4) * hi * hs[j]))
             out[j, i] = out[i, j]
     return out
 
@@ -68,13 +57,11 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
             orders = [int(k == i) + int(k == j) for k in range(len(x))]
             exact = float(mp.diff(lambda *v: fo.fn(name, list(v), m), xm, orders))
             scale = max(1.0, abs(float(fo.fn(name, xm, m)))) / max(1.0, abs(float(x[i] * x[j])))
-            ratio = abs(float(approx[i, j]) - exact) / (
-                math.sqrt(float(np.finfo(dtype).eps)) * scale
-            )
+            unit = math.sqrt(float(np.finfo(dtype).eps)) * scale
+            ratio = abs(float(approx[i, j]) - exact) / unit
             k = 2 ** math.ceil(math.log2(max(16.0, 4.0 * ratio)))
-            if not math.isfinite(float(cross[i, j])) or abs(cross[i, j] - exact) > 1e-6 * max(
-                1.0, abs(exact)
-            ):
+            cross_error = abs(float(cross[i, j]) - exact)
+            if not math.isfinite(cross_error) or cross_error > 1e-6 * max(1.0, abs(exact)):
                 msg = f"scipy Hessian disagrees: {name} {text} {i} {j}"
                 raise ValueError(msg)
             rows.append(
@@ -96,7 +83,9 @@ def generate(dtype: type, date: str) -> None:
         "function\tproblem\tx\ti\tj\to\tk\tscale\tcross",
     ]
     for name in ("sphere3", "rosenbrock", "beale", "booth", "ellipse4"):
-        for point in points(name):
+        n = {"sphere3": 3, "ellipse4": 4}.get(name, 2)
+        points = [[0.0]*n, [1.0]*n, [-1.25, 0.75, 2.0, -0.5][:n], [2.5, -0.5, 1.5, 3.0][:n]]
+        for point in points:
             rows.extend(case_rows(name, point, dtype))
     errors = ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan")
     rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
