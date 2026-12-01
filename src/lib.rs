@@ -25,6 +25,16 @@
 //! assert!((m.value + 1.0).abs() < 1e-14);
 //! ```
 //!
+//! Every function is also at the crate root:
+//!
+//! ```
+//! use ricemath_optim_small::{
+//!     brent_min, bracket_min, cholesky_factor, cholesky_solve, covariance, golden, gradient_fd,
+//!     jacobian_fd, levenberg_marquardt, levenberg_marquardt_fd, lm_work_len, nelder_mead,
+//!     nelder_mead_work_len, powell, powell_work_len,
+//! };
+//! ```
+//!
 //! A least-squares fit of `y = a x` to the points (1, 2), (2, 4), (3, 6):
 //!
 //! ```
