@@ -15,7 +15,8 @@ fn row<T: Float>(c: &Case, finite_difference: bool) -> Result<Outcome<T>, Error<
     }
     let n = x.len();
     let m = c.m();
-    let mut work = vec![T::ZERO; lm_work_len(m, n).saturating_sub(usize::from(c.variant == "short_work"))];
+    let mut work =
+        vec![T::ZERO; lm_work_len(m, n).saturating_sub(usize::from(c.variant == "short_work"))];
     let options = c.options::<T>();
     let fit = if finite_difference {
         levenberg_marquardt_fd(|v, r| p.residual(v, r), &mut x, m, &options, &mut work)?
@@ -31,7 +32,10 @@ fn row<T: Float>(c: &Case, finite_difference: bool) -> Result<Outcome<T>, Error<
     };
     let mut values = x;
     values.push(fit.value);
-    Ok(Outcome { values, evals: Some(fit.evaluations) })
+    Ok(Outcome {
+        values,
+        evals: Some(fit.evaluations),
+    })
 }
 
 fn analytic<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
@@ -88,14 +92,8 @@ fn rosen<T: Float>(tol: T) {
     assert!(matches!(fit.stop, Stop::Gradient | Stop::SmallStep));
     assert!(fit.value <= start_cost);
     let mut x_fd = start;
-    let fd = levenberg_marquardt_fd(
-        |v, r| p.residual(v, r),
-        &mut x_fd,
-        2,
-        &options,
-        &mut work,
-    )
-    .unwrap();
+    let fd =
+        levenberg_marquardt_fd(|v, r| p.residual(v, r), &mut x_fd, 2, &options, &mut work).unwrap();
     assert!((x_fd[0] - T::ONE).abs() <= tol && (x_fd[1] - T::ONE).abs() <= tol);
     assert!(matches!(fd.stop, Stop::Gradient | Stop::SmallStep));
     assert!(fd.value <= start_cost);
@@ -117,7 +115,7 @@ fn nan_trials<T: Float>(finite_difference: bool) {
     let options = Options::default();
     let mut work = vec![T::ZERO; lm_work_len(2, 2)];
     let residual = |v: &[T], r: &mut [T]| {
-        let far = v.iter().zip(start).any(|(a, b)| (*a - *b).abs() > near);
+        let far = v.iter().zip(start).any(|(a, b)| (*a - b).abs() > near);
         if far {
             r[0] = T::NAN;
             r[1] = T::NAN;
@@ -145,7 +143,7 @@ fn nan_trials<T: Float>(finite_difference: bool) {
         .unwrap()
     };
     assert_eq!(x, start);
-    assert!(matches!(fit.stop, Stop::SmallStep | Stop::IterationLimit));
+    assert!(matches!(fit.stop, Stop::SmallStep));
     assert!(fit.iterations > 1);
     assert_eq!(fit.jacobians, 1);
     let n = u32::try_from(start.len()).unwrap();
