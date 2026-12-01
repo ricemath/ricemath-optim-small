@@ -6,8 +6,7 @@ with caller-defined units for parameters, objective values, and residuals.
 
 ## What you can compute
 
-These guide paths are reserved for the next documentation rows; the pages are not yet present.
-Until then, use the function index and module rustdoc.
+Start at the [how-to guide index](docs/guide/index.md), which maps common questions to pages.
 
 - [Minimize a scalar function within bounds](docs/guide/minimize-scalar-function.md): golden-section search and Brent's method; downhill bracketing from two starts.
 - [Minimize a function without derivatives](docs/guide/minimize-without-derivatives.md): Nelder-Mead simplex and Powell direction-set methods.
