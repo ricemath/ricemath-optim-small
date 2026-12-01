@@ -1,8 +1,4 @@
-# gen_hessian_fd.py 1.0; date 2026-12-01; Python 3.14.4
-# mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1
-# precision 70 digits
-# |h-o| <= k sqrt(eps) scale; scale=max(1,|f(x)|)/max(1,|x_i*x_j|)
-# k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian
+# gen_hessian_fd.py 1.1; date 2026-12-01; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; # precision 70 digits; |h-o| <= k sqrt(eps) scale; scale=max(1,|f(x)|)/max(1,|x_i*x_j|); k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian
 function	problem	x	i	j	o	k	scale	cross
 hessian_fd	sphere3	0.0,0.0,0.0	0,0,0,1,1,1,2,2,2	0,1,2,0,1,2,0,1,2	2.0,0.0,0.0,0.0,2.0,0.0,0.0,0.0,2.0	16,16,16,16,16,16,16,16,16	5.25,5.25,5.25,5.25,5.25,5.25,5.25,5.25,5.25	1.9999999999999343,4.0126842080337785e-11,-1.3959821345135915e-12,2.8726478378088173e-13,1.999999999999943,1.1467653477804288e-11,-1.9554136088117957e-11,-4.761573694612693e-12,1.9999999999997713
 evaluations	sphere3	0.0,0.0,0.0	-1	-1	19	0	0	0
