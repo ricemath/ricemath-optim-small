@@ -110,27 +110,25 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
 ///
-/// Uses [`nelder_mead_work_len`] workspace and the same loop as [`nelder_mead`].
-/// Every start vertex and trial point is clipped before evaluation. A positive
-/// start step beyond the upper bound is reversed before clipping. Fixed coordinates
-/// (`lower == upper`) are permitted. Clipping can collapse a simplex on a face;
+/// Uses [`nelder_mead_work_len`] workspace and the [`nelder_mead`] loop. Clips all
+/// vertices and trials before evaluation; reverses an initial step beyond upper.
+/// Fixed coordinates are permitted. Clipping can collapse a simplex on a face;
 /// convergence does not guarantee a constrained global minimum.
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for empty or nonfinite inputs, mismatched
-/// lengths, reversed bounds, an out-of-box start, invalid options or short work.
-/// Returns [`Error::NonFiniteValue`] for a nonfinite start value and
-/// [`Error::IterationLimit`] at a limit, leaving the best vertex in `x`.
+/// Returns [`Error::InvalidInput`] for nonfinite or mismatched bounds, lower above
+/// upper, an out-of-box start, or invalid x, options or work. Returns
+/// [`Error::NonFiniteValue`] for a nonfinite start value and [`Error::IterationLimit`]
+/// at a limit, leaving the best vertex in `x`.
 ///
 /// # Examples
 ///
 /// ```
 /// use ricemath_optim_small::{Options, nelder_mead::nelder_mead_bounded};
 /// let mut x = [1.0_f64];
-/// let mut work = [0.0; 7];
 /// let m = nelder_mead_bounded(|v| v[0] * v[0], &mut x,
-///     &[0.5], &[1.0], &Options::default(), &mut work)?;
+///     &[0.5], &[1.0], &Options::default(), &mut [0.0; 7])?;
 /// assert_eq!(x, [0.5]);
 /// assert_eq!(m.value, 0.25);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
