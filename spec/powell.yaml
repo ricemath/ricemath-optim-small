@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: powell
 module: powell
-status: planned
+status: implemented
 row: POWELL
 items: [powell, powell_work_len]
 signatures: |
