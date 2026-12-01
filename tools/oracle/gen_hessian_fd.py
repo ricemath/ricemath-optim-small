@@ -6,13 +6,13 @@ import math
 import pathlib
 import sys
 
-import mpmath as mp
 import numpy as np
-import scipy
-from scipy.differentiate import hessian
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
+gen = importlib.import_module("gen_fixtures")
+mp, scipy = fo.mp, gen.scipy
+hessian = importlib.import_module("scipy.differentiate").hessian
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VERSION = "1.0"
 
@@ -25,7 +25,7 @@ def mirror(name: str, x: list, dtype: type) -> np.ndarray:
     f0 = fo.fn(name, x, m)
     out = np.zeros((len(x), len(x)), dtype=dtype)
 
-    def sample(i: int, j: int, si: int, sj: int) -> object:
+    def sample(i: int, j: int, si: int, sj: int) -> np.float32 | np.float64:
         y = x.copy()
         y[i] = x[i] + dtype(si) * hs[i]
         y[j] = x[j] + dtype(sj) * hs[j]
@@ -45,21 +45,21 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
     """Generate entry bounds from the mirror, checking the independent scipy Hessian."""
     x = [dtype(v) for v in point]
     xm = [mp.mpf(float(v)) for v in x]
-    text = ",".join(repr(float(v)) for v in x)
+    text = gen.ltext(x)
     m = fo.Num(None, dtype)
     approx = mirror(name, x, dtype)
     cross = hessian(
         lambda v: fo.fn(name, list(v), fo.Num(np.float64)), np.asarray(x, dtype=np.float64)
     ).ddf
+    exact_hessian = fo.hessian(lambda v: fo.fn(name, v, m), xm)
     rows = []
     for i in range(len(x)):
         for j in range(len(x)):
-            orders = [int(k == i) + int(k == j) for k in range(len(x))]
-            exact = float(mp.diff(lambda *v: fo.fn(name, list(v), m), xm, orders))
+            exact = float(exact_hessian[i, j])
             scale = max(1.0, abs(float(fo.fn(name, xm, m)))) / max(1.0, abs(float(x[i] * x[j])))
             unit = math.sqrt(float(np.finfo(dtype).eps)) * scale
             ratio = abs(float(approx[i, j]) - exact) / unit
-            k = 2 ** math.ceil(math.log2(max(16.0, 4.0 * ratio)))
+            k = int(gen.pow2ceil(max(16.0, 4.0 * ratio)))
             cross_error = abs(float(cross[i, j]) - exact)
             if not math.isfinite(cross_error) or cross_error > 1e-6 * max(1.0, abs(exact)):
                 msg = f"scipy Hessian disagrees: {name} {text} {i} {j}"
@@ -100,9 +100,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 70
-    for dtype in (np.float64, np.float32):
-        generate(dtype, args.date)
+    with mp.workdps(fo.DPS):
+        for dtype in (np.float64, np.float32):
+            generate(dtype, args.date)
 
 
 if __name__ == "__main__":
