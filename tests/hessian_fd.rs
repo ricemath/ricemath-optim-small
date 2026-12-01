@@ -27,39 +27,29 @@ fn quadratic_matrix_symmetry_and_restoration() {
     quadratic::<f64>();
     quadratic::<f32>();
 }
+fn square<T: Float>(v: T) -> T {
+    v * v
+}
 fn problem<T: Float>(name: &str, x: &[T]) -> T {
     let c = T::from_f64;
+    let (a, b) = (x[0], x[1]);
     match name {
-        "sphere3" => {
-            (x[0] - c(1.0)) * (x[0] - c(1.0))
-                + (x[1] + c(2.0)) * (x[1] + c(2.0))
-                + (x[2] - c(0.5)) * (x[2] - c(0.5))
-        }
-        "rosenbrock" => {
-            let a = x[1] - x[0] * x[0];
-            let b = c(1.0) - x[0];
-            c(100.0) * (a * a) + b * b
-        }
+        "sphere3" => x
+            .iter()
+            .zip([1.0, -2.0, 0.5])
+            .fold(T::ZERO, |s, (v, t)| s + square(*v - c(t))),
+        "rosenbrock" => c(100.0) * square(b - a * a) + square(c(1.0) - a),
         "beale" => {
-            let y = x[1];
-            let a = c(1.5) - x[0] + x[0] * y;
-            let b = c(2.25) - x[0] + x[0] * (y * y);
-            let d = c(2.625) - x[0] + x[0] * (y * y * y);
-            a * a + b * b + d * d
+            square(c(1.5) - a + a * b)
+                + square(c(2.25) - a + a * (b * b))
+                + square(c(2.625) - a + a * (b * b * b))
         }
-        "booth" => {
-            let a = x[0] + c(2.0) * x[1] - c(7.0);
-            let b = c(2.0) * x[0] + x[1] - c(5.0);
-            a * a + b * b
-        }
+        "booth" => square(a + c(2.0) * b - c(7.0)) + square(c(2.0) * a + b - c(5.0)),
         "ellipse4" => x
             .iter()
             .zip([1.0, 10.0, 100.0, 1000.0])
             .zip([1.0, -1.0, 2.0, 0.5])
-            .fold(T::ZERO, |s, ((v, w), a)| {
-                let d = *v - c(a);
-                s + c(w) * (d * d)
-            }),
+            .fold(T::ZERO, |s, ((v, w), t)| s + c(w) * square(*v - c(t))),
         _ => panic!("unknown problem {name}"),
     }
 }
