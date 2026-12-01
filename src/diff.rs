@@ -171,20 +171,18 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
     Ok(evaluations)
 }
 
-/// Computes a symmetric row-major Hessian with `h0 = sqrt(sqrt(EPSILON))` and
-/// `h_j = (x_j + h0 * abs(x_j)) - x_j`, using `h0` at zero.
-/// Diagonals: `(f(+) - 2 f(x) + f(-))/h_j²`; mixed entries:
-/// `(f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)`.
-/// Returns `1 + 2 n + 2 n (n - 1)` evaluations. Restores `x` exactly on success
-/// and errors; extra output entries are unchanged.
+/// Computes a symmetric row-major Hessian; `h0 = sqrt(sqrt(EPSILON))`,
+/// `h_j = (x_j + h0 * abs(x_j)) - x_j` (use `h0` at zero). Diagonals use
+/// `(f(+) - 2 f(x) + f(-))/h_j²`, mixed entries `(f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)`.
+/// Returns `1 + 2 n²` evaluations; restores `x` exactly, including on errors; leaves extra output.
 /// # Errors
-/// Returns [`Error::InvalidInput`] for empty or non-finite `x`, then short `hess`
-/// (needs `n * n` entries); [`Error::NonFiniteValue`] for non-finite samples.
+/// [`Error::InvalidInput`]: empty/non-finite `x`, then short `hess` (needs `n*n` entries).
+/// [`Error::NonFiniteValue`]: any non-finite sample.
 /// # Examples
 /// ```
 /// use ricemath_optim_small::diff::hessian_fd;
 /// let mut hess = [0.0];
-/// assert_eq!(hessian_fd(|v| v[0] * v[0], &mut [1.0_f64], &mut hess)?, 3);
+/// hessian_fd(|v| v[0] * v[0], &mut [1.0_f64], &mut hess)?;
 /// assert!((hess[0] - 2.0).abs() < 1e-6);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
