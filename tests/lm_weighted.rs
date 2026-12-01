@@ -57,7 +57,7 @@ fn solve<T: Float>(
     weights: Option<&[T]>,
     x: &mut [T],
     options: &Options<T>,
-) -> Minimum<T> {
+) -> Result<Minimum<T>, Error<T>> {
     let r = |x: &[T], r: &mut [T]| residual(name, x, r);
     let j = |x: &[T], j: &mut [T]| jacobian(name, x, j);
     let mut work = vec![T::ZERO; lm_work_len(6, 2)];
@@ -65,7 +65,6 @@ fn solve<T: Float>(
         Some(w) => levenberg_marquardt_weighted(r, j, w, x, 6, options, &mut work),
         None => levenberg_marquardt(r, j, x, 6, options, &mut work),
     }
-    .unwrap()
 }
 
 fn replay<T: Float>(data: &str) {
@@ -76,19 +75,10 @@ fn replay<T: Float>(data: &str) {
         assert_eq!(c[0], "levenberg_marquardt_weighted");
         let mut x = list::<T>(c[5]);
         let weights = list::<T>(c[19]);
-        let mut work = vec![T::ZERO; lm_work_len(6, 2)];
         let mut options = Options::default();
         options.xtol_abs = number(c[6]);
         options.xtol_rel = number(c[6]);
-        let result = levenberg_marquardt_weighted(
-            |x, r| residual(c[1], x, r),
-            |x, j| jacobian(c[1], x, j),
-            &weights,
-            &mut x,
-            6,
-            &options,
-            &mut work,
-        );
+        let result = solve(c[1], Some(&weights), &mut x, &options);
         counts.0 += 1;
         if c[11] != "-" {
             assert!(matches!(
@@ -117,13 +107,13 @@ fn replay<T: Float>(data: &str) {
         );
         let mut plain_x = list::<T>(c[5]);
         let mut unit_x = plain_x.clone();
-        let plain = solve(c[1], None, &mut plain_x, &options);
-        let unit = solve(c[1], Some(&[T::ONE; 6]), &mut unit_x, &options);
+        let plain = solve(c[1], None, &mut plain_x, &options).unwrap();
+        let unit = solve(c[1], Some(&[T::ONE; 6]), &mut unit_x, &options).unwrap();
         assert_eq!(plain_x, unit_x);
         assert_eq!(plain, unit);
         let scaled: Vec<_> = weights.iter().map(|w| *w * T::from_f64(4.0)).collect();
         let mut y = list::<T>(c[5]);
-        let scaled_fit = solve(c[1], Some(&scaled), &mut y, &options);
+        let scaled_fit = solve(c[1], Some(&scaled), &mut y, &options).unwrap();
         let scaled_actual = if index == 2 {
             scaled_fit.value / T::from_f64(4.0)
         } else {
