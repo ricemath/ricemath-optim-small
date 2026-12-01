@@ -11,7 +11,12 @@ fn check(source: &str) -> std::process::Output {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start documentation checker");
-    child.stdin.take().expect("stdin").write_all(source.as_bytes()).expect("write source");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(source.as_bytes())
+        .expect("write source");
     child.wait_with_output().expect("checker output")
 }
 
@@ -30,9 +35,15 @@ fn given_missing_sections_when_checked_then_report_file_line_and_sections() {
 
 #[test]
 fn given_result_return_when_errors_missing_then_reject() {
-    let output = check(&format!("{SECTIONS}pub fn f<T>(x: T)\n -> core::result::Result<T, ()> {{ Ok(x) }}"));
+    let output = check(&format!(
+        "{SECTIONS}pub fn f<T>(x: T)\n -> core::result::Result<T, ()> {{ Ok(x) }}"
+    ));
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8(output.stderr).expect("diagnostic").contains("# Errors"));
+    assert!(
+        String::from_utf8(output.stderr)
+            .expect("diagnostic")
+            .contains("# Errors")
+    );
 }
 
 #[test]
@@ -45,7 +56,11 @@ fn given_documented_functions_when_checked_then_accept() {
          {SECTIONS}pub fn callback(f: impl Fn() -> Result<(), ()>) {{}}"
     );
     let output = check(&source);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]
@@ -71,6 +86,11 @@ fn given_example_headings_when_not_sections_then_reject() {
 fn given_crate_when_checked_then_accept() {
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
-        .output().expect("run checker");
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        .output()
+        .expect("run checker");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
