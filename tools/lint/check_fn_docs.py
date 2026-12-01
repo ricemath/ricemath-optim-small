@@ -20,9 +20,9 @@ TOKEN = re.compile(
     re.DOTALL,
 )
 PUBLIC_FN = re.compile(
-    r'\bpub\s+(?:(?:const|async|unsafe|extern)\s+)*fn\s+\w+\s*',
+    r"\bpub\s+(?:(?:const|async|unsafe|extern)\s+)*fn\s+\w+\s*",
 )
-RETURN_RESULT = re.compile(r'\s*->\s*(?:::)?(?:\w+\s*::\s*)*Result\b')
+RETURN_RESULT = re.compile(r"\s*->\s*(?:::)?(?:\w+\s*::\s*)*Result\b")
 
 
 def mask_noncode(source: str) -> str:
@@ -33,7 +33,7 @@ def mask_noncode(source: str) -> str:
         end = match.end()
         if match.group() == "/*":
             depth = 1
-            for delimiter in re.finditer(r'/\*|\*/', source[end:]):
+            for delimiter in re.finditer(r"/\*|\*/", source[end:]):
                 depth += 1 if delimiter.group() == "/*" else -1
                 if depth == 0:
                     end += delimiter.end()
@@ -83,9 +83,7 @@ def attached_docs(source: str, code: str, position: int) -> list[str]:
             continue
         if stripped.startswith("///") and not stripped.startswith("////"):
             docs.append(stripped[3:].strip())
-        elif stripped:
-            break
-        elif docs:
+        elif stripped or docs:
             break
     return list(reversed(docs))
 
@@ -95,7 +93,7 @@ def sections(docs: list[str]) -> set[str]:
     found = set()
     fence = ""
     for line in docs:
-        marker = re.match(r'(`{3,}|~{3,})', line)
+        marker = re.match(r"(`{3,}|~{3,})", line)
         if marker:
             run = marker.group()
             if not fence:
