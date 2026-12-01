@@ -130,21 +130,18 @@ pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     options: &Options<T>,
     work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>> {
-    if lower.len() != x.len() || lower.iter().any(|v| !v.is_finite()) {
-        return Err(invalid("lower", "must match x and be finite"));
+    for (name, bound) in [("lower", lower), ("upper", upper)] {
+        if bound.len() != x.len() || bound.iter().any(|v| !v.is_finite()) {
+            return Err(invalid(name, "must match x and be finite"));
+        }
     }
-    if upper.len() != x.len() || upper.iter().any(|v| !v.is_finite()) {
-        return Err(invalid("upper", "must match x and be finite"));
-    }
-    if lower.iter().zip(upper).any(|(l, u)| l > u) {
-        return Err(invalid("lower", "must not exceed upper"));
-    }
-    if x.iter()
-        .zip(lower)
-        .zip(upper)
-        .any(|((v, l), u)| v < l || v > u)
-    {
-        return Err(invalid("x", "must lie inside bounds"));
+    for ((v, l), u) in x.iter().zip(lower).zip(upper) {
+        if l > u {
+            return Err(invalid("lower", "must not exceed upper"));
+        }
+        if v < l || v > u {
+            return Err(invalid("x", "must lie inside bounds"));
+        }
     }
     minimize(f, x, options, work, Some((lower, upper)))
 }
@@ -258,11 +255,8 @@ impl<T: Float> Simplex<'_, T> {
                 if i == j + 1 {
                     let step = T::from_f64(0.05) * component.abs().max(T::ONE);
                     let forward = *component + step;
-                    *component = if self
-                        .bounds
-                        .and_then(|(_, u)| u.get(j))
-                        .is_some_and(|u| forward > *u)
-                    {
+                    let upper = self.bounds.and_then(|(_, u)| u.get(j));
+                    *component = if upper.is_some_and(|u| forward > *u) {
                         *component - step
                     } else {
                         forward

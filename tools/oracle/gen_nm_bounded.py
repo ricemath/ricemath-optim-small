@@ -7,11 +7,12 @@ import importlib
 import pathlib
 import platform
 import sys
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
-from gen_fixtures import Writer
-from mirror import Minimum, Opts
+if TYPE_CHECKING:
+    from gen_fixtures import Writer
+    from mirror import Minimum, Opts
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
@@ -55,7 +56,7 @@ def rows(problem: tuple, w: Writer) -> list:
     """Generate x, f and exact evaluation-count rows from independent routes."""
     name, start, lower, upper, optimum = problem
     xtol, ftol = (1e-7, 1e-12) if w.dtype is np.float64 else (1e-4, 1e-6)
-    opts = Opts(xtol, xtol, ftol, ftol)
+    opts = mi.Opts(xtol, xtol, ftol, ftol)
     result = bounded_mirror(problem, w, opts)
     xo = [w.o.c(v) for v in optimum]
     fs = fo.fn(name, xo, w.o)
@@ -80,17 +81,29 @@ def rows(problem: tuple, w: Writer) -> list:
 
 def write(dtype: type, date: str) -> None:
     """Write one typed file, including invalid-input cases."""
-    w = Writer(dtype)
+    w = gen.Writer(dtype)
     data = [row for problem in PROBLEMS for row in rows(problem, w)]
     for variant, error in (("empty", "x"), ("lower_length", "lower"),
         ("upper_length", "upper"), ("lower_nan", "lower"), ("upper_inf", "upper"),
         ("reversed", "lower"), ("outside", "x"), ("x_nan", "x"),
         ("short_work", "work"), ("options", "xtol_abs"),
         ("nonfinite", "NonFiniteValue"), ("limit", "IterationLimit")):
-        key = gen.key("nelder_mead_bounded", "sphere3", variant, x0="0,0,0")
+        lo, hi, start = [-4]*3, [4]*3, [0]*3
+        if variant == "empty":
+            lo, hi, start = [], [], []
+        if variant == "lower_length":
+            lo.pop()
+        if variant == "upper_length":
+            hi.append(4)
+        for case, values, value in (("lower_nan", lo, np.nan), ("upper_inf", hi, np.inf),
+            ("reversed", lo, 5), ("outside", start, 5), ("x_nan", start, np.nan)):
+            if variant == case:
+                values[0] = value
+        key = gen.key("nelder_mead_bounded", "sphere3", variant, x0=gen.ltext(start),
+            xtol=-1 if variant == "options" else "-", ftol=0)
         kind = error if error in {"NonFiniteValue", "IterationLimit"} else f"InvalidInput:{error}"
         w.error_row(key, kind)
-        data.append([*w.rows.pop(), "-4,-4,-4", "4,4,4"])
+        data.append([*w.rows.pop(), gen.ltext(lo), gen.ltext(hi)])
     suffix = "" if dtype is np.float64 else "_f32"
     path = ROOT / "tests" / "data" / f"nm_bounded{suffix}.tsv"
     path.parent.mkdir(exist_ok=True)
