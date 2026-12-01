@@ -1,5 +1,5 @@
 # generator: tools/oracle/gen_lm_weighted.py 1.0; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; date 2026-12-01
-# O: mpmath weighted normal equations, 70 digits; X: scipy least_squares lm.
+# O: mpmath normal equations, 70 digits; X: scipy least_squares lm.
 # Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|
 # +sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.
 # k: power of two >= 4*mirror error/scale, at least 2; mirror uses numpy.
