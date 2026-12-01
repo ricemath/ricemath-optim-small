@@ -1,26 +1,20 @@
 """Generate Hessian reference data using independent mpmath and scipy routes."""
-
 import argparse
 import importlib
 import pathlib
 import sys
-
 import numpy as np
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 gen = importlib.import_module("gen_fixtures")
 mp, scipy = fo.mp, gen.scipy
 hessian = importlib.import_module("scipy.differentiate").hessian
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-
-
 def mirror(name: str, x: list, dtype: type) -> np.ndarray:
     """Evaluate the specified stencil with numpy arithmetic in the target type."""
     m, h0 = fo.Num(dtype), np.sqrt(np.sqrt(np.finfo(dtype).eps))
     hs = [(v + (h0 * abs(v) if v != 0 else h0)) - v for v in x]
     f0, out = fo.fn(name, x, m), np.zeros((len(x), len(x)), dtype=dtype)
-
     def sample(i: int, j: int, si: int, sj: int) -> np.float32 | np.float64:
         y = x.copy()
         y[i] = x[i] + dtype(si) * hs[i]
@@ -34,8 +28,6 @@ def mirror(name: str, x: list, dtype: type) -> np.ndarray:
                          / (dtype(4) * hi * hs[j]))
             out[j, i] = out[i, j]
     return out
-
-
 def case_rows(name: str, point: list, dtype: type) -> list[str]:
     """Generate entry bounds from the mirror, checking the independent scipy Hessian."""
     x, m = [dtype(v) for v in point], fo.Num(None, dtype)
@@ -58,8 +50,6 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
             column.append(str(value))
     return ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)]),
             f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * len(x)**2}\t0\t0\t0"]
-
-
 def generate(dtype: type, date: str) -> None:
     """Write one generated file with provenance, value, count and error rows."""
     rows = [
@@ -80,8 +70,6 @@ def generate(dtype: type, date: str) -> None:
     suffix = "_f32" if dtype == np.float32 else ""
     dest = ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv"
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
@@ -89,4 +77,3 @@ if __name__ == "__main__":
     with mp.workdps(fo.DPS):
         for dtype in (np.float64, np.float32):
             generate(dtype, args.date)
-
