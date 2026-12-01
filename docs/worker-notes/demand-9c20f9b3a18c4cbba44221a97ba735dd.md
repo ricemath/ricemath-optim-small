@@ -5,3 +5,4 @@ I will check runnable examples and intra-doc links, then run the declared projec
 Read the named specs and implementations; added Usage and See also for 12 free functions, preserved summaries, and changed their examples to crate-root imports. Next: document the three Options methods and check errors and doctests.
 All 15 functions now have the required sections; Options examples use the root Options type because these are methods. Started focused doctests; reviewing precise failure conditions before the full gate.
 Focused cargo test --doc passed all 22 doctests. Expanded failure-condition documentation and started nice -n 10 tools/gate.sh, including all project tests and warning-free rustdoc validation.
+Both standard and no_std tests passed. The gate found three redundant explicit intra-doc targets under -D warnings; removed those targets and will rerun the gate. The auxiliary source comparison needs to ignore blank-line spacing around rustdoc blocks.

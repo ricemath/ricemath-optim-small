@@ -77,7 +77,7 @@ use crate::{Error, Float};
 ///
 /// [`levenberg_marquardt`](crate::levenberg_marquardt) fits with a supplied Jacobian;
 /// [`jacobian_fd`](crate::jacobian_fd) estimates a solution Jacobian;
-/// [`cholesky_factor`](crate::cholesky_factor) factors the normal matrix.
+/// [`cholesky_factor`] factors the normal matrix.
 pub fn covariance<T: Float>(
     jac: &[T],
     m: usize,
