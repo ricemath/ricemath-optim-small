@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: covariance
 module: covariance
-status: planned
+status: implemented
 row: PARAMETER-COVARIANCE
 items: [covariance]
 signatures: |
