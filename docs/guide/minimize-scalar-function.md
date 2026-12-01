@@ -6,8 +6,7 @@ Use `bracket_min` to search downhill from two starts when bounds are unknown.
 
 ## Find a bounded or bracketed minimum
 
-This dimensionless quadratic uses the same objective for all three calls.
-Each result includes the point, value, bracket, counts, and stop reason.
+This dimensionless quadratic returns points, values, brackets, counts, and stop reasons.
 
 ```rust
 use ricemath_optim_small::{Error, Options, bracket_min, brent_min, golden};
@@ -27,12 +26,13 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
-Let `U` be coordinate units and `V` objective units. The example uses no physical units.
+
+Let `U` be coordinate units and `V` objective units.
 
 | Input | Unit | Valid range | Outside range |
 |---|---|---|---|
 | `a`, `b` | `U` | Finite, distinct; either order | `InvalidInput` |
-| `f(x)` | `V` | Finite at the start; unimodal for an interval minimum | Non-finite start: `NonFiniteValue`; trials compare as infinity |
+| `f(x)` | `V` | Unimodal for an interval minimum; start rule below | `NonFiniteValue` at start; trials compare as infinity |
 | `xtol_abs`, `xtol_rel` | `U`, dimensionless | Finite, nonnegative | `InvalidInput` |
 | Other option tolerances | Field units | Finite, nonnegative | `InvalidInput` |
 | `max_iter`, `max_evals` | Counts | Positive | `InvalidInput` |
@@ -40,7 +40,9 @@ Let `U` be coordinate units and `V` objective units. The example uses no physica
 ## Errors
 
 Propagate errors with `?`, as above, or inspect `InvalidInput { name, reason }`
-and correct that input. Fix a non-finite starting objective before retrying.
+and correct that input. Brent requires a finite first value; bracketing requires
+finite `f(a)`. Golden returns `NonFiniteValue` only if both first inner values
+are non-finite. Fix the objective or starting interval before retrying.
 `IterationLimit` carries the best point and value; inspect them before increasing limits.
 Bracketing uses the evaluation limit; growth overflow also returns `IterationLimit`.
 `Error` is non-exhaustive: include a fallback arm when matching.
@@ -61,5 +63,6 @@ resolution. `f32` has its own epsilon-based defaults; smaller tolerances cannot 
 rounding. A successful `NoProgress` stop can mean no representable inner point remains.
 
 ## Related
+
 [Nelder-Mead and Powell](minimize-without-derivatives.md),
 [golden-section spec](../../spec/golden.yaml), [Options](../../src/options.rs).

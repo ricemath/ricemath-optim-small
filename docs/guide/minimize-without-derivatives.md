@@ -6,8 +6,7 @@ Both methods write the best coordinates into your `x` slice.
 
 ## Minimize with Nelder-Mead and Powell
 
-This dimensionless sphere has its minimum at the origin. Reserve workspace using
-each method's length helper; the library allocates nothing.
+This dimensionless sphere has its minimum at the origin. Length helpers size workspace.
 
 ```rust
 use ricemath_optim_small::{Error, Options, nelder_mead, nelder_mead_work_len};
@@ -29,6 +28,7 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
+
 Let `n = x.len()`, `U_i` be coordinate units, and `V` be objective units.
 
 | Input | Unit | Valid range | Outside range |
@@ -47,15 +47,14 @@ Use `?` to propagate errors. Correct `InvalidInput` using its `name` and `reason
 Fix non-finite starting values. `IterationLimit` leaves the best point in `x`
 and carries its value; its scalar `x` field is NaN. Powell can also return it
 for a failed line search. Inspect progress before changing limits or scaling.
-Include a fallback arm when matching the non-exhaustive `Error` enum.
+Match non-exhaustive `Error` with a fallback arm.
 
 ## Accuracy
 
 [Report](../validation-report.json) `worst` ratios for `f64` / `f32`:
 Nelder-Mead 0.3133 / 0.2021; Powell 0.005271 / 0.08128.
-These fixture maxima are `|result - oracle| / (u × scale)`, compared with each
-row's `k`, not general coordinate error bounds. Bounds include tolerances,
-curvature, and objective rounding: [Nelder-Mead spec](../../spec/nelder_mead.yaml),
+These fixture maxima are `|result - oracle| / (u × scale)`, compared with each row's
+`k`, not general bounds. Bounds include tolerances, curvature, and rounding: [Nelder-Mead spec](../../spec/nelder_mead.yaml),
 [Powell spec](../../spec/powell.yaml).
 
 ## Pitfalls
@@ -66,5 +65,6 @@ one x tolerance serves the whole slice. Nelder-Mead starts with offsets
 A stop reason describes a stopping rule, not proof of a global minimum.
 
 ## Related
+
 [Scalar line searches](minimize-scalar-function.md),
 [least-squares fitting](fit-nonlinear-least-squares.md), [Options](../../src/options.rs).
