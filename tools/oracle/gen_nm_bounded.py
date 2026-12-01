@@ -53,38 +53,31 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     return mi.nelder_mead(evaluate, x0, opts, w.m)
 
 
-def rows(problem: tuple, w: Writer) -> list:
-    """Generate x, f and exact evaluation-count rows from independent routes."""
-    name, start, lower, upper, optimum = problem
-    xtol, ftol = (1e-7, 1e-12) if w.dtype is np.float64 else (1e-4, 1e-6)
-    opts = mi.Opts(xtol, xtol, ftol, ftol)
-    result = bounded_mirror(problem, w, opts)
-    xo = [w.o.c(v) for v in optimum]
-    fs = fo.fn(name, xo, w.o)
-    lam = fo.eig_range(fo.hessian(lambda v: fo.fn(name, v, w.o), xo))
-    sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol)
-    cross = scipy.optimize.minimize(lambda v: float(fo.fn(name, v, fo.Num(np.float64))), start,
-        method="Nelder-Mead", bounds=list(zip(lower, upper, strict=True)),
-        options={"xatol": xtol, "fatol": ftol, "maxiter": 10000})
-    out = []
-    for index, (variant, oracle, actual, scale, xref) in enumerate(zip(
-        ["x"]*len(xo) + ["f", "evaluations"], [*xo, fs, result.evaluations],
-        [*result.x, result.value, result.evaluations], [*sx, sf, 1],
-        [*cross.x, cross.fun, result.evaluations], strict=True
-    )):
-        key = gen.key("nelder_mead_bounded", name, variant, x0=gen.ltext(start),
-                      xtol=xtol, ftol=ftol, index=index)
-        w.add(key, oracle, "abs", scale, cast("float", actual), 
-              x=float(xref), evals=result.evaluations)
-        row = w.rows.pop()
-        out.append([*row, gen.ltext(lower), gen.ltext(upper)])
-    return out
-
-
 def write(dtype: type, date: str) -> None:
-    """Write one typed file, including invalid-input cases."""
+    """Write independent oracle, cross-check, mirror and invalid-input rows."""
     w = gen.Writer(dtype)
-    data = [row for problem in PROBLEMS for row in rows(problem, w)]
+    for problem in PROBLEMS:
+        name, start, lower, upper, optimum = problem
+        xtol, ftol = (1e-7, 1e-12) if w.dtype is np.float64 else (1e-4, 1e-6)
+        opts = mi.Opts(xtol, xtol, ftol, ftol)
+        result = bounded_mirror(problem, w, opts)
+        xo = [w.o.c(v) for v in optimum]
+        fs = fo.fn(name, xo, w.o)
+        lam = fo.eig_range(fo.hessian(lambda v: fo.fn(name, v, w.o), xo))
+        sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol)
+        cross = scipy.optimize.minimize(lambda v: float(fo.fn(name, v, fo.Num(np.float64))), start,
+            method="Nelder-Mead", bounds=list(zip(lower, upper, strict=True)),
+            options={"xatol": xtol, "fatol": ftol, "maxiter": 10000})
+        for index, (variant, oracle, actual, scale, xref) in enumerate(zip(
+            ["x"]*len(xo) + ["f", "evaluations"], [*xo, fs, result.evaluations],
+            [*result.x, result.value, result.evaluations], [*sx, sf, 1],
+            [*cross.x, cross.fun, result.evaluations], strict=True
+        )):
+            key = gen.key("nelder_mead_bounded", name, variant, x0=gen.ltext(start),
+                          xtol=xtol, ftol=ftol, index=index)
+            w.add(key, oracle, "abs", scale, cast("float", actual),
+                  x=float(xref), evals=result.evaluations)
+            w.rows[-1].extend((gen.ltext(lower), gen.ltext(upper)))
     for variant, error, start, lo, hi in (
         ("empty", "x", "", "", ""),
         ("lower_length", "lower", "0,0,0", "-4,-4", "4,4,4"),
@@ -97,17 +90,17 @@ def write(dtype: type, date: str) -> None:
     ):
         w.error_row(gen.key("nelder_mead_bounded", "sphere3", variant, x0=start),
                     f"InvalidInput:{error}")
-        data.append([*w.rows.pop(), lo, hi])
+        w.rows[-1].extend((lo, hi))
     suffix = "" if dtype is np.float64 else "_f32"
     path = ROOT / "tests" / "data" / f"nm_bounded{suffix}.tsv"
     path.parent.mkdir(exist_ok=True)
     header = [(f"# generator: tools/oracle/gen_nm_bounded.py 1.0; "
         f"python {platform.python_version()}; "
         f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
-        "# 70 digits; O: closed-form box minimizer; X: scipy bounded Nelder-Mead; "
-        "P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2",
+        ("# 70 digits; O: closed-form box minimizer; X: scipy bounded Nelder-Mead; "
+        "P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2"),
         "\t".join([*gen.COLUMNS, "lower", "upper"])]
-    path.write_text("\n".join([*header, *("\t".join(r) for r in data)]) + "\n")
+    path.write_text("\n".join([*header, *("\t".join(r) for r in w.rows)]) + "\n")
 
 
 def main() -> None:
