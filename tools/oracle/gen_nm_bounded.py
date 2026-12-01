@@ -4,20 +4,17 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import math
 import pathlib
 import platform
 import sys
 
-import mpmath as mp
 import numpy as np
-import scipy
-from scipy.optimize import minimize
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
 gen = importlib.import_module("gen_fixtures")
+mp, scipy = gen.mp, gen.scipy
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # name, start, lower, upper, closed-form box minimizer
 PROBLEMS = [
@@ -29,7 +26,7 @@ PROBLEMS = [
 ]
 
 
-def bounded_mirror(problem: tuple, w: object, opts: object) -> object:
+def bounded_mirror(problem: tuple, w: gen.Writer, opts: mi.Opts) -> mi.Vector:
     """Adapt the independent mirror by clipping its mutable evaluation points."""
     name, start, lower, upper, _ = problem
     x0 = [w.t(v) for v in start]
@@ -50,7 +47,7 @@ def bounded_mirror(problem: tuple, w: object, opts: object) -> object:
     return mi.nelder_mead(evaluate, x0, opts, w.m)
 
 
-def rows(problem: tuple, w: object) -> list:
+def rows(problem: tuple, w: gen.Writer) -> list:
     """Generate x, f and exact evaluation-count rows from independent routes."""
     name, start, lower, upper, optimum = problem
     xtol, ftol = (1e-7, 1e-12) if w.dtype is np.float64 else (1e-4, 1e-6)
@@ -60,23 +57,19 @@ def rows(problem: tuple, w: object) -> list:
     fs = fo.fn(name, xo, w.o)
     lam = fo.eig_range(fo.hessian(lambda v: fo.fn(name, v, w.o), xo))
     sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol)
-    cross = minimize(lambda v: float(fo.fn(name, v, fo.Num(np.float64))), start,
+    cross = scipy.optimize.minimize(lambda v: float(fo.fn(name, v, fo.Num(np.float64))), start,
         method="Nelder-Mead", bounds=list(zip(lower, upper, strict=True)),
         options={"xatol": xtol, "fatol": ftol, "maxiter": 10000})
     out = []
-    for variant, oracle, actual, scale, xref in zip(
+    for index, (variant, oracle, actual, scale, xref) in enumerate(zip(
         ["x"]*len(xo) + ["f", "evaluations"], [*xo, fs, result.evaluations],
         [*result.x, result.value, result.evaluations], [*sx, sf, 1],
         [*cross.x, cross.fun, result.evaluations], strict=True
-    ):
-        index = len(out)
-        ratio = abs(float(actual) - float(oracle)) / scale
-        factor = max(2, 2 ** math.ceil(math.log2(4 * ratio))) if ratio else 2
+    )):
         key = gen.key("nelder_mead_bounded", name, variant, x0=gen.ltext(start),
                       xtol=xtol, ftol=ftol, index=index)
         w.add(key, oracle, "abs", scale, actual, x=float(xref), evals=result.evaluations)
         row = w.rows.pop()
-        row[16] = str(factor)
         out.append([*row, gen.ltext(lower), gen.ltext(upper)])
     return out
 
@@ -85,11 +78,11 @@ def write(dtype: type, date: str) -> None:
     """Write one typed file, including invalid-input cases."""
     w = gen.Writer(dtype)
     data = [row for problem in PROBLEMS for row in rows(problem, w)]
-    for variant, error in [("empty", "x"), ("lower_length", "lower"),
+    for variant, error in (("empty", "x"), ("lower_length", "lower"),
         ("upper_length", "upper"), ("lower_nan", "lower"), ("upper_inf", "upper"),
         ("reversed", "lower"), ("outside", "x"), ("x_nan", "x"),
         ("short_work", "work"), ("options", "xtol_abs"),
-        ("nonfinite", "NonFiniteValue"), ("limit", "IterationLimit")]:
+        ("nonfinite", "NonFiniteValue"), ("limit", "IterationLimit")):
         key = gen.key("nelder_mead_bounded", "sphere3", variant, x0="0,0,0")
         kind = error if error in {"NonFiniteValue", "IterationLimit"} else f"InvalidInput:{error}"
         w.error_row(key, kind)
@@ -112,9 +105,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 70
-    for dtype in (np.float64, np.float32):
-        write(dtype, args.date)
+    with mp.workdps(70):
+        for dtype in (np.float64, np.float32):
+            write(dtype, args.date)
 
 
 if __name__ == "__main__":

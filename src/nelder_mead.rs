@@ -96,24 +96,13 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     options: &Options<T>,
     work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>> {
-    minimize(
-        f,
-        x,
-        options,
-        work,
-        Bounds {
-            lower: &[],
-            upper: &[],
-        },
-    )
+    minimize(f, x, options, work, Bounds::default())
 }
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
-///
-/// Uses [`nelder_mead_work_len`] workspace and the [`nelder_mead`] loop. Clips all
-/// vertices and trials before evaluation; reverses an initial step beyond upper.
-/// Fixed coordinates are permitted. Clipping can collapse a simplex on a face;
-/// convergence does not guarantee a constrained global minimum.
+/// Uses [`nelder_mead_work_len`] workspace; clips vertices and trials before evaluation.
+/// Reverses an initial step beyond upper. Fixed coordinates are permitted.
+/// Clipping can collapse a simplex on a face; convergence need not give a global minimum.
 ///
 /// # Errors
 ///
@@ -160,6 +149,7 @@ pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     minimize(f, x, options, work, Bounds { lower, upper })
 }
 
+#[derive(Default)]
 struct Bounds<'a, T> {
     lower: &'a [T],
     upper: &'a [T],
