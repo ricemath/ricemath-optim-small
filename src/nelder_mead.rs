@@ -74,15 +74,26 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// The best vertex is copied to `x`, including on an iteration limit.
 /// Trial values that are not finite count as positive infinity.
 ///
+/// # Usage
+///
+/// Use for a small scalar objective without derivatives; use
+/// [`powell`](fn@crate::powell) to search along directions instead of using a simplex.
+/// `x` must be nonempty and finite; options must pass [`Options::validate`] and
+/// `work` must hold [`nelder_mead_work_len`]`(x.len())` entries.
+/// Coordinates and objective values use caller units, as do their absolute tolerances;
+/// relative tolerances are dimensionless. The best point overwrites `x`.
+/// The initial simplex steps are `0.05 * max(abs(x[i]), 1)`; scale coordinates
+/// accordingly. This function does not constrain trials to coordinate bounds.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid inputs, [`Error::NonFiniteValue`]
 /// for a nonfinite start value, or [`Error::IterationLimit`] at either limit.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_optim_small::{Options, nelder_mead::nelder_mead};
+/// use ricemath_optim_small::{Options, nelder_mead};
 /// let mut x = [1.0_f64, 2.0];
 /// let mut work = [0.0; 15];
 /// let m = nelder_mead(|v| v.iter().map(|t| t * t).sum(),
@@ -90,6 +101,12 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// assert!(m.value < 1e-12);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`powell`](fn@crate::powell) uses direction-set line searches;
+/// [`nelder_mead_bounded`] clips a simplex to coordinate bounds;
+/// [`nelder_mead_work_len`] gives the required workspace size.
 pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     f: F,
     x: &mut [T],

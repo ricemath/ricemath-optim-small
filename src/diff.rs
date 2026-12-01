@@ -57,19 +57,33 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
 /// Extra entries of `g` are unchanged.
 ///
+/// # Usage
+///
+/// Use to estimate derivatives of a scalar objective; use [`jacobian_fd`] for
+/// vector residuals. `x` must be finite and nonempty, with `g.len() >= x.len()`.
+/// Coordinates and objective values use caller units; `g[j]` has objective units
+/// per unit of coordinate `j`. Keep scales consistent when interpreting derivatives.
+/// The callback must be defined at both perturbed points, including near zero;
+/// it must not assume that samples remain inside a constrained domain.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid `x`, then for a short `g`.
 /// Returns [`Error::NonFiniteValue`] if either sampled function value is not finite.
 ///
-/// # Example
+/// # Examples
 /// ```
-/// use ricemath_optim_small::diff::gradient_fd;
+/// use ricemath_optim_small::gradient_fd;
 /// let mut x = [2.0_f64];
 /// let mut g = [0.0];
 /// assert_eq!(gradient_fd(|v| v[0] * v[0], &mut x, &mut g)?, 2);
 /// assert!((g[0] - 4.0).abs() < 1e-9);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`jacobian_fd`] differentiates vector residuals with forward differences;
+/// [`levenberg_marquardt_fd`](crate::levenberg_marquardt_fd) fits residuals directly.
 pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -111,13 +125,22 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// and `work` at least `r0.len()`. The callback receives that many work entries.
 /// Extra entries of `jac` and `work` are unchanged.
 ///
+/// # Usage
+///
+/// Use to differentiate vector residuals; use [`gradient_fd`] for a scalar objective.
+/// `x` must be finite and nonempty; supply the residuals at that same `x` in nonempty
+/// `r0`. For `n = x.len()` and `m = r0.len()`, provide at least `m * n` entries
+/// in row-major `jac` and `m` in `work`. Fill every callback output entry.
+/// Entry `(k, j)` has residual `k` units per coordinate `j` unit.
+/// Stale `r0` values give incorrect derivatives; perturbations can leave a domain.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid inputs, checked in argument order.
 /// Returns [`Error::NonFiniteValue`] if a sampled residual is not finite.
 ///
-/// # Example
+/// # Examples
 /// ```
-/// use ricemath_optim_small::diff::jacobian_fd;
+/// use ricemath_optim_small::jacobian_fd;
 /// let mut x = [2.0_f64];
 /// let mut jac = [0.0];
 /// assert_eq!(jacobian_fd(|v, r| r[0] = 3.0 * v[0], &mut x,
@@ -125,6 +148,11 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// assert!((jac[0] - 3.0).abs() < 1e-6);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`gradient_fd`] uses central differences for a scalar objective;
+/// [`levenberg_marquardt_fd`](crate::levenberg_marquardt_fd) uses this Jacobian in a fit.
 pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
     mut f: F,
     x: &mut [T],

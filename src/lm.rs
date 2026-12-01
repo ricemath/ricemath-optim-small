@@ -74,18 +74,35 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
 /// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
 /// Callbacks fill all entries. Leaves the best point in `x`.
+/// # Usage
+///
+/// Use for nonlinear least squares when a Jacobian is available; use
+/// [`levenberg_marquardt_fd`] when only residuals are available.
+/// For finite, nonempty `x` of length `n`, require `m >= n`, valid
+/// [`Options::validate`] and at least [`lm_work_len`](crate::lm_work_len)`(m, n)` work entries.
+/// Callbacks fill `m` residuals and `m * n` row-major Jacobian entries.
+/// Residuals must have compatible units; cost is half their squared norm and
+/// Jacobian entries have residual units per parameter unit. Do not supply a cost
+/// as the residual; `x` is overwritten with the best parameters.
+///
 /// # Errors
 /// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite starting residuals,
 /// or `IterationLimit` with the best cost at a limit.
-/// # Example
+/// # Examples
 /// ```
-/// use ricemath_optim_small::{lm::levenberg_marquardt, Options};
+/// use ricemath_optim_small::{levenberg_marquardt, Options};
 /// let mut x = [0.0_f64];
 /// levenberg_marquardt(|x, r| r[0] = x[0] - 2.0, |_, j| j[0] = 1.0,
 ///     &mut x, 1, &Options::default(), &mut [0.0; 8])?;
 /// assert!((x[0] - 2.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`levenberg_marquardt_fd`] estimates the Jacobian;
+/// [`covariance`](fn@crate::covariance) estimates uncertainty after fitting;
+/// [`gradient_fd`](crate::gradient_fd) differentiates a scalar objective.
 pub fn levenberg_marquardt<T, R, J>(
     residual: R,
     mut jacobian: J,
@@ -110,18 +127,35 @@ where
 /// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
 /// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
 ///
+/// # Usage
+///
+/// Use for nonlinear least squares without a supplied Jacobian; use
+/// [`levenberg_marquardt`] when analytic derivatives are available.
+/// For finite, nonempty `x` of length `n`, require `m >= n`, valid
+/// [`Options::validate`] and at least [`lm_work_len`](crate::lm_work_len)`(m, n)` work entries.
+/// The callback fills all `m` residuals, in compatible units; cost has squared
+/// residual units and absolute x tolerances have parameter units.
+/// Difference samples can leave a constrained domain; do not supply a cost in
+/// place of residuals. `x` receives the best parameters.
+///
 /// # Errors
 /// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite
 /// starting or difference residuals, or `IterationLimit` with the best cost.
-/// # Example
+/// # Examples
 /// ```
-/// use ricemath_optim_small::{lm::levenberg_marquardt_fd, Options};
+/// use ricemath_optim_small::{levenberg_marquardt_fd, Options};
 /// let mut x = [0.0_f64];
 /// levenberg_marquardt_fd(|x, r| r[0] = x[0] - 2.0,
 ///     &mut x, 1, &Options::default(), &mut [0.0; 8])?;
 /// assert!((x[0] - 2.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`levenberg_marquardt`] accepts a caller Jacobian;
+/// [`jacobian_fd`] provides the forward-difference Jacobian separately;
+/// [`covariance`](fn@crate::covariance) estimates uncertainty after fitting.
 pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(
     residual: R,
     x: &mut [T],
