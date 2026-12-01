@@ -79,7 +79,7 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// Use for nonlinear least squares when a Jacobian is available; use
 /// [`levenberg_marquardt_fd`] when only residuals are available.
 /// For finite, nonempty `x` of length `n`, require `m >= n`, valid
-/// [`Options::validate`] and at least [`lm_work_len`](crate::lm_work_len)`(m, n)` work entries.
+/// [`Options::validate`] and at least [`lm_work_len`]`(m, n)` work entries.
 /// Callbacks fill `m` residuals and `m * n` row-major Jacobian entries.
 /// Residuals must have compatible units; cost is half their squared norm and
 /// Jacobian entries have residual units per parameter unit. Do not supply a cost
@@ -135,7 +135,7 @@ where
 /// Use for nonlinear least squares without a supplied Jacobian; use
 /// [`levenberg_marquardt`] when analytic derivatives are available.
 /// For finite, nonempty `x` of length `n`, require `m >= n`, valid
-/// [`Options::validate`] and at least [`lm_work_len`](crate::lm_work_len)`(m, n)` work entries.
+/// [`Options::validate`] and at least [`lm_work_len`]`(m, n)` work entries.
 /// The callback fills all `m` residuals, in compatible units; cost has squared
 /// residual units and absolute x tolerances have parameter units.
 /// Difference samples can leave a constrained domain; do not supply a cost in
