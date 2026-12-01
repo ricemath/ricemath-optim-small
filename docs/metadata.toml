@@ -1,0 +1,25 @@
+description = "Rust optimization for small dense problems: golden-section and Brent minimization, downhill bracketing, Nelder-Mead and Powell derivative-free methods, Levenberg-Marquardt nonlinear least squares, parameter covariance, Cholesky solves, and finite-difference derivatives. Caller-owned work slices; f32, f64, no_std; no allocation."
+topics = [
+    "rust", "optimization", "numerical-methods", "no-std", "embedded",
+    "minimization", "golden-section", "brent-method", "bracketing",
+    "nelder-mead", "powell-method", "derivative-free", "levenberg-marquardt",
+    "nonlinear-least-squares", "curve-fitting", "covariance", "cholesky",
+    "finite-differences", "gradient", "jacobian",
+]
+search_phrases = [
+    "Rust bounded scalar minimization",
+    "golden section search Rust",
+    "Brent minimization without derivatives",
+    "downhill bracket minimum Rust",
+    "Nelder Mead simplex optimizer Rust",
+    "Powell direction set minimization",
+    "Levenberg Marquardt nonlinear least squares Rust",
+    "curve fitting with analytic Jacobian Rust",
+    "least squares finite difference Jacobian",
+    "parameter covariance from least squares Jacobian",
+    "Cholesky factorization and linear solve Rust",
+    "central difference gradient Rust",
+    "forward difference Jacobian Rust",
+    "no_std optimization without allocation",
+    "f32 f64 small dense optimization",
+]

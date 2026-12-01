@@ -43,15 +43,73 @@ fn package_description_fits_search_results() {
 fn readme_scalar_example_replays_reference_cases() {
     common::replay::<f64, _>("golden", |case| {
         let problem = case.problem().expect("fixture problem");
-        let result = ricemath_optim_small::golden(
-            |x| problem.f1(x),
-            case.a(),
-            case.b(),
-            &case.options(),
-        )?;
+        let result =
+            ricemath_optim_small::golden(|x| problem.f1(x), case.a(), case.b(), &case.options())?;
         Ok(common::Outcome {
             values: vec![result.x, result.value],
             evals: Some(result.evaluations),
         })
     });
+}
+
+#[test]
+fn readme_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, Options, brent_min};
+
+    let options = Options::<f64>::default();
+    let objective = |x: f64| (x - 2.0) * (x - 2.0);
+    let minimum = brent_min(objective, 0.0, 5.0, &options)?;
+    assert!((minimum.x - 2.0).abs() <= options.x_tolerance(2.0));
+    assert!(minimum.value >= 0.0);
+    assert!(minimum.evaluations > 0);
+    // Propagate input and convergence errors to the caller.
+    Ok::<(), Error<f64>>(())
+}
+
+/// Reads the simple string arrays used by the authored package metadata.
+fn string_array<'a>(text: &'a str, key: &str) -> Vec<&'a str> {
+    let (_, value) = text.split_once(&format!("{key} = [")).expect("array field");
+    let (value, _) = value.split_once(']').expect("array closing bracket");
+    value.split('"').skip(1).step_by(2).collect()
+}
+
+#[test]
+fn search_metadata_limits_and_terms() {
+    // Given both metadata files, when parsed, then search fields meet the package limits.
+    let package = include_str!("../Cargo.toml");
+    let metadata = include_str!("../docs/metadata.toml");
+    let keywords = string_array(package, "keywords");
+    assert!(!keywords.is_empty() && keywords.len() <= 5);
+    assert!(
+        keywords
+            .iter()
+            .all(|s| s.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
+    );
+    for category in string_array(package, "categories") {
+        assert!(
+            [
+                "science",
+                "mathematics",
+                "no-std",
+                "embedded",
+                "simulation",
+                "algorithms"
+            ]
+            .contains(&category)
+        );
+    }
+    let description = metadata.lines().next().expect("description line");
+    let description = description
+        .strip_prefix("description = \"")
+        .and_then(|s| s.strip_suffix('"'))
+        .expect("description string");
+    assert!(!description.is_empty() && description.chars().count() <= 350);
+    let topics = string_array(metadata, "topics");
+    assert!(!topics.is_empty() && topics.len() <= 20);
+    assert!(
+        topics
+            .iter()
+            .all(|s| s.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
+    );
+    assert!((10..=20).contains(&string_array(metadata, "search_phrases").len()));
 }
