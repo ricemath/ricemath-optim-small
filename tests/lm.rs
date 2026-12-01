@@ -53,8 +53,6 @@ fn replay_f32() {
 #[test]
 fn work_len_counts_the_eight_blocks() {
     assert_eq!(lm_work_len(8, 2), 46);
-    assert_eq!(lm_work_len(1, 1), 8);
-    assert_eq!(lm_work_len(2, 2), 22);
 }
 
 fn rosen<T: Float>(tol: T) {

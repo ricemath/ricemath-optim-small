@@ -74,10 +74,9 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
 /// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
 /// Callbacks fill all entries. Leaves the best point in `x`.
-///
 /// # Errors
-/// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite
-/// starting residuals, or `IterationLimit` with the best cost at a limit.
+/// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite starting residuals,
+/// or `IterationLimit` with the best cost at a limit.
 /// # Example
 /// ```
 /// use ricemath_optim_small::{lm::levenberg_marquardt, Options};
