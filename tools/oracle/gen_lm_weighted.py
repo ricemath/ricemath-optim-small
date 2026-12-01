@@ -8,7 +8,10 @@ import math
 import pathlib
 import platform
 import sys
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from typing import Any
 
 import numpy as np
 
@@ -34,7 +37,7 @@ WEIGHTS = ([1., 2., 1., 4., 2., 1.], [0., 1., 4., 1., 2., 3.])
 
 def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
     """Evaluate the line, decay, or fixed-width Gaussian model."""
-    arithmetic = cast(Any, num)
+    arithmetic = cast("Any", num)
     if name == "line":
         return x[0] + x[1] * t
     if name == "decay":
@@ -45,8 +48,9 @@ def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
 
 def callbacks(name: str, num: object, weights: list[float]) -> tuple:
     """Return scaled residual and analytic Jacobian callbacks."""
-    arithmetic = cast(Any, num)
-    truth = [arithmetic.c(1.), arithmetic.c(2.)] if name == "line" else [arithmetic.c(2.), arithmetic.c(-.5)]
+    arithmetic = cast("Any", num)
+    truth = ([arithmetic.c(1.), arithmetic.c(2.)] if name == "line"
+             else [arithmetic.c(2.), arithmetic.c(-.5)])
     if name == "gaussian":
         truth = [arithmetic.c(2.), arithmetic.c(1.)]
     times = [arithmetic.c(i / 2) for i in range(6)]
