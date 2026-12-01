@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: diff
 module: diff
-status: planned
+status: implemented
 row: FINITE-DIFFERENCES
 items: [gradient_fd, jacobian_fd]
 signatures: |
