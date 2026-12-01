@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
@@ -35,14 +35,19 @@ const PLAN: [&str; 12] = [
 
 type Row<T> = Result<Outcome<T>, Error<T>>;
 
-fn plain<T>(values: Vec<T>, evals: Option<u32>) -> Row<T> {
-    Ok(Outcome { values, evals })
+macro_rules! plain {
+    ($values:expr, $evals:expr) => {
+        Ok(Outcome {
+            values: $values,
+            evals: $evals,
+        })
+    };
 }
 
 /// A method row of a point: `x` then the value.
 fn point<T: Float>(mut x: Vec<T>, value: T, evals: u32) -> Row<T> {
     x.push(value);
-    plain(x, Some(evals))
+    plain!(x, Some(evals))
 }
 
 /// One row of `function`; the input variant comes from `c.variant`.
@@ -55,7 +60,7 @@ fn row<T: Float>(function: &str, c: &Case) -> Row<T> {
             let (n, mut a, mut b) = c.cholesky::<T>();
             cholesky_factor(&mut a, n)?;
             cholesky_solve(&a, n, &mut b)?;
-            plain(b, None)
+            plain!(b, None)
         }
         "gradient_fd" | "jacobian_fd" => diff_row(function, c),
         "covariance" => {
@@ -64,7 +69,7 @@ fn row<T: Float>(function: &str, c: &Case) -> Row<T> {
             let mut cov = vec![T::ZERO; short(n * n, "short_cov")];
             let mut work = vec![T::ZERO; short(n * n + n, "short_work")];
             covariance(&jac, m, n, cost, &mut cov, &mut work)?;
-            plain(cov, None)
+            plain!(cov, None)
         }
         _ => fit_row(function == "levenberg_marquardt_fd", c),
     }
@@ -87,7 +92,7 @@ fn problem_row<T: Float>(c: &Case) -> Row<T> {
             j
         }
     };
-    plain(values, None)
+    plain!(values, None)
 }
 
 fn line_row<T: Float>(function: &str, c: &Case) -> Row<T> {
@@ -96,15 +101,15 @@ fn line_row<T: Float>(function: &str, c: &Case) -> Row<T> {
     match function {
         "golden" => {
             let s = golden(f, c.a(), c.b(), &c.options())?;
-            plain(vec![s.x, s.value], Some(s.evaluations))
+            plain!(vec![s.x, s.value], Some(s.evaluations))
         }
         "brent_min" => {
             let s = brent_min(f, c.a(), c.b(), &c.options())?;
-            plain(vec![s.x, s.value], Some(s.evaluations))
+            plain!(vec![s.x, s.value], Some(s.evaluations))
         }
         _ => {
             let r = bracket_min(f, c.a(), c.b(), &c.options())?;
-            plain(vec![r.a, r.b, r.c, r.fa, r.fb, r.fc], Some(r.evaluations))
+            plain!(vec![r.a, r.b, r.c, r.fa, r.fb, r.fc], Some(r.evaluations))
         }
     }
 }
@@ -144,7 +149,7 @@ fn diff_row<T: Float>(function: &str, c: &Case) -> Row<T> {
         let n = x.len();
         let mut g = vec![T::ZERO; n - usize::from(c.variant == "short_g")];
         let e = gradient_fd(|v: &[T]| p.f(v), &mut x, &mut g)?;
-        return plain(g, Some(e));
+        return plain!(g, Some(e));
     }
     let (n, m) = (x.len(), p.m());
     let mut r0 = vec![T::ZERO; m];
@@ -161,7 +166,7 @@ fn diff_row<T: Float>(function: &str, c: &Case) -> Row<T> {
         &mut jac,
         &mut work,
     )?;
-    plain(jac, Some(e))
+    plain!(jac, Some(e))
 }
 
 fn fit_row<T: Float>(finite_difference: bool, c: &Case) -> Row<T> {
