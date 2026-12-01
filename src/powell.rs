@@ -62,16 +62,27 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// must be finite, `options` must be valid and `work` must hold `powell_work_len(n)` values.
 /// On return, also with `IterationLimit`, `x` holds the best point.
 ///
+/// # Usage
+///
+/// Use to minimize a small scalar objective without derivatives using line searches;
+/// use [`nelder_mead`](fn@crate::nelder_mead) for a simplex search.
+/// `x` must be nonempty and finite; options must pass [`Options::validate`] and
+/// `work` must hold [`powell_work_len`]`(x.len())` entries.
+/// Coordinates and objective values use caller units; absolute x and f tolerances
+/// use those respective units, and relative tolerances are dimensionless.
+/// Line searches are unbounded: a finite start does not restrict later samples.
+/// The best point overwrites `x`, including when a search reaches a limit.
+///
 /// # Errors
 ///
 /// `InvalidInput` for `x`, `options` or `work`; `NonFiniteValue` when `f(x)` is not finite;
 /// `IterationLimit` at `max_iter`, at `max_evals` or when a line search fails.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_optim_small::Options;
-/// use ricemath_optim_small::powell::{powell, powell_work_len};
+/// use ricemath_optim_small::{powell, powell_work_len};
 ///
 /// let mut x = [0.0_f64, 0.0];
 /// let mut work = [0.0_f64; 10];
@@ -80,6 +91,13 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// powell(f, &mut x, &Options::default(), &mut work).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-6 && (x[1] - 3.0).abs() < 1e-6);
 /// ```
+///
+/// # See also
+///
+/// [`nelder_mead`](fn@crate::nelder_mead) uses a simplex;
+/// [`bracket_min`] brackets each line minimum;
+/// [`brent_min`] refines each line minimum;
+/// [`powell_work_len`] gives the required workspace size.
 pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],

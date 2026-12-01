@@ -44,6 +44,17 @@ use crate::{Error, Float};
 /// Only the required prefixes of `jac`, `cov` and `work` are used; no allocation
 /// occurs. Work contents are overwritten.
 ///
+/// # Usage
+///
+/// Use after a least-squares fit to estimate parameter covariance; use
+/// [`levenberg_marquardt`](crate::levenberg_marquardt) to obtain the fit first.
+/// Supply a row-major `m` by `n` solution Jacobian, with `n >= 1`, `m > n`,
+/// `jac.len() >= m * n`, `cov.len() >= n * n`, and `work.len() >= n * n + n`.
+/// `cost` must be finite and nonnegative: pass half the residual sum of squares,
+/// not the full sum. Jacobian units are residual units per parameter unit;
+/// output entry `(i, j)` has units of parameter `i` times parameter `j`.
+/// A zero Jacobian column makes the normal matrix singular.
+///
 /// # Errors
 ///
 /// Returns `InvalidInput` for an invalid dimension, short slice (including size
@@ -51,16 +62,22 @@ use crate::{Error, Float};
 /// `NotPositiveDefinite` with the first failed Cholesky pivot if `J^T J` is not
 /// positive definite in the arithmetic of the type.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_optim_small::covariance::covariance;
+/// use ricemath_optim_small::covariance;
 /// let mut cov = [0.0_f64];
 /// let mut work = [0.0; 2];
 /// covariance(&[1.0, 1.0, 1.0], 3, 1, 1.0, &mut cov, &mut work)?;
 /// assert!((cov[0] - 1.0 / 3.0).abs() < 1e-15);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`levenberg_marquardt`](crate::levenberg_marquardt) fits with a supplied Jacobian;
+/// [`jacobian_fd`](crate::jacobian_fd) estimates a solution Jacobian;
+/// [`cholesky_factor`](crate::cholesky_factor) factors the normal matrix.
 pub fn covariance<T: Float>(
     jac: &[T],
     m: usize,
