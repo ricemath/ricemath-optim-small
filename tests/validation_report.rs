@@ -7,15 +7,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use common::{Case, Outcome};
-use ricemath_optim_small::bracket::bracket_min;
-use ricemath_optim_small::brent::brent_min;
-use ricemath_optim_small::covariance::covariance;
-use ricemath_optim_small::diff::{gradient_fd, jacobian_fd};
-use ricemath_optim_small::linalg::{cholesky_factor, cholesky_solve};
-use ricemath_optim_small::lm::{levenberg_marquardt, levenberg_marquardt_fd, lm_work_len};
-use ricemath_optim_small::nelder_mead::{nelder_mead, nelder_mead_work_len};
-use ricemath_optim_small::powell::{powell, powell_work_len};
-use ricemath_optim_small::{Error, Float, golden};
+use ricemath_optim_small::{
+    Error, Float, bracket_min, brent_min, cholesky_factor, cholesky_solve, covariance, golden,
+    gradient_fd, jacobian_fd, levenberg_marquardt, levenberg_marquardt_fd, lm_work_len, nelder_mead,
+    nelder_mead_work_len, powell, powell_work_len,
+};
 
 /// The functions of the plan, in the order of the report.
 const PLAN: [&str; 12] = [
@@ -45,15 +41,18 @@ macro_rules! plain {
 }
 
 /// A method row of a point: `x` then the value.
-fn point<T: Float>(mut x: Vec<T>, value: T, evals: u32) -> Row<T> {
+fn point<T: Float>(mut x: Vec<T>, value: T, evals: u32) -> Outcome<T> {
     x.push(value);
-    plain!(x, Some(evals))
+    Outcome {
+        values: x,
+        evals: Some(evals),
+    }
 }
 
 /// One row of `function`; the input variant comes from `c.variant`.
 fn row<T: Float>(function: &str, c: &Case) -> Row<T> {
     match function {
-        "problem" => problem_row(c),
+        "problem" => Ok(problem_row(c)),
         "golden" | "brent_min" | "bracket_min" => line_row(function, c),
         "nelder_mead" | "powell" => simplex_row(function, c),
         "cholesky_solve" => {
@@ -75,7 +74,7 @@ fn row<T: Float>(function: &str, c: &Case) -> Row<T> {
     }
 }
 
-fn problem_row<T: Float>(c: &Case) -> Row<T> {
+fn problem_row<T: Float>(c: &Case) -> Outcome<T> {
     let p = c.problem().expect("a problem row names a problem");
     let x = c.x0::<T>();
     let values = match c.variant.as_str() {
@@ -92,7 +91,7 @@ fn problem_row<T: Float>(c: &Case) -> Row<T> {
             j
         }
     };
-    plain!(values, None)
+    Outcome { values, evals: None }
 }
 
 fn line_row<T: Float>(function: &str, c: &Case) -> Row<T> {
@@ -136,7 +135,7 @@ fn simplex_row<T: Float>(function: &str, c: &Case) -> Row<T> {
     } else {
         nelder_mead(f, &mut x, &c.options(), &mut work)?
     };
-    point(x, m.value, m.evaluations)
+    Ok(point(x, m.value, m.evaluations))
 }
 
 fn diff_row<T: Float>(function: &str, c: &Case) -> Row<T> {
@@ -184,7 +183,7 @@ fn fit_row<T: Float>(finite_difference: bool, c: &Case) -> Row<T> {
         let j = |v: &[T], j: &mut [T]| p.jacobian(v, j);
         levenberg_marquardt(r, j, &mut x, m, &options, &mut work)?
     };
-    point(x, fit.value, fit.evaluations)
+    Ok(point(x, fit.value, fit.evaluations))
 }
 
 /// The report of one type: one JSON line per function.
