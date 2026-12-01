@@ -1,11 +1,9 @@
 //! The Nelder-Mead simplex method for a minimum without derivatives.
 //!
-//! Status: planned. Row `NELDER-MEAD` writes this module and its test file
-//! `tests/nelder_mead.rs`, and sets `status: implemented` in `spec/nelder_mead.yaml`. Nothing
-//! else is in this file yet.
+//! Row `NELDER-MEAD`; validated by `tests/nelder_mead.rs`. The spec holds the
+//! formula, input rules, citations and validation routes.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the citations and the routes):
+//! Public signatures:
 //!
 //! ```text
 //! pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
@@ -111,26 +109,12 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     let (centroid, rest) = rest.split_at_mut(n);
     let (reflected, rest) = rest.split_at_mut(n);
     let (trial, _) = rest.split_at_mut(n);
-    for (i, v) in vertices.chunks_exact_mut(n).enumerate() {
-        v.copy_from_slice(x);
-        for (j, component) in v.iter_mut().enumerate() {
-            if i == j + 1 {
-                *component = *component + T::from_f64(0.05) * component.abs().max(T::ONE);
-            }
-        }
-    }
-    for (i, (v, fv)) in vertices.chunks_exact(n).zip(values.iter_mut()).enumerate() {
-        let raw = f(v);
-        if i == 0 && !raw.is_finite() {
-            return Err(Error::NonFiniteValue { evaluations: 1 });
-        }
-        *fv = value(raw);
-    }
     let mut simplex = Simplex {
         vertices,
         values,
         n,
     };
+    simplex.initialize(&mut f, x)?;
     let mut evaluations = u32::try_from(n + 1).unwrap_or(u32::MAX);
     let mut iterations = 0;
     loop {
@@ -196,6 +180,30 @@ struct Simplex<'a, T> {
 }
 
 impl<T: Float> Simplex<'_, T> {
+    fn initialize<F: FnMut(&[T]) -> T>(&mut self, f: &mut F, x: &[T]) -> Result<(), Error<T>> {
+        for (i, v) in self.vertices.chunks_exact_mut(self.n).enumerate() {
+            v.copy_from_slice(x);
+            for (j, component) in v.iter_mut().enumerate() {
+                if i == j + 1 {
+                    *component = *component + T::from_f64(0.05) * component.abs().max(T::ONE);
+                }
+            }
+        }
+        for (i, (v, fv)) in self
+            .vertices
+            .chunks_exact(self.n)
+            .zip(self.values.iter_mut())
+            .enumerate()
+        {
+            let raw = f(v);
+            if i == 0 && !raw.is_finite() {
+                return Err(Error::NonFiniteValue { evaluations: 1 });
+            }
+            *fv = value(raw);
+        }
+        Ok(())
+    }
+
     fn vertex(&self, i: usize) -> &[T] {
         self.vertices.split_at(i * self.n).1.split_at(self.n).0
     }
