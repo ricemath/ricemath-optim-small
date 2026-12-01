@@ -3,3 +3,4 @@ Read the plan and differentiation API, then add tests that fail before implement
 Generate reference data with the authorized oracle packages and validate both float types.
 Run focused tests and the project gate; record findings and any blockers here.
 Read plan, provenance, differentiation code and gate; the named oracle interpreter is absent, checking the installed oracle environment. Add a quadratic failing test before implementation.
+The quadratic test fails on the base because hessian_fd is absent. Found /tmp/oracle-venv with numpy 2.5.5, scipy 1.18.1 and mpmath 1.3.0; generator headers will record actual versions. Implemented restored sampling and the prescribed stencil.

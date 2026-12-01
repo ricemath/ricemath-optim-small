@@ -170,3 +170,87 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
     }
     Ok(evaluations)
 }
+
+/// Computes a symmetric row-major central-difference Hessian in `hess`.
+/// Uses `h0 = sqrt(sqrt(EPSILON))`, `h_j = h0 * abs(x_j)` (or `h0` at zero),
+/// rounded to `(x_j + h_j) - x_j`. Diagonals use `(f(+) - 2 f(x) + f(-))/h_j²`;
+/// mixed entries use `(f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)`.
+/// Returns `1 + 2 n + 2 n (n - 1)` evaluations for `n = x.len()`.
+/// Restores the original bits of `x` on success and errors; extra output entries are unchanged.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for empty or non-finite `x`, then for `hess` shorter
+/// than `n * n`. Returns [`Error::NonFiniteValue`] for any non-finite function sample.
+///
+/// # Examples
+/// ```
+/// use ricemath_optim_small::diff::hessian_fd;
+/// let mut x = [1.0_f64];
+/// let mut hess = [0.0];
+/// assert_eq!(hessian_fd(|v| v[0] * v[0], &mut x, &mut hess)?, 3);
+/// assert!((hess[0] - 2.0).abs() < 1e-6);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    hess: &mut [T],
+) -> Result<u32, Error<T>> {
+    check_x(x)?;
+    let n = x.len();
+    if n.checked_mul(n).is_none_or(|len| hess.len() < len) {
+        return Err(invalid("hess", "must hold x.len() * x.len() entries"));
+    }
+    let mut evaluations = 1;
+    let f0 = f(x);
+    if !f0.is_finite() {
+        return Err(Error::NonFiniteValue { evaluations });
+    }
+    let h0 = T::EPSILON.sqrt().sqrt();
+    for i in 0..n {
+        let Some(&xi) = x.get(i) else { continue };
+        let hi = hessian_step(xi, h0);
+        let fp = hessian_sample(&mut f, x, (i, xi + hi, i, xi + hi), &mut evaluations)?;
+        let fm = hessian_sample(&mut f, x, (i, xi - hi, i, xi - hi), &mut evaluations)?;
+        set(hess, i * n + i, (fp - T::TWO * f0 + fm) / (hi * hi));
+        for j in i + 1..n {
+            let Some(&xj) = x.get(j) else { continue };
+            let hj = hessian_step(xj, h0);
+            let pp = hessian_sample(&mut f, x, (i, xi + hi, j, xj + hj), &mut evaluations)?;
+            let pm = hessian_sample(&mut f, x, (i, xi + hi, j, xj - hj), &mut evaluations)?;
+            let mp = hessian_sample(&mut f, x, (i, xi - hi, j, xj + hj), &mut evaluations)?;
+            let mm = hessian_sample(&mut f, x, (i, xi - hi, j, xj - hj), &mut evaluations)?;
+            let entry = (pp - pm - mp + mm) / (T::from_f64(4.0) * hi * hj);
+            set(hess, i * n + j, entry);
+            set(hess, j * n + i, entry);
+        }
+    }
+    Ok(evaluations)
+}
+
+fn hessian_step<T: Float>(x: T, h0: T) -> T {
+    let h = h0 * x.abs();
+    (x + if h == T::ZERO { h0 } else { h }) - x
+}
+
+fn hessian_sample<T: Float, F: FnMut(&[T]) -> T>(
+    f: &mut F,
+    x: &mut [T],
+    point: (usize, T, usize, T),
+    evaluations: &mut u32,
+) -> Result<T, Error<T>> {
+    let (i, vi, j, vj) = point;
+    let (Some(&xi), Some(&xj)) = (x.get(i), x.get(j)) else {
+        return Err(invalid("x", "sample index out of range"));
+    };
+    set(x, i, vi);
+    set(x, j, vj);
+    let value = f(x);
+    set(x, i, xi);
+    set(x, j, xj);
+    *evaluations = evaluations.saturating_add(1);
+    if !value.is_finite() {
+        return Err(Error::NonFiniteValue { evaluations: *evaluations });
+    }
+    Ok(value)
+}
