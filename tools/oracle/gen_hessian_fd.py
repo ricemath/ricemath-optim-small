@@ -77,9 +77,9 @@ def generate(dtype: type, date: str) -> None:
     rows = [
         f"# gen_hessian_fd.py {VERSION}; date {date}; Python {sys.version.split()[0]}",
         f"# mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}",
-        "# precision 70 digits",
-        "# |h-o| <= k sqrt(eps) scale; scale=max(1,|f(x)|)/max(1,|x_i*x_j|)",
-        "# k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian",
+        "# precision 70 digits; |h-o| <= k sqrt(eps) scale; "
+        "scale=max(1,|f(x)|)/max(1,|x_i*x_j|); "
+        "k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian",
         "function\tproblem\tx\ti\tj\to\tk\tscale\tcross",
     ]
     for name in ("sphere3", "rosenbrock", "beale", "booth", "ellipse4"):
