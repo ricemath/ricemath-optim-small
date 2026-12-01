@@ -40,3 +40,181 @@
 //!
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `powell` (index `0..n`: the components of `x`, index `n`: the value).
+
+use crate::bracket::bracket_min;
+use crate::brent::brent_min;
+use crate::error::{Error, invalid};
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Minimum, Stop, value};
+
+/// Work length of [`powell`] for `n` variables: `n n + 3 n` values.
+#[must_use]
+pub const fn powell_work_len(n: usize) -> usize {
+    n * n + 3 * n
+}
+
+/// Minimizes `f` from the point in `x` by Powell's direction-set method.
+///
+/// Each iteration runs a line search (`bracket_min`, then `brent_min`) along each direction,
+/// then replaces one direction by the net move when the extrapolation test accepts it. It
+/// stops when `2 (fs - fx) <= ftol_rel (|fs| + |fx|) + ftol_abs`. `x` must not be empty and
+/// must be finite, `options` must be valid and `work` must hold `powell_work_len(n)` values.
+/// On return, also with `IterationLimit`, `x` holds the best point.
+///
+/// # Errors
+///
+/// `InvalidInput` for `x`, `options` or `work`; `NonFiniteValue` when `f(x)` is not finite;
+/// `IterationLimit` at `max_iter`, at `max_evals` or when a line search fails.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_optim_small::Options;
+/// use ricemath_optim_small::powell::{powell, powell_work_len};
+///
+/// let mut x = [0.0_f64, 0.0];
+/// let mut work = [0.0_f64; 10];
+/// assert_eq!(work.len(), powell_work_len(2));
+/// let f = |v: &[f64]| (v[0] - 1.0) * (v[0] - 1.0) + (v[1] - 3.0) * (v[1] - 3.0);
+/// powell(f, &mut x, &Options::default(), &mut work).unwrap();
+/// assert!((x[0] - 1.0).abs() < 1e-6 && (x[1] - 3.0).abs() < 1e-6);
+/// ```
+pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>> {
+    let n = x.len();
+    if x.is_empty() || x.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("x", "must be nonempty and finite"));
+    }
+    options.validate()?;
+    if work.len() < powell_work_len(n) {
+        return Err(invalid("work", "must hold the directions and trial points"));
+    }
+    let (dirs, rest) = work.split_at_mut(n * n);
+    let (xs, rest) = rest.split_at_mut(n);
+    let (d, rest) = rest.split_at_mut(n);
+    let (trial, _) = rest.split_at_mut(n);
+    unit_rows(dirs, n);
+    let mut fx = f(x);
+    let mut evaluations = 1_u32;
+    if !fx.is_finite() {
+        return Err(Error::NonFiniteValue { evaluations });
+    }
+    let line_options = Options {
+        max_iter: 100,
+        max_evals: 200,
+        ..*options
+    };
+    let mut iterations = 0_u32;
+    loop {
+        if iterations >= options.max_iter || evaluations >= options.max_evals {
+            return Err(limit(fx, iterations, evaluations));
+        }
+        iterations += 1;
+        xs.copy_from_slice(x);
+        let fs = fx;
+        let mut big = T::ZERO;
+        let mut ib = 0;
+        for (i, u) in dirs.chunks_exact(n).enumerate() {
+            let fp = fx;
+            let Some(used) = line(&mut f, x, &mut fx, u, trial, &line_options) else {
+                return Err(limit(fx, iterations, evaluations));
+            };
+            evaluations = evaluations.saturating_add(used);
+            if fp - fx > big {
+                big = fp - fx;
+                ib = i;
+            }
+        }
+        if T::TWO * (fs - fx) <= options.ftol_rel * (fs.abs() + fx.abs()) + options.ftol_abs {
+            return Ok(Minimum {
+                value: fx,
+                iterations,
+                evaluations,
+                jacobians: 0,
+                stop: Stop::Tolerance,
+            });
+        }
+        for ((dj, xj), sj) in d.iter_mut().zip(x.iter()).zip(xs.iter()) {
+            *dj = *xj - *sj;
+        }
+        for ((tj, xj), dj) in trial.iter_mut().zip(x.iter()).zip(d.iter()) {
+            *tj = *xj + *dj;
+        }
+        let ft = value(f(trial));
+        evaluations = evaluations.saturating_add(1);
+        if ft < fs {
+            let a = fs - fx - big;
+            let b = fs - ft;
+            let t = T::TWO * (fs - T::TWO * fx + ft) * (a * a) - big * (b * b);
+            if t < T::ZERO {
+                let Some(used) = line(&mut f, x, &mut fx, d, trial, &line_options) else {
+                    return Err(limit(fx, iterations, evaluations));
+                };
+                evaluations = evaluations.saturating_add(used);
+                replace_row(dirs, n, ib, d);
+            }
+        }
+    }
+}
+
+/// Sets the rows of `dirs` to the unit vectors.
+fn unit_rows<T: Float>(dirs: &mut [T], n: usize) {
+    for (i, row) in dirs.chunks_exact_mut(n).enumerate() {
+        row.fill(T::ZERO);
+        for (j, c) in row.iter_mut().enumerate() {
+            if i == j {
+                *c = T::ONE;
+            }
+        }
+    }
+}
+
+/// Row `ib` takes the last row, then the last row takes `d`.
+fn replace_row<T: Float>(dirs: &mut [T], n: usize, ib: usize, d: &[T]) {
+    let (head, last) = dirs.split_at_mut((n - 1) * n);
+    if let Some(row) = head.chunks_exact_mut(n).nth(ib) {
+        row.copy_from_slice(last);
+    }
+    last.copy_from_slice(d);
+}
+
+fn limit<T: Float>(value: T, iterations: u32, evaluations: u32) -> Error<T> {
+    Error::IterationLimit {
+        x: T::NAN,
+        value,
+        iterations,
+        evaluations,
+    }
+}
+
+/// One line search along `u` from `x`. Returns the evaluations used, or `None` on a failed
+/// search. Moves `x` and `fx` only when the line minimum is below `fx`.
+fn line<T: Float, F: FnMut(&[T]) -> T>(
+    f: &mut F,
+    x: &mut [T],
+    fx: &mut T,
+    u: &[T],
+    trial: &mut [T],
+    options: &Options<T>,
+) -> Option<u32> {
+    let mut g = |alpha: T| {
+        for ((t, xj), uj) in trial.iter_mut().zip(x.iter()).zip(u.iter()) {
+            *t = *xj + alpha * *uj;
+        }
+        f(trial)
+    };
+    let br = bracket_min(&mut g, T::ZERO, T::ONE, options).ok()?;
+    let s = brent_min(&mut g, br.a, br.c, options).ok()?;
+    if s.value < *fx {
+        for (xj, uj) in x.iter_mut().zip(u.iter()) {
+            *xj = *xj + s.x * *uj;
+        }
+        *fx = s.value;
+    }
+    Some(br.evaluations + s.evaluations)
+}
