@@ -42,19 +42,34 @@ const GOLDEN: f64 = 0.381_966_011_250_105_1;
 /// better of the two inner points. Uses the fields `xtol_abs`, `xtol_rel`, `max_iter` and
 /// `max_evals` of [`Options`].
 ///
+/// # Usage
+///
+/// Use for a unimodal scalar objective on a known interval; use
+/// [`brent_min`](crate::brent_min) to also try parabolic steps.
+/// `a` and `b` must be finite and distinct, in either order, in coordinate units.
+/// `f` returns objective units; absolute x tolerances have coordinate units and
+/// relative tolerances are dimensionless. Options must pass [`Options::validate`].
+/// Endpoints are approached from inside. A large constant objective offset can
+/// limit attainable position accuracy; a small tolerance alone cannot remove it.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for a non-finite `a` or `b` (`"a"`, `"b"`), `a == b` (`"b"`) or an
 /// invalid option; [`Error::NonFiniteValue`] when both first values are not finite;
 /// [`Error::IterationLimit`] (with the best point) at `max_iter` or `max_evals`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_optim_small::{Options, golden};
 /// let m = golden(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()).unwrap();
 /// assert!((m.x - 2.0).abs() < 1e-7);
 /// ```
+///
+/// # See also
+///
+/// [`brent_min`](crate::brent_min) adds parabolic interpolation;
+/// [`bracket_min`](crate::bracket_min) finds bounds from two start points.
 pub fn golden<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

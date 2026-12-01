@@ -152,19 +152,34 @@ impl<T: Float> Search<T> {
 /// `max_evals` of [`Options`]. Later non-finite function values count as positive infinity.
 /// Endpoints are approached from inside the interval.
 ///
+/// # Usage
+///
+/// Use for a unimodal scalar objective on a known interval; use
+/// [`golden`](fn@crate::golden) for a search without parabolic interpolation.
+/// `a` and `b` must be finite and distinct, in either order, in coordinate units.
+/// `f` returns objective units; absolute x tolerances have coordinate units and
+/// relative tolerances are dimensionless. Options must pass [`Options::validate`].
+/// A minimum at an endpoint is approached from inside; multimodal inputs need not
+/// yield the global minimum.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for non-finite `a` or `b`, equal endpoints (`"b"`), or invalid
 /// options, checked in that order; [`Error::NonFiniteValue`] when the first value is not
 /// finite; [`Error::IterationLimit`] carrying the best point and value at either limit.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_optim_small::{Options, brent::brent_min};
+/// use ricemath_optim_small::{Options, brent_min};
 /// let m = brent_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()).unwrap();
 /// assert!((m.x - 2.0).abs() < 1e-7);
 /// ```
+///
+/// # See also
+///
+/// [`golden`](fn@crate::golden) uses golden-section steps alone;
+/// [`bracket_min`](crate::bracket_min) searches for an enclosing interval.
 pub fn brent_min<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
