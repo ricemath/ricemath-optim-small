@@ -19,15 +19,13 @@ def mirror(name: str, x: list, dtype: type) -> np.ndarray:
     """Evaluate the specified stencil with numpy arithmetic in the target type."""
     m, h0 = fo.Num(dtype), np.sqrt(np.sqrt(np.finfo(dtype).eps))
     hs = [(v + (h0 * abs(v) if v != 0 else h0)) - v for v in x]
-    f0 = fo.fn(name, x, m)
-    out = np.zeros((len(x), len(x)), dtype=dtype)
+    f0, out = fo.fn(name, x, m), np.zeros((len(x), len(x)), dtype=dtype)
 
     def sample(i: int, j: int, si: int, sj: int) -> np.float32 | np.float64:
         y = x.copy()
         y[i] = x[i] + dtype(si) * hs[i]
         y[j] = x[j] + dtype(sj) * hs[j]
         return fo.fn(name, y, m)
-
     for i, hi in enumerate(hs):
         out[i, i] = (sample(i, i, 1, 1) - dtype(2) * f0 + sample(i, i, -1, -1)) / (hi * hi)
         for j in range(i + 1, len(x)):
@@ -58,19 +56,18 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
             raise ValueError(msg)
         for column, value in zip(columns, (i, j, exact, k, scale, cross[i, j]), strict=True):
             column.append(str(value))
-    rows = ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)])]
-    rows.append(f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * len(x)**2}\t0\t0\t0")
-    return rows
+    return ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)]),
+            f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * len(x)**2}\t0\t0\t0"]
 
 
 def generate(dtype: type, date: str) -> None:
     """Write one generated file with provenance, value, count and error rows."""
     rows = [
-        f"# gen_hessian_fd.py 1.1; date {date}; Python {sys.version.split()[0]}; "
+        (f"# gen_hessian_fd.py 1.1; date {date}; Python {sys.version.split()[0]}; "
         f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
         "# precision 70 digits; |h-o| <= k sqrt(eps) scale; "
         "scale=max(1,|f(x)|)/max(1,|x_i*x_j|); "
-        "k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian",
+        "k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian"),
         "function\tproblem\tx\ti\tj\to\tk\tscale\tcross",
     ]
     for name in ("sphere3", "rosenbrock", "beale", "booth", "ellipse4"):
@@ -81,7 +78,8 @@ def generate(dtype: type, date: str) -> None:
     errors = ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan")
     rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
     suffix = "_f32" if dtype == np.float32 else ""
-    (ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    dest = ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv"
+    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
