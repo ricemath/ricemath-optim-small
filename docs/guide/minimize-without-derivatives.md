@@ -29,7 +29,6 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
-
 Let `n = x.len()`, `U_i` be coordinate units, and `V` be objective units.
 
 | Input | Unit | Valid range | Outside range |
@@ -67,6 +66,5 @@ one x tolerance serves the whole slice. Nelder-Mead starts with offsets
 A stop reason describes a stopping rule, not proof of a global minimum.
 
 ## Related
-
 [Scalar line searches](minimize-scalar-function.md),
 [least-squares fitting](fit-nonlinear-least-squares.md), [Options](../../src/options.rs).

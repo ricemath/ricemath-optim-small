@@ -27,7 +27,6 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
-
 Let `U` be coordinate units and `V` objective units. The example uses no physical units.
 
 | Input | Unit | Valid range | Outside range |
@@ -62,6 +61,5 @@ resolution. `f32` has its own epsilon-based defaults; smaller tolerances cannot 
 rounding. A successful `NoProgress` stop can mean no representable inner point remains.
 
 ## Related
-
 [Nelder-Mead and Powell](minimize-without-derivatives.md),
 [golden-section spec](../../spec/golden.yaml), [Options](../../src/options.rs).

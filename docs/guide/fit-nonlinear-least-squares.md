@@ -33,7 +33,6 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
-
 Let `n = x.len()`, `m` be residual count, `U_i` parameter units, and `R` residual units.
 
 | Input | Unit | Valid range | Outside range |
@@ -69,6 +68,5 @@ differences and large residual offsets limit resolution. No box constraints appl
 Only x tolerances, `gtol`, and limits control LM; f tolerances are still validated.
 
 ## Related
-
 [Parameter covariance](compute-parameter-covariance.md),
 [derivative-free minimization](minimize-without-derivatives.md), [Jacobian helper](../../src/diff.rs).
