@@ -19,8 +19,6 @@ fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
 gen = importlib.import_module("gen_fixtures")
 mp, scipy = gen.mp, gen.scipy
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-# name, start, lower, upper, closed-form box minimizer
 PROBLEMS = [
     ("sphere3", [0, 0, 0], [-4]*3, [4]*3, [1, -2, 0.5]),
     ("ellipse4", [0, 0, 0, 0], [-2]*4, [0.8, 2, 3, 2], [0.8, -1, 2, 0.5]),
@@ -39,7 +37,6 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
 
     def evaluate(v: list) -> object:
         nonlocal calls
-        # Initial calls follow vertex order; reverse an overflowing positive step.
         if 0 < calls <= len(x0):
             j = calls - 1
             if v[j] > t(upper[j]):
@@ -48,7 +45,6 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         for j, (lo, hi) in enumerate(zip(lower, upper, strict=True)):
             v[j] = min(max(v[j], t(lo)), t(hi))
         return fo.fn(name, v, w.m)
-
     return mi.nelder_mead(evaluate, x0, opts, w.m)
 
 
@@ -58,8 +54,7 @@ def write(dtype: type, date: str) -> None:
     for problem in PROBLEMS:
         name, start, lower, upper, optimum = problem
         xtol, ftol = (1e-7, 1e-12) if w.dtype is np.float64 else (1e-4, 1e-6)
-        opts = mi.Opts(xtol, xtol, ftol, ftol)
-        result = bounded_mirror(problem, w, opts)
+        result = bounded_mirror(problem, w, mi.Opts(xtol, xtol, ftol, ftol))
         xo = [w.o.c(v) for v in optimum]
         fs = fo.fn(name, xo, w.o)
         lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.fn(nm, v, w.o), xo))
@@ -92,7 +87,7 @@ def write(dtype: type, date: str) -> None:
                     f"InvalidInput:{error}")
         w.rows[-1].extend((lo, hi))
     suffix = "" if dtype is np.float64 else "_f32"
-    path = ROOT / "tests" / "data" / f"nm_bounded{suffix}.tsv"
+    path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"nm_bounded{suffix}.tsv"
     path.parent.mkdir(exist_ok=True)
     header = [(f"# generator: tools/oracle/gen_nm_bounded.py 1.0; "
         f"python {sys.version.split()[0]}; "
