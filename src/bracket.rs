@@ -41,6 +41,15 @@ const PHI: f64 = 1.618_033_988_749_895;
 /// while `f(c) < f(b)`. An equal value stops. After `f(a)`, a value that is not finite
 /// counts as `+infinity`.
 ///
+/// # Usage
+///
+/// Use before a scalar minimization when no enclosing interval is known; use
+/// [`brent_min`](crate::brent_min) directly when bounds are already known.
+/// `a` and `b` must be finite and distinct, in the caller's coordinate units;
+/// `f` returns the caller's objective units. Options must pass [`Options::validate`].
+/// Only `max_evals` limits growth. The start points do not constrain the search:
+/// a monotone objective may exhaust the budget without producing a bracket.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] for a non-finite `a` or `b`, for `a == b`, or for an invalid
@@ -48,17 +57,22 @@ const PHI: f64 = 1.618_033_988_749_895;
 /// [`Error::IterationLimit`] (iterations `0`, the best point so far) when the next growth
 /// step would pass `max_evals`, or when that next `c` is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_optim_small::Options;
-/// use ricemath_optim_small::bracket::bracket_min;
+/// use ricemath_optim_small::bracket_min;
 /// let found = bracket_min(|x: f64| (x - 2.0) * (x - 2.0), 5.0, 4.0, &Options::default()).unwrap();
 /// assert!(found.fb <= found.fa && found.fb <= found.fc);
 /// let lo = found.a.min(found.c);
 /// let hi = found.a.max(found.c);
 /// assert!(lo < 2.0 && 2.0 < hi);
 /// ```
+///
+/// # See also
+///
+/// [`brent_min`](crate::brent_min) refines a bounded minimum;
+/// [`golden`](fn@crate::golden) uses only golden-section steps.
 pub fn bracket_min<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     mut a: T,
