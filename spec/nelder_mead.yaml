@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: nelder_mead
 module: nelder_mead
-status: planned
+status: implemented
 row: NELDER-MEAD
 items: [nelder_mead, nelder_mead_work_len]
 signatures: |
