@@ -17,8 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 def mirror(name: str, x: list, dtype: type) -> np.ndarray:
     """Evaluate the specified stencil with numpy arithmetic in the target type."""
-    m = fo.Num(dtype)
-    h0 = np.sqrt(np.sqrt(m.eps))
+    m, h0 = fo.Num(dtype), np.sqrt(np.sqrt(np.finfo(dtype).eps))
     hs = [(v + (h0 * abs(v) if v != 0 else h0)) - v for v in x]
     f0 = fo.fn(name, x, m)
     out = np.zeros((len(x), len(x)), dtype=dtype)
@@ -41,10 +40,8 @@ def mirror(name: str, x: list, dtype: type) -> np.ndarray:
 
 def case_rows(name: str, point: list, dtype: type) -> list[str]:
     """Generate entry bounds from the mirror, checking the independent scipy Hessian."""
-    x = [dtype(v) for v in point]
-    xm = [mp.mpf(float(v)) for v in x]
-    text = gen.ltext(x)
-    m = fo.Num(None, dtype)
+    x, m = [dtype(v) for v in point], fo.Num(None, dtype)
+    xm, text = [mp.mpf(float(v)) for v in x], gen.ltext(x)
     approx = mirror(name, x, dtype)
     cross = hessian(
         lambda v: fo.fn(name, list(v), fo.Num(np.float64)), np.asarray(x, dtype=np.float64)
@@ -62,8 +59,7 @@ def case_rows(name: str, point: list, dtype: type) -> list[str]:
         for column, value in zip(columns, (i, j, exact, k, scale, cross[i, j]), strict=True):
             column.append(str(value))
     rows = ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)])]
-    n = len(x)
-    rows.append(f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * n + 2 * n * (n - 1)}\t0\t0\t0")
+    rows.append(f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * len(x)**2}\t0\t0\t0")
     return rows
 
 
@@ -85,8 +81,7 @@ def generate(dtype: type, date: str) -> None:
     errors = ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan")
     rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
     suffix = "_f32" if dtype == np.float32 else ""
-    dest = ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv"
-    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    (ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

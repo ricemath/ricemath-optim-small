@@ -8,12 +8,8 @@ fn quadratic<T: Float>() {
     let mut x = [T::ONE, -T::ZERO];
     let before = bits(&x);
     let mut h = [T::NAN; 5];
-    let count = hessian_fd(
-        |v| v[0] * v[0] + T::TWO * v[0] * v[1] + T::from_f64(3.0) * v[1] * v[1],
-        &mut x,
-        &mut h,
-    )
-    .unwrap();
+    let f = |v: &[T]| square(v[0]) + T::TWO * v[0] * v[1] + T::from_f64(3.0) * square(v[1]);
+    let count = hessian_fd(f, &mut x, &mut h).unwrap();
     assert_eq!(count, 9);
     assert_eq!(bits(&x), before);
     for (got, want) in h.iter().zip([2.0, 2.0, 2.0, 6.0]) {
@@ -21,11 +17,6 @@ fn quadratic<T: Float>() {
     }
     assert_eq!(h[1].to_f64().to_bits(), h[2].to_f64().to_bits());
     assert!(h[4].is_nan());
-}
-#[test]
-fn quadratic_matrix_symmetry_and_restoration() {
-    quadratic::<f64>();
-    quadratic::<f32>();
 }
 fn square<T: Float>(v: T) -> T {
     v * v
@@ -64,19 +55,22 @@ fn error_row<T: Float>(name: &str) {
         let before = bits(&x);
         let mut h = vec![T::ZERO; if name == "short_hess" { 3 } else { 4 }];
         let mut calls = 0;
-        let result = hessian_fd(
-            |_| {
-                calls += 1;
-                match name {
-                    "nan_f" => T::NAN,
-                    "inf_f" => T::INFINITY,
-                    "trial_nan" if calls == fail_at => T::NAN,
-                    _ => T::ZERO,
+        let f = |_: &[T]| {
+            calls += 1;
+            match name {
+                "nan_f" => T::NAN,
+                "inf_f" => T::INFINITY,
+                "trial_nan" if calls == fail_at => {
+                    if calls % 2 == 0 {
+                        T::NAN
+                    } else {
+                        -T::INFINITY
+                    }
                 }
-            },
-            &mut x,
-            &mut h,
-        );
+                _ => T::ZERO,
+            }
+        };
+        let result = hessian_fd(f, &mut x, &mut h);
         assert_eq!(bits(&x), before);
         match result.unwrap_err() {
             Error::NonFiniteValue { evaluations } => {
@@ -90,7 +84,11 @@ fn error_row<T: Float>(name: &str) {
         }
     }
 }
+fn numbers(s: &str) -> Vec<f64> {
+    s.split(',').map(|v| v.parse().unwrap()).collect()
+}
 fn replay<T: Float>(data: &str) {
+    quadratic::<T>();
     let mut counts = [0; 3];
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
@@ -100,23 +98,16 @@ fn replay<T: Float>(data: &str) {
             counts[2] += 1;
             continue;
         }
-        let mut x: Vec<T> = row[2]
-            .split(',')
-            .map(|v| T::from_f64(v.parse().unwrap()))
-            .collect();
+        let mut x: Vec<T> = numbers(row[2]).into_iter().map(T::from_f64).collect();
         let before = bits(&x);
         let n = x.len();
         let mut h = vec![T::NAN; n * n];
         let mut calls = 0;
-        let evaluations = hessian_fd(
-            |v| {
-                calls += 1;
-                problem(row[1], v)
-            },
-            &mut x,
-            &mut h,
-        )
-        .unwrap();
+        let f = |v: &[T]| {
+            calls += 1;
+            problem(row[1], v)
+        };
+        let evaluations = hessian_fd(f, &mut x, &mut h).unwrap();
         assert_eq!((evaluations, bits(&x)), (calls, before));
         if row[0] == "evaluations" {
             let o: f64 = row[5].parse().unwrap();
@@ -125,18 +116,19 @@ fn replay<T: Float>(data: &str) {
             continue;
         }
         assert_eq!(row[0], "hessian_fd");
-        let columns: Vec<Vec<&str>> = row[3..].iter().map(|c| c.split(',').collect()).collect();
+        let columns: Vec<_> = row[3..].iter().map(|c| numbers(c)).collect();
         assert!(columns.iter().all(|c| c.len() == n * n));
         for (entry, got) in h.iter().enumerate() {
             let (i, j) = (entry / n, entry % n);
-            assert_eq!(columns[0][entry], i.to_string());
-            assert_eq!(columns[1][entry], j.to_string());
+            assert_eq!(columns[0][entry], f64::from(u32::try_from(i).unwrap()));
+            assert_eq!(columns[1][entry], f64::from(u32::try_from(j).unwrap()));
             assert_eq!(bits(&[*got]), bits(&[h[j * n + i]]));
-            let values: Vec<f64> = columns[2..]
-                .iter()
-                .map(|c| c[entry].parse().unwrap())
-                .collect();
-            let (o, k, scale, cross) = (values[0], values[1], values[2], values[3]);
+            let (o, k, scale, cross) = (
+                columns[2][entry],
+                columns[3][entry],
+                columns[4][entry],
+                columns[5][entry],
+            );
             assert!(
                 (got.to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
                 "{line}: {got}"
