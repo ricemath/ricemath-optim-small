@@ -4,20 +4,6 @@ use ricemath_optim_small::{Error, Float};
 fn bits<T: Float>(x: &[T]) -> Vec<u64> {
     x.iter().map(|v| v.to_f64().to_bits()).collect()
 }
-fn quadratic<T: Float>() {
-    let mut x = [T::ONE, -T::ZERO];
-    let before = bits(&x);
-    let mut h = [T::NAN; 5];
-    let f = |v: &[T]| square(v[0]) + T::TWO * v[0] * v[1] + T::from_f64(3.0) * square(v[1]);
-    let count = hessian_fd(f, &mut x, &mut h).unwrap();
-    assert_eq!(count, 9);
-    assert_eq!(bits(&x), before);
-    for (got, want) in h.iter().zip([2.0, 2.0, 2.0, 6.0]) {
-        assert!((got.to_f64() - want).abs() <= 16.0 * T::EPSILON.sqrt().to_f64());
-    }
-    assert_eq!(h[1].to_f64().to_bits(), h[2].to_f64().to_bits());
-    assert!(h[4].is_nan());
-}
 fn square<T: Float>(v: T) -> T {
     v * v
 }
@@ -88,7 +74,6 @@ fn numbers(s: &str) -> Vec<f64> {
     s.split(',').map(|v| v.parse().unwrap()).collect()
 }
 fn replay<T: Float>(data: &str) {
-    quadratic::<T>();
     let mut counts = [0; 3];
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
@@ -101,7 +86,7 @@ fn replay<T: Float>(data: &str) {
         let mut x: Vec<T> = numbers(row[2]).into_iter().map(T::from_f64).collect();
         let before = bits(&x);
         let n = x.len();
-        let mut h = vec![T::NAN; n * n];
+        let mut h = vec![T::NAN; n * n + 1];
         let mut calls = 0;
         let f = |v: &[T]| {
             calls += 1;
@@ -109,6 +94,7 @@ fn replay<T: Float>(data: &str) {
         };
         let evaluations = hessian_fd(f, &mut x, &mut h).unwrap();
         assert_eq!((evaluations, bits(&x)), (calls, before));
+        assert!(h[n * n].is_nan());
         if row[0] == "evaluations" {
             let o: f64 = row[5].parse().unwrap();
             assert!((f64::from(evaluations) - o).abs() < 0.5);
@@ -118,7 +104,7 @@ fn replay<T: Float>(data: &str) {
         assert_eq!(row[0], "hessian_fd");
         let columns: Vec<_> = row[3..].iter().map(|c| numbers(c)).collect();
         assert!(columns.iter().all(|c| c.len() == n * n));
-        for (entry, got) in h.iter().enumerate() {
+        for (entry, got) in h.iter().take(n * n).enumerate() {
             let (i, j) = (entry / n, entry % n);
             assert_eq!(columns[0][entry], f64::from(u32::try_from(i).unwrap()));
             assert_eq!(columns[1][entry], f64::from(u32::try_from(j).unwrap()));
@@ -134,6 +120,12 @@ fn replay<T: Float>(data: &str) {
                 "{line}: {got}"
             );
             assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0));
+            if row[1] == "booth" {
+                assert!(
+                    (got.to_f64() - [10.0, 8.0, 8.0, 10.0][entry]).abs()
+                        <= 16.0 * T::EPSILON.sqrt().to_f64() * scale
+                );
+            }
             counts[0] += 1;
         }
     }
