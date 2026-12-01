@@ -96,7 +96,11 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     options: &Options<T>,
     work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>> {
-    minimize(f, x, options, work, Bounds::default())
+    let bounds = Bounds {
+        lower: &[],
+        upper: &[],
+    };
+    minimize(f, x, options, work, bounds)
 }
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
@@ -149,7 +153,6 @@ pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     minimize(f, x, options, work, Bounds { lower, upper })
 }
 
-#[derive(Default)]
 struct Bounds<'a, T> {
     lower: &'a [T],
     upper: &'a [T],
