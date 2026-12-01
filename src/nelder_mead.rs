@@ -100,17 +100,13 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 }
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
-/// Uses [`nelder_mead_work_len`] workspace. Clips all trials and reverses initial
-/// steps beyond upper. Fixed coordinates are permitted; clipping may collapse the simplex.
-///
+/// Clips trials and reverses initial steps beyond upper. Uses [`nelder_mead_work_len`].
+/// Fixed coordinates are permitted; clipping may collapse the simplex.
 /// # Errors
-///
 /// Returns [`Error::InvalidInput`] for invalid x, bounds, options or work;
 /// [`Error::NonFiniteValue`] for a nonfinite start value; [`Error::IterationLimit`]
 /// at a limit, leaving the best vertex in `x`.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_optim_small::{Options, nelder_mead::nelder_mead_bounded};
 /// let mut x = [1.0_f64];

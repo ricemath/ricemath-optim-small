@@ -5,17 +5,18 @@ use ricemath_optim_small::{Error, Float, Options};
 fn problem<T: Float>(name: &str, x: &[T]) -> T {
     let c = T::from_f64;
     let (a, b) = (x[0], x[1]);
+    let b2 = b * b;
     let residuals = match name {
         "sphere3" => vec![a - c(1.0), b + c(2.0), x[2] - c(0.5)],
         "ellipse4" => {
-            return x
+            let terms = x
                 .iter()
                 .zip([1.0, 10.0, 100.0, 1000.0])
-                .zip([1.0, -1.0, 2.0, 0.5])
-                .fold(T::ZERO, |s, ((x, w), v)| {
-                    let d = *x - c(v);
-                    s + c(w) * (d * d)
-                });
+                .zip([1.0, -1.0, 2.0, 0.5]);
+            return terms.fold(T::ZERO, |s, ((x, w), v)| {
+                let d = *x - c(v);
+                s + c(w) * (d * d)
+            });
         }
         "booth" => vec![a + c(2.0) * b - c(7.0), c(2.0) * a + b - c(5.0)],
         "rosenbrock" => {
@@ -23,8 +24,8 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
         }
         "beale" => vec![
             c(1.5) - a + a * b,
-            c(2.25) - a + a * (b * b),
-            c(2.625) - a + a * (b * b * b),
+            c(2.25) - a + a * b2,
+            c(2.625) - a + a * (b2 * b),
         ],
         _ => panic!("unknown problem"),
     };
@@ -86,11 +87,9 @@ fn replay<T: Float>(data: &str) {
     assert_eq!(counts, (23, 8));
 }
 #[test]
-fn replay_f64() {
+fn replay_both_precisions() {
     replay::<f64>(include_str!("data/nm_bounded.tsv"));
-}
-#[test]
-fn replay_f32() {
+
     replay::<f32>(include_str!("data/nm_bounded_f32.tsv"));
 }
 
@@ -101,18 +100,11 @@ fn trace<T: Float>(bounded: bool) -> (Vec<u64>, String) {
         points.extend(v.iter().map(|v| v.to_f64().to_bits()));
         problem("sphere3", v)
     };
-    let (options, mut work) = (Options::default(), [T::ZERO; 25]);
+    let (o, mut w) = (Options::default(), [T::ZERO; 25]);
     let m = if bounded {
-        nelder_mead_bounded(
-            &mut f,
-            &mut x,
-            &[-T::MAX; 3],
-            &[T::MAX; 3],
-            &options,
-            &mut work,
-        )
+        nelder_mead_bounded(&mut f, &mut x, &[-T::MAX; 3], &[T::MAX; 3], &o, &mut w)
     } else {
-        nelder_mead(&mut f, &mut x, &options, &mut work)
+        nelder_mead(&mut f, &mut x, &o, &mut w)
     }
     .unwrap();
     points.extend(x.iter().map(|v| v.to_f64().to_bits()));
