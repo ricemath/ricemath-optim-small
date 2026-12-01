@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use common::{Case, Outcome};
 use ricemath_optim_small::{
     Error, Float, bracket_min, brent_min, cholesky_factor, cholesky_solve, covariance, golden,
-    gradient_fd, jacobian_fd, levenberg_marquardt, levenberg_marquardt_fd, lm_work_len, nelder_mead,
-    nelder_mead_work_len, powell, powell_work_len,
+    gradient_fd, jacobian_fd, levenberg_marquardt, levenberg_marquardt_fd, lm_work_len,
+    nelder_mead, nelder_mead_work_len, powell, powell_work_len,
 };
 
 /// The functions of the plan, in the order of the report.
@@ -91,7 +91,10 @@ fn problem_row<T: Float>(c: &Case) -> Outcome<T> {
             j
         }
     };
-    Outcome { values, evals: None }
+    Outcome {
+        values,
+        evals: None,
+    }
 }
 
 fn line_row<T: Float>(function: &str, c: &Case) -> Row<T> {
