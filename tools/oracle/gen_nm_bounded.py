@@ -64,7 +64,8 @@ def write(dtype: type, date: str) -> None:
         fs = fo.fn(name, xo, w.o)
         lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.fn(nm, v, w.o), xo))
         sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol)
-        cross = scipy.optimize.minimize(lambda v, nm=name: float(fo.fn(nm, v, fo.Num(np.float64))), start,
+        cross = scipy.optimize.minimize(
+            lambda v, nm=name: float(fo.fn(nm, v, fo.Num(np.float64))), start,
             method="Nelder-Mead", bounds=list(zip(lower, upper, strict=True)),
             options={"xatol": xtol, "fatol": ftol, "maxiter": 10000})
         for index, (variant, oracle, actual, scale, xref) in enumerate(zip(
@@ -102,8 +103,7 @@ def write(dtype: type, date: str) -> None:
     path.write_text("\n".join([*header, *("\t".join(r) for r in w.rows)]) + "\n")
 
 
-def main() -> None:
-    """Generate both precisions with an explicit reproducibility date."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -111,6 +111,3 @@ def main() -> None:
         for dtype in (np.float64, np.float32):
             write(dtype, args.date)
 
-
-if __name__ == "__main__":
-    main()

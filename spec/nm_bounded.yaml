@@ -2,6 +2,10 @@
 name: nm_bounded
 module: nelder_mead
 status: implemented
+row: OPTIM-NELDER-MEAD-BOX-BOUNDS
+signatures: "pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], lower: &[T], upper: &[T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>"
+summary: "Nelder-Mead within finite inclusive coordinate bounds"
+formula: "shared nelder_mead loop; clip start vertices and all trials; reverse initial steps beyond upper"
 items: [nelder_mead_bounded]
 fixture: ../data/nm_bounded.tsv nelder_mead_bounded
 range_note: "nonempty finite x within finite matching bounds, lower <= upper; valid options; work nelder_mead_work_len(n); fixed coordinates permitted; clipping may collapse the simplex on a face"
