@@ -10,6 +10,9 @@ import sys
 
 import numpy as np
 
+from gen_fixtures import Writer
+from mirror import Minimum, Opts
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
@@ -26,7 +29,7 @@ PROBLEMS = [
 ]
 
 
-def bounded_mirror(problem: tuple, w: gen.Writer, opts: mi.Opts) -> mi.Minimum:
+def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     """Adapt the independent mirror by clipping its mutable evaluation points."""
     name, start, lower, upper, _ = problem
     x0 = [w.t(v) for v in start]
@@ -47,11 +50,11 @@ def bounded_mirror(problem: tuple, w: gen.Writer, opts: mi.Opts) -> mi.Minimum:
     return mi.nelder_mead(evaluate, x0, opts, w.m)
 
 
-def rows(problem: tuple, w: gen.Writer) -> list:
+def rows(problem: tuple, w: Writer) -> list:
     """Generate x, f and exact evaluation-count rows from independent routes."""
     name, start, lower, upper, optimum = problem
     xtol, ftol = (1e-7, 1e-12) if w.dtype is np.float64 else (1e-4, 1e-6)
-    opts = mi.Opts(xtol, xtol, ftol, ftol)
+    opts = Opts(xtol, xtol, ftol, ftol)
     result = bounded_mirror(problem, w, opts)
     xo = [w.o.c(v) for v in optimum]
     fs = fo.fn(name, xo, w.o)
@@ -76,7 +79,7 @@ def rows(problem: tuple, w: gen.Writer) -> list:
 
 def write(dtype: type, date: str) -> None:
     """Write one typed file, including invalid-input cases."""
-    w = gen.Writer(dtype)
+    w = Writer(dtype)
     data = [row for problem in PROBLEMS for row in rows(problem, w)]
     for variant, error in (("empty", "x"), ("lower_length", "lower"),
         ("upper_length", "upper"), ("lower_nan", "lower"), ("upper_inf", "upper"),
