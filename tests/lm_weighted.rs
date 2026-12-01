@@ -99,6 +99,24 @@ fn replay<T: Float>(data: &str) {
             (actual - oracle).abs() <= bound,
             "{line}: {actual:?}, bound {bound:?}"
         );
+        let scaled: Vec<_> = weights.iter().map(|w| *w * T::from_f64(4.0)).collect();
+        let mut y = list::<T>(c[5]);
+        let scaled_fit = levenberg_marquardt_weighted(
+            |x, r| residual(c[1], x, r),
+            |x, j| jacobian(c[1], x, j),
+            &scaled,
+            &mut y,
+            6,
+            &options,
+            &mut work,
+        )
+        .unwrap();
+        let scaled_actual = if index == 2 {
+            scaled_fit.value / T::from_f64(4.0)
+        } else {
+            y[index]
+        };
+        assert!((scaled_actual - actual).abs() <= bound);
         let cross = number::<T>(c[17]);
         assert!((actual - cross).abs() <= bound + (cross - oracle).abs());
     }
@@ -135,29 +153,19 @@ fn properties<T: Float>() {
             &mut work,
         )
         .unwrap();
-        for w in [T::ONE, T::from_f64(4.0)] {
-            let mut y = start;
-            let weighted = levenberg_marquardt_weighted(
-                |x, r| residual(name, x, r),
-                |x, j| jacobian(name, x, j),
-                &[w; 6],
-                &mut y,
-                6,
-                &options,
-                &mut work,
-            )
-            .unwrap();
-            if w == T::ONE {
-                assert_eq!(x, y);
-                assert_eq!(plain, weighted);
-            } else {
-                let bound = T::from_f64(32.0) * T::EPSILON.sqrt();
-                for (a, b) in x.iter().zip(y) {
-                    assert!((*a - b).abs() <= bound);
-                }
-                assert!((weighted.value - w * plain.value).abs() <= bound);
-            }
-        }
+        let mut y = start;
+        let weighted = levenberg_marquardt_weighted(
+            |x, r| residual(name, x, r),
+            |x, j| jacobian(name, x, j),
+            &[T::ONE; 6],
+            &mut y,
+            6,
+            &options,
+            &mut work,
+        )
+        .unwrap();
+        assert_eq!(x, y);
+        assert_eq!(plain, weighted);
     }
 }
 
