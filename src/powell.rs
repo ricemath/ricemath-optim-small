@@ -49,6 +49,22 @@ use crate::options::Options;
 use crate::outcome::{Minimum, Stop, value};
 
 /// Work length of [`powell`] for `n` variables: `n n + 3 n` values.
+///
+/// # Usage
+///
+/// Allocate this many values for the workspace passed to [`powell`].
+/// The dimension arithmetic must fit in `usize`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::powell::powell_work_len;
+/// assert_eq!(powell_work_len(2), 10);
+/// ```
+///
+/// # See also
+///
+/// [`powell`] uses this workspace for directions and line searches.
 #[must_use]
 pub const fn powell_work_len(n: usize) -> usize {
     n * n + 3 * n
