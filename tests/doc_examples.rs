@@ -200,8 +200,14 @@ fn guide_index_covers_every_task_group() {
     let mut count = 0;
     for page in link_targets(groups).filter_map(|t| t.strip_prefix("docs/guide/")) {
         if page != "index.md" {
-            assert!(index.contains(&format!("]({page}): ")), "no line for {page}");
-            assert!(map.contains(&format!("]({page})")), "no question for {page}");
+            assert!(
+                index.contains(&format!("]({page}): ")),
+                "no line for {page}"
+            );
+            assert!(
+                map.contains(&format!("]({page})")),
+                "no question for {page}"
+            );
             count += 1;
         }
     }
