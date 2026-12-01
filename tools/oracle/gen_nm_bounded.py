@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import importlib
 import pathlib
-import platform
 import sys
 from typing import TYPE_CHECKING, cast
 
@@ -63,9 +62,9 @@ def write(dtype: type, date: str) -> None:
         result = bounded_mirror(problem, w, opts)
         xo = [w.o.c(v) for v in optimum]
         fs = fo.fn(name, xo, w.o)
-        lam = fo.eig_range(fo.hessian(lambda v: fo.fn(name, v, w.o), xo))
+        lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.fn(nm, v, w.o), xo))
         sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol)
-        cross = scipy.optimize.minimize(lambda v: float(fo.fn(name, v, fo.Num(np.float64))), start,
+        cross = scipy.optimize.minimize(lambda v, nm=name: float(fo.fn(nm, v, fo.Num(np.float64))), start,
             method="Nelder-Mead", bounds=list(zip(lower, upper, strict=True)),
             options={"xatol": xtol, "fatol": ftol, "maxiter": 10000})
         for index, (variant, oracle, actual, scale, xref) in enumerate(zip(
@@ -95,7 +94,7 @@ def write(dtype: type, date: str) -> None:
     path = ROOT / "tests" / "data" / f"nm_bounded{suffix}.tsv"
     path.parent.mkdir(exist_ok=True)
     header = [(f"# generator: tools/oracle/gen_nm_bounded.py 1.0; "
-        f"python {platform.python_version()}; "
+        f"python {sys.version.split()[0]}; "
         f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
         ("# 70 digits; O: closed-form box minimizer; X: scipy bounded Nelder-Mead; "
         "P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2"),
