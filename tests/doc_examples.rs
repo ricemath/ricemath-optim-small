@@ -122,6 +122,8 @@ fn guide_pages_have_contracts_and_tested_blocks() {
         include_str!("../docs/guide/minimize-without-derivatives.md"),
         include_str!("../docs/guide/fit-nonlinear-least-squares.md"),
         include_str!("../docs/guide/compute-parameter-covariance.md"),
+        include_str!("../docs/guide/compute-finite-difference-derivatives.md"),
+        include_str!("../docs/guide/solve-positive-definite-system.md"),
     ];
     let source = include_str!("doc_examples.rs");
     let compact = |s: &str| s.split_whitespace().collect::<String>();
@@ -151,6 +153,101 @@ fn guide_pages_have_contracts_and_tested_blocks() {
         }
         assert!(blocks > 0, "{name}: no runnable example");
     }
+}
+
+/// Returns the targets of the inline Markdown links of a page.
+fn link_targets(page: &str) -> impl Iterator<Item = &str> {
+    page.split("](")
+        .skip(1)
+        .filter_map(|tail| tail.split_once(')').map(|(target, _)| target))
+}
+
+#[test]
+fn readme_and_guide_links_resolve() {
+    // Given the README and every guide page, when each link is followed, then its target exists.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let guide = root.join("docs/guide");
+    let mut pages = vec![root.join("README.md")];
+    for entry in std::fs::read_dir(&guide).expect("guide folder") {
+        pages.push(entry.expect("guide entry").path());
+    }
+    for path in pages {
+        let page = std::fs::read_to_string(&path).expect("readable page");
+        let folder = path.parent().expect("page folder");
+        for target in link_targets(&page).filter(|t| !t.starts_with("http")) {
+            let file = target.split('#').next().expect("link path");
+            assert!(
+                folder.join(file).exists(),
+                "{}: broken link {target}",
+                path.display()
+            );
+        }
+    }
+}
+
+#[test]
+fn guide_index_covers_every_task_group() {
+    // Given the README task groups, when the index is read, then each page and its question map exist.
+    let readme = include_str!("../README.md");
+    let index = include_str!("../docs/guide/index.md");
+    let (_, groups) = readme
+        .split_once("## What you can compute")
+        .expect("task group section");
+    let (groups, _) = groups.split_once("\n## ").expect("next section");
+    let (_, map) = index
+        .split_once("## Which function do I need?")
+        .expect("question map");
+    let mut count = 0;
+    for page in link_targets(groups).filter_map(|t| t.strip_prefix("docs/guide/")) {
+        if page != "index.md" {
+            assert!(
+                index.contains(&format!("]({page}): ")),
+                "no line for {page}"
+            );
+            assert!(
+                map.contains(&format!("]({page})")),
+                "no question for {page}"
+            );
+            count += 1;
+        }
+    }
+    assert!(count > 0);
+}
+
+#[test]
+fn compute_finite_difference_derivatives_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, gradient_fd, jacobian_fd};
+
+    let mut x = [2.0_f64, 1.0];
+    let mut g = [0.0; 2];
+    let evaluations = gradient_fd(|v| v[0] * v[0] + 3.0 * v[1], &mut x, &mut g)?;
+    println!("gradient={g:?} (dimensionless), evaluations={evaluations}");
+    assert!((g[0] - 4.0).abs() < 1e-8 && (g[1] - 3.0).abs() < 1e-8);
+    let residual = |v: &[f64], r: &mut [f64]| r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
+    let mut r0 = [0.0; 2];
+    residual(&x, &mut r0);
+    let mut jac = [0.0; 4];
+    let mut work = [0.0; 2];
+    jacobian_fd(residual, &mut x, &r0, &mut jac, &mut work)?;
+    println!("row-major Jacobian={jac:?} (dimensionless)");
+    for (got, exact) in jac.iter().zip([1.0, 2.0, 1.0, -1.0]) {
+        assert!((got - exact).abs() < 1e-6);
+    }
+    Ok::<(), Error<f64>>(())
+}
+
+#[test]
+fn solve_positive_definite_system_block_1() -> Result<(), ricemath_optim_small::Error<f64>> {
+    use ricemath_optim_small::{Error, cholesky_factor, cholesky_solve};
+
+    let mut a = [4.0_f64, 2.0, 2.0, 3.0];
+    let mut b = [2.0, 1.0];
+    cholesky_factor(&mut a, 2)?;
+    cholesky_solve(&a, 2, &mut b)?;
+    println!("x={b:?} (dimensionless)");
+    assert!((b[0] - 0.5).abs() <= 4.0 * f64::EPSILON);
+    assert!(b[1].abs() <= 4.0 * f64::EPSILON);
+    Ok::<(), Error<f64>>(())
 }
 
 #[test]
