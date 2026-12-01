@@ -108,10 +108,8 @@ where
 
 /// Minimizes `sum(weights[k] * residual[k]^2) / 2` using the shared LM loop.
 /// Scales residuals and Jacobian rows by the square roots of the weights after each call.
-/// Uses [`lm_work_len`] workspace entries and leaves the best point in `x`.
-/// Checks the usual LM inputs, then finite, nonnegative weights of length `m`.
-/// Zero weights are permitted; callbacks must still fill every entry with finite values
-/// at the starting point. All-zero weights return a zero cost with `Stop::Gradient`.
+/// Uses [`lm_work_len`] workspace; leaves the best point in `x`. Checks usual LM inputs, then weights.
+/// Zero weights are valid; callbacks must fill finite starting entries. All-zero weights stop at zero.
 /// # Errors
 /// Returns `InvalidInput` (name `"weights"` for bad weights), `NonFiniteValue` for
 /// nonfinite starting residuals, or `IterationLimit` with the best cost.
