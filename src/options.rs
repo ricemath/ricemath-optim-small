@@ -132,7 +132,9 @@ impl<T: Float> Options<T> {
     /// ```
     /// use ricemath_optim_small::Options;
     /// let options = Options::<f64>::default();
-    /// assert_eq!(options.validate(), Ok(()));
+    /// options.validate()?;
+    /// assert!(options.max_iter > 0 && options.max_evals > 0);
+    /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
     /// ```
     ///
     /// # See also

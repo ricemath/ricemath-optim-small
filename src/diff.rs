@@ -135,7 +135,9 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// Stale `r0` values give incorrect derivatives; perturbations can leave a domain.
 ///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs, checked in argument order.
+/// Returns [`Error::InvalidInput`] for empty or non-finite `x`, empty `r0`,
+/// fewer than `r0.len() * x.len()` Jacobian entries (including size overflow),
+/// or fewer than `r0.len()` work entries, checked in that order.
 /// Returns [`Error::NonFiniteValue`] if a sampled residual is not finite.
 ///
 /// # Examples

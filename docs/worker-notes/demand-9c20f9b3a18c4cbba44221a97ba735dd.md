@@ -3,3 +3,4 @@ I will preserve summaries, signatures, behavior, tests, and fixtures.
 I will check runnable examples and intra-doc links, then run the declared project gate.
 - 2026-12-01T17:03:01Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-9c20f9b3a18c4cbba44221a97ba735dd.md.
 Read the named specs and implementations; added Usage and See also for 12 free functions, preserved summaries, and changed their examples to crate-root imports. Next: document the three Options methods and check errors and doctests.
+All 15 functions now have the required sections; Options examples use the root Options type because these are methods. Started focused doctests; reviewing precise failure conditions before the full gate.
