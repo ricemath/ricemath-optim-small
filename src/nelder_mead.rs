@@ -250,14 +250,12 @@ impl<T: Float> Simplex<'_, T> {
             v.copy_from_slice(x);
             for (j, component) in v.iter_mut().enumerate() {
                 if i == j + 1 {
-                    let step = T::from_f64(0.05) * component.abs().max(T::ONE);
-                    let forward = *component + step;
+                    let mut step = T::from_f64(0.05) * component.abs().max(T::ONE);
                     let upper = self.bounds.and_then(|(_, u)| u.get(j));
-                    *component = if upper.is_some_and(|u| forward > *u) {
-                        *component - step
-                    } else {
-                        forward
-                    };
+                    if upper.is_some_and(|u| *component + step > *u) {
+                        step = -step;
+                    }
+                    *component = *component + step;
                 }
             }
             clip(v, self.bounds);
