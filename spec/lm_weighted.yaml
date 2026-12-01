@@ -1,0 +1,26 @@
+name: lm_weighted
+module: lm
+status: implemented
+row: OPTIM-WEIGHTED-LEAST-SQUARES
+items: [levenberg_marquardt_weighted]
+signatures: |
+  pub fn levenberg_marquardt_weighted<T, R, J>(residual: R, jacobian: J, weights: &[T], x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+summary: "Weighted nonlinear least squares using the shared LM loop"
+fixture: ../data/lm_weighted.tsv levenberg_marquardt_weighted
+formula: "Minimize sum w_k r_k^2 / 2 by scaling residuals and Jacobian rows by sqrt(w_k) after every callback, then applying the existing LM gain-ratio method"
+range_note: "Usual LM inputs first; weights length m, finite and nonnegative or InvalidInput weights; lm_work_len workspace; zero weights allowed, nonfinite starting residuals rejected even at zero weight"
+citations:
+  - source: "Levenberg (1944); Marquardt (1963); Madsen, Nielsen and Tingleff (2004)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath weighted normal-equation roots at 70 digits, three fits, two weight sets, both precisions"
+    test: tests/lm_weighted.rs
+  - route: X
+    what: "scipy least_squares lm on sqrt(w) r through generated x column"
+    test: tests/lm_weighted.rs
+  - route: P
+    what: "Mirror counts, invalid and zero weights, unit weights equal unweighted, x4 weights preserve x and scale cost"
+    test: tests/lm_weighted.rs
+types: [f32, f64]
