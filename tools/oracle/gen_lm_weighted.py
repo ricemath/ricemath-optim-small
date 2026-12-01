@@ -14,21 +14,17 @@ import numpy as np
 mp = importlib.import_module("mpmath")
 scipy = importlib.import_module("scipy")
 least_squares = importlib.import_module("scipy.optimize").least_squares
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
 gen = importlib.import_module("gen_fixtures")
 Num, Opts, levenberg_marquardt = fo.Num, mi.Opts, mi.levenberg_marquardt
-
 # Num exposes object-valued operations for both numeric backends.
 Scalar = np.float32 | np.float64 | mp.mpf
 Precision = type[np.float32] | type[np.float64]
-
 COLUMNS = [*gen.COLUMNS, "weights"]
 STARTS = {"line": [0., 0.], "decay": [1., -.25], "gaussian": [1., .75]}
 WEIGHTS = ([1., 2., 1., 4., 2., 1.], [0., 1., 4., 1., 2., 3.])
-
 def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
     """Evaluate the line, decay, or fixed-width Gaussian model."""
     arithmetic = typing.cast("typing.Any", num)
@@ -38,7 +34,6 @@ def model(name: str, x: list[Scalar], t: Scalar, num: object) -> Scalar:
         return x[0] * arithmetic.exp(x[1] * t)
     d = t - x[1]
     return x[0] * arithmetic.exp(-d * d)
-
 def callbacks(name: str, num: object, weights: list[float]) -> tuple:
     """Return scaled residual and analytic Jacobian callbacks."""
     arithmetic = typing.cast("typing.Any", num)
@@ -48,11 +43,9 @@ def callbacks(name: str, num: object, weights: list[float]) -> tuple:
     obs = [model(name, truth, t, num) + arithmetic.c((i % 3 - 1) / 16)
            for i, t in enumerate(times)]
     scales = [arithmetic.sqrt(arithmetic.c(w)) for w in weights]
-
     def residual(x: list) -> list:
         return [s * (model(name, x, t, num) - y)
                 for t, y, s in zip(times, obs, scales, strict=True)]
-
     def jacobian(x: list) -> list:
         rows = []
         for t, s in zip(times, scales, strict=True):
@@ -68,18 +61,14 @@ def callbacks(name: str, num: object, weights: list[float]) -> tuple:
             rows.extend(v * s for v in row)
         return rows
     return residual, jacobian
-
 def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     """Solve the normal equations and produce mirror-bounded reference rows."""
     res, jac = callbacks(name, Num(None, dtype), weights)
-
     def cost(a: Scalar, b: Scalar) -> Scalar:
         return sum(v * v for v in res([a, b])) / 2
-
     def normal(a: Scalar, b: Scalar) -> tuple:
         r, j = res([a, b]), jac([a, b])
         return tuple(sum(j[2 * k + i] * r[k] for k in range(6)) for i in range(2))
-
     root = mp.findroot(normal, STARTS[name], tol=mp.mpf("1e-65"))
     hess = mp.matrix([[mp.diff(cost, tuple(root), (2 - i - j, i + j))
                        for j in range(2)] for i in range(2)])
@@ -108,7 +97,6 @@ def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     out.append(out[0] | {"variant": "evaluations", "o": fit.evaluations,
                          "o_dec": fit.evaluations, "scale": 0, "k": 2, "x": "-"})
     return out
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
@@ -124,8 +112,10 @@ if __name__ == "__main__":
             suffix = "_f32" if dtype is np.float32 else ""
             output = path / f"lm_weighted{suffix}.tsv"
             with output.open("w", encoding="utf-8", newline="") as stream:
-                stream.write(f"""# generator: tools/oracle/gen_lm_weighted.py 1.0; python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}
-# O: weighted normal equations, mpmath 70 digits; X: scipy least_squares lm.
+                stream.write("# generator: tools/oracle/gen_lm_weighted.py 1.0; "
+                             f"python {sys.version.split()[0]}; mpmath {mp.__version__}; "
+                             f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}\n")
+                stream.write("""# O: mpmath weighted normal equations, 70 digits; X: scipy least_squares lm.
 # Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|
 # +sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.
 # k: power of two >= 4*mirror error/scale, at least 2; mirror uses numpy.

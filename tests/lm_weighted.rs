@@ -1,7 +1,6 @@
 //! Independent oracle replay and properties for weighted least squares.
 use ricemath_optim_small::lm::{levenberg_marquardt, levenberg_marquardt_weighted, lm_work_len};
 use ricemath_optim_small::{Error, Float, Minimum, Options};
-
 fn model<T: Float>(name: &str, x: &[T], t: T) -> T {
     match name {
         "line" => x[0] + x[1] * t,
@@ -12,7 +11,6 @@ fn model<T: Float>(name: &str, x: &[T], t: T) -> T {
         }
     }
 }
-
 fn residual<T: Float>(name: &str, x: &[T], r: &mut [T]) {
     let truth = match name {
         "line" => [T::ONE, T::TWO],
@@ -25,7 +23,6 @@ fn residual<T: Float>(name: &str, x: &[T], r: &mut [T]) {
         *v = model(name, x, t) - (model(name, &truth, t) + noise);
     }
 }
-
 fn jacobian<T: Float>(name: &str, x: &[T], j: &mut [T]) {
     for (i, row) in j.chunks_exact_mut(2).enumerate() {
         let t = T::from_len(i) * T::HALF;
@@ -44,14 +41,12 @@ fn jacobian<T: Float>(name: &str, x: &[T], j: &mut [T]) {
         row.copy_from_slice(&[a, b]);
     }
 }
-
 fn number<T: Float>(s: &str) -> T {
     T::from_f64(s.parse().unwrap())
 }
 fn list<T: Float>(s: &str) -> Vec<T> {
     s.split(',').map(number).collect()
 }
-
 fn solve<T: Float>(
     name: &str,
     weights: Option<&[T]>,
@@ -66,7 +61,6 @@ fn solve<T: Float>(
         None => levenberg_marquardt(r, j, x, 6, options, &mut work),
     }
 }
-
 fn replay<T: Float>(data: &str) {
     let mut counts = (0, 0);
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
@@ -122,7 +116,6 @@ fn replay<T: Float>(data: &str) {
     }
     assert_eq!(counts, (28, 4));
 }
-
 #[test]
 fn oracle_rows_f64() {
     replay::<f64>(include_str!("data/lm_weighted.tsv"));
