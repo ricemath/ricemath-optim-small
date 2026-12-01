@@ -1,14 +1,12 @@
 # Compute fitted parameter covariance
 
-Compute linearized least-squares parameter covariance with `covariance` from the
-final Jacobian and fit cost. Entry `(i, j)` has parameter `i` units times
-parameter `j` units; diagonal entries are variances, not standard deviations.
+Compute linearized least-squares parameter covariance with `covariance` from the final Jacobian and fit cost. Entry `(i,
+j)` has parameter `i` units times parameter `j` units; diagonal entries are variances, not standard deviations.
 
 ## Estimate covariance after a fit
 
-For a dimensionless constant fit to observations `[1, 2, 3]`, the fitted mean is
-`2`. Its residuals are `[1, 0, -1]`, cost is `1`, and Jacobian is all ones.
-The example uses these final-fit quantities, not an optimizer's scratch buffer.
+For a dimensionless constant fit to observations `[1, 2, 3]`, the fitted mean is `2`. Its residuals are `[1, 0, -1]`,
+cost is `1`, and Jacobian is all ones. The example uses these final-fit quantities, not an optimizer's scratch buffer.
 
 ```rust
 use ricemath_optim_small::{Error, covariance};
@@ -26,8 +24,7 @@ Ok::<(), Error<f64>>(())
 
 ## Inputs
 
-The method is `s²(JᵀJ)⁻¹`, with `s² = 2 cost / (m - n)`.
-Let `R` denote common residual units and `U_i` parameter units.
+The method is `s²(JᵀJ)⁻¹`, with `s² = 2 cost / (m - n)`. Let `R` denote common residual units and `U_i` parameter units.
 
 | Input | Unit | Valid range | Outside range |
 |---|---|---|---|
@@ -39,30 +36,26 @@ Let `R` denote common residual units and `U_i` parameter units.
 
 ## Errors
 
-Use `?` to propagate errors, or inspect `InvalidInput { name, reason }` and fix
-dimensions, cost, or buffer lengths. `NotPositiveDefinite { column }` identifies
-the first failed Cholesky pivot. Check for dependent parameters or zero Jacobian
-columns and rescale the model before retrying. Work may already be overwritten.
-Include a fallback arm when matching the non-exhaustive `Error` enum.
+Use `?` to propagate errors, or inspect `InvalidInput { name, reason }` and fix dimensions, cost, or buffer lengths.
+`NotPositiveDefinite { column }` identifies the first failed Cholesky pivot. Check for dependent parameters or zero
+Jacobian columns and rescale the model before retrying. Work may already be overwritten. Include a fallback arm when
+matching the non-exhaustive `Error` enum.
 
 ## Accuracy
 
-[Report](../validation-report.json) has `worst` ratios 0.9467 (`f64`) and
-1.115 (`f32`). These fixture maxima are `|result - oracle| / (u × scale)`,
-compared with each row's `k`, not statistical confidence levels or global bounds.
-The [spec](../../spec/covariance.yaml) scales the rounding bound by
-`eps × s² (|A⁻¹| |A| |A⁻¹|)_ij`, where `A = JᵀJ`.
-Route X checks symmetry and `A cov = s² I`; it has no independent library value.
+[Report](../validation-report.json) has `worst` ratios 0.9467 (`f64`) and 1.115 (`f32`). These fixture maxima are
+`|result - oracle| / (u × scale)`, compared with each row's `k`, not statistical confidence levels or global bounds. The
+[spec](../../spec/covariance.yaml) scales the rounding bound by `eps × s² (|A⁻¹| |A| |A⁻¹|)_ij`, where `A = JᵀJ`. Route
+X checks symmetry and `A cov = s² I`; it has no independent library value.
 
 ## Pitfalls
 
-Pass half the sum of squares, not the full sum. Recompute the Jacobian at the
-returned parameters; LM workspace is scratch memory. An exactly determined fit
-(`m = n`) cannot supply this residual variance estimate. Zero cost gives zero
-covariance only when the normal matrix factors. Ill-conditioning and `f32`
-rounding can destroy positive definiteness. This is a linearized estimate.
+Pass half the sum of squares, not the full sum. Recompute the Jacobian at the returned parameters; LM workspace is
+scratch memory. An exactly determined fit (`m = n`) cannot supply this residual variance estimate. Zero cost gives zero
+covariance only when the normal matrix factors. Ill-conditioning and `f32` rounding can destroy positive definiteness.
+This is a linearized estimate.
 
 ## Related
 
-[Fit nonlinear least squares](fit-nonlinear-least-squares.md),
-[finite-difference Jacobian](../../src/diff.rs), [Cholesky helpers](../../src/linalg.rs).
+[Fit nonlinear least squares](fit-nonlinear-least-squares.md), [finite-difference Jacobian](../../src/diff.rs),
+[Cholesky helpers](../../src/linalg.rs).

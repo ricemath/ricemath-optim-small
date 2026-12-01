@@ -1,8 +1,8 @@
 # Minimize a scalar function within bounds
 
-Find a bounded scalar minimum with Brent's method (`brent_min`) or Kiefer's
-golden-section search (`golden`), in caller-defined coordinate and objective units.
-Use `bracket_min` to search downhill from two starts when bounds are unknown.
+Find a bounded scalar minimum with Brent's method (`brent_min`) or Kiefer's golden-section search (`golden`), in
+caller-defined coordinate and objective units. Use `bracket_min` to search downhill from two starts when bounds are
+unknown.
 
 ## Find a bounded or bracketed minimum
 
@@ -39,30 +39,25 @@ Let `U` be coordinate units and `V` objective units.
 
 ## Errors
 
-Propagate errors with `?`, as above, or inspect `InvalidInput { name, reason }`
-and correct that input. Brent requires a finite first value; bracketing requires
-finite `f(a)`. Golden returns `NonFiniteValue` only if both first inner values
-are non-finite. Fix the objective or starting interval before retrying.
-`IterationLimit` carries the best point and value; inspect them before increasing limits.
-Bracketing uses the evaluation limit; growth overflow also returns `IterationLimit`.
-`Error` is non-exhaustive: include a fallback arm when matching.
+Propagate errors with `?`, as above, or inspect `InvalidInput { name, reason }` and correct that input. Brent requires a
+finite first value; bracketing requires finite `f(a)`. Golden returns `NonFiniteValue` only if both first inner values
+are non-finite. Fix the objective or starting interval before retrying. `IterationLimit` carries the best point and
+value; inspect them before increasing limits. Bracketing uses the evaluation limit; growth overflow also returns
+`IterationLimit`. `Error` is non-exhaustive: include a fallback arm when matching.
 
 ## Accuracy
 
-[Report](../validation-report.json) `worst` ratios for `f64` / `f32` are
-`golden`: 0.7559 / 0.7330; `brent_min`: 1.979 / 1.919;
-`bracket_min`: 0.5172 / 0.4329. These are fixture maxima of
-`|result - oracle| / (u × scale)`, checked against each row's `k`, not global bounds.
-See [scalar spec](../../spec/brent.yaml) and [bracket spec](../../spec/bracket.yaml).
+[Report](../validation-report.json) `worst` ratios for `f64` / `f32` are `golden`: 0.7559 / 0.7330; `brent_min`: 1.979 /
+1.919; `bracket_min`: 0.5172 / 0.4329. These are fixture maxima of `|result - oracle| / (u × scale)`, checked against
+each row's `k`, not global bounds. See [scalar spec](../../spec/brent.yaml) and [bracket spec](../../spec/bracket.yaml).
 
 ## Pitfalls
 
-Bracket starts are not bounds; the search can leave them. Multiple minima defeat
-the unimodal assumption. Endpoint minima and large objective offsets limit coordinate
-resolution. `f32` has its own epsilon-based defaults; smaller tolerances cannot remove
-rounding. A successful `NoProgress` stop can mean no representable inner point remains.
+Bracket starts are not bounds; the search can leave them. Multiple minima defeat the unimodal assumption. Endpoint
+minima and large objective offsets limit coordinate resolution. `f32` has its own epsilon-based defaults; smaller
+tolerances cannot remove rounding. A successful `NoProgress` stop can mean no representable inner point remains.
 
 ## Related
 
-[Nelder-Mead and Powell](minimize-without-derivatives.md),
-[golden-section spec](../../spec/golden.yaml), [Options](../../src/options.rs).
+[Nelder-Mead and Powell](minimize-without-derivatives.md), [golden-section spec](../../spec/golden.yaml),
+[Options](../../src/options.rs).
