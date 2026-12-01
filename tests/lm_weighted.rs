@@ -1,6 +1,6 @@
 //! Independent oracle replay and properties for weighted least squares.
 use ricemath_optim_small::lm::{levenberg_marquardt, levenberg_marquardt_weighted, lm_work_len};
-use ricemath_optim_small::{Error, Float, Options};
+use ricemath_optim_small::{Error, Float, Minimum, Options};
 
 fn model<T: Float>(name: &str, x: &[T], t: T) -> T {
     match name {
@@ -52,6 +52,22 @@ fn list<T: Float>(s: &str) -> Vec<T> {
     s.split(',').map(number).collect()
 }
 
+fn solve<T: Float>(
+    name: &str,
+    weights: Option<&[T]>,
+    x: &mut [T],
+    options: &Options<T>,
+) -> Minimum<T> {
+    let r = |x: &[T], r: &mut [T]| residual(name, x, r);
+    let j = |x: &[T], j: &mut [T]| jacobian(name, x, j);
+    let mut work = vec![T::ZERO; lm_work_len(6, 2)];
+    match weights {
+        Some(w) => levenberg_marquardt_weighted(r, j, w, x, 6, options, &mut work),
+        None => levenberg_marquardt(r, j, x, 6, options, &mut work),
+    }
+    .unwrap()
+}
+
 fn replay<T: Float>(data: &str) {
     let mut counts = (0, 0);
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
@@ -99,18 +115,15 @@ fn replay<T: Float>(data: &str) {
             (actual - oracle).abs() <= bound,
             "{line}: {actual:?}, bound {bound:?}"
         );
+        let mut plain_x = list::<T>(c[5]);
+        let mut unit_x = plain_x.clone();
+        let plain = solve(c[1], None, &mut plain_x, &options);
+        let unit = solve(c[1], Some(&[T::ONE; 6]), &mut unit_x, &options);
+        assert_eq!(plain_x, unit_x);
+        assert_eq!(plain, unit);
         let scaled: Vec<_> = weights.iter().map(|w| *w * T::from_f64(4.0)).collect();
         let mut y = list::<T>(c[5]);
-        let scaled_fit = levenberg_marquardt_weighted(
-            |x, r| residual(c[1], x, r),
-            |x, j| jacobian(c[1], x, j),
-            &scaled,
-            &mut y,
-            6,
-            &options,
-            &mut work,
-        )
-        .unwrap();
+        let scaled_fit = solve(c[1], Some(&scaled), &mut y, &options);
         let scaled_actual = if index == 2 {
             scaled_fit.value / T::from_f64(4.0)
         } else {
@@ -130,47 +143,4 @@ fn oracle_rows_f64() {
 #[test]
 fn oracle_rows_f32() {
     replay::<f32>(include_str!("data/lm_weighted_f32.tsv"));
-}
-
-fn properties<T: Float>() {
-    for name in ["line", "decay", "gaussian"] {
-        let start = if name == "line" {
-            [T::ZERO; 2]
-        } else if name == "decay" {
-            [T::ONE, T::from_f64(-0.25)]
-        } else {
-            [T::ONE, T::from_f64(0.75)]
-        };
-        let options = Options::default();
-        let mut x = start;
-        let mut work = vec![T::ZERO; lm_work_len(6, 2)];
-        let plain = levenberg_marquardt(
-            |x, r| residual(name, x, r),
-            |x, j| jacobian(name, x, j),
-            &mut x,
-            6,
-            &options,
-            &mut work,
-        )
-        .unwrap();
-        let mut y = start;
-        let weighted = levenberg_marquardt_weighted(
-            |x, r| residual(name, x, r),
-            |x, j| jacobian(name, x, j),
-            &[T::ONE; 6],
-            &mut y,
-            6,
-            &options,
-            &mut work,
-        )
-        .unwrap();
-        assert_eq!(x, y);
-        assert_eq!(plain, weighted);
-    }
-}
-
-#[test]
-fn unit_weights_and_uniform_scaling() {
-    properties::<f64>();
-    properties::<f32>();
 }
