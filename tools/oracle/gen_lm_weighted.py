@@ -19,7 +19,6 @@ fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
 gen = importlib.import_module("gen_fixtures")
 Num, Opts, levenberg_marquardt = fo.Num, mi.Opts, mi.levenberg_marquardt
-# Num exposes object-valued operations for both numeric backends.
 Scalar = np.float32 | np.float64 | mp.mpf
 Precision = type[np.float32] | type[np.float64]
 COLUMNS = [*gen.COLUMNS, "weights"]
@@ -80,7 +79,6 @@ def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
     fit = levenberg_marquardt(res, jac, [dtype(v) for v in STARTS[name]],
                              Opts(tol, tol, 0., 0., 0., 10000, 100000), Num(dtype))
     xr, _ = callbacks(name, Num(np.float64, dtype), weights)
-    # All input constants are binary fractions shared by both precisions.
     sp = least_squares(xr, STARTS[name], method="lm", xtol=1e-13, ftol=1e-13, gtol=1e-13)
     scales = [tol * (1 + abs(float(v))) + 4 * eps * abs(float(v))
               + math.sqrt(8 * eps * abs(float(optimum)) / lo) for v in root]
