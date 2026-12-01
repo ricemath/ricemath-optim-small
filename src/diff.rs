@@ -205,6 +205,13 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// `h_j = (x_j + h0 * abs(x_j)) - x_j` (use `h0` at zero). Diagonals use
 /// `(f(+) - 2 f(x) + f(-))/h_j²`, mixed entries `(f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)`.
 /// Returns `1 + 2 n²` evaluations; restores `x` exactly, including on errors; leaves extra output.
+///
+/// # Usage
+///
+/// Pass a scalar objective, a nonempty finite point `x`, and an output slice `hess`
+/// with at least `x.len() * x.len()` entries. The leading entries receive the
+/// symmetric Hessian in row-major order; any remaining entries are unchanged.
+///
 /// # Errors
 /// [`Error::InvalidInput`]: empty/non-finite `x`, then short `hess` (needs `n*n` entries).
 /// [`Error::NonFiniteValue`]: any non-finite sample.
@@ -214,6 +221,11 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// hessian_fd(|v| v[0] * v[0], &mut [1.0_f64], &mut [0.0])?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`gradient_fd`] computes first derivatives of a scalar objective;
+/// [`jacobian_fd`] computes first derivatives of a vector of residuals.
 pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],

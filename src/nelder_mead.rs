@@ -52,16 +52,24 @@ use crate::outcome::{Minimum, Stop, value};
 ///
 /// `n` is the length of the point passed to [`nelder_mead`].
 ///
+/// # Usage
+///
+/// Allocate this many values for the workspace of [`nelder_mead`] or [`nelder_mead_bounded`].
+///
 /// # Errors
 ///
 /// No error is returned; the arithmetic must fit in `usize`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
 /// use ricemath_optim_small::nelder_mead::nelder_mead_work_len;
 /// assert_eq!(nelder_mead_work_len(2), 15);
 /// ```
+///
+/// # See also
+///
+/// [`nelder_mead`] and [`nelder_mead_bounded`] use the same workspace layout.
 #[must_use]
 pub const fn nelder_mead_work_len(n: usize) -> usize {
     (n + 1) * n + (n + 1) + 3 * n
@@ -120,6 +128,12 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
 /// Clips trials and reverses initial steps beyond upper. Uses [`nelder_mead_work_len`].
+///
+/// # Usage
+///
+/// Pass one lower and upper bound per variable, with `lower <= x <= upper`.
+/// Allocate workspace with [`nelder_mead_work_len`]; the best point is written to `x`.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid x, bounds, options or work;
 /// [`Error::NonFiniteValue`] for a nonfinite start value; [`Error::IterationLimit`]
@@ -132,6 +146,10 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 ///     &[0.5], &[1.0], &Options::default(), &mut [0.0; 7])?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`nelder_mead`] minimizes without coordinate bounds.
 pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     f: F,
     x: &mut [T],

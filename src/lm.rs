@@ -57,12 +57,22 @@ use crate::linalg::{cholesky_factor, cholesky_solve};
 use crate::{Error, Float, Minimum, Options, Stop};
 
 /// Workspace length `m n + 2 m + 2 n n + 3 n` for residuals `m` and parameters `n`; saturates on overflow.
+///
+/// # Usage
+///
+/// Allocate this many values for any Levenberg-Marquardt workspace in this module.
+/// `m` is the residual count and `n` is the parameter count.
+///
 /// # Errors
 /// None; this function does not validate dimensions.
-/// # Example
+/// # Examples
 /// ```
 /// assert_eq!(ricemath_optim_small::lm::lm_work_len(8, 2), 46);
 /// ```
+///
+/// # See also
+///
+/// [`levenberg_marquardt`], [`levenberg_marquardt_fd`] and [`levenberg_marquardt_weighted`].
 #[must_use]
 pub const fn lm_work_len(m: usize, n: usize) -> usize {
     m.saturating_mul(n)
@@ -130,6 +140,12 @@ where
 /// Scales residuals and Jacobian rows by the square roots of the weights after each call.
 /// Uses [`lm_work_len`] workspace; leaves the best point in `x`. Checks usual LM inputs, then weights.
 /// Zero weights are valid; callbacks must fill finite starting entries. All-zero weights stop at zero.
+///
+/// # Usage
+///
+/// Pass one finite, nonnegative weight per residual and callbacks for unweighted residuals
+/// and their row-major Jacobian. Allocate workspace with [`lm_work_len`].
+///
 /// # Errors
 /// Returns `InvalidInput` (name `"weights"` for bad weights), `NonFiniteValue` for
 /// nonfinite starting residuals, or `IterationLimit` with the best cost.
@@ -142,6 +158,10 @@ where
 /// assert!((x[0] - 2.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`levenberg_marquardt`] uses unit weights; [`levenberg_marquardt_fd`] estimates the Jacobian.
 pub fn levenberg_marquardt_weighted<T, R, J>(
     mut residual: R,
     mut jacobian: J,
