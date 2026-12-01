@@ -31,16 +31,17 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
     residuals.iter().fold(T::ZERO, |s, r| s + *r * *r)
 }
 fn list<T: Float>(text: &str) -> Vec<T> {
-    text.split(",")
+    text.split(',')
+        .filter(|s| !s.is_empty())
         .map(|s| T::from_f64(s.parse().unwrap()))
         .collect()
 }
 fn replay<T: Float>(data: &str) {
     let mut counts = (0, 0);
-    for line in data.lines().filter(|s| !s.starts_with("#")).skip(1) {
-        let r: Vec<_> = line.split("\t").collect();
+    for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        let r: Vec<_> = line.split('\t').collect();
         assert_eq!(r[0], "nelder_mead_bounded");
-        let (mut x, mut lower, mut upper) = (list::<T>(r[5]), list::<T>(r[19]), list::<T>(r[20]));
+        let (mut x, lower, upper) = (list::<T>(r[5]), list::<T>(r[19]), list::<T>(r[20]));
         let mut options = Options::default();
         if r[6] != "-" {
             options.xtol_abs = T::from_f64(r[6].parse().unwrap());
@@ -49,27 +50,11 @@ fn replay<T: Float>(data: &str) {
             options.ftol_rel = options.ftol_abs;
         }
         let mut work = vec![T::ZERO; nelder_mead_work_len(x.len())];
-        match r[2] {
-            "empty" => {
-                x.clear();
-                lower.clear();
-                upper.clear();
-            }
-            "lower_length" => {
-                lower.pop();
-            }
-            "upper_length" => upper.push(T::ZERO),
-            "lower_nan" => lower[0] = T::NAN,
-            "upper_inf" => upper[0] = T::INFINITY,
-            "reversed" => lower[0] = upper[0] + T::ONE,
-            "outside" => x[0] = upper[0] + T::ONE,
-            "x_nan" => x[0] = T::NAN,
-            "short_work" => {
-                work.pop();
-            }
-            "options" => options.xtol_abs = -T::ONE,
-            "limit" => options.max_iter = 1,
-            _ => {}
+        if r[2] == "short_work" {
+            work.pop();
+        }
+        if r[2] == "limit" {
+            options.max_iter = 1;
         }
         let mut calls = 0;
         let mut f = |v: &[T]| {
