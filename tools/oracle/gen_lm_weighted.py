@@ -90,7 +90,7 @@ def rows(name: str, dtype: object, weights: list) -> list:
     fit = levenberg_marquardt(res, jac, [dtype(v) for v in STARTS[name]],
                              Opts(tol, tol, 0., 0., 0., 10000, 100000), Num(dtype))
     xr, xj = callbacks(name, Num(np.float64, dtype), weights)
-    # Constants in route X are rounded to the fixture type, arithmetic stays float64.
+    # All input constants are binary fractions shared by both precisions.
     sp = least_squares(xr, STARTS[name], jac=lambda v: np.array(xj(v)).reshape(6, 2),
                        method="lm", xtol=1e-13, ftol=1e-13, gtol=1e-13)
     scales = [tol * (1 + abs(float(v))) + 4 * eps * abs(float(v))
