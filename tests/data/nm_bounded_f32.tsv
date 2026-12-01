@@ -1,0 +1,40 @@
+# generator: tools/oracle/gen_nm_bounded.py 1.0; python 3.13.16; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; date 2026-12-01
+# precision: 70 digits; O: closed-form box minimizer; X: scipy bounded Nelder-Mead
+# bound: cases.tsv minimizer scale; k is power-of-two >= 4 mirror errors, at least 2
+# P: evaluations equal the numpy mirror exactly; all evaluated points clipped to box
+function	problem	variant	a	b	x0	xtol	ftol	max_evals	extra	index	error	o	o_dec	unit	scale	k	x	evals	lower	upper
+nelder_mead_bounded	sphere3	x	-	-	0.0,0.0,0.0	0.0001	1e-06	-	-	0	-	1.0	1.0	abs	0.0012004768371582032	2	0.9999870156829306	148	-4.0,-4.0,-4.0	4.0,4.0,4.0
+nelder_mead_bounded	sphere3	x	-	-	0.0,0.0,0.0	0.0001	1e-06	-	-	1	-	-2.0	-2.0	abs	0.0013009536743164062	2	-2.000009931097254	148	-4.0,-4.0,-4.0	4.0,4.0,4.0
+nelder_mead_bounded	sphere3	x	-	-	0.0,0.0,0.0	0.0001	1e-06	-	-	2	-	0.5	0.5	abs	0.0011502384185791015	2	0.4999687624130119	148	-4.0,-4.0,-4.0	4.0,4.0,4.0
+nelder_mead_bounded	sphere3	f	-	-	0.0,0.0,0.0	0.0001	1e-06	-	-	3	-	0.0	0.0	abs	3.3849609254347157e-06	2	1.2430060232637287e-09	148	-4.0,-4.0,-4.0	4.0,4.0,4.0
+nelder_mead_bounded	sphere3	evaluations	-	-	0.0,0.0,0.0	0.0001	1e-06	-	-	4	-	148.0	148	abs	1.0	2	148.0	148	-4.0,-4.0,-4.0	4.0,4.0,4.0
+nelder_mead_bounded	ellipse4	x	-	-	0.0,0.0,0.0,0.0	0.0001	1e-06	-	-	0	-	0.800000011920929	0.800000011920928955078125	abs	0.0013382921562737015	2	0.8	459	-2.0,-2.0,-2.0,-2.0	0.8,2.0,3.0,2.0
+nelder_mead_bounded	ellipse4	x	-	-	0.0,0.0,0.0,0.0	0.0001	1e-06	-	-	1	-	-1.0	-1.0	abs	0.001358387522507565	4	-0.999979355619277	459	-2.0,-2.0,-2.0,-2.0	0.8,2.0,3.0,2.0
+nelder_mead_bounded	ellipse4	x	-	-	0.0,0.0,0.0,0.0	0.0001	1e-06	-	-	2	-	2.0	2.0	abs	0.001458864359665768	2	1.9999715912823484	459	-2.0,-2.0,-2.0,-2.0	0.8,2.0,3.0,2.0
+nelder_mead_bounded	ellipse4	x	-	-	0.0,0.0,0.0,0.0	0.0001	1e-06	-	-	3	-	0.5	0.5	abs	0.0013081491039284633	2	0.5000015435787992	459	-2.0,-2.0,-2.0,-2.0	0.8,2.0,3.0,2.0
+nelder_mead_bounded	ellipse4	f	-	-	0.0,0.0,0.0,0.0	0.0001	1e-06	-	-	4	-	0.03999999523162856	0.03999999523162856007729715202	abs	0.004256589513290077	2	0.040000087350063905	459	-2.0,-2.0,-2.0,-2.0	0.8,2.0,3.0,2.0
+nelder_mead_bounded	ellipse4	evaluations	-	-	0.0,0.0,0.0,0.0	0.0001	1e-06	-	-	5	-	459.0	459	abs	1.0	2	459.0	459	-2.0,-2.0,-2.0,-2.0	0.8,2.0,3.0,2.0
+nelder_mead_bounded	booth	x	-	-	0.0,0.0	0.0001	1e-06	-	-	0	-	1.0	1.0	abs	0.0012004768371582032	2	1.000018462214465	77	-8.0,-8.0	8.0,8.0
+nelder_mead_bounded	booth	x	-	-	0.0,0.0	0.0001	1e-06	-	-	1	-	3.0	3.0	abs	0.0014014305114746094	2	2.9999657858162263	77	-8.0,-8.0	8.0,8.0
+nelder_mead_bounded	booth	f	-	-	0.0,0.0	0.0001	1e-06	-	-	2	-	0.0	0.0	abs	3.535213461285574e-05	2	2.5039618826825238e-09	77	-8.0,-8.0	8.0,8.0
+nelder_mead_bounded	booth	evaluations	-	-	0.0,0.0	0.0001	1e-06	-	-	3	-	77.0	77	abs	1.0	2	77.0	77	-8.0,-8.0	8.0,8.0
+nelder_mead_bounded	rosenbrock	x	-	-	-1.2,1.0	0.0001	1e-06	-	-	0	-	1.0	1.0	abs	0.0024383336681826013	2	1.0000220217835696	217	-5.0,-5.0	5.0,5.0
+nelder_mead_bounded	rosenbrock	x	-	-	-1.2,1.0	0.0001	1e-06	-	-	1	-	1.0	1.0	abs	0.0024383336681826013	2	1.0000422197517715	217	-5.0,-5.0	5.0,5.0
+nelder_mead_bounded	rosenbrock	f	-	-	-1.2,1.0	0.0001	1e-06	-	-	2	-	0.0	0.0	abs	0.005954987631655062	2	8.177661197416674e-10	217	-5.0,-5.0	5.0,5.0
+nelder_mead_bounded	rosenbrock	evaluations	-	-	-1.2,1.0	0.0001	1e-06	-	-	3	-	217.0	217	abs	1.0	2	217.0	217	-5.0,-5.0	5.0,5.0
+nelder_mead_bounded	beale	x	-	-	3.5,0.25	0.0001	1e-06	-	-	0	-	3.0	3.0	abs	0.0029771438309189775	2	2.999978845796957	72	0.0,0.25	3.5,1.0
+nelder_mead_bounded	beale	x	-	-	3.5,0.25	0.0001	1e-06	-	-	1	-	0.5	0.5	abs	0.0027259517380234695	2	0.49999451357066843	72	0.0,0.25	3.5,1.0
+nelder_mead_bounded	beale	f	-	-	3.5,0.25	0.0001	1e-06	-	-	2	-	0.0	0.0	abs	0.0004341267227697039	2	7.296657194787379e-11	72	0.0,0.25	3.5,1.0
+nelder_mead_bounded	beale	evaluations	-	-	3.5,0.25	0.0001	1e-06	-	-	3	-	72.0	72	abs	1.0	2	72.0	72	0.0,0.25	3.5,1.0
+nelder_mead_bounded	sphere3	empty	-	-	0,0,0	-	-	-	-	0	InvalidInput:x	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	lower_length	-	-	0,0,0	-	-	-	-	0	InvalidInput:lower	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	upper_length	-	-	0,0,0	-	-	-	-	0	InvalidInput:upper	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	lower_nan	-	-	0,0,0	-	-	-	-	0	InvalidInput:lower	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	upper_inf	-	-	0,0,0	-	-	-	-	0	InvalidInput:upper	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	reversed	-	-	0,0,0	-	-	-	-	0	InvalidInput:lower	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	outside	-	-	0,0,0	-	-	-	-	0	InvalidInput:x	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	x_nan	-	-	0,0,0	-	-	-	-	0	InvalidInput:x	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	short_work	-	-	0,0,0	-	-	-	-	0	InvalidInput:work	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	options	-	-	0,0,0	-	-	-	-	0	InvalidInput:xtol_abs	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	nonfinite	-	-	0,0,0	-	-	-	-	0	NonFiniteValue	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
+nelder_mead_bounded	sphere3	limit	-	-	0,0,0	-	-	-	-	0	IterationLimit	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4
