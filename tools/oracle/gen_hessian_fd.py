@@ -1,0 +1,80 @@
+"""Generate Hessian reference data using independent mpmath and scipy routes."""
+import argparse
+import importlib
+import pathlib
+import sys
+
+import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+fo = importlib.import_module("formulas")
+gen = importlib.import_module("gen_fixtures")
+mp, scipy = fo.mp, gen.scipy
+hessian = importlib.import_module("scipy.differentiate").hessian
+def mirror(name: str, x: list, dtype: type) -> np.ndarray:
+    """Evaluate the specified stencil with numpy arithmetic in the target type."""
+    m, h0 = fo.Num(dtype), np.sqrt(np.sqrt(np.finfo(dtype).eps))
+    hs = [(v + (h0 * abs(v) if v != 0 else h0)) - v for v in x]
+    f0, out = fo.fn(name, x, m), np.zeros((len(x), len(x)), dtype=dtype)
+    def sample(i: int, j: int, si: int, sj: int) -> np.float32 | np.float64:
+        y = x.copy()
+        y[i] = x[i] + dtype(si) * hs[i]
+        y[j] = x[j] + dtype(sj) * hs[j]
+        return fo.fn(name, y, m)
+    for i, hi in enumerate(hs):
+        out[i, i] = (sample(i, i, 1, 1) - dtype(2) * f0 + sample(i, i, -1, -1)) / (hi * hi)
+        for j in range(i + 1, len(x)):
+            out[i, j] = ((sample(i, j, 1, 1) - sample(i, j, 1, -1)
+                          - sample(i, j, -1, 1) + sample(i, j, -1, -1))
+                         / (dtype(4) * hi * hs[j]))
+            out[j, i] = out[i, j]
+    return out
+def case_rows(name: str, point: list, dtype: type) -> list[str]:
+    """Generate entry bounds from the mirror, checking the independent scipy Hessian."""
+    x, m = [dtype(v) for v in point], fo.Num(None, dtype)
+    xm, text = [mp.mpf(float(v)) for v in x], gen.ltext(x)
+    approx = mirror(name, x, dtype)
+    cross = hessian(
+        lambda v: fo.fn(name, list(v), fo.Num(np.float64)), np.asarray(x, dtype=np.float64)
+    ).ddf
+    exact_hessian = fo.hessian(lambda v: fo.fn(name, v, m), xm)
+    columns = [[] for _ in range(6)]
+    for i, j in np.ndindex(approx.shape):
+        exact = float(exact_hessian[i, j])
+        scale = max(1.0, abs(float(fo.fn(name, xm, m)))) / max(1.0, abs(float(x[i] * x[j])))
+        ratio = abs(float(approx[i, j]) - exact) / (float(np.sqrt(np.finfo(dtype).eps)) * scale)
+        k = int(gen.pow2ceil(max(16.0, 4.0 * ratio)))
+        if not abs(float(cross[i, j]) - exact) <= 1e-6 * max(1.0, abs(exact)):
+            msg = f"scipy Hessian disagrees: {name} {text} {i} {j}"
+            raise ValueError(msg)
+        for column, value in zip(columns, (i, j, exact, k, scale, cross[i, j]), strict=True):
+            column.append(str(value))
+    return ["\t".join(["hessian_fd", name, text, *(",".join(c) for c in columns)]),
+            f"evaluations\t{name}\t{text}\t-1\t-1\t{1 + 2 * len(x)**2}\t0\t0\t0"]
+def generate(dtype: type, date: str) -> None:
+    """Write one generated file with provenance, value, count and error rows."""
+    rows = [
+        (f"# gen_hessian_fd.py 1.1; date {date}; Python {sys.version.split()[0]}; "
+        f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
+        "# precision 70 digits; |h-o| <= k sqrt(eps) scale; "
+        "scale=max(1,|f(x)|)/max(1,|x_i*x_j|); "
+        "k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian"),
+        "function\tproblem\tx\ti\tj\to\tk\tscale\tcross",
+    ]
+    for name in ("sphere3", "rosenbrock", "beale", "booth", "ellipse4"):
+        n = {"sphere3": 3, "ellipse4": 4}.get(name, 2)
+        points = [[0.0]*n, [1.0]*n, [-1.25, 0.75, 2.0, -0.5][:n], [2.5, -0.5, 1.5, 3.0][:n]]
+        for point in points:
+            rows.extend(case_rows(name, point, dtype))
+    errors = ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan")
+    rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
+    suffix = "_f32" if dtype == np.float32 else ""
+    dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"hessian_fd{suffix}.tsv"
+    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--date", required=True)
+    args = parser.parse_args()
+    with mp.workdps(fo.DPS):
+        for dtype in (np.float64, np.float32):
+            generate(dtype, args.date)

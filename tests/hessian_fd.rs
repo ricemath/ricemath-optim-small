@@ -1,0 +1,123 @@
+//! Oracle replay and properties for the central-difference Hessian.
+use ricemath_optim_small::diff::hessian_fd;
+use ricemath_optim_small::{Error, Float};
+fn bits<T: Float>(x: &[T]) -> Vec<u64> {
+    x.iter().map(|v| v.to_f64().to_bits()).collect()
+}
+fn square<T: Float>(v: T) -> T {
+    v * v
+}
+fn problem<T: Float>(name: &str, x: &[T]) -> T {
+    let c = T::from_f64;
+    let (a, b) = (x[0], x[1]);
+    match name {
+        "sphere3" => square(a - c(1.0)) + square(b + c(2.0)) + square(x[2] - c(0.5)),
+        "rosenbrock" => c(100.0) * square(b - a * a) + square(c(1.0) - a),
+        "beale" => {
+            square(c(1.5) - a + a * b)
+                + square(c(2.25) - a + a * (b * b))
+                + square(c(2.625) - a + a * (b * b * b))
+        }
+        "booth" => square(a + c(2.0) * b - c(7.0)) + square(c(2.0) * a + b - c(5.0)),
+        "ellipse4" => x
+            .iter()
+            .zip([(1.0, 1.0), (10.0, -1.0), (100.0, 2.0), (1000.0, 0.5)])
+            .fold(T::ZERO, |s, (v, (w, t))| s + c(w) * square(*v - c(t))),
+        _ => panic!("unknown problem {name}"),
+    }
+}
+fn error_row<T: Float>(name: &str) {
+    let mut x = match name {
+        "empty_x" => vec![],
+        "nan_x" => vec![T::NAN],
+        "inf_x" => vec![T::INFINITY],
+        _ => vec![-T::ZERO, T::ONE],
+    };
+    for fail_at in 1..=if name == "trial_nan" { 9 } else { 1 } {
+        let before = bits(&x);
+        let mut h = vec![T::ZERO; if name == "short_hess" { 3 } else { 4 }];
+        let mut calls = 0;
+        let f = |_: &[T]| {
+            calls += 1;
+            match name {
+                "nan_f" => T::NAN,
+                "inf_f" => T::INFINITY,
+                "trial_nan" if calls == fail_at => [T::NAN, -T::INFINITY][calls % 2],
+                _ => T::ZERO,
+            }
+        };
+        let result = hessian_fd(f, &mut x, &mut h);
+        assert_eq!(bits(&x), before);
+        match result.unwrap_err() {
+            Error::NonFiniteValue { evaluations } => {
+                assert_eq!(
+                    (evaluations, calls),
+                    (u32::try_from(fail_at).unwrap(), fail_at)
+                );
+            }
+            Error::InvalidInput { name: got, .. } => {
+                assert_eq!(got, if name == "short_hess" { "hess" } else { "x" });
+                assert_eq!(calls, 0);
+            }
+            other => panic!("unexpected error {other}"),
+        }
+    }
+}
+fn numbers(s: &str) -> Vec<f64> {
+    s.split(',').map(|v| v.parse().unwrap()).collect()
+}
+fn replay<T: Float>(data: &str) {
+    let mut counts = [0; 3];
+    for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row.len(), 9);
+        if row[0] == "error" {
+            error_row::<T>(row[1]);
+            counts[2] += 1;
+            continue;
+        }
+        let mut x: Vec<T> = numbers(row[2]).into_iter().map(T::from_f64).collect();
+        let before = bits(&x);
+        let n = x.len();
+        let mut h = vec![T::NAN; n * n + 1];
+        let mut calls = 0;
+        let f = |v: &[T]| {
+            calls += 1;
+            problem(row[1], v)
+        };
+        let evaluations = hessian_fd(f, &mut x, &mut h).unwrap();
+        assert_eq!((evaluations, bits(&x)), (calls, before));
+        assert!(h[n * n].is_nan());
+        if row[0] == "evaluations" {
+            let o: f64 = row[5].parse().unwrap();
+            assert!((f64::from(evaluations) - o).abs() < 0.5);
+            counts[1] += 1;
+            continue;
+        }
+        assert_eq!(row[0], "hessian_fd");
+        let columns: Vec<_> = row[3..].iter().map(|c| numbers(c)).collect();
+        assert!(columns.iter().all(|c| c.len() == n * n));
+        for (entry, got) in h.iter().take(n * n).enumerate() {
+            let (i, j) = (entry / n, entry % n);
+            assert_eq!(columns[0][entry], f64::from(u32::try_from(i).unwrap()));
+            assert_eq!(columns[1][entry], f64::from(u32::try_from(j).unwrap()));
+            assert_eq!(bits(&[*got]), bits(&[h[j * n + i]]));
+            let [o, k, scale, cross] = core::array::from_fn(|i| columns[i + 2][entry]);
+            assert!(
+                (got.to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
+                "{line}: {got}"
+            );
+            assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0));
+            if row[1] == "booth" {
+                assert!((o - [10.0, 8.0, 8.0, 10.0][entry]).abs() < f64::EPSILON);
+            }
+            counts[0] += 1;
+        }
+    }
+    assert_eq!(counts, [148, 20, 7]);
+}
+#[test]
+fn replay_both_precisions() {
+    replay::<f64>(include_str!("data/hessian_fd.tsv"));
+    replay::<f32>(include_str!("data/hessian_fd_f32.tsv"));
+}

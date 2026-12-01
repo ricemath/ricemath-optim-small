@@ -1,0 +1,22 @@
+name: hessian_fd
+summary: "Symmetric central-difference Hessian with caller output memory"
+module: diff
+status: implemented
+row: OPTIM-HESSIAN-FD
+items: [hessian_fd]
+signatures: "pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], hess: &mut [T]) -> Result<u32, Error<T>>"
+fixture: ../data/hessian_fd.tsv hessian_fd
+formula: "h0 = sqrt(sqrt(eps)); h_j = (x_j + h0 |x_j|) - x_j (h0 at zero); H_jj = (f(+) - 2 f0 + f(-))/h_j^2; H_ij = (f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)"
+range_note: "x nonempty and finite; hess holds at least n*n entries; all samples finite; x restored on errors; trailing output unchanged"
+citations:
+  - source: "Central finite differences (task method; no source text read)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    test: tests/hessian_fd.rs
+  - route: X
+    test: tests/hessian_fd.rs
+  - route: P
+    test: tests/hessian_fd.rs
+types: [f32, f64]
