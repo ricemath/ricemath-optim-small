@@ -96,11 +96,7 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     options: &Options<T>,
     work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>> {
-    let bounds = Bounds {
-        lower: &[],
-        upper: &[],
-    };
-    minimize(f, x, options, work, bounds)
+    minimize(f, x, options, work, None)
 }
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
@@ -150,17 +146,12 @@ pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     {
         return Err(invalid("x", "must lie inside bounds"));
     }
-    minimize(f, x, options, work, Bounds { lower, upper })
+    minimize(f, x, options, work, Some((lower, upper)))
 }
 
-struct Bounds<'a, T> {
-    lower: &'a [T],
-    upper: &'a [T],
-}
-
-impl<T: Float> Bounds<'_, T> {
-    fn clip(&self, point: &mut [T]) {
-        for ((v, l), u) in point.iter_mut().zip(self.lower).zip(self.upper) {
+fn clip<T: Float>(point: &mut [T], bounds: Option<(&[T], &[T])>) {
+    if let Some((lower, upper)) = bounds {
+        for ((v, l), u) in point.iter_mut().zip(lower).zip(upper) {
             *v = v.max(*l).min(*u);
         }
     }
@@ -171,7 +162,7 @@ fn minimize<T: Float, F: FnMut(&[T]) -> T>(
     x: &mut [T],
     options: &Options<T>,
     work: &mut [T],
-    bounds: Bounds<'_, T>,
+    bounds: Option<(&[T], &[T])>,
 ) -> Result<Minimum<T>, Error<T>> {
     let n = x.len();
     if x.is_empty() || x.iter().any(|v| !v.is_finite()) {
@@ -245,7 +236,7 @@ fn minimize<T: Float, F: FnMut(&[T]) -> T>(
         {
             *r = *c + (*c - *v);
         }
-        simplex.bounds.clip(reflected);
+        clip(reflected, simplex.bounds);
         let fr = value(f(reflected));
         evaluations += 1;
         evaluations += simplex.step(&mut f, (b, w, s), centroid, reflected, trial, fr);
@@ -256,7 +247,7 @@ struct Simplex<'a, T> {
     vertices: &'a mut [T],
     values: &'a mut [T],
     n: usize,
-    bounds: Bounds<'a, T>,
+    bounds: Option<(&'a [T], &'a [T])>,
 }
 
 impl<T: Float> Simplex<'_, T> {
@@ -267,14 +258,18 @@ impl<T: Float> Simplex<'_, T> {
                 if i == j + 1 {
                     let step = T::from_f64(0.05) * component.abs().max(T::ONE);
                     let forward = *component + step;
-                    *component = if self.bounds.upper.get(j).is_some_and(|u| forward > *u) {
+                    *component = if self
+                        .bounds
+                        .and_then(|(_, u)| u.get(j))
+                        .is_some_and(|u| forward > *u)
+                    {
                         *component - step
                     } else {
                         forward
                     };
                 }
             }
-            self.bounds.clip(v);
+            clip(v, self.bounds);
         }
         for (i, (v, fv)) in self
             .vertices
@@ -343,7 +338,7 @@ impl<T: Float> Simplex<'_, T> {
             for ((t, c), v) in trial.iter_mut().zip(centroid).zip(self.vertex(w)) {
                 *t = *c + T::TWO * (*c - *v);
             }
-            self.bounds.clip(trial);
+            clip(trial, self.bounds);
             let fe = value(f(trial));
             if fe < fr {
                 self.replace(w, trial, fe);
@@ -361,7 +356,7 @@ impl<T: Float> Simplex<'_, T> {
         for ((t, c), v) in trial.iter_mut().zip(centroid).zip(target) {
             *t = *c + T::HALF * (*v - *c);
         }
-        self.bounds.clip(trial);
+        clip(trial, self.bounds);
         let fc = value(f(trial));
         if (outside && fc <= fr) || (!outside && fc < self.value(w)) {
             self.replace(w, trial, fc);
@@ -380,7 +375,7 @@ impl<T: Float> Simplex<'_, T> {
                 for (v, best) in v.iter_mut().zip(trial.iter()) {
                     *v = *best + T::HALF * (*v - *best);
                 }
-                self.bounds.clip(v);
+                clip(v, self.bounds);
                 *fv = value(f(v));
                 evaluations += 1;
             }
