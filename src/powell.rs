@@ -1,9 +1,7 @@
 //! Powell's direction-set method for a minimum without derivatives.
 //!
-//! Status: planned. Row `POWELL` writes this module and its test file `tests/powell.rs`, and
-//! sets `status: implemented` in `spec/powell.yaml`. Nothing else is in this file yet. It uses
-//! `crate::bracket::bracket_min` and `crate::brent::brent_min` (rows `BRACKET-MINIMUM` and
-//! `BRENT-MINIMIZE`) for its line searches.
+//! Status: implemented. Validated by `tests/powell.rs` and `spec/powell.yaml`. It uses
+//! `crate::bracket::bracket_min` and `crate::brent::brent_min` for its line searches.
 //!
 //! Items to write (keep each signature exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
