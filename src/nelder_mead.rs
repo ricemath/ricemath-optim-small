@@ -87,8 +87,10 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 ///
 /// # Errors
 ///
-/// Returns [`Error::InvalidInput`] for invalid inputs, [`Error::NonFiniteValue`]
-/// for a nonfinite start value, or [`Error::IterationLimit`] at either limit.
+/// Returns [`Error::InvalidInput`] for empty or non-finite `x`, invalid options,
+/// or fewer than `nelder_mead_work_len(x.len())` work entries.
+/// Returns [`Error::NonFiniteValue`] for a non-finite start value, or
+/// [`Error::IterationLimit`] at `max_iter` or `max_evals`, leaving the best vertex in `x`.
 ///
 /// # Examples
 ///

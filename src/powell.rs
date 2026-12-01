@@ -75,8 +75,10 @@ pub const fn powell_work_len(n: usize) -> usize {
 ///
 /// # Errors
 ///
-/// `InvalidInput` for `x`, `options` or `work`; `NonFiniteValue` when `f(x)` is not finite;
-/// `IterationLimit` at `max_iter`, at `max_evals` or when a line search fails.
+/// [`Error::InvalidInput`] for empty or non-finite `x`, invalid options, or fewer
+/// than `powell_work_len(x.len())` work entries; [`Error::NonFiniteValue`] when
+/// the starting `f(x)` is not finite; [`Error::IterationLimit`] at `max_iter`,
+/// at `max_evals` or when a line search fails, leaving the best point in `x`.
 ///
 /// # Examples
 ///

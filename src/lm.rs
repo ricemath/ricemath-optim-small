@@ -86,8 +86,11 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// as the residual; `x` is overwritten with the best parameters.
 ///
 /// # Errors
-/// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite starting residuals,
-/// or `IterationLimit` with the best cost at a limit.
+/// Returns [`Error::InvalidInput`] for empty or non-finite `x`, `m < x.len()`,
+/// invalid options, or insufficient workspace (including size overflow).
+/// Returns [`Error::NonFiniteValue`] for non-finite starting residuals and
+/// [`Error::IterationLimit`] at `max_iter` or `max_evals`, with the best cost in
+/// the error and the best parameters in `x`.
 /// # Examples
 /// ```
 /// use ricemath_optim_small::{levenberg_marquardt, Options};
@@ -139,8 +142,11 @@ where
 /// place of residuals. `x` receives the best parameters.
 ///
 /// # Errors
-/// Returns `InvalidInput` for invalid inputs, `NonFiniteValue` for nonfinite
-/// starting or difference residuals, or `IterationLimit` with the best cost.
+/// Returns [`Error::InvalidInput`] for empty or non-finite `x`, `m < x.len()`,
+/// invalid options, or insufficient workspace (including size overflow).
+/// Returns [`Error::NonFiniteValue`] for non-finite starting or difference
+/// residuals and [`Error::IterationLimit`] at `max_iter` or `max_evals`, with
+/// the best cost in the error and the best parameters in `x`.
 /// # Examples
 /// ```
 /// use ricemath_optim_small::{levenberg_marquardt_fd, Options};
