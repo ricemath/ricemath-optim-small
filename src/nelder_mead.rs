@@ -91,10 +91,66 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>> {
+    minimize(f, x, options, work, None)
+}
+
+/// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
+/// Clips trials and reverses initial steps beyond upper. Uses [`nelder_mead_work_len`].
+/// # Errors
+/// Returns [`Error::InvalidInput`] for invalid x, bounds, options or work;
+/// [`Error::NonFiniteValue`] for a nonfinite start value; [`Error::IterationLimit`]
+/// at a limit, leaving the best vertex in `x`.
+/// # Examples
+/// ```
+/// use ricemath_optim_small::{Options, nelder_mead::nelder_mead_bounded};
+/// let mut x = [1.0_f64];
+/// let m = nelder_mead_bounded(|v| v[0] * v[0], &mut x,
+///     &[0.5], &[1.0], &Options::default(), &mut [0.0; 7])?;
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    x: &mut [T],
+    lower: &[T],
+    upper: &[T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>> {
+    for (name, bound) in [("lower", lower), ("upper", upper)] {
+        if bound.len() != x.len() || bound.iter().any(|v| !v.is_finite()) {
+            return Err(invalid(name, "must match x and be finite"));
+        }
+    }
+    for ((v, l), u) in x.iter().zip(lower).zip(upper) {
+        if l > u {
+            return Err(invalid("lower", "must not exceed upper"));
+        }
+        if v < l || v > u {
+            return Err(invalid("x", "must lie inside bounds"));
+        }
+    }
+    minimize(f, x, options, work, Some((lower, upper)))
+}
+
+fn clip<T: Float>(point: &mut [T], bounds: Option<(&[T], &[T])>) {
+    if let Some((lower, upper)) = bounds {
+        for ((v, l), u) in point.iter_mut().zip(lower).zip(upper) {
+            *v = v.max(*l).min(*u);
+        }
+    }
+}
+
+fn minimize<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
     options: &Options<T>,
     work: &mut [T],
+    bounds: Option<(&[T], &[T])>,
 ) -> Result<Minimum<T>, Error<T>> {
     let n = x.len();
     if x.is_empty() || x.iter().any(|v| !v.is_finite()) {
@@ -113,6 +169,7 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
         vertices,
         values,
         n,
+        bounds,
     };
     simplex.initialize(&mut f, x)?;
     let mut evaluations = u32::try_from(n + 1).unwrap_or(u32::MAX);
@@ -167,6 +224,7 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
         {
             *r = *c + (*c - *v);
         }
+        clip(reflected, simplex.bounds);
         let fr = value(f(reflected));
         evaluations += 1;
         evaluations += simplex.step(&mut f, (b, w, s), centroid, reflected, trial, fr);
@@ -177,6 +235,7 @@ struct Simplex<'a, T> {
     vertices: &'a mut [T],
     values: &'a mut [T],
     n: usize,
+    bounds: Option<(&'a [T], &'a [T])>,
 }
 
 impl<T: Float> Simplex<'_, T> {
@@ -185,9 +244,15 @@ impl<T: Float> Simplex<'_, T> {
             v.copy_from_slice(x);
             for (j, component) in v.iter_mut().enumerate() {
                 if i == j + 1 {
-                    *component = *component + T::from_f64(0.05) * component.abs().max(T::ONE);
+                    let mut step = T::from_f64(0.05) * component.abs().max(T::ONE);
+                    let upper = self.bounds.and_then(|(_, u)| u.get(j));
+                    if upper.is_some_and(|u| *component + step > *u) {
+                        step = -step;
+                    }
+                    *component = *component + step;
                 }
             }
+            clip(v, self.bounds);
         }
         for (i, (v, fv)) in self
             .vertices
@@ -256,6 +321,7 @@ impl<T: Float> Simplex<'_, T> {
             for ((t, c), v) in trial.iter_mut().zip(centroid).zip(self.vertex(w)) {
                 *t = *c + T::TWO * (*c - *v);
             }
+            clip(trial, self.bounds);
             let fe = value(f(trial));
             if fe < fr {
                 self.replace(w, trial, fe);
@@ -273,6 +339,7 @@ impl<T: Float> Simplex<'_, T> {
         for ((t, c), v) in trial.iter_mut().zip(centroid).zip(target) {
             *t = *c + T::HALF * (*v - *c);
         }
+        clip(trial, self.bounds);
         let fc = value(f(trial));
         if (outside && fc <= fr) || (!outside && fc < self.value(w)) {
             self.replace(w, trial, fc);
@@ -291,6 +358,7 @@ impl<T: Float> Simplex<'_, T> {
                 for (v, best) in v.iter_mut().zip(trial.iter()) {
                     *v = *best + T::HALF * (*v - *best);
                 }
+                clip(v, self.bounds);
                 *fv = value(f(v));
                 evaluations += 1;
             }
