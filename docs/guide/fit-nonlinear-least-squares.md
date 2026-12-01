@@ -1,7 +1,7 @@
 # Fit nonlinear least squares
 
-Fit residuals with Levenberg-Marquardt using a caller Jacobian or forward differences,
-in caller-defined units. Cost is half the residual sum of squares, in squared residual units.
+Fit residuals with Levenberg-Marquardt using a caller Jacobian or forward differences, in caller-defined units. Cost is
+half the residual sum of squares, in squared residual units.
 
 ## Fit with a supplied or estimated Jacobian
 
@@ -45,27 +45,25 @@ Let `n = x.len()`, `m` be residual count, `U_i` parameter units, and `R` residua
 
 ## Errors
 
-Propagate with `?`, or correct the input named by `InvalidInput` before retrying.
-Fix non-finite starting residuals. Finite-difference Jacobian samples can also
-return `NonFiniteValue`. `IterationLimit` carries best cost and leaves best parameters
-in `x`; its scalar `x` field is NaN. Inspect progress before raising limits.
-Include a fallback arm when matching the non-exhaustive `Error` enum.
+Propagate with `?`, or correct the input named by `InvalidInput` before retrying. Fix non-finite starting residuals.
+Finite-difference Jacobian samples can also return `NonFiniteValue`. `IterationLimit` carries best cost and leaves best
+parameters in `x`; its scalar `x` field is NaN. Inspect progress before raising limits. Include a fallback arm when
+matching the non-exhaustive `Error` enum.
 
 ## Accuracy
 
-[Report](../validation-report.json) `worst` ratios for `f64` / `f32`:
-caller Jacobian 0.7106 / 0.5310; forward differences 0.5412 / 0.4867.
-These are fixture maxima of `|result - oracle| / (u × scale)`, checked against
-each row's `k`, not universal fit accuracy. See [LM spec](../../spec/lm.yaml).
+[Report](../validation-report.json) `worst` ratios for `f64` / `f32`: caller Jacobian 0.7106 / 0.5310; forward
+differences 0.5412 / 0.4867. These are fixture maxima of `|result - oracle| / (u × scale)`, checked against each row's
+`k`, not universal fit accuracy. See [LM spec](../../spec/lm.yaml).
 
 ## Pitfalls
 
-Return residuals, not squares or cost, in compatible units. Scale parameters consistently; `gtol` bounds the largest component of `Jᵀr`.
-This gain-ratio damping is not MINPACK's scaled trust region. `f32` finite
-differences and large residual offsets limit resolution. No box constraints apply.
-Only x tolerances, `gtol`, and limits control LM; f tolerances are still validated.
+Return residuals, not squares or cost, in compatible units. Scale parameters consistently; `gtol` bounds the largest
+component of `Jᵀr`. This gain-ratio damping is not MINPACK's scaled trust region. `f32` finite differences and large
+residual offsets limit resolution. No box constraints apply. Only x tolerances, `gtol`, and limits control LM; f
+tolerances are still validated.
 
 ## Related
 
-[Parameter covariance](compute-parameter-covariance.md),
-[derivative-free minimization](minimize-without-derivatives.md), [Jacobian helper](../../src/diff.rs).
+[Parameter covariance](compute-parameter-covariance.md), [derivative-free
+minimization](minimize-without-derivatives.md), [Jacobian helper](../../src/diff.rs).
