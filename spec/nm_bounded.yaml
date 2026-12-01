@@ -1,0 +1,27 @@
+# Bounded simplex method, with independent oracle data.
+name: nm_bounded
+module: nelder_mead
+status: implemented
+row: OPTIM-NELDER-MEAD-BOX-BOUNDS
+items: [nelder_mead_bounded]
+signatures: |
+  pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], lower: &[T], upper: &[T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+summary: "Nelder-Mead with finite inclusive coordinate bounds"
+fixture: ../data/nm_bounded.tsv nelder_mead_bounded
+formula: "same loop as nelder_mead; clip all start vertices and trial points before evaluation; reverse an initial positive step beyond upper, then clip"
+range_note: "nonempty finite x within finite matching bounds, lower <= upper; valid options; work nelder_mead_work_len(n); fixed coordinates permitted; clipping may collapse the simplex on a face"
+citations:
+  - source: "Nelder, J. A. and Mead, R. (1965), A simplex method for function minimization"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "closed-form box minimizers at 70 digits; cases.tsv minimizer bound with k from the independent numpy mirror, at least 2; replay_f64 and replay_f32"
+    test: tests/nm_bounded.rs
+  - route: X
+    what: "scipy minimize Nelder-Mead with bounds; triangle bound against route O in replay_f64 and replay_f32"
+    test: tests/nm_bounded.rs
+  - route: P
+    what: "exact mirror evaluations; every call inside box; inactive_box_matches compares all evaluation points bit for bit in both types; upper_start_reverses_step; fixed_box; error rows"
+    test: tests/nm_bounded.rs
+types: [f32, f64]
