@@ -89,16 +89,17 @@ def generate(dtype: type, date: str) -> None:
     """Write one generated file with provenance, value, count and error rows."""
     rows = [
         f"# gen_hessian_fd.py {VERSION}; date {date}; Python {sys.version.split()[0]}",
-        f"# mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; precision 70 digits",
+        f"# mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}",
+        "# precision 70 digits",
         "# |h-o| <= k sqrt(eps) scale; scale=max(1,|f(x)|)/max(1,|x_i*x_j|)",
-        "# k: power of two >= 4 times mirror error in bound units, at least 16; cross: scipy Hessian",
+        "# k: power of two >= 4x mirror error in bound units, at least 16; cross: scipy Hessian",
         "function\tproblem\tx\ti\tj\to\tk\tscale\tcross",
     ]
     for name in ("sphere3", "rosenbrock", "beale", "booth", "ellipse4"):
         for point in points(name):
             rows.extend(case_rows(name, point, dtype))
-    for name in ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan"):
-        rows.append(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0")
+    errors = ("empty_x", "nan_x", "inf_x", "short_hess", "nan_f", "inf_f", "trial_nan")
+    rows.extend(f"error\t{name}\t0\t-1\t-1\t0\t0\t0\t0" for name in errors)
     suffix = "_f32" if dtype == np.float32 else ""
     dest = ROOT / "tests" / "data" / f"hessian_fd{suffix}.tsv"
     dest.parent.mkdir(parents=True, exist_ok=True)
