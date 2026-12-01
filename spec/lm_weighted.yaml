@@ -14,13 +14,7 @@ citations:
     locator: missing
     read: none
 validation:
-  - route: O
-    what: "mpmath weighted normal-equation roots at 70 digits for line, decay and Gaussian fits, two weight sets each, both precisions"
-    test: tests/lm_weighted.rs
-  - route: X
-    what: "scipy least_squares lm on sqrt(w) r, checked through the generated x column"
-    test: tests/lm_weighted.rs
-  - route: P
-    what: "Mirror evaluation counts, invalid weights, zero weights, unit weights equal unweighted results and counts, uniform x4 weights preserve x and scale cost"
-    test: tests/lm_weighted.rs
+  - {route: O, what: "mpmath weighted normal-equation roots at 70 digits, three fits, two weight sets, both precisions", test: tests/lm_weighted.rs}
+  - {route: X, what: "scipy least_squares lm on sqrt(w) r through generated x column", test: tests/lm_weighted.rs}
+  - {route: P, what: "Mirror counts, invalid and zero weights, unit weights equal unweighted, x4 weights preserve x and scale cost", test: tests/lm_weighted.rs}
 types: [f32, f64]

@@ -26,8 +26,7 @@ Num, Opts, levenberg_marquardt = fo.Num, mi.Opts, mi.levenberg_marquardt
 Scalar = np.float32 | np.float64 | mp.mpf
 Precision = type[np.float32] | type[np.float64]
 
-COLUMNS = ["function", "problem", "variant", "a", "b", "x0", "xtol", "ftol", "max_evals",
-           "extra", "index", "error", "o", "o_dec", "unit", "scale", "k", "x", "evals", "weights"]
+COLUMNS = [*gen.COLUMNS, "weights"]
 STARTS = {"line": [0., 0.], "decay": [1., -.25], "gaussian": [1., .75]}
 WEIGHTS = ([1., 2., 1., 4., 2., 1.], [0., 1., 4., 1., 2., 3.])
 
@@ -110,10 +109,10 @@ def rows(name: str, dtype: Precision, weights: list[float]) -> list[dict]:
         k = max(2., gen.pow2ceil(max(1., 4 * error)))
         row: dict[str, str | float | int] = dict.fromkeys(COLUMNS, "-")
         row.update(function="levenberg_marquardt_weighted", problem=name,
-                   variant="x" if i < 2 else "f", x0=",".join(map(str, STARTS[name])),
+                   variant="x" if i < 2 else "f", x0=gen.ltext(STARTS[name]),
                    xtol=tol, ftol=0, extra=6, index=i, o=float(oracle), o_dec=mp.nstr(oracle, 30),
                    unit="abs", scale=scale, k=k, x=sp.x[i] if i < 2 else sp.cost,
-                   evals=fit.evaluations, weights=",".join(map(str, weights)))
+                   evals=fit.evaluations, weights=gen.ltext(weights))
         out.append(row)
     out.append(out[0] | {"variant": "evaluations", "o": fit.evaluations,
                          "o_dec": fit.evaluations, "scale": 0, "k": 2, "x": "-"})
