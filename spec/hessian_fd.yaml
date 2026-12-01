@@ -10,17 +10,9 @@ fixture: ../data/hessian_fd.tsv hessian_fd
 formula: "h0 = sqrt(sqrt(eps)); h_j = (x_j + h0 |x_j|) - x_j (h0 at zero); H_jj = (f(+) - 2 f0 + f(-))/h_j^2; H_ij = (f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)"
 range_note: "x nonempty and finite; hess holds at least n*n entries; all samples finite; x restored on errors; trailing output unchanged"
 citations:
-  - source: "Central finite differences (method supplied by the task; no source text read)"
-    locator: missing
-    read: none
+  - {source: "Central finite differences (task method; no source text read)", locator: missing, read: none}
 validation:
-  - route: O
-    what: "mpmath.diff at 70 digits; bound k sqrt(eps) scale with k determined by the numpy mirror"
-    test: tests/hessian_fd.rs
-  - route: X
-    what: "scipy.differentiate.hessian float64, independently checked against route O and replayed"
-    test: tests/hessian_fd.rs
-  - route: P
-    what: "Quadratic matrix, symmetry, exact input restoration, evaluation counts, errors and trailing output"
-    test: tests/hessian_fd.rs
+  - {route: O, what: "mpmath.diff at 70 digits; mirror bounds k sqrt(eps) scale", test: tests/hessian_fd.rs}
+  - {route: X, what: "scipy.differentiate.hessian checked against O and replayed", test: tests/hessian_fd.rs}
+  - {route: P, what: "Quadratic matrix, symmetry, restoration, counts, errors, trailing output", test: tests/hessian_fd.rs}
 types: [f32, f64]
