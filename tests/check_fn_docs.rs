@@ -1,5 +1,7 @@
 //! Given public function declarations, check their attached rustdoc sections through the CLI.
 
+mod common;
+
 use std::io::Write;
 use std::process::{Command, Stdio};
 
@@ -93,4 +95,14 @@ fn given_crate_when_checked_then_accept() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    // Replay a documented public entry point through the shared validation routes.
+    common::replay::<f64, _>("golden", |case| {
+        let problem = case.problem().expect("golden problem");
+        let result =
+            ricemath_optim_small::golden(|x| problem.f1(x), case.a(), case.b(), &case.options())?;
+        Ok(common::Outcome {
+            values: vec![result.x, result.value],
+            evals: Some(result.evaluations),
+        })
+    });
 }
