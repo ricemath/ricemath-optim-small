@@ -100,17 +100,11 @@ where
     R: FnMut(&[T], &mut [T]),
     J: FnMut(&[T], &mut [T]),
 {
-    run(
-        residual,
-        |_, x, _, jac, _| {
-            jacobian(x, jac);
-            Ok(0)
-        },
-        x,
-        m,
-        options,
-        work,
-    )
+    let evaluate = |_: &mut R, x: &mut [T], _: &[T], jac: &mut [T], _: &mut [T]| {
+        jacobian(x, jac);
+        Ok(0)
+    };
+    run(residual, evaluate, x, m, options, work)
 }
 
 /// Minimizes half the squared residual norm with forward differences and gain-ratio Cholesky steps.
@@ -136,14 +130,9 @@ pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(
     options: &Options<T>,
     work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>> {
-    run(
-        residual,
-        |r, x, r0, j, w| jacobian_fd(r, x, r0, j, w),
-        x,
-        m,
-        options,
-        work,
-    )
+    let evaluate =
+        |r: &mut R, x: &mut [T], r0: &[T], j: &mut [T], w: &mut [T]| jacobian_fd(r, x, r0, j, w);
+    run(residual, evaluate, x, m, options, work)
 }
 
 fn cost<T: Float>(r: &[T]) -> T {

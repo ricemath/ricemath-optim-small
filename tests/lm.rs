@@ -4,31 +4,26 @@ mod common;
 
 use common::problems::Problem;
 use common::{Case, Outcome};
-use ricemath_optim_small::lm::{levenberg_marquardt, levenberg_marquardt_fd, lm_work_len};
+use ricemath_optim_small::lm::{
+    levenberg_marquardt as lm, levenberg_marquardt_fd as lm_fd, lm_work_len,
+};
 use ricemath_optim_small::{Error, Float, Options, Stop};
 
 fn row<T: Float>(c: &Case, finite_difference: bool) -> Result<Outcome<T>, Error<T>> {
     let p = c.problem().expect("a least-squares row names a problem");
     let mut x = c.x0::<T>();
-    if c.variant == "empty_x" {
-        x.clear();
-    }
+    x.truncate(if c.variant == "empty_x" { 0 } else { x.len() });
     let n = x.len();
     let m = c.m();
     let mut work =
         vec![T::ZERO; lm_work_len(m, n).saturating_sub(usize::from(c.variant == "short_work"))];
     let options = c.options::<T>();
+    let r = |v: &[T], r: &mut [T]| p.residual(v, r);
+    let j = |v: &[T], j: &mut [T]| p.jacobian(v, j);
     let fit = if finite_difference {
-        levenberg_marquardt_fd(|v, r| p.residual(v, r), &mut x, m, &options, &mut work)?
+        lm_fd(r, &mut x, m, &options, &mut work)?
     } else {
-        levenberg_marquardt(
-            |v, r| p.residual(v, r),
-            |v, j| p.jacobian(v, j),
-            &mut x,
-            m,
-            &options,
-            &mut work,
-        )?
+        lm(r, j, &mut x, m, &options, &mut work)?
     };
     let mut values = x;
     values.push(fit.value);
@@ -38,27 +33,19 @@ fn row<T: Float>(c: &Case, finite_difference: bool) -> Result<Outcome<T>, Error<
     })
 }
 
-fn analytic<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
-    row(c, false)
-}
-
-fn forward<T: Float>(c: &Case) -> Result<Outcome<T>, Error<T>> {
-    row(c, true)
-}
-
 #[test]
 fn replay_f64() {
-    let analytic = common::replay::<f64, _>("levenberg_marquardt", analytic);
+    let analytic = common::replay::<f64, _>("levenberg_marquardt", |c| row(c, false));
     assert_eq!((analytic.rows, analytic.error_rows), (20, 6));
-    let forward = common::replay::<f64, _>("levenberg_marquardt_fd", forward);
+    let forward = common::replay::<f64, _>("levenberg_marquardt_fd", |c| row(c, true));
     assert_eq!((forward.rows, forward.error_rows), (20, 6));
 }
 
 #[test]
 fn replay_f32() {
-    let analytic = common::replay::<f32, _>("levenberg_marquardt", analytic);
+    let analytic = common::replay::<f32, _>("levenberg_marquardt", |c| row(c, false));
     assert_eq!((analytic.rows, analytic.error_rows), (20, 6));
-    let forward = common::replay::<f32, _>("levenberg_marquardt_fd", forward);
+    let forward = common::replay::<f32, _>("levenberg_marquardt_fd", |c| row(c, true));
     assert_eq!((forward.rows, forward.error_rows), (20, 6));
 }
 
@@ -81,9 +68,9 @@ fn rosen<T: Float>(tol: T) {
         let mut x = start;
         let mut work = vec![T::ZERO; lm_work_len(2, 2)];
         let fit = if finite_difference {
-            levenberg_marquardt_fd(|v, r| p.residual(v, r), &mut x, 2, &options, &mut work)
+            lm_fd(|v, r| p.residual(v, r), &mut x, 2, &options, &mut work)
         } else {
-            levenberg_marquardt(
+            lm(
                 |v, r| p.residual(v, r),
                 |v, j| p.jacobian(v, j),
                 &mut x,
@@ -112,32 +99,25 @@ fn rosen_ls_reaches_the_minimum_without_raising_the_cost() {
 
 fn nan_trials<T: Float>(finite_difference: bool) {
     let start = [T::ZERO, T::ZERO];
-    let near = if finite_difference {
-        T::EPSILON.sqrt()
-    } else {
-        T::ZERO
-    };
+    let near = T::from_u32(u32::from(finite_difference)) * T::EPSILON.sqrt();
     let mut x = start;
     let options = Options::default();
     let mut work = vec![T::ZERO; lm_work_len(2, 2)];
     let residual = |v: &[T], r: &mut [T]| {
         let far = v.iter().zip(start).any(|(a, b)| (*a - b).abs() > near);
         if far {
-            r[0] = T::NAN;
-            r[1] = T::NAN;
+            r.fill(T::NAN);
         } else {
             r[0] = *v.first().unwrap_or(&T::ZERO) - T::from_f64(5.0);
             r[1] = *v.get(1).unwrap_or(&T::ZERO) - T::from_f64(4.0);
         }
     };
     let fit = if finite_difference {
-        levenberg_marquardt_fd(residual, &mut x, 2, &options, &mut work).unwrap()
+        lm_fd(residual, &mut x, 2, &options, &mut work).unwrap()
     } else {
-        levenberg_marquardt(
+        lm(
             residual,
-            |_, j| {
-                j.copy_from_slice(&[T::ONE, T::ZERO, T::ZERO, T::ONE]);
-            },
+            |_, j| j.copy_from_slice(&[T::ONE, T::ZERO, T::ZERO, T::ONE]),
             &mut x,
             2,
             &options,
