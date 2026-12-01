@@ -17,8 +17,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from formulas import Num
 from mirror import Opts, levenberg_marquardt
 
-COLUMNS = ("function problem variant a b x0 xtol ftol max_evals extra index error o o_dec "
-           "unit scale k x evals weights").split()
+COLUMNS = ["function", "problem", "variant", "a", "b", "x0", "xtol", "ftol", "max_evals",
+           "extra", "index", "error", "o", "o_dec", "unit", "scale", "k", "x", "evals", "weights"]
 STARTS = {"line": [0., 0.], "decay": [1., -.25], "gaussian": [1., .75]}
 WEIGHTS = ([1., 2., 1., 4., 2., 1.], [0., 1., 4., 1., 2., 3.])
 
@@ -44,11 +44,12 @@ def callbacks(name: str, num: Num, weights: list) -> tuple:
     scales = [num.sqrt(num.c(w)) for w in weights]
 
     def residual(x: list) -> list:
-        return [s * (model(name, x, t, num) - y) for t, y, s in zip(times, obs, scales)]
+        return [s * (model(name, x, t, num) - y)
+                for t, y, s in zip(times, obs, scales, strict=True)]
 
     def jacobian(x: list) -> list:
         rows = []
-        for t, s in zip(times, scales):
+        for t, s in zip(times, scales, strict=True):
             if name == "line":
                 row = [num.c(1.), t]
             elif name == "decay":
@@ -97,8 +98,10 @@ def rows(name: str, dtype: object, weights: list) -> list:
               + math.sqrt(8 * eps * abs(float(cost)) / lo) for v in root]
     scales.append(hi * max(scales) ** 2 + 4 * eps * abs(float(cost)))
     out = []
-    for i, (oracle, actual, scale) in enumerate(zip([*root, cost], [*fit.x, fit.value], scales)):
-        k = 2 ** max(1, math.ceil(math.log2(max(1., 4 * abs(float(actual) - float(oracle)) / scale))))
+    values = zip([*root, cost], [*fit.x, fit.value], scales, strict=True)
+    for i, (oracle, actual, scale) in enumerate(values):
+        error = abs(float(actual) - float(oracle)) / scale
+        k = 2 ** max(1, math.ceil(math.log2(max(1., 4 * error))))
         row = dict.fromkeys(COLUMNS, "-")
         row.update(function="levenberg_marquardt_weighted", problem=name,
                    variant="x" if i < 2 else "f", x0=",".join(map(str, STARTS[name])),
@@ -121,13 +124,17 @@ def generate(date: str, dtype: object) -> None:
     path.mkdir(exist_ok=True)
     suffix = "_f32" if dtype is np.float32 else ""
     with (path / f"lm_weighted{suffix}.tsv").open("w", encoding="utf-8", newline="") as stream:
-        stream.write(f"# generator: tools/oracle/gen_lm_weighted.py 1.0; python {platform.python_version()}; "
-                     f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}\n")
-        stream.write("# O: weighted normal equations, mpmath 70 digits; X: scipy least_squares lm.\n"
+        stream.write("# generator: tools/oracle/gen_lm_weighted.py 1.0; "
+                     f"python {platform.python_version()}; "
+                     f"mpmath {mp.__version__}; numpy {np.__version__}; "
+                     f"scipy {scipy.__version__}; date {date}\n")
+        stream.write("# O: weighted normal equations, mpmath 70 digits; "
+                     "X: scipy least_squares lm.\n"
                      "# Bound: |y-o| <= k*scale, unit abs; x scale = xtol*(1+|o|)+4*eps*|o|"
                      "+sqrt(8*eps*|F*|/lmin); f scale = lmax*max(x scale)^2+4*eps*|F*|.\n"
                      "# k: power of two >= 4*mirror error/scale, at least 2; mirror uses numpy.\n"
-                     "# X check: |y-x| <= k*scale+|x-o|; evaluation count <= max(2*evals,evals+30).\n")
+                     "# X check: |y-x| <= k*scale+|x-o|; "
+                     "evaluation count <= max(2*evals,evals+30).\n")
         writer = csv.DictWriter(stream, COLUMNS, delimiter="\t")
         writer.writeheader()
         writer.writerows(data)
