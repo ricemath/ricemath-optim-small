@@ -1,4 +1,5 @@
 name: hessian_fd
+summary: "Symmetric central-difference Hessian with caller output memory"
 module: diff
 status: implemented
 row: OPTIM-HESSIAN-FD

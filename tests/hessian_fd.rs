@@ -11,10 +11,7 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
     let c = T::from_f64;
     let (a, b) = (x[0], x[1]);
     match name {
-        "sphere3" => x
-            .iter()
-            .zip([1.0, -2.0, 0.5])
-            .fold(T::ZERO, |s, (v, t)| s + square(*v - c(t))),
+        "sphere3" => square(a - c(1.0)) + square(b + c(2.0)) + square(x[2] - c(0.5)),
         "rosenbrock" => c(100.0) * square(b - a * a) + square(c(1.0) - a),
         "beale" => {
             square(c(1.5) - a + a * b)
@@ -24,9 +21,8 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
         "booth" => square(a + c(2.0) * b - c(7.0)) + square(c(2.0) * a + b - c(5.0)),
         "ellipse4" => x
             .iter()
-            .zip([1.0, 10.0, 100.0, 1000.0])
-            .zip([1.0, -1.0, 2.0, 0.5])
-            .fold(T::ZERO, |s, ((v, w), t)| s + c(w) * square(*v - c(t))),
+            .zip([(1.0, 1.0), (10.0, -1.0), (100.0, 2.0), (1000.0, 0.5)])
+            .fold(T::ZERO, |s, (v, (w, t))| s + c(w) * square(*v - c(t))),
         _ => panic!("unknown problem {name}"),
     }
 }
@@ -54,7 +50,10 @@ fn error_row<T: Float>(name: &str) {
         assert_eq!(bits(&x), before);
         match result.unwrap_err() {
             Error::NonFiniteValue { evaluations } => {
-                assert_eq!((evaluations, calls), (fail_at, fail_at))
+                assert_eq!(
+                    (evaluations, calls),
+                    (u32::try_from(fail_at).unwrap(), fail_at)
+                )
             }
             Error::InvalidInput { name: got, .. } => {
                 assert_eq!(got, if name == "short_hess" { "hess" } else { "x" });
