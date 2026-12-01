@@ -46,13 +46,7 @@ fn error_row<T: Float>(name: &str) {
             match name {
                 "nan_f" => T::NAN,
                 "inf_f" => T::INFINITY,
-                "trial_nan" if calls == fail_at => {
-                    if calls % 2 == 0 {
-                        T::NAN
-                    } else {
-                        -T::INFINITY
-                    }
-                }
+                "trial_nan" if calls == fail_at => [T::NAN, -T::INFINITY][calls % 2],
                 _ => T::ZERO,
             }
         };
@@ -109,22 +103,14 @@ fn replay<T: Float>(data: &str) {
             assert_eq!(columns[0][entry], f64::from(u32::try_from(i).unwrap()));
             assert_eq!(columns[1][entry], f64::from(u32::try_from(j).unwrap()));
             assert_eq!(bits(&[*got]), bits(&[h[j * n + i]]));
-            let (o, k, scale, cross) = (
-                columns[2][entry],
-                columns[3][entry],
-                columns[4][entry],
-                columns[5][entry],
-            );
+            let [o, k, scale, cross] = std::array::from_fn(|i| columns[i + 2][entry]);
             assert!(
                 (got.to_f64() - o).abs() <= k * T::EPSILON.sqrt().to_f64() * scale,
                 "{line}: {got}"
             );
             assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0));
             if row[1] == "booth" {
-                assert!(
-                    (got.to_f64() - [10.0, 8.0, 8.0, 10.0][entry]).abs()
-                        <= 16.0 * T::EPSILON.sqrt().to_f64() * scale
-                );
+                assert!((o - [10.0, 8.0, 8.0, 10.0][entry]).abs() < f64::EPSILON);
             }
             counts[0] += 1;
         }
@@ -132,10 +118,7 @@ fn replay<T: Float>(data: &str) {
     assert_eq!(counts, [148, 20, 7]);
 }
 #[test]
-fn replay_f64() {
+fn replay_both_precisions() {
     replay::<f64>(include_str!("data/hessian_fd.tsv"));
-}
-#[test]
-fn replay_f32() {
     replay::<f32>(include_str!("data/hessian_fd_f32.tsv"));
 }
