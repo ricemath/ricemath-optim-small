@@ -250,7 +250,9 @@ fn hessian_sample<T: Float, F: FnMut(&[T]) -> T>(
     set(x, j, xj);
     *evaluations = evaluations.saturating_add(1);
     if !value.is_finite() {
-        return Err(Error::NonFiniteValue { evaluations: *evaluations });
+        return Err(Error::NonFiniteValue {
+            evaluations: *evaluations,
+        });
     }
     Ok(value)
 }
