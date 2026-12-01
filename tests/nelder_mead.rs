@@ -95,7 +95,9 @@ fn evaluation_limit_keeps_the_best_vertex() {
     let mut x = vec![-1.2_f64, 1.0];
     let mut work = vec![0.0; nelder_mead_work_len(x.len())];
     match nelder_mead(|v: &[f64]| p.f(v), &mut x, &options, &mut work) {
-        Err(Error::IterationLimit { x: point, value, .. }) => {
+        Err(Error::IterationLimit {
+            x: point, value, ..
+        }) => {
             assert!(point.is_nan());
             assert!(x.iter().all(|component| component.is_finite()));
             assert_eq!(p.f(&x).to_bits(), value.to_bits());
