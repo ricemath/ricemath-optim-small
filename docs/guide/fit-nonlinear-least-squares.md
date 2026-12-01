@@ -1,13 +1,11 @@
 # Fit nonlinear least squares
 
-Fit residuals with Levenberg-Marquardt using a caller Jacobian or forward
-differences. Parameters use caller-defined units; cost is half the sum of
-squared residuals, in squared residual units.
+Fit residuals with Levenberg-Marquardt using a caller Jacobian or forward differences,
+in caller-defined units. Cost is half the residual sum of squares, in squared residual units.
 
 ## Fit with a supplied or estimated Jacobian
 
-This dimensionless example fits `y = a x` at `(1, 2), (2, 4), (3, 6)`.
-The same API accepts nonlinear residuals. Each callback must fill every entry.
+Fit dimensionless `y = a x` at `(1, 2), (2, 4), (3, 6)`; nonlinear residuals use the same API.
 
 ```rust
 use ricemath_optim_small::{Error, Options, levenberg_marquardt};
@@ -33,6 +31,7 @@ Ok::<(), Error<f64>>(())
 ```
 
 ## Inputs
+
 Let `n = x.len()`, `m` be residual count, `U_i` parameter units, and `R` residual units.
 
 | Input | Unit | Valid range | Outside range |
@@ -49,7 +48,7 @@ Let `n = x.len()`, `m` be residual count, `U_i` parameter units, and `R` residua
 Propagate with `?`, or correct the input named by `InvalidInput` before retrying.
 Fix non-finite starting residuals. Finite-difference Jacobian samples can also
 return `NonFiniteValue`. `IterationLimit` carries best cost and leaves best parameters
-in `x`; its scalar `x` field is NaN. Inspect those before raising limits.
+in `x`; its scalar `x` field is NaN. Inspect progress before raising limits.
 Include a fallback arm when matching the non-exhaustive `Error` enum.
 
 ## Accuracy
@@ -61,12 +60,12 @@ each row's `k`, not universal fit accuracy. See [LM spec](../../spec/lm.yaml).
 
 ## Pitfalls
 
-Return residuals, not squared residuals or cost. Use compatible residual units.
-Scale parameters consistently; `gtol` bounds the largest component of `Jᵀr`.
+Return residuals, not squares or cost, in compatible units. Scale parameters consistently; `gtol` bounds the largest component of `Jᵀr`.
 This gain-ratio damping is not MINPACK's scaled trust region. `f32` finite
 differences and large residual offsets limit resolution. No box constraints apply.
 Only x tolerances, `gtol`, and limits control LM; f tolerances are still validated.
 
 ## Related
+
 [Parameter covariance](compute-parameter-covariance.md),
 [derivative-free minimization](minimize-without-derivatives.md), [Jacobian helper](../../src/diff.rs).

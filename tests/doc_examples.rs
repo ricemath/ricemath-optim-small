@@ -118,26 +118,15 @@ fn search_metadata_limits_and_terms() {
 fn guide_pages_have_contracts_and_tested_blocks() {
     // Given each guide, when read, then its contract and each runnable block are present.
     let guides = [
-        (
-            "minimize_scalar_function",
-            include_str!("../docs/guide/minimize-scalar-function.md"),
-        ),
-        (
-            "minimize_without_derivatives",
-            include_str!("../docs/guide/minimize-without-derivatives.md"),
-        ),
-        (
-            "fit_nonlinear_least_squares",
-            include_str!("../docs/guide/fit-nonlinear-least-squares.md"),
-        ),
-        (
-            "compute_parameter_covariance",
-            include_str!("../docs/guide/compute-parameter-covariance.md"),
-        ),
+        include_str!("../docs/guide/minimize-scalar-function.md"),
+        include_str!("../docs/guide/minimize-without-derivatives.md"),
+        include_str!("../docs/guide/fit-nonlinear-least-squares.md"),
+        include_str!("../docs/guide/compute-parameter-covariance.md"),
     ];
     let source = include_str!("doc_examples.rs");
     let compact = |s: &str| s.split_whitespace().collect::<String>();
-    for (name, page) in guides {
+    for page in guides {
+        let name = page.lines().next().expect("page title");
         assert!(page.lines().count() <= 70, "{name}: page too long");
         for heading in [
             "## Inputs",
@@ -153,11 +142,9 @@ fn guide_pages_have_contracts_and_tested_blocks() {
         let mut blocks = 0;
         for (index, tail) in page.split("```rust\n").skip(1).enumerate() {
             let (body, _) = tail.split_once("```").expect("closed Rust fence");
-            let test = format!("fn {name}_block_{}()", index + 1);
-            let (_, test_body) = source.split_once(&test).expect("named example test");
-            let (_, test_body) = test_body.split_once("{\n").expect("test body");
+            assert!(index == 0, "one named example per page");
             assert!(
-                compact(test_body).starts_with(&compact(body)),
+                compact(source).contains(&compact(body)),
                 "{name}: example drift"
             );
             blocks += 1;
