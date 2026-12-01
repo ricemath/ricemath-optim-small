@@ -61,15 +61,6 @@ def after_group(code: str, start: int, opening: str, closing: str) -> int:
     return len(code)
 
 
-def returns_result(code: str, position: int) -> bool:
-    """Read the outer return type after generics and the parameter list."""
-    if code[position:position + 1] == "<":
-        position = after_group(code, position, "<", ">")
-    position += len(code[position:]) - len(code[position:].lstrip())
-    position = after_group(code, position, "(", ")")
-    return RETURN_RESULT.match(code, position) is not None
-
-
 def attached_docs(source: str, code: str, position: int) -> list[str]:
     """Collect the preceding /// block across whitespace and item attributes."""
     lines = source[:position].splitlines()
@@ -111,7 +102,13 @@ def check(source: str, name: str) -> list[str]:
     errors = []
     for match in PUBLIC_FN.finditer(code):
         required = ["# Usage", "# Examples", "# See also"]
-        if returns_result(code, match.end()):
+        # Read the outer return type after generics and the parameter list.
+        position = match.end()
+        if code[position:position + 1] == "<":
+            position = after_group(code, position, "<", ">")
+        position += len(code[position:]) - len(code[position:].lstrip())
+        position = after_group(code, position, "(", ")")
+        if RETURN_RESULT.match(code, position):
             required.append("# Errors")
         headings = sections(attached_docs(source, code, match.start()))
         missing = [heading for heading in required if heading not in headings]
