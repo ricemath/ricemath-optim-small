@@ -1,7 +1,6 @@
 //! Brent's method for a minimum on a closed interval: golden-section steps and parabolic steps.
 //!
-//! Status: planned. Row `BRENT-MINIMIZE` writes this module and its test file `tests/brent.rs`,
-//! and sets `status: implemented` in `spec/brent.yaml`. Nothing else is in this file yet.
+//! Status: implemented; validated by `tests/brent.rs` and `spec/brent.yaml`.
 //!
 //! Item to write (keep the signature exactly; the spec file holds the formula, the input rules,
 //! the citations and the routes):
@@ -45,3 +44,185 @@
 //! Compare `w == x` and the other point equalities with `partial_cmp(..) == Some(Equal)` (the
 //! lint `float_cmp` is an error). Fixture rows: `brent_min` (index 0: `x`, index 1: the value),
 //! with the error rows of `golden`.
+
+use core::cmp::Ordering;
+
+use crate::error::{Error, check_finite, invalid};
+use crate::float::Float;
+use crate::options::Options;
+use crate::outcome::{Scalar, Stop, value};
+
+/// The golden-section ratio `(3 - sqrt 5) / 2`.
+const GOLDEN: f64 = 0.381_966_011_250_105_1;
+
+/// The interval, interpolation points and previous steps of the search.
+struct Search<T> {
+    lo: T,
+    hi: T,
+    x: T,
+    w: T,
+    v: T,
+    fx: T,
+    fw: T,
+    fv: T,
+    d: T,
+    e: T,
+}
+
+impl<T: Float> Search<T> {
+    /// Selects a parabolic step when acceptable, otherwise a golden-section step.
+    fn trial(&mut self, mid: T, t1: T, t2: T) -> T {
+        let mut parabolic = false;
+        if self.e.abs() > t1 {
+            let r = (self.x - self.w) * (self.fx - self.fv);
+            let mut q = (self.x - self.v) * (self.fx - self.fw);
+            let mut p = (self.x - self.v) * q - (self.x - self.w) * r;
+            q = T::TWO * (q - r);
+            if q > T::ZERO {
+                p = -p;
+            } else {
+                q = -q;
+            }
+            if p.abs() < (T::HALF * q * self.e).abs()
+                && p > q * (self.lo - self.x)
+                && p < q * (self.hi - self.x)
+            {
+                self.e = self.d;
+                self.d = p / q;
+                let u = self.x + self.d;
+                if u - self.lo < t2 || self.hi - u < t2 {
+                    self.d = if self.x < mid { t1 } else { -t1 };
+                }
+                parabolic = true;
+            }
+        }
+        if !parabolic {
+            self.e = if self.x < mid {
+                self.hi - self.x
+            } else {
+                self.lo - self.x
+            };
+            self.d = T::from_f64(GOLDEN) * self.e;
+        }
+        if self.d.abs() >= t1 {
+            self.x + self.d
+        } else if self.d > T::ZERO {
+            self.x + t1
+        } else {
+            self.x - t1
+        }
+    }
+
+    /// Shrinks the interval and updates the interpolation points with the prescribed ties.
+    fn update(&mut self, u: T, fu: T) {
+        if fu <= self.fx {
+            if u < self.x {
+                self.hi = self.x;
+            } else {
+                self.lo = self.x;
+            }
+            (self.v, self.fv) = (self.w, self.fw);
+            (self.w, self.fw) = (self.x, self.fx);
+            (self.x, self.fx) = (u, fu);
+        } else {
+            if u < self.x {
+                self.lo = u;
+            } else {
+                self.hi = u;
+            }
+            if fu <= self.fw || self.w.partial_cmp(&self.x) == Some(Ordering::Equal) {
+                (self.v, self.fv) = (self.w, self.fw);
+                (self.w, self.fw) = (u, fu);
+            } else if fu <= self.fv
+                || self.v.partial_cmp(&self.x) == Some(Ordering::Equal)
+                || self.v.partial_cmp(&self.w) == Some(Ordering::Equal)
+            {
+                (self.v, self.fv) = (u, fu);
+            }
+        }
+    }
+}
+
+/// Finds a minimum on the closed interval between finite, distinct `a` and `b`, in either
+/// order, using Brent's parabolic interpolation and golden-section fallback steps.
+///
+/// For a unimodal function the minimum remains in the bracket. Steps have size at least
+/// `t1 = options.x_tolerance(x)`, and the search stops when
+/// `|x - mid| <= 2 * t1 - (hi - lo) / 2`. Uses `xtol_abs`, `xtol_rel`, `max_iter` and
+/// `max_evals` of [`Options`]. Later non-finite function values count as positive infinity.
+/// Endpoints are approached from inside the interval.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for non-finite `a` or `b`, equal endpoints (`"b"`), or invalid
+/// options, checked in that order; [`Error::NonFiniteValue`] when the first value is not
+/// finite; [`Error::IterationLimit`] carrying the best point and value at either limit.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_optim_small::{Options, brent::brent_min};
+/// let m = brent_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()).unwrap();
+/// assert!((m.x - 2.0).abs() < 1e-7);
+/// ```
+pub fn brent_min<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Scalar<T>, Error<T>> {
+    check_finite("a", a)?;
+    check_finite("b", b)?;
+    if a.partial_cmp(&b) == Some(Ordering::Equal) {
+        return Err(invalid("b", "must differ from a"));
+    }
+    options.validate()?;
+    let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+    let x = lo + T::from_f64(GOLDEN) * (hi - lo);
+    let fx = f(x);
+    if !fx.is_finite() {
+        return Err(Error::NonFiniteValue { evaluations: 1 });
+    }
+    let mut search = Search {
+        lo,
+        hi,
+        x,
+        w: x,
+        v: x,
+        fx,
+        fw: fx,
+        fv: fx,
+        d: T::ZERO,
+        e: T::ZERO,
+    };
+    let mut evaluations = 1_u32;
+    let mut iterations = 0_u32;
+    loop {
+        let mid = T::HALF * (search.lo + search.hi);
+        let t1 = options.x_tolerance(search.x);
+        let t2 = T::TWO * t1;
+        if (search.x - mid).abs() <= t2 - T::HALF * (search.hi - search.lo) {
+            return Ok(Scalar {
+                x: search.x,
+                value: search.fx,
+                bracket: (search.lo, search.hi),
+                iterations,
+                evaluations,
+                stop: Stop::Tolerance,
+            });
+        }
+        if iterations >= options.max_iter || evaluations >= options.max_evals {
+            return Err(Error::IterationLimit {
+                x: search.x,
+                value: search.fx,
+                iterations,
+                evaluations,
+            });
+        }
+        iterations += 1;
+        let u = search.trial(mid, t1, t2);
+        let fu = value(f(u));
+        evaluations += 1;
+        search.update(u, fu);
+    }
+}

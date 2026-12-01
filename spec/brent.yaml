@@ -1,7 +1,7 @@
 # Spec of public items; checked by tools/check_specs.py.
 name: brent
 module: brent
-status: planned
+status: implemented
 row: BRENT-MINIMIZE
 items: [brent_min]
 signatures: |
