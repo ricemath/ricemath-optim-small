@@ -9,7 +9,6 @@ import platform
 import sys
 
 import numpy as np
-
 from gen_fixtures import Writer
 from mirror import Minimum, Opts
 
@@ -32,7 +31,8 @@ PROBLEMS = [
 def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     """Adapt the independent mirror by clipping its mutable evaluation points."""
     name, start, lower, upper, _ = problem
-    x0 = [w.t(v) for v in start]
+    t = w.dtype
+    x0 = [t(v) for v in start]
     calls = 0
 
     def evaluate(v: list) -> object:
@@ -40,11 +40,11 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         # Initial calls follow vertex order; reverse an overflowing positive step.
         if 0 < calls <= len(x0):
             j = calls - 1
-            if v[j] > w.t(upper[j]):
-                v[j] = x0[j] - w.t(0.05) * max(abs(x0[j]), w.t(1))
+            if v[j] > t(upper[j]):
+                v[j] = x0[j] - t(0.05) * max(abs(x0[j]), t(1))
         calls += 1
         for j, (lo, hi) in enumerate(zip(lower, upper, strict=True)):
-            v[j] = min(max(v[j], w.t(lo)), w.t(hi))
+            v[j] = min(max(v[j], t(lo)), t(hi))
         return fo.fn(name, v, w.m)
 
     return mi.nelder_mead(evaluate, x0, opts, w.m)
@@ -71,7 +71,7 @@ def rows(problem: tuple, w: Writer) -> list:
     )):
         key = gen.key("nelder_mead_bounded", name, variant, x0=gen.ltext(start),
                       xtol=xtol, ftol=ftol, index=index)
-        w.add(key, oracle, "abs", scale, actual, x=float(xref), evals=result.evaluations)
+        w.add(key, oracle, "abs", scale, float(actual), x=float(xref), evals=result.evaluations)
         row = w.rows.pop()
         out.append([*row, gen.ltext(lower), gen.ltext(upper)])
     return out

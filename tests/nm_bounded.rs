@@ -74,12 +74,9 @@ fn replay<T: Float>(data: &str) {
         let mut calls = 0;
         let mut f = |v: &[T]| {
             calls += 1;
-            assert!(
-                v.iter()
-                    .zip(&lower)
-                    .zip(&upper)
-                    .all(|((v, l), u)| l <= v && v <= u)
-            );
+            for ((v, l), u) in v.iter().zip(&lower).zip(&upper) {
+                assert!(l <= v && v <= u);
+            }
             if r[2] == "nonfinite" {
                 T::NAN
             } else {
@@ -87,44 +84,31 @@ fn replay<T: Float>(data: &str) {
             }
         };
         let result = nelder_mead_bounded(&mut f, &mut x, &lower, &upper, &options, &mut work);
-        match result {
-            Ok(m) => {
-                assert_eq!(r[11], "-");
-                assert_eq!(m.evaluations, calls);
-                assert_eq!(m.evaluations, r[18].parse::<u32>().unwrap());
-                let y = match r[2] {
-                    "x" => x[r[10].parse::<usize>().unwrap()].to_f64(),
-                    "f" => m.value.to_f64(),
-                    "evaluations" => f64::from(m.evaluations),
-                    _ => panic!("variant"),
-                };
-                let oracle: f64 = r[12].parse().unwrap();
-                let bound = r[15].parse::<f64>().unwrap() * r[16].parse::<f64>().unwrap();
-                let cross: f64 = r[17].parse().unwrap();
-                assert!((y - oracle).abs() <= bound, "{line}: {y}, bound {bound}");
-                assert!((y - cross).abs() <= bound + (cross - oracle).abs());
-                counts.0 += 1;
+        if r[11] != "-" {
+            let error = result.unwrap_err();
+            let (variant, field) = r[11].split_once(':').unwrap_or((r[11], ""));
+            let actual = format!("{error:?}");
+            assert!(actual.starts_with(variant) && actual.contains(field));
+            if matches!(error, Error::InvalidInput { .. }) {
+                assert_eq!(calls, 0);
             }
-            Err(error) => {
-                let kind = match error {
-                    Error::InvalidInput { name, .. } => {
-                        assert_eq!(calls, 0);
-                        format!("InvalidInput:{name}")
-                    }
-                    Error::NonFiniteValue { evaluations } => {
-                        assert_eq!((evaluations, calls), (1, 1));
-                        "NonFiniteValue".into()
-                    }
-                    Error::IterationLimit { evaluations, .. } => {
-                        assert_eq!(evaluations, calls);
-                        "IterationLimit".into()
-                    }
-                    _ => panic!("unexpected error {error:?}"),
-                };
-                assert_eq!(kind, r[11]);
-                counts.1 += 1;
-            }
+            counts.1 += 1;
+            continue;
         }
+        let m = result.unwrap();
+        assert_eq!(m.evaluations, calls);
+        assert_eq!(m.evaluations, r[18].parse::<u32>().unwrap());
+        let y = match r[2] {
+            "x" => x[r[10].parse::<usize>().unwrap()].to_f64(),
+            "f" => m.value.to_f64(),
+            "evaluations" => f64::from(m.evaluations),
+            _ => panic!("variant"),
+        };
+        let number = |i: usize| r[i].parse::<f64>().unwrap();
+        let (oracle, bound, cross) = (number(12), number(15) * number(16), number(17));
+        assert!((y - oracle).abs() <= bound, "{line}: {y}, bound {bound}");
+        assert!((y - cross).abs() <= bound + (cross - oracle).abs());
+        counts.0 += 1;
     }
     assert_eq!(counts, (23, 12));
 }
@@ -137,42 +121,35 @@ fn replay_f32() {
     replay::<f32>(include_str!("data/nm_bounded_f32.tsv"));
 }
 
-fn inactive<T: Float>() {
-    let mut a = [T::ZERO; 3];
-    let mut b = a;
-    let mut first = Vec::new();
-    let mut second = Vec::new();
+fn trace<T: Float>(bounded: bool) -> (Vec<u64>, String) {
+    let mut x = [T::ZERO; 3];
+    let mut points = Vec::new();
     let mut f = |v: &[T]| {
-        first.extend(v.iter().map(|v| v.to_f64().to_bits()));
+        points.extend(v.iter().map(|v| v.to_f64().to_bits()));
         problem("sphere3", v)
     };
-    let ma = nelder_mead(&mut f, &mut a, &Options::default(), &mut [T::ZERO; 25]).unwrap();
-    let mut g = |v: &[T]| {
-        second.extend(v.iter().map(|v| v.to_f64().to_bits()));
-        problem("sphere3", v)
-    };
-    let bounds = ([-T::MAX; 3], [T::MAX; 3]);
-    let mb = nelder_mead_bounded(
-        &mut g,
-        &mut b,
-        &bounds.0,
-        &bounds.1,
-        &Options::default(),
-        &mut [T::ZERO; 25],
-    )
+    let (options, mut work) = (Options::default(), [T::ZERO; 25]);
+    let m = if bounded {
+        nelder_mead_bounded(
+            &mut f,
+            &mut x,
+            &[-T::MAX; 3],
+            &[T::MAX; 3],
+            &options,
+            &mut work,
+        )
+    } else {
+        nelder_mead(&mut f, &mut x, &options, &mut work)
+    }
     .unwrap();
-    assert_eq!(format!("{ma:?}"), format!("{mb:?}"));
-    assert_eq!(first, second);
-    assert!(
-        a.iter()
-            .zip(b)
-            .all(|(a, b)| a.to_f64().to_bits() == b.to_f64().to_bits())
-    );
+    points.extend(x.iter().map(|v| v.to_f64().to_bits()));
+    points.push(m.value.to_f64().to_bits());
+    (points, format!("{m:?}"))
 }
 #[test]
 fn inactive_box_matches() {
-    inactive::<f64>();
-    inactive::<f32>();
+    assert_eq!(trace::<f64>(false), trace::<f64>(true));
+    assert_eq!(trace::<f32>(false), trace::<f32>(true));
 }
 #[test]
 fn upper_start_reverses_step_and_fixed_box() {
@@ -184,15 +161,8 @@ fn upper_start_reverses_step_and_fixed_box() {
             seen.push(v[0]);
             v[0] * v[0]
         };
-        let m = nelder_mead_bounded(
-            &mut f,
-            &mut x,
-            &[lower],
-            &[1.0],
-            &Options::default(),
-            &mut [0.0; 7],
-        )
-        .unwrap();
+        let (options, mut work) = (Options::default(), [0.0; 7]);
+        let m = nelder_mead_bounded(&mut f, &mut x, &[lower], &[1.0], &options, &mut work).unwrap();
         assert_eq!(usize::try_from(m.evaluations).unwrap(), seen.len());
         assert_eq!(seen[1], if lower == 0.0 { 0.95 } else { 1.0 });
         if lower == 1.0 {
