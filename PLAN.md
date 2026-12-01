@@ -1,10 +1,8 @@
 # PLAN: ricemath-optim-small
 
-Status 2026-12-01: repository seeded (shared API, golden-section search, the oracle and fixtures of every
-planned item, stubs and specs, gate with lint standard v1). The rows below are drafted for the SkyBuild
-project of this repository; a row key is written here by its tail (the service adds the project prefix
-`OPTIM-`). Nothing is published. Plan source: the owner's `ricemathplan` directory
-(domains/num-numerics-core.md row NUM-8).
+Status 2026-12-01: all rows of release 0.1 are done; release 0.1.0 is ready for the owner to
+publish. Nothing is published; `publish = false` remains in place. Plan source: the owner's
+`ricemathplan` directory (domains/num-numerics-core.md row NUM-8).
 
 ## Scope of release 0.1
 
