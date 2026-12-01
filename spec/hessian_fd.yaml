@@ -14,12 +14,9 @@ citations:
     read: none
 validation:
   - route: O
-    what: "mpmath.diff at 70 digits; mirror bounds k sqrt(eps) scale"
     test: tests/hessian_fd.rs
   - route: X
-    what: "scipy.differentiate.hessian checked against O and replayed"
     test: tests/hessian_fd.rs
   - route: P
-    what: "Quadratic matrix, symmetry, restoration, counts, errors, trailing output"
     test: tests/hessian_fd.rs
 types: [f32, f64]
