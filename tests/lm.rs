@@ -98,7 +98,7 @@ fn rosen<T: Float>(tol: T) {
     assert!(matches!(fd.stop, Stop::Gradient | Stop::SmallStep));
     assert!(fd.value <= start_cost);
     let n = u32::try_from(x_fd.len()).unwrap();
-    assert!(fd.evaluations >= 1 + n * fd.jacobians);
+    assert!(fd.evaluations > n * fd.jacobians);
 }
 
 /// Route P: Rosenbrock least squares from `(-1.2, 1)` reaches `(1, 1)`, and the cost does not rise.

@@ -198,17 +198,7 @@ where
     J: FnMut(&mut R, &mut [T], &[T], &mut [T], &mut [T]) -> Result<u32, Error<T>>,
 {
     let n = x.len();
-    if n == 0 || x.iter().any(|v| !v.is_finite()) {
-        return Err(invalid("x", "must be nonempty and finite"));
-    }
-    if m < n {
-        return Err(invalid("m", "must be at least x.len()"));
-    }
-    options.validate()?;
-    let len = lm_work_len(m, n);
-    if len == usize::MAX || work.len() < len {
-        return Err(invalid("work", "must hold lm_work_len(m, n) entries"));
-    }
+    let len = check_inputs(x, m, options, work.len())?;
     let (work, _) = work.split_at_mut(len);
     let (jac, work) = work.split_at_mut(m * n);
     let (r, work) = work.split_at_mut(m);
@@ -249,21 +239,11 @@ where
             });
         }
         fit.iterations += 1;
-        l.copy_from_slice(a);
-        for (i, row) in l.chunks_exact_mut(n).enumerate() {
-            if let Some(d) = row.get_mut(i) {
-                *d = *d + mu;
-            }
-        }
-        if cholesky_factor(l, n).is_err() {
+        if !step(a, l, g, dx, mu)? {
             mu = mu * nu;
             nu = T::TWO * nu;
             continue;
         }
-        for (d, &gi) in dx.iter_mut().zip(g.iter()) {
-            *d = -gi;
-        }
-        cholesky_solve(l, n, dx)?;
         if norm(dx) <= options.x_tolerance(norm(x)) {
             fit.stop = Stop::SmallStep;
             return Ok(fit);
@@ -294,4 +274,43 @@ where
             nu = T::TWO * nu;
         }
     }
+}
+
+fn check_inputs<T: Float>(
+    x: &[T],
+    m: usize,
+    options: &Options<T>,
+    work_len: usize,
+) -> Result<usize, Error<T>> {
+    let n = x.len();
+    if n == 0 || x.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("x", "must be nonempty and finite"));
+    }
+    if m < n {
+        return Err(invalid("m", "must be at least x.len()"));
+    }
+    options.validate()?;
+    let len = lm_work_len(m, n);
+    if len == usize::MAX || work_len < len {
+        return Err(invalid("work", "must hold lm_work_len(m, n) entries"));
+    }
+    Ok(len)
+}
+
+fn step<T: Float>(a: &[T], l: &mut [T], g: &[T], dx: &mut [T], mu: T) -> Result<bool, Error<T>> {
+    let n = g.len();
+    l.copy_from_slice(a);
+    for (i, row) in l.chunks_exact_mut(n).enumerate() {
+        if let Some(d) = row.get_mut(i) {
+            *d = *d + mu;
+        }
+    }
+    if cholesky_factor(l, n).is_err() {
+        return Ok(false);
+    }
+    for (d, &gi) in dx.iter_mut().zip(g) {
+        *d = -gi;
+    }
+    cholesky_solve(l, n, dx)?;
+    Ok(true)
 }
