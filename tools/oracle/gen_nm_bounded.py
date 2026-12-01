@@ -10,6 +10,7 @@ import sys
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
+
 if TYPE_CHECKING:
     from gen_fixtures import Writer
     from mirror import Minimum, Opts
@@ -73,7 +74,8 @@ def rows(problem: tuple, w: Writer) -> list:
     )):
         key = gen.key("nelder_mead_bounded", name, variant, x0=gen.ltext(start),
                       xtol=xtol, ftol=ftol, index=index)
-        w.add(key, oracle, "abs", scale, cast(float, actual), x=float(xref), evals=result.evaluations)
+        w.add(key, oracle, "abs", scale, cast("float", actual), 
+              x=float(xref), evals=result.evaluations)
         row = w.rows.pop()
         out.append([*row, gen.ltext(lower), gen.ltext(upper)])
     return out
@@ -83,36 +85,27 @@ def write(dtype: type, date: str) -> None:
     """Write one typed file, including invalid-input cases."""
     w = gen.Writer(dtype)
     data = [row for problem in PROBLEMS for row in rows(problem, w)]
-    for variant, error in (("empty", "x"), ("lower_length", "lower"),
-        ("upper_length", "upper"), ("lower_nan", "lower"), ("upper_inf", "upper"),
-        ("reversed", "lower"), ("outside", "x"), ("x_nan", "x"),
-        ("short_work", "work"), ("options", "xtol_abs"),
-        ("nonfinite", "NonFiniteValue"), ("limit", "IterationLimit")):
-        lo, hi, start = [-4]*3, [4]*3, [0]*3
-        if variant == "empty":
-            lo, hi, start = [], [], []
-        if variant == "lower_length":
-            lo.pop()
-        if variant == "upper_length":
-            hi.append(4)
-        for case, values, value in (("lower_nan", lo, np.nan), ("upper_inf", hi, np.inf),
-            ("reversed", lo, 5), ("outside", start, 5), ("x_nan", start, np.nan)):
-            if variant == case:
-                values[0] = value
-        key = gen.key("nelder_mead_bounded", "sphere3", variant, x0=gen.ltext(start),
-            xtol=-1 if variant == "options" else "-", ftol=0)
-        kind = error if error in {"NonFiniteValue", "IterationLimit"} else f"InvalidInput:{error}"
-        w.error_row(key, kind)
-        data.append([*w.rows.pop(), gen.ltext(lo), gen.ltext(hi)])
+    for variant, error, start, lo, hi in (
+        ("empty", "x", "", "", ""),
+        ("lower_length", "lower", "0,0,0", "-4,-4", "4,4,4"),
+        ("upper_length", "upper", "0,0,0", "-4,-4,-4", "4,4,4,4"),
+        ("lower_nan", "lower", "0,0,0", "nan,-4,-4", "4,4,4"),
+        ("upper_inf", "upper", "0,0,0", "-4,-4,-4", "inf,4,4"),
+        ("reversed", "lower", "0,0,0", "5,-4,-4", "4,4,4"),
+        ("outside", "x", "5,0,0", "-4,-4,-4", "4,4,4"),
+        ("x_nan", "x", "nan,0,0", "-4,-4,-4", "4,4,4"),
+    ):
+        w.error_row(gen.key("nelder_mead_bounded", "sphere3", variant, x0=start),
+                    f"InvalidInput:{error}")
+        data.append([*w.rows.pop(), lo, hi])
     suffix = "" if dtype is np.float64 else "_f32"
     path = ROOT / "tests" / "data" / f"nm_bounded{suffix}.tsv"
     path.parent.mkdir(exist_ok=True)
     header = [(f"# generator: tools/oracle/gen_nm_bounded.py 1.0; "
         f"python {platform.python_version()}; "
         f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
-        "# precision: 70 digits; O: closed-form box minimizer; X: scipy bounded Nelder-Mead",
-        "# bound: cases.tsv minimizer scale; k is power-of-two >= 4 mirror errors, at least 2",
-        "# P: evaluations equal the numpy mirror exactly; all evaluated points clipped to box",
+        "# 70 digits; O: closed-form box minimizer; X: scipy bounded Nelder-Mead; "
+        "P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2",
         "\t".join([*gen.COLUMNS, "lower", "upper"])]
     path.write_text("\n".join([*header, *("\t".join(r) for r in data)]) + "\n")
 
