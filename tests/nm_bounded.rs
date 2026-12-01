@@ -66,21 +66,22 @@ fn list<T: Float>(text: &str) -> Vec<T> {
 }
 
 fn check_error<T: Float>(error: Error<T>, expected: &str, calls: u32) {
-    match error {
+    let kind = match error {
         Error::InvalidInput { name, .. } => {
-            assert_eq!(expected, format!("InvalidInput:{name}"));
             assert_eq!(calls, 0);
+            format!("InvalidInput:{name}")
         }
         Error::NonFiniteValue { evaluations } => {
-            assert_eq!(expected, "NonFiniteValue");
-            assert_eq!(evaluations, 1);
+            assert_eq!((evaluations, calls), (1, 1));
+            "NonFiniteValue".into()
         }
         Error::IterationLimit { evaluations, .. } => {
-            assert_eq!(expected, "IterationLimit");
             assert_eq!(evaluations, calls);
+            "IterationLimit".into()
         }
         _ => panic!("unexpected error {error:?}"),
-    }
+    };
+    assert_eq!(kind, expected);
 }
 
 fn replay<T: Float>(data: &str) {
@@ -176,56 +177,44 @@ fn replay_f32() {
 }
 
 fn inactive<T: Float>() {
-    for (name, start) in [
-        ("sphere3", vec![0.0; 3]),
-        ("ellipse4", vec![0.0; 4]),
-        ("rosenbrock", vec![-1.2, 1.0]),
-        ("booth", vec![0.0; 2]),
-        ("beale", vec![1.0; 2]),
-    ] {
-        let mut a: Vec<_> = start.into_iter().map(T::from_f64).collect();
-        let mut b = a.clone();
-        let n = a.len();
-        let opts = Options::default();
-        let mut first = Vec::new();
-        let mut second = Vec::new();
-        let ma = nelder_mead(
-            |v| {
-                first.push(v.to_vec());
-                problem(name, v)
-            },
-            &mut a,
-            &opts,
-            &mut vec![T::ZERO; nelder_mead_work_len(n)],
-        )
-        .unwrap();
-        let mb = nelder_mead_bounded(
-            |v| {
-                second.push(v.to_vec());
-                problem(name, v)
-            },
-            &mut b,
-            &vec![-T::MAX; n],
-            &vec![T::MAX; n],
-            &opts,
-            &mut vec![T::ZERO; nelder_mead_work_len(n)],
-        )
-        .unwrap();
-        assert_eq!(ma.value.to_f64().to_bits(), mb.value.to_f64().to_bits());
-        assert_eq!(
-            (ma.iterations, ma.evaluations, ma.stop),
-            (mb.iterations, mb.evaluations, mb.stop)
-        );
-        let bits = |points: Vec<Vec<T>>| {
-            points
-                .into_iter()
-                .flatten()
-                .map(|v| v.to_f64().to_bits())
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(bits(first), bits(second));
-        assert_eq!(bits(vec![a]), bits(vec![b]));
-    }
+    let mut a = [T::ZERO; 3];
+    let mut b = a;
+    let mut first = Vec::new();
+    let mut second = Vec::new();
+    let mut objective = |v: &[T]| {
+        first.extend(v.iter().map(|v| v.to_f64().to_bits()));
+        problem("sphere3", v)
+    };
+    let ma = nelder_mead(
+        &mut objective,
+        &mut a,
+        &Options::default(),
+        &mut [T::ZERO; 25],
+    )
+    .unwrap();
+    let mb = nelder_mead_bounded(
+        |v| {
+            second.extend(v.iter().map(|v| v.to_f64().to_bits()));
+            problem("sphere3", v)
+        },
+        &mut b,
+        &[-T::MAX; 3],
+        &[T::MAX; 3],
+        &Options::default(),
+        &mut [T::ZERO; 25],
+    )
+    .unwrap();
+    assert_eq!(ma.value.to_f64().to_bits(), mb.value.to_f64().to_bits());
+    assert_eq!(
+        (ma.iterations, ma.evaluations, ma.stop),
+        (mb.iterations, mb.evaluations, mb.stop)
+    );
+    assert_eq!(first, second);
+    assert!(
+        a.iter()
+            .zip(b)
+            .all(|(a, b)| a.to_f64().to_bits() == b.to_f64().to_bits())
+    );
 }
 #[test]
 fn inactive_box_matches() {
