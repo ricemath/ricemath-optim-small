@@ -159,6 +159,18 @@ fn input_errors_of<T: Float>() {
     let eye = [T::ONE, T::ZERO, T::ZERO, T::ONE];
     input_name(cholesky_solve(&eye, 2, &mut [T::ONE]), "b");
     input_name(cholesky_solve::<T>(&[], 0, &mut []), "n");
+    input_name(cholesky_factor::<T>(&mut [], usize::MAX), "a");
+    input_name(cholesky_solve::<T>(&[], usize::MAX, &mut []), "l");
+
+    // Invalid dimensions are rejected before any caller memory is changed.
+    let mut short_matrix = [T::from_f64(4.0), T::TWO, T::TWO];
+    input_name(cholesky_factor(&mut short_matrix, 2), "a");
+    same(short_matrix[0], T::from_f64(4.0));
+    let mut short_rhs = [T::from_f64(8.0)];
+    input_name(cholesky_solve(&eye, 2, &mut short_rhs), "b");
+    same(short_rhs[0], T::from_f64(8.0));
+    input_name(cholesky_solve(&[], 2, &mut short_rhs), "l");
+    same(short_rhs[0], T::from_f64(8.0));
 }
 
 #[test]
