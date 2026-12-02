@@ -60,9 +60,7 @@ func oracleDiff[T Float](t *testing.T) {
 			suffix = "_f32"
 		}
 		table, err := fixture.Read("../tests/data/" + name + suffix + ".tsv")
-		if err != nil {
-			t.Fatal(err)
-		}
+		failIf(t, err != nil, err)
 		values, counts, errors := 0, 0, 0
 		for _, row := range table.Rows {
 			if row[0] == "error" {
@@ -80,9 +78,7 @@ func oracleDiff[T Float](t *testing.T) {
 		if name == "hessian_fd" {
 			want = 47
 		}
-		if len(table.Rows) != want {
-			t.Fatal(len(table.Rows))
-		}
+		failIf(t, len(table.Rows) != want, len(table.Rows))
 	}
 }
 
@@ -116,9 +112,7 @@ func oracleDiffRow[T Float](t *testing.T, name string, row []string) int {
 		if name == "hessian_fd" {
 			want = 1 + 2*lenCount(n)*lenCount(n)
 		}
-		if e != want {
-			t.Fatal(e, want)
-		}
+		failIf(t, e != want, e, want)
 		return 0
 	}
 	return checkDiffOracle(t, name, row, got[:size], n)
@@ -134,17 +128,13 @@ func checkDiffOracle[T Float](t *testing.T, name string, row []string, got []T, 
 	for j := 3; j < len(row); j++ {
 		var err error
 		columns[j-3], err = fixture.Floats(row[j], ",")
-		if err != nil {
-			t.Fatal(err)
-		}
+		failIf(t, err != nil, err)
 	}
 	for j, v := range got {
 		index := int(columns[0][j])
 		if name == "hessian_fd" {
 			index = index*n + int(columns[1][j])
-			if diffBits([]T{v})[0] != diffBits([]T{got[(j%n)*n+j/n]})[0] {
-				t.Fatal("asymmetric Hessian")
-			}
+			failIf(t, diffBits([]T{v})[0] != diffBits([]T{got[(j%n)*n+j/n]})[0], "asymmetric Hessian")
 		}
 		o, k, scale := columns[offset-3][j], columns[offset-2][j], columns[offset-1][j]
 		if index != j || math.Abs(float64(v)-o) > k*unit*scale {
@@ -224,9 +214,7 @@ func diffError[T Float](t *testing.T, method, name string) {
 			_, err = GradientRichardson(f, x, make([]T, size))
 		}
 		checkDiffError(t, name, err, calls)
-		if !reflect.DeepEqual(before, diffBits(x)) {
-			t.Fatal("input not restored", name)
-		}
+		failIf(t, !reflect.DeepEqual(before, diffBits(x)), "input not restored", name)
 	}
 }
 
@@ -241,9 +229,7 @@ func checkDiffError(t *testing.T, name string, err error, calls uint32) {
 		if name == "short_hess" {
 			want = "hess"
 		}
-		if invalid.Name != want || calls != 0 {
-			t.Fatal(name, err, calls)
-		}
+		failIf(t, invalid.Name != want || calls != 0, name, err, calls)
 	} else if !errors.As(err, &nf) || nf.Evaluations != calls || calls == 0 {
 		t.Fatal(name, err, calls)
 	}
@@ -253,39 +239,27 @@ func TestDerivativeRichardsonGradientProperties(t *testing.T) {
 	x, g := []float64{0, 2}, make([]float64, 3)
 	g[2] = 99
 	e, err := GradientRichardson(func(v []float64) float64 { return cubeDiff(v[0]) + cubeDiff(v[1]) }, x, g)
-	if err != nil || e != 8 || math.Abs(g[0]) >= 1e-10 || math.Abs(g[1]-12) >= 1e-6 || g[2] != 99 || !reflect.DeepEqual(x, []float64{0, 2}) {
-		t.Fatal(g, e, err)
-	}
+	failIf(t, err != nil || e != 8 || math.Abs(g[0]) >= 1e-10 || math.Abs(g[1]-12) >= 1e-6 || g[2] != 99 || !reflect.DeepEqual(x, []float64{0, 2}), g, e, err)
 	d, n, err := DerivativeRichardson(cubeDiff, 2)
-	if err != nil || n != 4 || math.Abs(d-12) >= 1e-6 {
-		t.Fatal(d, n, err)
-	}
+	failIf(t, err != nil || n != 4 || math.Abs(d-12) >= 1e-6, d, n, err)
 	_, _, err = DerivativeRichardson(func(float64) float64 { return math.NaN() }, 1)
 	var nf *NonFiniteValueError
-	if !errors.As(err, &nf) || nf.Evaluations != 2 {
-		t.Fatal(err)
-	}
+	failIf(t, !errors.As(err, &nf) || nf.Evaluations != 2, err)
 	calls := 0
 	_, _, err = DerivativeRichardson(func(x float64) float64 { calls++; return x }, math.Inf(1))
-	if !errors.Is(err, ErrInvalidInput) || calls != 0 {
-		t.Fatal(err, calls)
-	}
+	failIf(t, !errors.Is(err, ErrInvalidInput) || calls != 0, err, calls)
 }
 func cubeDiff(x float64) float64 { return x * x * x }
 func TestGradientFdJacobianFdProperties(t *testing.T) {
 	x, g := []float64{1, 2}, make([]float64, 2)
 	calls := uint32(0)
 	e, err := GradientFd(func(v []float64) float64 { calls++; return v[0]*v[0] + 3*v[1] }, x, g)
-	if err != nil || e != 4 || calls != 4 || math.Abs(g[0]-2) >= 1e-8 || math.Abs(g[1]-3) >= 1e-8 {
-		t.Fatal(g, e, err)
-	}
+	failIf(t, err != nil || e != 4 || calls != 4 || math.Abs(g[0]-2) >= 1e-8 || math.Abs(g[1]-3) >= 1e-8, g, e, err)
 	x = []float64{.5, 0}
 	jac := make([]float64, 4)
 	calls = 0
 	e, err = JacobianFd(func(v, r []float64) { calls++; r[0] = v[0] + 2*v[1]; r[1] = 3*v[0] - v[1] }, x, []float64{.5, 1.5}, jac, make([]float64, 2))
-	if err != nil || e != 2 || calls != 2 || !reflect.DeepEqual(jac, []float64{1, 2, 3, -1}) {
-		t.Fatal(jac, e, err)
-	}
+	failIf(t, err != nil || e != 2 || calls != 2 || !reflect.DeepEqual(jac, []float64{1, 2, 3, -1}), jac, e, err)
 }
 
 func TestGradientFdGradientRichardsonJacobianFdRestoration(t *testing.T) {
@@ -320,18 +294,12 @@ func restorationDiff[T Float](t *testing.T) {
 			case 2:
 				e, err = JacobianFd(func(v, r []T) { r[0] = f(v) }, x, []T{4}, make([]T, 3), make([]T, 1))
 			}
-			if !reflect.DeepEqual(before, diffBits(x)) {
-				t.Fatal("input not restored", method, fail)
-			}
+			failIf(t, !reflect.DeepEqual(before, diffBits(x)), "input not restored", method, fail)
 			if fail == 0 {
-				if err != nil || int(e) != limit || calls != limit {
-					t.Fatal(e, err, calls)
-				}
+				failIf(t, err != nil || int(e) != limit || calls != limit, e, err, calls)
 			} else {
 				var nf *NonFiniteValueError
-				if !errors.As(err, &nf) || int(nf.Evaluations) != calls {
-					t.Fatal(err, calls)
-				}
+				failIf(t, !errors.As(err, &nf) || int(nf.Evaluations) != calls, err, calls)
 			}
 		}
 	}
