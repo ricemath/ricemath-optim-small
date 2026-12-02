@@ -1,6 +1,9 @@
 package optimsmall
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // PowellWorkLen returns n*n+3*n workspace entries for n coordinates.
 // Counts are dimensionless. No error is returned; arithmetic must fit int.
@@ -26,13 +29,8 @@ func PowellBounded[T Float](f func([]T) T, x, lower, upper []T, options *Options
 		if i == 1 {
 			name = "upper"
 		}
-		if len(bound) != len(x) {
+		if len(bound) != len(x) || slices.ContainsFunc(bound, func(v T) bool { return !isFinite(v) }) {
 			return Minimum[T]{}, &InvalidInputError{Name: name, Reason: "must match x and be finite"}
-		}
-		for _, v := range bound {
-			if !isFinite(v) {
-				return Minimum[T]{}, &InvalidInputError{Name: name, Reason: "must match x and be finite"}
-			}
 		}
 	}
 	for i, l := range lower {
@@ -58,13 +56,8 @@ type powellSearch[T Float] struct {
 
 func powellOptions[T Float](x []T, options *Options[T], work []T) (Options[T], error) {
 	o := defaultOptions[T]()
-	if len(x) == 0 {
+	if len(x) == 0 || slices.ContainsFunc(x, func(v T) bool { return !isFinite(v) }) {
 		return o, &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
-	}
-	for _, v := range x {
-		if !isFinite(v) {
-			return o, &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
-		}
 	}
 	if options != nil {
 		o = *options
@@ -152,9 +145,7 @@ func (s *powellSearch[T]) extrapolate(fs, big T, ib int) bool {
 			}
 			n := len(s.x)
 			last := s.dirs[(n-1)*n:]
-			if ib < n-1 {
-				copy(s.dirs[ib*n:(ib+1)*n], last)
-			}
+			copy(s.dirs[ib*n:(ib+1)*n], last)
 			copy(last, s.d)
 		}
 	}
