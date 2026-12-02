@@ -184,3 +184,93 @@ func nmBoundList[T Float](text string) []T {
 	}
 	return caseList[T](text)
 }
+
+func checkNMValidationOrder[T Float](t *testing.T) {
+	t.Helper()
+	bad := defaultOptions[T]()
+	bad.FtolAbs = -1
+	nan, inf := T(math.NaN()), T(math.Inf(1))
+	cases := []struct {
+		name            string
+		x, lower, upper []T
+		bounded         bool
+		options         *Options[T]
+		work            int
+		field           string
+	}{
+		{"empty", nil, nil, nil, false, &bad, 0, "x"},
+		{"nan", []T{nan}, nil, nil, false, &bad, 0, "x"},
+		{"infinity", []T{inf}, nil, nil, false, nil, 7, "x"},
+		{"options_before_work", []T{0}, nil, nil, false, &bad, 0, "ftol_abs"},
+		{"work", []T{0}, nil, nil, false, nil, 6, "work"},
+		{"lower_length", []T{nan}, nil, []T{inf}, true, &bad, 0, "lower"},
+		{"lower_finite", []T{0}, []T{inf}, nil, true, &bad, 0, "lower"},
+		{"upper_length", []T{nan}, []T{0}, nil, true, &bad, 0, "upper"},
+		{"upper_finite", []T{0}, []T{0}, []T{nan}, true, &bad, 0, "upper"},
+		{"reversed", []T{nan}, []T{1}, []T{0}, true, &bad, 0, "lower"},
+		{"outside", []T{2}, []T{0}, []T{1}, true, &bad, 0, "x"},
+		{"bounded_nan", []T{nan}, []T{0}, []T{1}, true, &bad, 0, "x"},
+		{"bounded_empty", nil, nil, nil, true, &bad, 0, "x"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			before := make([]uint64, len(c.x))
+			for i, v := range c.x {
+				before[i] = math.Float64bits(float64(v))
+			}
+			calls := 0
+			f := func([]T) T { calls++; return 0 }
+			var err error
+			work := make([]T, c.work)
+			if c.bounded {
+				_, err = NelderMeadBounded(f, c.x, c.lower, c.upper, c.options, work)
+			} else {
+				_, err = NelderMead(f, c.x, c.options, work)
+			}
+			var invalid *InvalidInputError
+			if !errors.As(err, &invalid) || invalid.Name != c.field || calls != 0 {
+				t.Fatalf("got %v calls=%d; want %s", err, calls, c.field)
+			}
+			for i, v := range c.x {
+				if math.Float64bits(float64(v)) != before[i] {
+					t.Fatal("invalid input changed x")
+				}
+			}
+		})
+	}
+}
+
+func TestNelderMeadValidationOrder(t *testing.T) {
+	t.Run("f64", checkNMValidationOrder[float64])
+	t.Run("f32", checkNMValidationOrder[float32])
+}
+
+func checkNMStartAndFixedBox[T Float](t *testing.T) {
+	t.Helper()
+	for _, raw := range []T{T(math.NaN()), T(math.Inf(1)), T(math.Inf(-1))} {
+		x, calls := []T{1}, 0
+		_, err := NelderMead(func([]T) T { calls++; return raw }, x, nil, make([]T, 7))
+		var nonfinite *NonFiniteValueError
+		if !errors.As(err, &nonfinite) || nonfinite.Evaluations != 1 || calls != 1 || x[0] != 1 {
+			t.Fatalf("start: %v, calls=%d x=%v", err, calls, x)
+		}
+	}
+	x, o := []T{1}, defaultOptions[T]()
+	o.MaxEvals = 1
+	calls := uint32(0)
+	m, err := NelderMeadBounded(func(v []T) T {
+		calls++
+		if v[0] != 1 {
+			t.Fatal("fixed bound escaped")
+		}
+		return v[0] * v[0]
+	}, x, []T{1}, []T{1}, &o, make([]T, 7))
+	if err != nil || m.Stop != StopTolerance || m.Iterations != 0 || m.Evaluations != calls || calls != 2 || m.Value != 1 {
+		t.Fatalf("fixed box: %+v %v calls=%d", m, err, calls)
+	}
+}
+
+func TestNelderMeadStartAndFixedBox(t *testing.T) {
+	t.Run("f64", checkNMStartAndFixedBox[float64])
+	t.Run("f32", checkNMStartAndFixedBox[float32])
+}
