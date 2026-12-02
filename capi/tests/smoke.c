@@ -15,18 +15,13 @@ static int detail_is_zero(const rm_optimsmall_error_detail *d) {
 }
 #define CHECK(test) check((test), #test)
 #define OFFSET(type, field, offset) CHECK(offsetof(type, field) == (offset))
-#define ABI(type, bytes) CHECK(sizeof(type) == (bytes))
 #define API(name, suffix) rm_optimsmall_ ## name ## suffix
 #define PRECISION(T, S, tol, ulp, os, ss, bs, ms) \
-static T API(parabola, S)(T x, void *ctx) { if (ctx != NULL) { ++*(unsigned *)ctx; } return (x - (T)2) * (x - (T)2) + (T)1; \
-} \
-static T API(bowl, S)(const T *x, size_t n, void *ctx) { (void)n; (void)ctx; return (x[0]-(T)1)*(x[0]-(T)1)+(x[1]+(T)2)*(x[1]+(T)2); \
-} \
-static void API(residual, S)(const T *x, size_t n, T out[], size_t len, void *ctx) { (void)n; (void)len; (void)ctx; out[0]=x[0]-(T)1; out[1]=x[1]+(T)2; out[2]=x[0]+x[1]+(T)1; \
-} \
-static void API(jac, S)(const T *x, size_t n, T out[], size_t len, void *ctx) { (void)x; (void)n; (void)len; (void)ctx; out[0]=1; out[1]=0; out[2]=0; out[3]=1; out[4]=1; out[5]=1; \
-} \
-static void API(layout, S)(void) { ABI(API(options,S),os); ABI(API(scalar,S),ss); ABI(API(bracket,S),bs); ABI(API(minimum,S),ms); \
+static T API(parabola, S)(T x, void *ctx) { if (ctx != NULL) { ++*(unsigned *)ctx; } return (x - (T)2) * (x - (T)2) + (T)1; } \
+static T API(bowl, S)(const T *x, size_t n, void *ctx) { (void)n; (void)ctx; return (x[0]-(T)1)*(x[0]-(T)1)+(x[1]+(T)2)*(x[1]+(T)2); } \
+static void API(residual, S)(const T *x, size_t n, T out[], size_t len, void *ctx) { (void)n; (void)len; (void)ctx; out[0]=x[0]-(T)1; out[1]=x[1]+(T)2; out[2]=x[0]+x[1]+(T)1; } \
+static void API(jac, S)(const T *x, size_t n, T out[], size_t len, void *ctx) { (void)x; (void)n; (void)len; (void)ctx; out[0]=1; out[1]=0; out[2]=0; out[3]=1; out[4]=1; out[5]=1; } \
+static void API(layout, S)(void) { CHECK(sizeof(API(options,S))==(os)); CHECK(sizeof(API(scalar,S))==(ss)); CHECK(sizeof(API(bracket,S))==(bs)); CHECK(sizeof(API(minimum,S))==(ms)); \
     OFFSET(API(options,S),xtol_abs,0); OFFSET(API(options,S),xtol_rel,sizeof(T)); OFFSET(API(options,S),ftol_abs,2*sizeof(T)); \
     OFFSET(API(options,S),ftol_rel,3*sizeof(T)); OFFSET(API(options,S),gtol,4*sizeof(T)); OFFSET(API(options,S),max_iter,5*sizeof(T)); OFFSET(API(options,S),max_evals,5*sizeof(T)+4); \
     OFFSET(API(scalar,S),x,0); OFFSET(API(scalar,S),value,sizeof(T)); OFFSET(API(scalar,S),lo,2*sizeof(T)); OFFSET(API(scalar,S),hi,3*sizeof(T)); OFFSET(API(scalar,S),iterations,4*sizeof(T)); \
@@ -69,7 +64,7 @@ PRECISION(double, , 1e-6, 0x1p-52, 48, 48, 56, 24)
 PRECISION(float, _f32, 1e-3, 0x1p-23, 28, 28, 28, 20)
 
 static void detail_layout(void) {
-    ABI(rm_optimsmall_error_detail,208);     OFFSET(rm_optimsmall_error_detail,code,0); OFFSET(rm_optimsmall_error_detail,set,4); OFFSET(rm_optimsmall_error_detail,expected,8); OFFSET(rm_optimsmall_error_detail,found,16);
+    CHECK(sizeof(rm_optimsmall_error_detail)==(208));     OFFSET(rm_optimsmall_error_detail,code,0); OFFSET(rm_optimsmall_error_detail,set,4); OFFSET(rm_optimsmall_error_detail,expected,8); OFFSET(rm_optimsmall_error_detail,found,16);
     OFFSET(rm_optimsmall_error_detail,index,24); OFFSET(rm_optimsmall_error_detail,expected_value,32); OFFSET(rm_optimsmall_error_detail,found_value,40); OFFSET(rm_optimsmall_error_detail,field,48);
     OFFSET(rm_optimsmall_error_detail,reason,80);
 }
