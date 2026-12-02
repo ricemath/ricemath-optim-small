@@ -265,7 +265,8 @@ func replayBracket[T Float](t replayLogger, fn func(func(T) T, T, T, *Options[T]
 	return replay(t, "bracket_min", func(c replayCase) (replayOutcome[T], error) {
 		o := caseOptions[T](c)
 		s, err := fn(func(x T) T { return scalarProblem(c["problem"], x) }, T(c.num("a")), T(c.num("b")), &o)
-		if err == nil && !(s.Fb <= s.Fa && s.Fb <= s.Fc && fmin(s.A, s.C) <= s.B && s.B <= fmax(s.A, s.C)) {
+		valid := s.Fb <= s.Fa && s.Fb <= s.Fc && fmin(s.A, s.C) <= s.B && s.B <= fmax(s.A, s.C)
+		if err == nil && !valid {
 			return replayOutcome[T]{}, fmt.Errorf("invalid bracket")
 		}
 		return replayOutcome[T]{[]T{s.A, s.B, s.C, s.Fa, s.Fb, s.Fc}, &s.Evaluations}, err
