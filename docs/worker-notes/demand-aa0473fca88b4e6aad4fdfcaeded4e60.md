@@ -4,3 +4,4 @@ Verify the Powell mutation is detected, restore the implementation, and run the 
 Only the two test files and this required worker record are intended changes.
 Read repository rules and C detail helpers; fixture slice counts match the packet. Added both precision replay paths with fresh buffers for null-detail retries and iteration-limit output checks; thread test next.
 Both slice replay precisions pass with the required counts; the first replay run finished in 0.05 s. Added per-call thread contexts and bitwise snapshots; checking focused tests and strict lints before the Powell mutation.
+Powell-to-Nelder-Mead mutation was detected: replay failed with 17 f64 and 10 f32 differences naming powell; original C implementation restored. Strict lint found the thread runner too long and required separate unsafe call blocks and explicit raw pointers; refactored into scalar/vector helpers.

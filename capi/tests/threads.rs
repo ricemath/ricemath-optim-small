@@ -112,6 +112,110 @@ struct Snapshot {
     x: Vec<u64>,
     calls: u64,
 }
+type Call = (i32, Vec<u64>, (u32, u32, u32, i32), Vec<u64>);
+fn scalar(
+    c: &Case<'_>,
+    ptr: *mut c_void,
+    o: *const RmOptimsmallOptions<f64>,
+    detail: *mut RmOptimsmallErrorDetail,
+) -> Call {
+    let mut out = RmOptimsmallScalar {
+        x: -9.0,
+        value: -8.0,
+        lo: -7.0,
+        hi: -6.0,
+        iterations: 99,
+        evaluations: 98,
+        stop: -1,
+    };
+    // SAFETY: context, options, output and detail are live and disjoint during this synchronous call.
+    let code = unsafe {
+        rm_optimsmall_brent_min(
+            Some(f1),
+            ptr,
+            c.num("a"),
+            c.num("b"),
+            o,
+            &raw mut out,
+            detail,
+        )
+    };
+    (
+        code,
+        vec![
+            out.x.to_bits(),
+            out.value.to_bits(),
+            out.lo.to_bits(),
+            out.hi.to_bits(),
+        ],
+        (out.iterations, out.evaluations, 0, out.stop),
+        Vec::new(),
+    )
+}
+fn vector(
+    c: &Case<'_>,
+    ptr: *mut c_void,
+    o: *const RmOptimsmallOptions<f64>,
+    detail: *mut RmOptimsmallErrorDetail,
+) -> Call {
+    let mut x: Vec<_> = c.get("x0").split(',').map(number).collect();
+    if c.get("variant") == "empty_x" {
+        x.clear();
+    }
+    let n = x.len();
+    let m = c.get("extra").parse().unwrap_or(0);
+    let len = if c.get("function") == "nelder_mead" {
+        rm_optimsmall_nelder_mead_work_len(n)
+    } else {
+        rm_optimsmall_lm_work_len(m, n)
+    };
+    let mut work = vec![0.0; len.saturating_sub(usize::from(c.get("variant") == "short_work"))];
+    let mut out = RmOptimsmallMinimum {
+        value: -9.0,
+        iterations: 99,
+        evaluations: 98,
+        jacobians: 97,
+        stop: -1,
+    };
+    let code = if c.get("function") == "nelder_mead" {
+        // SAFETY: context and disjoint buffers are live for the stated lengths.
+        unsafe {
+            rm_optimsmall_nelder_mead(
+                Some(f),
+                ptr,
+                x.as_mut_ptr(),
+                n,
+                o,
+                work.as_mut_ptr(),
+                work.len(),
+                &raw mut out,
+                detail,
+            )
+        }
+    } else {
+        // SAFETY: context and disjoint buffers are live for the stated lengths.
+        unsafe {
+            rm_optimsmall_levenberg_marquardt_fd(
+                Some(residual),
+                ptr,
+                x.as_mut_ptr(),
+                n,
+                m,
+                o,
+                work.as_mut_ptr(),
+                work.len(),
+                &raw mut out,
+                detail,
+            )
+        }
+    };
+    (
+        code,
+        vec![out.value.to_bits()],
+        (out.iterations, out.evaluations, out.jacobians, out.stop),
+        x.iter().map(|v| v.to_bits()).collect(),
+    )
+}
 fn run(c: &Case<'_>) -> Snapshot {
     let mut ctx = Context {
         problem: Problem::parse(c.get("problem")).unwrap(),
@@ -130,95 +234,12 @@ fn run(c: &Case<'_>) -> Snapshot {
         field: [42; 32],
         reason: [43; 128],
     };
-    let (code, values, counts, x) = if c.get("function") == "brent_min" {
-        let mut out = RmOptimsmallScalar {
-            x: -9.0,
-            value: -8.0,
-            lo: -7.0,
-            hi: -6.0,
-            iterations: 99,
-            evaluations: 98,
-            stop: -1,
-        };
-        // SAFETY: context, options, output and detail are live and disjoint during this synchronous call.
-        let code = unsafe {
-            rm_optimsmall_brent_min(
-                Some(f1),
-                ptr,
-                c.num("a"),
-                c.num("b"),
-                &o,
-                &raw mut out,
-                &raw mut detail,
-            )
-        };
-        (
-            code,
-            vec![
-                out.x.to_bits(),
-                out.value.to_bits(),
-                out.lo.to_bits(),
-                out.hi.to_bits(),
-            ],
-            (out.iterations, out.evaluations, 0, out.stop),
-            Vec::new(),
-        )
+    let invoke = if c.get("function") == "brent_min" {
+        scalar
     } else {
-        let mut x: Vec<_> = c.get("x0").split(',').map(number).collect();
-        if c.get("variant") == "empty_x" {
-            x.clear();
-        }
-        let n = x.len();
-        let m = c.get("extra").parse().unwrap_or(0);
-        let len = if c.get("function") == "nelder_mead" {
-            rm_optimsmall_nelder_mead_work_len(n)
-        } else {
-            rm_optimsmall_lm_work_len(m, n)
-        };
-        let mut work = vec![0.0; len.saturating_sub(usize::from(c.get("variant") == "short_work"))];
-        let mut out = RmOptimsmallMinimum {
-            value: -9.0,
-            iterations: 99,
-            evaluations: 98,
-            jacobians: 97,
-            stop: -1,
-        };
-        // SAFETY: callback context and all disjoint buffers are live with their stated lengths; detail is caller-owned.
-        let code = unsafe {
-            if c.get("function") == "nelder_mead" {
-                rm_optimsmall_nelder_mead(
-                    Some(f),
-                    ptr,
-                    x.as_mut_ptr(),
-                    n,
-                    &o,
-                    work.as_mut_ptr(),
-                    work.len(),
-                    &raw mut out,
-                    &raw mut detail,
-                )
-            } else {
-                rm_optimsmall_levenberg_marquardt_fd(
-                    Some(residual),
-                    ptr,
-                    x.as_mut_ptr(),
-                    n,
-                    m,
-                    &o,
-                    work.as_mut_ptr(),
-                    work.len(),
-                    &raw mut out,
-                    &raw mut detail,
-                )
-            }
-        };
-        (
-            code,
-            vec![out.value.to_bits()],
-            (out.iterations, out.evaluations, out.jacobians, out.stop),
-            x.iter().map(|v| v.to_bits()).collect(),
-        )
+        vector
     };
+    let (code, values, counts, x) = invoke(c, ptr, &raw const o, &raw mut detail);
     let expected = match rm_optimsmall_error_kind(code) {
         0 | 3 => u64::from(counts.1),
         2 => detail.found,
