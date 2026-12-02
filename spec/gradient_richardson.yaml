@@ -4,7 +4,7 @@ module: diff
 status: implemented
 row: OPTIM-RICHARDSON-GRADIENT
 items: [gradient_richardson, derivative_richardson]
-signatures: "gradient_richardson(f, x, g); derivative_richardson(f, x)"
+signatures: "gradient_richardson: pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], g: &mut [T]) -> Result<u32, Error<T>>; derivative_richardson: pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(f: F, x: T) -> Result<(T, u32), Error<T>>"
 fixture: ../data/gradient_richardson.tsv gradient_richardson
 formula: "h0 = sqrt(cbrt(eps)); d1 = central(h); d2 = central(h/2); derivative = d2 + (d2-d1)/3"
 range_note: "gradient x nonempty and finite, g holds n; scalar x finite; samples finite; gradient restores x"
