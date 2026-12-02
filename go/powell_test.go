@@ -2,6 +2,7 @@ package optimsmall
 
 import (
 	"errors"
+	"io/fs"
 	"math"
 	"os"
 	"regexp"
@@ -50,10 +51,8 @@ func TestPowellReplay(t *testing.T) {
 }
 
 func TestPowellWorkLen(t *testing.T) {
-	for _, c := range [][2]int{{0, 0}, {1, 4}, {2, 10}, {4, 28}} {
-		if got := PowellWorkLen(c[0]); got != c[1] {
-			t.Errorf("n=%d: %d", c[0], got)
-		}
+	if got := [4]int{PowellWorkLen(0), PowellWorkLen(1), PowellWorkLen(2), PowellWorkLen(4)}; got != [4]int{0, 4, 10, 28} {
+		t.Fatalf("work lengths: %v", got)
 	}
 }
 
@@ -176,7 +175,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	names := make(map[string]bool)
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 	for _, module := range strings.Fields("bracket brent covariance diff golden linalg lm nelder_mead powell") {
-		data, err := os.ReadFile("../src/" + module + ".rs")
+		data, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
 		if err != nil {
 			t.Fatal(err)
 		}
