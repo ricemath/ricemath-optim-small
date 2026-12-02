@@ -1,0 +1,282 @@
+package optimsmall
+
+import (
+	"errors"
+	"math"
+)
+
+// Loss selects dimensionless rho(z), z=(r/fScale)^2; errors are reported by solvers.
+type Loss int
+
+// Supported dimensionless residual losses.
+const (
+	LossLinear Loss = iota // LossLinear uses rho(z)=z.
+	LossSoftL1             // LossSoftL1 uses rho(z)=2*(sqrt(1+z)-1).
+	LossHuber              // LossHuber uses z below 1, otherwise 2*sqrt(z)-1.
+	LossCauchy             // LossCauchy uses rho(z)=log(1+z).
+	LossArctan             // LossArctan uses rho(z)=atan(z).
+)
+
+// String returns the unitless loss name, or Unknown for an invalid value; no errors.
+func (l Loss) String() string {
+	return [...]string{"Unknown", "Linear", "SoftL1", "Huber", "Cauchy", "Arctan", "Unknown"}[min(max(l, -1), 5)+1]
+}
+
+// LmWorkLen returns m*n+2*m+2*n*n+3*n scalar entries, saturating at maximum int; no errors.
+func LmWorkLen(m, n int) int { return lmSize(m, n, false) }
+
+// LmRobustWorkLen returns LmWorkLen(m,n)+2*m+n scalar entries, saturating at maximum int; no errors.
+func LmRobustWorkLen(m, n int) int { return lmSize(m, n, true) }
+
+func lmSize(m, n int, robust bool) int {
+	top, size := int(^uint(0)>>1), 0
+	for _, pair := range [...][2]int{{m, n}, {m, 2}, {n, n}, {n, n}, {n, 3}, {m, selectValue(robust, 2, 0)}, {n, selectValue(robust, 1, 0)}} {
+		a, b := pair[0], pair[1]
+		if a < 0 || b < 0 || (b != 0 && a > (top-size)/b) {
+			return top
+		}
+		size += a * b
+	}
+	return size
+}
+
+// LevenbergMarquardtFd minimizes sum(r*r)/2 using forward differences with sqrt(eps) relative steps. Cost has squared residual units; x retains the best parameters. Errors and checks match LevenbergMarquardt; NonFiniteValueError also reports difference samples. Each Jacobian counts n residual calls.
+func LevenbergMarquardtFd[T Float](residual func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
+	return LevenbergMarquardt(residual, nil, x, m, options, work)
+}
+
+func checkLm[T Float](x []T, m int, options *Options[T], work int) (Options[T], error) {
+	o := defaultOptions[T]()
+	if options != nil {
+		o = *options
+	}
+	size := LmWorkLen(m, len(x))
+	switch err := checkDiffX(x); {
+	case err != nil:
+		return o, err
+	case m < len(x):
+		return o, &InvalidInputError{Name: "m", Reason: "must be at least x.len()"}
+	case o.Validate() != nil:
+		return o, o.Validate()
+	case size == int(^uint(0)>>1) || work < size:
+		return o, &InvalidInputError{Name: "work", Reason: "must hold lm_work_len(m, n) entries"}
+	}
+	return o, nil
+}
+
+// LevenbergMarquardtWeighted minimizes sum(weights*r*r)/2, scaling residual and Jacobian rows by sqrt(weights). Cost has weighted squared residual units. Checks LM inputs then m finite nonnegative weights (InvalidInputError name weights); other errors match LevenbergMarquardt. Zero weights are valid; x retains the best parameters.
+func LevenbergMarquardtWeighted[T Float](residual func([]T, []T), jacobian func([]T, []T), weights []T, x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
+	if _, err := checkLm(x, m, options, len(work)); err != nil {
+		return Minimum[T]{}, err
+	}
+	bad := len(weights) != m
+	for _, w := range weights {
+		bad = bad || !isFinite(w) || w < 0
+	}
+	if bad {
+		return Minimum[T]{}, &InvalidInputError{Name: "weights", Reason: "must have m finite nonnegative entries"}
+	}
+	scale := func(callback func([]T, []T), x, out []T, stride int) {
+		callback(x, out)
+		for i := range out {
+			out[i] *= sqrt(weights[i/stride])
+		}
+	}
+	r := func(x, r []T) { scale(residual, x, r, 1) }
+	j := func(x, j []T) { scale(jacobian, x, j, len(x)) }
+	return LevenbergMarquardt(r, j, x, m, options, work)
+}
+
+func lmCost[T Float](r []T) T { return value(.5 * abs(subtractProducts(T(0), r, r, 1))) }
+
+func lmNorm[T Float](x []T) (norm T) {
+	for _, v := range x {
+		norm = fmax(norm, abs(v))
+	}
+	return norm
+}
+
+type lmMemory[T Float] struct{ jac, r, rn, a, l, g, dx, xn []T }
+
+func (s lmMemory[T]) step(mu T) error {
+	n := len(s.g)
+	copy(s.l, s.a)
+	for i := range s.g {
+		s.l[i*n+i] += mu
+	}
+	if err := CholeskyFactor(s.l, n); err != nil {
+		return err
+	}
+	for i, gi := range s.g {
+		s.dx[i] = -gi
+	}
+	return CholeskySolve(s.l, n, s.dx)
+}
+
+func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Minimum[T]) error {
+	if jacobian == nil {
+		ev, err := JacobianFd(residual, x, s.r, s.jac, s.rn)
+		if err != nil {
+			return err
+		}
+		fit.Evaluations += ev
+	} else {
+		jacobian(x, s.jac)
+	}
+	fit.Jacobians++
+	n := len(s.g)
+	for i := range s.g {
+		s.g[i] = T(0) - subtractProducts(T(0), s.jac[i:], s.r, n)
+	}
+	for p := range s.a {
+		s.a[p] = 0
+		for k := range s.r {
+			s.a[p] += T(s.jac[k*n+p/n] * s.jac[k*n+p%n])
+		}
+	}
+	return nil
+}
+
+func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu T, fit *Minimum[T]) (T, T) {
+	for i, xi := range x {
+		s.xn[i] = xi + s.dx[i]
+	}
+	residual(s.xn, s.rn)
+	fit.Evaluations++
+	next, pred := lmCost(s.rn), T(0)
+	for i, d := range s.dx {
+		pred += T(d * (T(mu*d) - s.g[i]))
+	}
+	pred *= .5
+	return next, (fit.Value - next) / pred
+}
+
+// LevenbergMarquardt minimizes sum(r*r)/2 with (J^T J+mu I) dx=-J^T r. Cost has squared residual units; x retains the best parameters. Errors: InvalidInputError (x, m, options, work in order), NonFiniteValueError at start, IterationLimitError with best cost. Nil options use defaults.
+func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
+	o, err := checkLm(x, m, options, len(work))
+	if err != nil {
+		return Minimum[T]{}, err
+	}
+	n, mu, nu := len(x), T(0), T(2)
+	take := func(size int) []T { head := work[:size]; work = work[size:]; return head }
+	s := lmMemory[T]{take(m * n), take(m), take(m), take(n * n), take(n * n), take(n), take(n), take(n)}
+	residual(x, s.r)
+	if checkDiffX(s.r) != nil {
+		return Minimum[T]{}, &NonFiniteValueError{Evaluations: 1}
+	}
+	fit := Minimum[T]{Value: lmCost(s.r), Evaluations: 1, Stop: StopGradient}
+	if err := s.refresh(residual, jacobian, x, &fit); err != nil {
+		return Minimum[T]{}, err
+	}
+	for i := range x {
+		mu = fmax(mu, s.a[i*len(x)+i])
+	}
+	mu *= T(1e-3)
+	for {
+		if lmNorm(s.g) <= o.Gtol {
+			return fit, nil
+		}
+		if fit.Iterations >= o.MaxIter || fit.Evaluations >= o.MaxEvals {
+			return Minimum[T]{}, &IterationLimitError[T]{T(math.NaN()), fit.Value, fit.Iterations, fit.Evaluations}
+		}
+		fit.Iterations++
+		if err := s.step(mu); err != nil {
+			mu *= nu
+			nu *= 2
+			continue
+		}
+		if lmNorm(s.dx) <= o.XTolerance(lmNorm(x)) {
+			fit.Stop = StopSmallStep
+			return fit, nil
+		}
+		next, rho := s.trial(residual, x, mu, &fit)
+		if isFinite(next) && rho > 0 {
+			copy(x, s.xn)
+			copy(s.r, s.rn)
+			fit.Value, nu = next, 2
+			if err := s.refresh(residual, jacobian, x, &fit); err != nil {
+				return Minimum[T]{}, err
+			}
+			t := T(2*rho) - 1
+			mu *= fmax(T(1)/T(3), 1-T(T(t*t)*t))
+		} else {
+			mu *= nu
+			nu *= 2
+		}
+	}
+}
+
+func lmRobustCost[T Float](r, weights []T, loss Loss, scale T) (sum T) {
+	for k, v := range r {
+		q := v / scale
+		z := T(q * q)
+		rho, w := z, T(1)
+		switch loss {
+		case LossSoftL1:
+			s := sqrt(1 + z)
+			rho, w = 2*(z/(s+1)), 1/s
+		case LossHuber:
+			rho, w = selectValue(z > 1, T(2*sqrt(z))-1, z), 1/sqrt(fmax(1, z))
+		case LossCauchy:
+			rho, w = T(math.Log1p(float64(z))), 1/(1+z)
+		case LossArctan:
+			rho, w = T(math.Atan(float64(z))), 1/(1+T(z*z))
+		case LossLinear:
+		}
+		weights[k] = w
+		sum += T(T(T(T(.5)*scale)*scale) * rho)
+	}
+	return sum
+}
+
+// LevenbergMarquardtRobust minimizes sum(fScale^2*rho((r/fScale)^2))/2 by iteratively reweighted LM. fScale has residual units and cost has squared residual units. Checks LM inputs, robust workspace, then finite positive f_scale; errors are InvalidInputError, NonFiniteValueError or IterationLimitError with best cost. Linear loss delegates to ordinary LM; x retains the best parameters.
+func LevenbergMarquardtRobust[T Float](residual func([]T, []T), jacobian func([]T, []T), loss Loss, fScale T, x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
+	o, err := checkLm(x, m, options, len(work))
+	if err != nil {
+		return Minimum[T]{}, err
+	}
+	if len(work) < LmRobustWorkLen(m, len(x)) {
+		return Minimum[T]{}, &InvalidInputError{Name: "work", Reason: "too short for robust LM"}
+	}
+	if !isFinite(fScale) || fScale <= 0 {
+		return Minimum[T]{}, &InvalidInputError{Name: "f_scale", Reason: "must be finite and positive"}
+	}
+	if loss == LossLinear {
+		return LevenbergMarquardt(residual, jacobian, x, m, &o, work)
+	}
+	r, weights, previous, scratch := work[:m], work[m:2*m], work[2*m:2*m+len(x)], work[2*m+len(x):]
+	residual(x, r)
+	if checkDiffX(r) != nil {
+		return Minimum[T]{}, &NonFiniteValueError{Evaluations: 1}
+	}
+	fit := Minimum[T]{Value: lmRobustCost(r, weights, loss, fScale), Evaluations: 1, Stop: StopTolerance}
+	for fit.Iterations < o.MaxIter && fit.Evaluations < o.MaxEvals-1 {
+		copy(previous, x)
+		oldCost, inner := fit.Value, o
+		inner.MaxEvals = o.MaxEvals - fit.Evaluations - 1
+		result, err := LevenbergMarquardtWeighted(residual, jacobian, weights, x, m, &inner, scratch)
+		fit.Iterations++
+		var limit *IterationLimitError[T]
+		exhausted := errors.As(err, &limit)
+		if err != nil && !exhausted {
+			return Minimum[T]{}, err
+		}
+		if exhausted {
+			result.Evaluations = limit.Evaluations
+		}
+		fit.Jacobians += result.Jacobians
+		residual(x, r)
+		fit.Evaluations += result.Evaluations + 1
+		fit.Value = lmRobustCost(r, weights, loss, fScale)
+		for i, a := range x {
+			previous[i] = a - previous[i]
+		}
+		if !exhausted && lmNorm(previous) <= T(o.XtolRel*(1+lmNorm(x))) && abs(fit.Value-oldCost) <= T(o.FtolRel*(1+abs(fit.Value))) {
+			return fit, nil
+		}
+		if exhausted {
+			break
+		}
+	}
+	return Minimum[T]{}, &IterationLimitError[T]{T(math.NaN()), fit.Value, fit.Iterations, fit.Evaluations}
+}
