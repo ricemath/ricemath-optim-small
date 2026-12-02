@@ -56,25 +56,23 @@ func replayMatrices[T Float](t *testing.T, name string, count, oracle int, run f
 func choleskyExtraRow[T Float](t *testing.T, row []string) []T {
 	p := strings.Split(row[2], ";")
 	n, l, v := matrixInt(p[0]), caseList[T](p[1]), caseList[T](p[2])
+	size := n * n
 	if row[0] == "error" {
-		out := make([]T, matrixInt(p[3]))
-		calls := map[string]func() error{
-			"all":     func() error { _, err := CholeskyLogdet(l, n); return err },
-			"inverse": func() error { return CholeskyInverse(l, n, out) },
-			"update":  func() error { return CholeskyRank1Update(l, n, v) },
-		}
+		size = matrixInt(p[3])
+	}
+	got := make([]T, size)
+	calls := map[string]func() error{
+		"cholesky_logdet":       func() error { x, err := CholeskyLogdet(l, n); got = []T{x}; return err },
+		"cholesky_inverse":      func() error { return CholeskyInverse(l, n, got) },
+		"cholesky_rank1_update": func() error { copy(got, l); return CholeskyRank1Update(selectValue(row[0] == "error", l, got), n, v) },
+	}
+	if row[0] == "error" {
 		for name, call := range calls {
-			if row[4] == "all" || name == row[4] {
+			if row[4] == "all" || strings.HasSuffix(name, row[4]) {
 				failIf(t, !errorMatches("InvalidInput:"+row[3], call()), row)
 			}
 		}
 		return nil
-	}
-	got := make([]T, n*n)
-	calls := map[string]func() error{
-		"cholesky_logdet":       func() error { x, err := CholeskyLogdet(l, n); got = []T{x}; return err },
-		"cholesky_inverse":      func() error { return CholeskyInverse(l, n, got) },
-		"cholesky_rank1_update": func() error { copy(got, l); return CholeskyRank1Update(got, n, v) },
 	}
 	failIf(t, calls[row[0]]() != nil, row)
 	return got
