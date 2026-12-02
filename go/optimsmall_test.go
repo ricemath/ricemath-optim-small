@@ -15,21 +15,15 @@ import (
 
 func TestVersionAndModule(t *testing.T) {
 	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), "\nversion = \""+Version+"\"\n") {
-		t.Fatal("version differs from Cargo.toml")
-	}
+	check(t, err == nil, fmt.Sprint(err))
+	check(t, strings.Contains(string(data), "\nversion = \""+Version+"\"\n"), "version differs from Cargo.toml")
 	data, err = os.ReadFile("go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
+	check(t, err == nil, fmt.Sprint(err))
 	if string(data) != "module github.com/ricemath/ricemath-optim-small-rust/go\n\ngo 1.24\n" {
 		t.Fatalf("unexpected go.mod: %s", data)
 	}
 	if _, err = os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("go.sum: %v", err)
+		t.Fatalf("go.sum: %v", fmt.Sprint(err))
 	}
 }
 
@@ -78,95 +72,70 @@ func TestIterationValueFormatting(t *testing.T) {
 		{math.Copysign(0, -1), "-0"},
 	} {
 		err := &IterationLimitError[float64]{Value: tc.value}
-		if !strings.HasSuffix(err.Error(), "best value "+tc.text) {
-			t.Fatal(err)
-		}
+		check(t, strings.HasSuffix(err.Error(), "best value "+tc.text), fmt.Sprint(err))
 	}
 	type real32 float32
 	err := &IterationLimitError[real32]{Value: real32(0.1)}
-	if !strings.HasSuffix(err.Error(), "best value 0.1") {
-		t.Fatal(err)
-	}
+	check(t, strings.HasSuffix(err.Error(), "best value 0.1"), fmt.Sprint(err))
 	var typed *IterationLimitError[real32]
-	if !errors.As(fmt.Errorf("wrapped: %w", err), &typed) || typed.Value != err.Value {
-		t.Fatal("generic errors.As")
-	}
+	check(t, errors.As(fmt.Errorf("wrapped: %w", err), &typed) && typed.Value == err.Value, "generic errors.As")
 }
 
 func TestFixtureTables(t *testing.T) {
 	columns := strings.Fields("function problem variant a b x0 xtol ftol max_evals extra index error o o_dec unit scale k x evals")
 	for name, count := range map[string]int{"cases.tsv": 545, "cases_f32.tsv": 469} {
 		table, err := fixture.Read("../tests/fixtures/" + name)
-		if err != nil {
-			t.Fatal(err)
-		}
+		check(t, err == nil, fmt.Sprint(err))
 		if len(table.Rows) != count || !reflect.DeepEqual(table.Columns, columns) {
 			t.Fatalf("%s: rows=%d columns=%v", name, len(table.Rows), table.Columns)
 		}
 		for i, column := range columns {
-			if table.Col(column) != i {
-				t.Fatal(column)
-			}
+			check(t, table.Col(column) == i, column)
 		}
-		if table.Col("absent") != -1 {
-			t.Fatal("missing column found")
-		}
+		check(t, table.Col("absent") == -1, "missing column found")
 	}
 	for _, data := range []string{"a\tb\n1\n", "a\tb\n1\t2\t3\n", "# comment\n"} {
 		path := filepath.Join(t.TempDir(), "bad.tsv")
-		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		err := os.WriteFile(path, []byte(data), 0o600)
+		check(t, err == nil, fmt.Sprint(err))
 		if _, err := fixture.Read(path); err == nil {
 			t.Fatalf("accepted %q", data)
 		}
 	}
-	if _, err := fixture.Read(filepath.Join(t.TempDir(), "absent")); err == nil {
-		t.Fatal("accepted missing file")
-	}
+	_, err := fixture.Read(filepath.Join(t.TempDir(), "absent"))
+	check(t, err != nil, "accepted missing file")
 }
 
 func TestFixtureNumbers(t *testing.T) {
-	for _, field := range []string{"-", "nan", "inf", "-inf", "1.25", "broken"} {
-		value, ok, err := fixture.Float(field)
-		switch field {
-		case "-":
-			if ok || err != nil {
-				t.Fatal("missing value")
-			}
-		case "nan":
-			if !ok || err != nil || !math.IsNaN(value) {
-				t.Fatal("nan")
-			}
-		case "inf", "-inf":
-			sign := 1
-			if field == "-inf" {
-				sign = -1
-			}
-			if !ok || err != nil || !math.IsInf(value, sign) {
-				t.Fatal(field)
-			}
-		case "1.25":
-			if !ok || err != nil || value != 1.25 {
-				t.Fatal("finite value")
-			}
-		case "broken":
-			if err == nil {
-				t.Fatal("accepted invalid number")
-			}
-		}
+	for _, tc := range []struct {
+		field string
+		value float64
+		ok    bool
+	}{
+		{"-", 0, false},
+		{"nan", math.NaN(), true},
+		{"inf", math.Inf(1), true},
+		{"-inf", math.Inf(-1), true},
+		{"1.25", 1.25, true},
+	} {
+		value, ok, err := fixture.Float(tc.field)
+		check(t, err == nil && ok == tc.ok && (value == tc.value || math.IsNaN(value) && math.IsNaN(tc.value)), tc.field)
 	}
+	_, _, err := fixture.Float("broken")
+	check(t, err != nil, "invalid number")
 	values, err := fixture.Floats("1.25;2.5", ";")
-	if err != nil || !reflect.DeepEqual(values, []float64{1.25, 2.5}) {
-		t.Fatalf("%v: %v", values, err)
-	}
+	check(t, err == nil && reflect.DeepEqual(values, []float64{1.25, 2.5}), "list values")
 	values, err = fixture.Floats("-", ",")
-	if err != nil || len(values) != 0 {
-		t.Fatal("missing list")
-	}
+	check(t, err == nil && len(values) == 0, "missing list")
 	for _, field := range []string{"1,broken", "1,-"} {
-		if _, err := fixture.Floats(field, ","); err == nil {
-			t.Fatal("accepted invalid list")
-		}
+		_, err := fixture.Floats(field, ",")
+		check(t, err != nil, "invalid list")
+	}
+}
+
+func check(t *testing.T, ok bool, message string) {
+	t.Helper()
+	if !ok {
+		t.Fatal(message)
 	}
 }
