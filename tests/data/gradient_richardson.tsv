@@ -1,7 +1,7 @@
 # gen_gradient_richardson.py 1.0; date 2026-12-01; precision 60 digits; |g-o| <= k eps scale
 function	problem	x	index	o	k	scale	cross
 gradient_richardson	sphere3	0,0,0	0,1,2	0,0,0	32,32,32	1,1,1	-2,4,1
-gradient_richardson	rosenbrock	0.5,0.5	0,1	-51,50	64,64	1,1	49,0
+gradient_richardson	rosenbrock	0.5,0.5	0,1	-51,50	64,64	1,1	-51,50
 gradient_richardson	beale	1,1	0,1	-1.5,27.75	64,64	1,1	-1.5,27.75
 evaluations	sphere3	0,0,0	-1	24	0	0	0
 error	empty_x	0	-1	0	0	0	0
