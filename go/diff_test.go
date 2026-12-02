@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"errors"
 	"math"
 	"reflect"
 	"testing"
@@ -55,10 +56,15 @@ func replayOracleDiff[T Float](t *testing.T, name string, row []string) {
 	if row[0] == "error" {
 		x = map[string][]T{"empty_x": nil, "nan_x": {T(math.NaN())}, "inf_x": {T(math.Inf(1))}, "short_g": {1}, "short_hess": {1}, "nan_f": {1}, "inf_f": {1}, "trial_nan": {1}}[row[1]]
 		size := selectValue(row[1] == "short_g" || row[1] == "short_hess", 0, 1)
-		_, err := fn(func([]T) T { return T(math.NaN()) }, x, make([]T, size))
+		calls := uint32(0)
+		_, err := fn(func([]T) T {
+			calls++
+			return selectValue(row[1] == "trial_nan" && calls == 1, T(0), selectValue(row[1] == "inf_f", T(math.Inf(1)), T(math.NaN())))
+		}, x, make([]T, size))
 		want := map[string]string{"empty_x": "InvalidInput:x", "nan_x": "InvalidInput:x", "inf_x": "InvalidInput:x", "short_g": "InvalidInput:g", "short_hess": "InvalidInput:hess"}[row[1]]
 		want = selectValue(want == "", "NonFiniteValue", want)
-		failIf(t, !errorMatches(want, err), row, err)
+		var nf *NonFiniteValueError
+		failIf(t, !errorMatches(want, err) || (want == "NonFiniteValue" && (!errors.As(err, &nf) || nf.Evaluations != calls)) || (want != "NonFiniteValue" && calls != 0), row, err, calls)
 		return
 	}
 	before := append([]T(nil), x...)
