@@ -63,11 +63,22 @@ def arguments(text: str, suffix: str) -> str:
     return ", ".join(result) or "void"
 
 
+def checked_arguments(source: str, offset: int, text: str, suffix: str) -> str:
+    """Attach the originating source line to a type-conversion error."""
+    try:
+        return arguments(text, suffix)
+    except ValueError as error:
+        fail(source, offset, str(error))
+    return ""  # fail always exits.
+
+
 def records(source: str) -> list[str]:
     """Read generic record invocations and the shared repr(C) detail."""
     output = []
+    parsed = set()
     pattern = r"^record!\((\w+), \"([^\"]*)\", ([^\n]*)\);|pub struct (\w+) \{(.*?)\n\}"
     for match in re.finditer(pattern, source, re.MULTILINE | re.DOTALL):
+        parsed.add(match.start())
         name, doc, body, shared, fields = match.groups()
         if shared and shared != "RmOptimsmallErrorDetail":
             continue
@@ -78,9 +89,13 @@ def records(source: str) -> list[str]:
             entries = re.findall(r"pub (\w+): ([^,]+),", fields)
         for suffix in ([""] if shared else ["", "_f32"]):
             cname = ctype(shared or name + "<T>", suffix)
-            members = arguments(",".join(f"{key}:{ty}" for key, ty in entries), suffix)
+            members = checked_arguments(source, match.start(),
+                                        ",".join(f"{key}:{ty}" for key, ty in entries), suffix)
             output.append(f"/* {doc or 'Shared caller-owned error data.'} */")
             output.append(f"typedef struct {cname} {{ {members.replace(', ', '; ')}; }} {cname};")
+    for match in re.finditer(r"^record!", source, re.MULTILINE):
+        if match.start() not in parsed:
+            fail(source, match.start(), "unsupported record invocation")
     return output
 
 
@@ -168,11 +183,16 @@ def generate(source: str) -> str:
                  "unsupported constant")
     output.extend(records(source))
     callback = r'pub type (\w+)<T> =\s*Option<\s*unsafe extern "C" fn\((.*?)\)(?: -> (T))?,?\s*>;'
+    parsed_callbacks = set()
     for match in re.finditer(callback, source, re.DOTALL):
+        parsed_callbacks.add(match.start())
         for suffix in ["", "_f32"]:
             name = ctype(match[1] + "<T>", suffix)
-            output.append(f"typedef {ctype(match[3] or '()', suffix)} (*{name})("
-                          f"{arguments(match[2], suffix)});")
+            args = checked_arguments(source, match.start(), match[2], suffix)
+            output.append(f"typedef {ctype(match[3] or '()', suffix)} (*{name})({args});")
+    for match in re.finditer(r"pub type RmOptimsmall", source):
+        if match.start() not in parsed_callbacks:
+            fail(source, match.start(), "unsupported callback declaration")
     output.extend(declarations(source))
     output.extend(["#ifdef __cplusplus", "}", "#endif", "#endif", ""])
     return "\n".join(output)
