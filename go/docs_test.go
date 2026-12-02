@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -9,7 +10,7 @@ import (
 
 func readText(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(os.DirFS(".."), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -17,13 +18,13 @@ func readText(t *testing.T, path string) string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc, source := readText(t, "../docs/go.md"), readText(t, "example_test.go")
+	doc, source := readText(t, "docs/go.md"), readText(t, "go/example_test.go")
 	parts := regexp.MustCompile(`(?s)// docs:start\n(.*?)\n\s*// docs:end`).FindAllStringSubmatch(source, -1)
 	if len(parts) != 2 {
 		t.Fatalf("marked parts: %d", len(parts))
 	}
 	for _, part := range parts {
-		var lines []string
+		lines := make([]string, 0, 32)
 		for _, line := range strings.Split(part[1], "\n") {
 			lines = append(lines, strings.TrimPrefix(line, "\t"))
 		}
@@ -55,7 +56,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readText(t, "docs/go.md")
 	for _, name := range strings.Fields(`Golden BracketMin BrentMin Covariance CovarianceUnscaled StandardErrors Correlation
 		GradientRichardson DerivativeRichardson GradientFd JacobianFd HessianFd CholeskyFactor CholeskySolve CholeskyLogdet
 		CholeskyInverse CholeskyRank1Update LmWorkLen LmRobustWorkLen LevenbergMarquardt LevenbergMarquardtFd
