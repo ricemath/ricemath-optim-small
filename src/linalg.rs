@@ -207,7 +207,6 @@ pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
     }
     Ok(T::TWO * sum)
 }
-
 /// Writes the row-major inverse of `L L^T` to the first `n * n` entries of `out`.
 /// # Usage
 /// Supply a lower Cholesky factor and output space; column j solves against unit vector j.
@@ -226,7 +225,9 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
     check_matrix::<T>(out.len(), n, "out")?;
     for (j, row) in out.chunks_exact_mut(n).take(n).enumerate() {
         row.fill(T::ZERO);
-        *row.get_mut(j).ok_or_else(|| invalid("out", "pivot"))? = T::ONE;
+        for value in row.iter_mut().skip(j).take(1) {
+            *value = T::ONE;
+        }
         cholesky_solve(l, n, row)?;
     }
     for i in 0..n {
@@ -236,7 +237,6 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
     }
     Ok(())
 }
-
 /// Updates the lower factor in place to factor `L L^T + v v^T`, overwriting `v`.
 /// # Usage
 /// Supply a lower Cholesky factor and finite vector in factor units; upper entries stay unchanged.
@@ -278,7 +278,6 @@ pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Re
     }
     Ok(())
 }
-
 fn check_factor<T: Float>(l: &[T], n: usize) -> Result<(), Error<T>> {
     check_matrix::<T>(l.len(), n, "l")?;
     if l.chunks_exact(n).take(n).enumerate().any(|(i, row)| {
