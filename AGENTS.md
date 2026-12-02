@@ -108,3 +108,12 @@
 | `tools/lint/` | Lint standard v1 files and `check_lints.py` |
 | `spec/` | One spec per module |
 | `docs/` | Generated reports (made by rows) |
+
+## C library error details
+Failing C exports take caller-owned `RmOptimsmallErrorDetail` last; null means no details.
+`error_kind`, `error_kind_name` and `version` have no detail argument.
+Work returns `Result<(), Fault>`; only `finish` receives and writes detail.
+Order: null checks, conversions, caught core call, output, detail, returned status.
+The code identifies the C argument; `field` preserves the core name, including option names.
+`IterationLimit` writes its best result and counts to `*out`; other errors leave output unchanged.
+Each call uses its own detail struct; the library stores no error state.
