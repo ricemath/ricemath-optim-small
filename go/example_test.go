@@ -19,8 +19,9 @@ func ExampleGolden() {
 	}
 	fmt.Printf("x = %.10g, value < 1e-12: %v, stop = %v\n", result.X, result.Value < 1e-12, result.Stop)
 	// docs:end
+
 	// Output:
-	// PLACEHOLDER
+	// x = 1.999999991, value < 1e-12: true, stop = Tolerance
 }
 
 func ExampleBracketMin() {
@@ -28,7 +29,7 @@ func ExampleBracketMin() {
 	b, err := optimsmall.BracketMin(f, 0, 0.1, nil)
 	fmt.Printf("err = %v, a = %.10g, b = %.10g, c = %.10g\n", err, b.A, b.B, b.C)
 	// Output:
-	// PLACEHOLDER
+	// err = <nil>, a = 0.9472135955, b = 1.632623792, c = 2.741640786
 }
 
 func ExampleCholeskyFactor() {
@@ -36,13 +37,13 @@ func ExampleCholeskyFactor() {
 	err := optimsmall.CholeskyFactor(a, 3)
 	fmt.Printf("err = %v, l00 = %.10g, l11 = %.10g, l22 = %.10g\n", err, a[0], a[4], a[8])
 	// Output:
-	// PLACEHOLDER
+	// err = <nil>, l00 = 2, l11 = 2, l22 = 1.673320053
 }
 
 func ExampleLmWorkLen() {
 	fmt.Println("work length for m = 2, n = 2:", optimsmall.LmWorkLen(2, 2))
 	// Output:
-	// PLACEHOLDER
+	// work length for m = 2, n = 2: 22
 }
 
 func Example_errors() {
@@ -55,6 +56,8 @@ func Example_errors() {
 		fmt.Printf("name = %s, text = %v\n", invalid.Name, err)
 	}
 	// docs:end
+
 	// Output:
-	// PLACEHOLDER
+	// true true
+	// name = a, text = TEXT
 }
