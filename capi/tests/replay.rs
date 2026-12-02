@@ -154,7 +154,7 @@ macro_rules! invoke {
     };
 }
 macro_rules! precision {
-    ($module:ident, $t:ty, $bits:ty, $factor:ident, $(($handler:ident, $name:literal, $method:path, $c:ident)),+) => {
+    ($module:ident, $t:ty, $bits:ty, $factor:ident, $nd:ident, $pow:ident, $lm:ident, $fd:ident, $(($handler:ident, $name:literal, $method:path, $c:ident)),+) => {
     mod $module {
         use super::*;
         type T = $t;
@@ -278,6 +278,63 @@ macro_rules! precision {
                 same!(count,result.as_ref().copied().unwrap_or(99)); same!(bits(&x),bits(&xc)); same!(bits(&r),bits(&r0)); same!(bits(&jac),bits(&jc)); same!(bits(&work),bits(&wc)); Ok(code)
             })
         }
+        unsafe extern "C" fn jac(x: *const T, n: usize, j: *mut T, len: usize, ctx: *mut c_void) {
+            // SAFETY: replay passes a live Problem and the wrapper supplies readable x.
+            let p = unsafe { *ctx.cast::<Problem>() };
+            // SAFETY: x is readable for n elements for the duration of the callback.
+            let x = unsafe { core::slice::from_raw_parts(x, n) };
+            // SAFETY: j is disjoint writable storage for len elements.
+            p.jacobian(x, unsafe { core::slice::from_raw_parts_mut(j, len) });
+        }
+        pub(super) fn slices(c: &Case<'_>) -> Check {
+            let mut p = c.problem(); let o = c.options(); let co = options_values(&o);
+            let name = c.get("function"); let m = c.get("extra").parse().unwrap_or(0);
+            let mut x: Vec<T> = list(c.get("x0"));
+            if c.variant("empty_x") == 1 { x.clear(); }
+            let n = x.len();
+            let len = match name {
+                "nelder_mead" => core_api::nelder_mead_work_len(n),
+                "powell" => core_api::powell_work_len(n),
+                _ => core_api::lm_work_len(m,n),
+            };
+            let work = vec![0.0; len.saturating_sub(c.variant("short_work"))];
+            let mut xc = x.clone(); let mut wc = work.clone();
+            let result = match name {
+                "nelder_mead" => core_api::nelder_mead(|v| p.f(v), &mut xc, &o, &mut wc),
+                "powell" => core_api::powell(|v| p.f(v), &mut xc, &o, &mut wc),
+                "levenberg_marquardt" => core_api::levenberg_marquardt(|v,r| p.residual(v,r), |v,j| p.jacobian(v,j), &mut xc, m, &o, &mut wc),
+                _ => core_api::levenberg_marquardt_fd(|v,r| p.residual(v,r), &mut xc, m, &o, &mut wc),
+            };
+            let inputs: &[&str] = match name {
+                "nelder_mead" | "powell" => &["f","ctx","x","x_len","options","work","work_len","out","detail"],
+                "levenberg_marquardt" => &["residual","jacobian","ctx","x","x_len","m","options","work","work_len","out","detail"],
+                _ => &["residual","ctx","x","x_len","m","options","work","work_len","out","detail"],
+            };
+            let marker = RmOptimsmallMinimum { value:-9.0,iterations:99,evaluations:98,jacobians:97,stop:-1 };
+            check(c.get("error"), &result, inputs, |d| {
+                let mut x = x.clone(); let mut work = work.clone(); let mut out = marker;
+                let ctx = context(&mut p);
+                let code = match name {
+                    // SAFETY: callback, context, options and disjoint buffers live through the call; d is optional.
+                    "nelder_mead" => unsafe { $nd(Some(f),ctx,x.as_mut_ptr(),n,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                    // SAFETY: callback, context, options and disjoint buffers live through the call; d is optional.
+                    "powell" => unsafe { $pow(Some(f),ctx,x.as_mut_ptr(),n,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                    // SAFETY: callbacks, context, options and disjoint buffers live through the call; d is optional.
+                    "levenberg_marquardt" => unsafe { $lm(Some(residual),Some(jac),ctx,x.as_mut_ptr(),n,m,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                    // SAFETY: callback, context, options and disjoint buffers live through the call; d is optional.
+                    _ => unsafe { $fd(Some(residual),ctx,x.as_mut_ptr(),n,m,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                };
+                let want = match &result {
+                    Ok(v) => minimum_of(v),
+                    Err(e) => if let Some((_,value,iterations,evaluations)) = limit_of(e) {
+                        RmOptimsmallMinimum { value,iterations,evaluations,jacobians:u32::MAX,stop:4 }
+                    } else { marker },
+                };
+                same!(out.value.to_bits(),want.value.to_bits());
+                same!((out.iterations,out.evaluations,out.jacobians,out.stop),(want.iterations,want.evaluations,want.jacobians,want.stop));
+                same!(bits(&x),bits(&xc)); same!(bits(&work),bits(&wc)); Ok(code)
+            })
+        }
         pub(super) fn run(c: &Case<'_>) -> Check { match c.get("function") { $($name => invoke!($handler,c,$method,$c),)+ _ => Err("unknown function".into()) } }
     }
     };
@@ -285,8 +342,8 @@ macro_rules! precision {
 macro_rules! precisions {
     ($(($handler:ident,$name:literal,$method:path,$double:ident,$single:ident)),+) => {
         const FUNCTIONS: &[&str] = &[$($name),+];
-        precision!(double,f64,u64,rm_optimsmall_cholesky_factor,$(($handler,$name,$method,$double)),+);
-        precision!(single,f32,u32,rm_optimsmall_cholesky_factor_f32,$(($handler,$name,$method,$single)),+);
+        precision!(double,f64,u64,rm_optimsmall_cholesky_factor,rm_optimsmall_nelder_mead,rm_optimsmall_powell,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_fd,$(($handler,$name,$method,$double)),+);
+        precision!(single,f32,u32,rm_optimsmall_cholesky_factor_f32,rm_optimsmall_nelder_mead_f32,rm_optimsmall_powell_f32,rm_optimsmall_levenberg_marquardt_f32,rm_optimsmall_levenberg_marquardt_fd_f32,$(($handler,$name,$method,$single)),+);
     };
 }
 table!(precisions);
@@ -294,6 +351,7 @@ fn replay(
     text: &str,
     name: &str,
     expected: (usize, usize, usize),
+    included: &[&str],
     run: impl Fn(&Case<'_>) -> Check,
 ) {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
@@ -308,7 +366,7 @@ fn replay(
         let c = Case {
             fields: columns.iter().copied().zip(fields).collect(),
         };
-        if !FUNCTIONS.contains(&c.get("function")) {
+        if !included.contains(&c.get("function")) {
             continue;
         }
         rows += 1;
@@ -345,7 +403,7 @@ fn replay(
         seen.len()
     );
     assert_eq!((rows, seen.len(), errors), expected);
-    assert_eq!(functions.len(), FUNCTIONS.len());
+    assert_eq!(functions.len(), included.len());
     assert!(
         failures.is_empty(),
         "{} differences:\n{}",
@@ -364,6 +422,7 @@ fn replay_f64() {
         include_str!("../../tests/fixtures/cases.tsv"),
         "cases.tsv",
         (295, 112, 36),
+        FUNCTIONS,
         double::run,
     );
 }
@@ -373,6 +432,7 @@ fn replay_f32() {
         include_str!("../../tests/fixtures/cases_f32.tsv"),
         "cases_f32.tsv",
         (267, 98, 36),
+        FUNCTIONS,
         single::run,
     );
 }
@@ -384,4 +444,31 @@ fn problems_are_used() {
     let mut j = [0.0; 4];
     p.jacobian(&[1.0_f64, 1.0], &mut j);
     assert!(j.iter().all(|v| v.is_finite()));
+}
+
+const SLICE_FUNCTIONS: &[&str] = &[
+    "nelder_mead",
+    "powell",
+    "levenberg_marquardt",
+    "levenberg_marquardt_fd",
+];
+#[test]
+fn replay_slices_f64() {
+    replay(
+        include_str!("../../tests/fixtures/cases.tsv"),
+        "cases.tsv",
+        (148, 60, 24),
+        SLICE_FUNCTIONS,
+        double::slices,
+    );
+}
+#[test]
+fn replay_slices_f32() {
+    replay(
+        include_str!("../../tests/fixtures/cases_f32.tsv"),
+        "cases_f32.tsv",
+        (100, 46, 24),
+        SLICE_FUNCTIONS,
+        single::slices,
+    );
 }
