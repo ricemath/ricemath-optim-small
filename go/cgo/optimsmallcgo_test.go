@@ -246,7 +246,6 @@ func sliceRow(c row, native bool) ([]float64, error) {
 	n := len(x)
 	f := func(v []float64) float64 { return vectorProblem(c["problem"], v) }
 	r := func(v, out []float64) { residualProblem(c["problem"], v, out) }
-	j := func(v, out []float64) { jacobianProblem(c["problem"], v, out) }
 	switch c["function"] {
 	case "gradient_fd", "jacobian_fd":
 		return diffRow(c, native, x, f, r)
@@ -267,27 +266,33 @@ func sliceRow(c row, native bool) ([]float64, error) {
 		s, err := fn(f, x, &o, make([]float64, size))
 		return append(x, s.Value), err
 	default:
-		m := integer(c["extra"])
-		size := pure.LmWorkLen(m, n)
-		if c["variant"] == "short_work" {
-			size--
-		}
-		work := make([]float64, size)
-		if c["function"] == "levenberg_marquardt_fd" {
-			fn := pure.LevenbergMarquardtFd[float64]
-			if native {
-				fn = LevenbergMarquardtFd
-			}
-			s, err := fn(r, x, m, &o, work)
-			return append(x, s.Value), err
-		}
-		fn := pure.LevenbergMarquardt[float64]
+		return lmRow(c, native, x, &o, r)
+	}
+}
+
+func lmRow(c row, native bool, x []float64, o *pure.Options[float64], r func([]float64, []float64)) ([]float64, error) {
+	n := len(x)
+	j := func(v, out []float64) { jacobianProblem(c["problem"], v, out) }
+	m := integer(c["extra"])
+	size := pure.LmWorkLen(m, n)
+	if c["variant"] == "short_work" {
+		size--
+	}
+	work := make([]float64, size)
+	if c["function"] == "levenberg_marquardt_fd" {
+		fn := pure.LevenbergMarquardtFd[float64]
 		if native {
-			fn = LevenbergMarquardt
+			fn = LevenbergMarquardtFd
 		}
-		s, err := fn(r, j, x, m, &o, work)
+		s, err := fn(r, x, m, o, work)
 		return append(x, s.Value), err
 	}
+	fn := pure.LevenbergMarquardt[float64]
+	if native {
+		fn = LevenbergMarquardt
+	}
+	s, err := fn(r, j, x, m, o, work)
+	return append(x, s.Value), err
 }
 
 func diffRow(c row, native bool, x []float64, f func([]float64) float64, r func([]float64, []float64)) ([]float64, error) {
