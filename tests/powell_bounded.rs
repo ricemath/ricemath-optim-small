@@ -70,7 +70,7 @@ fn replay<T: Float>(data: &str) {
                 let g = (problem(r[1], &plus) - problem(r[1], &minus)) / 2e-5;
                 let projected = v[j] - (v[j] - g).clamp(lower[j].to_f64(), upper[j].to_f64());
                 assert!(
-                    projected.abs() < 100.0 * options.xtol_abs.to_f64().sqrt(),
+                    projected.abs() < 2.0 * options.xtol_abs.to_f64().sqrt(),
                     "{line}: {projected}"
                 );
             }
