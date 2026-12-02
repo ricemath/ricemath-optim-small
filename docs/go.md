@@ -14,7 +14,7 @@ A pure Go port of every public function of this crate.
 | 6 | Nelder-Mead | done |
 | 7 | Powell | done |
 | 8 | this document, the example and the README line | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -124,3 +124,41 @@ x = 1.999999991, value < 1e-12: true, stop = Tolerance
 true true
 name = a, text = invalid input a: must be finite
 ```
+
+## cgo package
+
+Import `github.com/ricemath/ricemath-optim-small-rust/go/cgo` as `optimsmallcgo`.
+Build the static library from the repository root before building the Go package:
+
+```sh
+cargo build --release -p ricemath-optim-small-capi
+```
+
+With cgo enabled and a C compiler installed, this package returns the Rust float64
+results through the C library. It accepts the pure Go package’s `Options[float64]`
+and returns its result and error types, including errors readable with `errors.As`.
+It covers the C header’s scalar solvers, Cholesky factor and solve, covariance,
+finite differences, Nelder-Mead, Powell, Levenberg-Marquardt and workspace helpers.
+The package comment lists newer methods that have no C export and remain pure Go.
+With `CGO_ENABLED=0`, only the package documentation builds; wrappers are unavailable.
+Callbacks run synchronously and must not retain their borrowed slices or panic
+across the C boundary.
+
+One run of `cd go && go test -run ^ -bench . -benchtime 1x ./cgo/`
+on Intel(R) Xeon(R) CPU @ 2.80GHz (linux/amd64):
+
+| Benchmark | ns/op |
+| --- | ---: |
+| PowellWorkLenGo | 994.0 |
+| PowellWorkLenCgo | 2729 |
+| GoldenGo | 3429 |
+| GoldenCgo | 39402 |
+
+These single-iteration measurements include cold-call overhead and are not stable
+throughput estimates. Golden crosses the C boundary for each Go callback.
+Choose pure Go by default for portability and lower call overhead; choose cgo when
+you need the Rust implementation and its results. Objective callbacks still use
+whatever arithmetic the caller supplies, so Go transcendental callbacks need not
+match a Rust callback’s last bits. Agreement tests replay all 493 applicable fixture
+rows: 375 of 383 successful value rows matched bits in this run; all met their
+oracle bounds and the cross-package agreement bound.
