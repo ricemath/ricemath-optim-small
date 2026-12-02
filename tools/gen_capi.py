@@ -25,8 +25,7 @@ RULES = """/* Status 0: success; else kind = code & 255, plus 256 * (position + 
 
 def fail(source: str, offset: int, message: str) -> NoReturn:
     """Report a source location and stop on unsupported syntax."""
-    line = source.count("\n", 0, offset) + 1
-    print(f"capi/src/lib.rs:{line}: {message}", file=sys.stderr)
+    print(f"capi/src/lib.rs:{source.count(chr(10), 0, offset) + 1}: {message}", file=sys.stderr)
     raise SystemExit(2)
 
 
@@ -39,14 +38,11 @@ def ctype(rust: str, suffix: str) -> str:
     if rust.startswith(("*const ", "*mut ")):
         prefix = "const " if rust.startswith("*const ") else ""
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
-    if rust in primitives:
-        return primitives[rust]
     if re.fullmatch(r"RmOptimsmall(?:Options|Scalar|Bracket|Minimum|Fn1|FnN|FnVec)<T>"
                     r"|RmOptimsmallErrorDetail", rust):
         name = re.sub(r"(?<!^)(?=[A-Z])", "_", rust.removesuffix("<T>"))
         return name.lower() + (suffix if rust.endswith("<T>") else "")
-    message = f"unsupported ABI type: {rust}"
-    raise ValueError(message)
+    return primitives[rust]
 
 
 def arguments(text: str, suffix: str) -> str:
@@ -87,7 +83,7 @@ def records(source: str) -> list[str]:
                 cname = ctype(name + ("" if shared else "<T>"), suffix)
                 members = arguments(body, suffix).replace(", ", "; ")
                 output.append(f"typedef struct {cname} {{ {members}; }} {cname}; /* {doc} */")
-        except ValueError as error:
+        except (ValueError, KeyError) as error:
             fail(source, match.start(), str(error))
     return output
 
@@ -161,7 +157,7 @@ def generate(source: str) -> str:
                 name = ctype(declaration[1] + "<T>", suffix)
                 args = arguments(declaration[2], suffix)
                 output.append(f"typedef {ctype(declaration[3] or '()', suffix)} (*{name})({args});")
-        except ValueError as error:
+        except (ValueError, KeyError) as error:
             fail(source, match.start(), str(error))
     output.extend(declarations(source))
     output.extend(["#ifdef __cplusplus", "}", "#endif", "#endif", ""])
