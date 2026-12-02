@@ -97,12 +97,6 @@ def declarations(source: str) -> list[str]:
         name, args, ret, shape, doc, pair, slice_shape, slice_pair = match.groups()
         try:
             if name:
-                exempt = name.endswith("_work_len") or name in {
-                    "rm_optimsmall_error_kind", "rm_optimsmall_error_kind_name",
-                    "rm_optimsmall_version"}
-                detail = re.search(r"detail\s*:\s*\*mut RmOptimsmallErrorDetail$", args)
-                if not exempt and not detail:
-                    fail(source, match.start(), "export requires last argument detail")
                 output.append(f"{ctype(ret, '')} {name}({arguments(args, '')});")
                 continue
             shape = slice_shape or shape
@@ -139,11 +133,17 @@ def declarations(source: str) -> list[str]:
 def validate_exports(source: str) -> None:
     """Reject unknown export shapes, including missing shared detail arguments."""
     pattern = r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)'
+    exempt = {"rm_optimsmall_error_kind", "rm_optimsmall_error_kind_name",
+              "rm_optimsmall_version", "rm_optimsmall_nelder_mead_work_len",
+              "rm_optimsmall_powell_work_len", "rm_optimsmall_lm_work_len"}
     for match in re.finditer(pattern, source):
         signature = match[1]
         if signature.startswith("rm_optimsmall_"):
             if not re.fullmatch(r"\w+\([^)]*\)\s*->\s*[^{}]+", signature):
                 fail(source, match.start(), "unsupported export signature")
+            if signature.split("(")[0] not in exempt and not re.search(
+                    r"detail\s*:\s*\*mut RmOptimsmallErrorDetail\s*\)", signature):
+                fail(source, match.start(), "export requires last argument detail")
         elif not (signature.startswith("$name(") and re.search(
                 r"(?:detail|\$detail):\*mut RmOptimsmallErrorDetail\)->i32", signature)):
             fail(source, match.start(), "export requires last argument detail")
