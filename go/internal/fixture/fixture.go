@@ -17,7 +17,7 @@ type Table struct {
 
 // Read skips comment lines and rejects missing headers and inconsistent row widths.
 func Read(path string) (*Table, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // Callers choose the oracle table path; this is not a service input.
 	if err != nil {
 		return nil, fmt.Errorf("read fixtures: %w", err)
 	}
