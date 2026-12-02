@@ -119,34 +119,8 @@ func replay[T Float](t replayLogger, name string, fn func(replayCase) (replayOut
 			failures = append(failures, fmt.Sprintf("%s: %v", at, err))
 			continue
 		}
-		index := int(c.num("index"))
-		if index < 0 || index >= len(out.Values) {
-			failures = append(failures, at+": missing value")
-			continue
-		}
-		y, oracle, u := float64(out.Values[index]), c.num("o"), 1.0
-		if c["unit"] == "eps" {
-			u = float64(epsilon[T]())
-		}
-		scale, k := c.num("scale"), c.num("k")
-		bound := k * u * scale
-		r.Worst = math.Max(r.Worst, math.Abs(y-oracle)/(u*scale))
-		if math.IsNaN(y) || math.Abs(y-oracle) > bound {
-			failures = append(failures, fmt.Sprintf("%s: route O got %g oracle %g bound %g", at, y, oracle, bound))
-		}
-		if c["x"] != "-" {
-			r.XRows++
-			x := c.num("x")
-			if math.Abs(y-x) > bound+math.Abs(x-oracle) {
-				failures = append(failures, at+": route X")
-			}
-		}
-		if c["evals"] != "-" && out.Evals != nil {
-			r.EvalRows++
-			e := c.num("evals")
-			if float64(*out.Evals) > math.Max(2*e, e+30) {
-				failures = append(failures, at+": route P")
-			}
+		for _, failure := range checkOutcome(c, out, &r) {
+			failures = append(failures, at+": "+failure)
 		}
 	}
 	if r.Rows == 0 {
@@ -163,9 +137,43 @@ func replayScalar[T Float](t *testing.T, name string, fn func(func(T) T, T, T, *
 	return replay(t, name, func(c replayCase) (replayOutcome[T], error) {
 		o := caseOptions[T](c)
 		s, err := fn(func(x T) T { return scalarProblem(c["problem"], x) }, T(c.num("a")), T(c.num("b")), &o)
-		if err == nil && !(s.Bracket[0] <= s.X && s.X <= s.Bracket[1]) {
+		if err == nil && (s.Bracket[0] > s.X || s.X > s.Bracket[1]) {
 			return replayOutcome[T]{}, fmt.Errorf("point outside bracket")
 		}
 		return replayOutcome[T]{[]T{s.X, s.Value}, &s.Evaluations}, err
 	})
+}
+
+func checkOutcome[T Float](c replayCase, out replayOutcome[T], r *replayReport) []string {
+	failures := make([]string, 0)
+	index := int(c.num("index"))
+	if index >= len(out.Values) {
+		failures = append(failures, "missing value")
+		return failures
+	}
+	y, oracle, u := float64(out.Values[index]), c.num("o"), 1.0
+	if c["unit"] == "eps" {
+		u = float64(epsilon[T]())
+	}
+	scale, k := c.num("scale"), c.num("k")
+	bound := k * u * scale
+	r.Worst = math.Max(r.Worst, math.Abs(y-oracle)/(u*scale))
+	if math.IsNaN(y) || math.Abs(y-oracle) > bound {
+		failures = append(failures, fmt.Sprintf("route O got %g oracle %g bound %g", y, oracle, bound))
+	}
+	if c["x"] != "-" {
+		r.XRows++
+		x := c.num("x")
+		if math.Abs(y-x) > bound+math.Abs(x-oracle) {
+			failures = append(failures, "route X")
+		}
+	}
+	if c["evals"] != "-" && out.Evals != nil {
+		r.EvalRows++
+		e := c.num("evals")
+		if float64(*out.Evals) > math.Max(2*e, e+30) {
+			failures = append(failures, "route P")
+		}
+	}
+	return failures
 }
