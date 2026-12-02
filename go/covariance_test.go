@@ -39,8 +39,7 @@ func covarianceErrorRow[T Float](t *testing.T, name string) {
 		"corr_short_corr":     {"corr", func() error { return Correlation(one, 2, out[:3]) }},
 	}
 	item := cases[name]
-	err := item.call()
-	failIf(t, !errorMatches(selectValue(item.want == "npd", "NotPositiveDefinite", "InvalidInput:"+item.want), err), name, err)
+	failIf(t, !errorMatches(selectValue(item.want == "npd", "NotPositiveDefinite", "InvalidInput:"+item.want), item.call()), name)
 }
 
 func covarianceExtraRow[T Float](t *testing.T, row []string) []T {

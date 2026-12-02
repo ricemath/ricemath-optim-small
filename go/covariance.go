@@ -30,8 +30,7 @@ func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error
 	if err := checkMatrix(len(cov), n, "cov"); err != nil {
 		return err
 	}
-	size := selectValue(correlation, n*n, n)
-	name := selectValue(correlation, "corr", "se")
+	size, name := selectValue(correlation, n*n, n), selectValue(correlation, "corr", "se")
 	reason := selectValue(correlation, "must have at least n * n elements", "must have at least n elements")
 	if len(out) < size {
 		return &InvalidInputError{Name: name, Reason: reason}
@@ -44,11 +43,12 @@ func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error
 	}
 	for k := range out[:size] {
 		i, j := k/n, k%n
-		if !correlation {
+		switch {
+		case !correlation:
 			out[k] = sqrt(cov[k*n+k])
-		} else if i == j {
+		case i == j:
 			out[k] = 1
-		} else {
+		default:
 			out[k] = cov[k] / sqrt(T(cov[i*n+i]*cov[j*n+j]))
 		}
 	}
