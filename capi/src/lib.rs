@@ -373,23 +373,34 @@ bracket! { "Finds a downhill bracket.",rm_optimsmall_bracket_min, rm_optimsmall_
 record!(RmOptimsmallMinimum, "C minimum. Status 3 writes the best value and counts, u32::MAX jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged.", value:T => "Best objective value or least-squares cost.", iterations:u32 => "Completed iterations.", evaluations:u32 => "Function or residual evaluations.", jacobians:u32 => "Jacobian evaluations, or u32::MAX when unknown.", stop:i32 => "Stop reason code.");
 convert!("Copies a core minimum without changing float bits.",minimum_of,m:Minimum,RmOptimsmallMinimum; value=m.value,iterations=m.iterations,evaluations=m.evaluations,jacobians=m.jacobians,stop=stop_code(m.stop));
 /// Value at x[0..n]; ctx is passed unchanged. The callback must not unwind.
-pub type RmOptimsmallFnN<T> = Option<unsafe extern "C" fn(x:*const T,n:usize,ctx:*mut c_void)->T>;
+pub type RmOptimsmallFnN<T> =
+    Option<unsafe extern "C" fn(x: *const T, n: usize, ctx: *mut c_void) -> T>;
 /// Fills all out_len residual or row-major Jacobian entries. The callback must not unwind.
-pub type RmOptimsmallFnVec<T> = Option<unsafe extern "C" fn(x:*const T,n:usize,out:*mut T,out_len:usize,ctx:*mut c_void)>;
-fn caught<T: Float,R>(invoke:impl FnOnce()->Result<R,Error<T>>)->Result<Result<R,Error<T>>,Fault> {
-    #[cfg(feature="std")]
+pub type RmOptimsmallFnVec<T> = Option<
+    unsafe extern "C" fn(x: *const T, n: usize, out: *mut T, out_len: usize, ctx: *mut c_void),
+>;
+fn caught<T: Float, R>(
+    invoke: impl FnOnce() -> Result<R, Error<T>>,
+) -> Result<Result<R, Error<T>>, Fault> {
+    #[cfg(feature = "std")]
     let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
-    #[cfg(not(feature="std"))]
-    let result:Result<_,core::convert::Infallible> = Ok(invoke());
-    result.map_err(|_| Fault::new(RM_OPTIMSMALL_PANIC,"","the library had an internal error"))
+    #[cfg(not(feature = "std"))]
+    let result: Result<_, core::convert::Infallible> = Ok(invoke());
+    result.map_err(|_| Fault::new(RM_OPTIMSMALL_PANIC, "", "the library had an internal error"))
 }
-fn minimum_limit<T:Float>(e:&Error<T>)->Option<RmOptimsmallMinimum<T>> {
-    limit_of(e).map(|(_,value,iterations,evaluations)| RmOptimsmallMinimum { value,iterations,evaluations,jacobians:u32::MAX,stop:RM_OPTIMSMALL_STOP_UNKNOWN })
+fn minimum_limit<T: Float>(e: &Error<T>) -> Option<RmOptimsmallMinimum<T>> {
+    limit_of(e).map(|(_, value, iterations, evaluations)| RmOptimsmallMinimum {
+        value,
+        iterations,
+        evaluations,
+        jacobians: u32::MAX,
+        stop: RM_OPTIMSMALL_STOP_UNKNOWN,
+    })
 }
 macro_rules! slice_ref {
     ($p:ident,$len:ident) => {{
         // SAFETY: the export requires readable aligned storage of len elements; null was rejected.
-        unsafe { core::slice::from_raw_parts($p,$len) }
+        unsafe { core::slice::from_raw_parts($p, $len) }
     }};
 }
 macro_rules! slice_mut {
@@ -411,18 +422,27 @@ macro_rules! callback_vec {
     } };
 }
 macro_rules! emit {
-    (unit,$r:ident,$inputs:ident) => { $r.map_err(|e| fault_of(&e,$inputs)) };
+    (unit,$r:ident,$inputs:ident) => {
+        $r.map_err(|e| fault_of(&e, $inputs))
+    };
     (count,$r:ident,$inputs:ident,$out:ident) => {{
-        let value = $r.map_err(|e| fault_of(&e,$inputs))?;
+        let value = $r.map_err(|e| fault_of(&e, $inputs))?;
         // SAFETY: export requires aligned writable output; null was rejected.
-        unsafe { $out.write(value); }
+        unsafe {
+            $out.write(value);
+        }
         Ok(())
     }};
     (minimum,$r:ident,$inputs:ident,$out:ident) => {{
-        let (value,status) = match $r { Ok(m)=>(Some(minimum_of(&m)),Ok(())),Err(e)=>(minimum_limit(&e),Err(fault_of(&e,$inputs))) };
+        let (value, status) = match $r {
+            Ok(m) => (Some(minimum_of(&m)), Ok(())),
+            Err(e) => (minimum_limit(&e), Err(fault_of(&e, $inputs))),
+        };
         if let Some(value) = value {
             // SAFETY: export requires aligned writable output; null was rejected.
-            unsafe { $out.write(value); }
+            unsafe {
+                $out.write(value);
+            }
         }
         status
     }};
@@ -507,21 +527,68 @@ macro_rules! lm_fd {
 macro_rules! pair {
     ($shape:ident,$double:ident,$single:ident $(,$method:path)?) => { $shape!($double,f64 $(,$method)?); $shape!($single,f32 $(,$method)?); };
 }
-pair!(factor,rm_optimsmall_cholesky_factor,rm_optimsmall_cholesky_factor_f32);
-pair!(solve,rm_optimsmall_cholesky_solve,rm_optimsmall_cholesky_solve_f32);
-pair!(covariance,rm_optimsmall_covariance,rm_optimsmall_covariance_f32);
-pair!(gradient,rm_optimsmall_gradient_fd,rm_optimsmall_gradient_fd_f32);
-pair!(jacobian,rm_optimsmall_jacobian_fd,rm_optimsmall_jacobian_fd_f32);
-pair!(minimize,rm_optimsmall_nelder_mead,rm_optimsmall_nelder_mead_f32,ricemath_optim_small::nelder_mead);
-pair!(minimize,rm_optimsmall_powell,rm_optimsmall_powell_f32,ricemath_optim_small::powell);
-pair!(lm,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_f32);
-pair!(lm_fd,rm_optimsmall_levenberg_marquardt_fd,rm_optimsmall_levenberg_marquardt_fd_f32);
+pair!(
+    factor,
+    rm_optimsmall_cholesky_factor,
+    rm_optimsmall_cholesky_factor_f32
+);
+pair!(
+    solve,
+    rm_optimsmall_cholesky_solve,
+    rm_optimsmall_cholesky_solve_f32
+);
+pair!(
+    covariance,
+    rm_optimsmall_covariance,
+    rm_optimsmall_covariance_f32
+);
+pair!(
+    gradient,
+    rm_optimsmall_gradient_fd,
+    rm_optimsmall_gradient_fd_f32
+);
+pair!(
+    jacobian,
+    rm_optimsmall_jacobian_fd,
+    rm_optimsmall_jacobian_fd_f32
+);
+pair!(
+    minimize,
+    rm_optimsmall_nelder_mead,
+    rm_optimsmall_nelder_mead_f32,
+    ricemath_optim_small::nelder_mead
+);
+pair!(
+    minimize,
+    rm_optimsmall_powell,
+    rm_optimsmall_powell_f32,
+    ricemath_optim_small::powell
+);
+pair!(
+    lm,
+    rm_optimsmall_levenberg_marquardt,
+    rm_optimsmall_levenberg_marquardt_f32
+);
+pair!(
+    lm_fd,
+    rm_optimsmall_levenberg_marquardt_fd,
+    rm_optimsmall_levenberg_marquardt_fd_f32
+);
 /// Returns the core simplex workspace length for n coordinates.
-#[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_nelder_mead_work_len(n:usize)->usize { ricemath_optim_small::nelder_mead_work_len(n) }
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_nelder_mead_work_len(n: usize) -> usize {
+    ricemath_optim_small::nelder_mead_work_len(n)
+}
 /// Returns the core direction-set workspace length for n coordinates.
-#[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_powell_work_len(n:usize)->usize { ricemath_optim_small::powell_work_len(n) }
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_powell_work_len(n: usize) -> usize {
+    ricemath_optim_small::powell_work_len(n)
+}
 /// Returns the saturating core least-squares workspace length for m residuals and n coordinates.
-#[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_lm_work_len(m:usize,n:usize)->usize { ricemath_optim_small::lm_work_len(m,n) }
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_lm_work_len(m: usize, n: usize) -> usize {
+    ricemath_optim_small::lm_work_len(m, n)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -820,7 +887,8 @@ mod tests {
                     let (mut a,mut d) = ([1.0,2.0,2.0,1.0],used_detail()); let dp = if with_detail { &raw mut d } else { ptr::null_mut() };
                     assert_eq!(call!($factor; a.as_mut_ptr(),4,2,dp),4); if with_detail { assert_eq!((d.index,d.set),(1,4)); }
                     let (mut x,mut w,mut out) = ([0.0;2],[0.0;30],marker());
-                    for (r,j,status) in [(None,Some(jac_cb as unsafe extern "C" fn(*const $t,usize,*mut $t,usize,*mut c_void)),261),(Some(res_cb),None,517)] {
+                    let callbacks: [(RmOptimsmallFnVec<$t>,RmOptimsmallFnVec<$t>,i32);2] = [(None,Some(jac_cb),261),(Some(res_cb),None,517)];
+                    for (r,j,status) in callbacks {
                         assert_eq!(call!($lm; r,j,ptr::null_mut(),x.as_mut_ptr(),2,3,&raw const o,w.as_mut_ptr(),30,&raw mut out,dp),status); assert_eq!(out,marker());
                     }
                 }
@@ -830,8 +898,32 @@ mod tests {
             }
         }};
     }
-    slices_precision!(slices64,f64,rm_optimsmall_cholesky_factor,rm_optimsmall_cholesky_solve,rm_optimsmall_covariance,rm_optimsmall_gradient_fd,rm_optimsmall_jacobian_fd,rm_optimsmall_nelder_mead,rm_optimsmall_powell,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_fd);
-    slices_precision!(slices32,f32,rm_optimsmall_cholesky_factor_f32,rm_optimsmall_cholesky_solve_f32,rm_optimsmall_covariance_f32,rm_optimsmall_gradient_fd_f32,rm_optimsmall_jacobian_fd_f32,rm_optimsmall_nelder_mead_f32,rm_optimsmall_powell_f32,rm_optimsmall_levenberg_marquardt_f32,rm_optimsmall_levenberg_marquardt_fd_f32);
+    slices_precision!(
+        slices64,
+        f64,
+        rm_optimsmall_cholesky_factor,
+        rm_optimsmall_cholesky_solve,
+        rm_optimsmall_covariance,
+        rm_optimsmall_gradient_fd,
+        rm_optimsmall_jacobian_fd,
+        rm_optimsmall_nelder_mead,
+        rm_optimsmall_powell,
+        rm_optimsmall_levenberg_marquardt,
+        rm_optimsmall_levenberg_marquardt_fd
+    );
+    slices_precision!(
+        slices32,
+        f32,
+        rm_optimsmall_cholesky_factor_f32,
+        rm_optimsmall_cholesky_solve_f32,
+        rm_optimsmall_covariance_f32,
+        rm_optimsmall_gradient_fd_f32,
+        rm_optimsmall_jacobian_fd_f32,
+        rm_optimsmall_nelder_mead_f32,
+        rm_optimsmall_powell_f32,
+        rm_optimsmall_levenberg_marquardt_f32,
+        rm_optimsmall_levenberg_marquardt_fd_f32
+    );
     macro_rules! layout {
         ($test:ident,$s:ty,$size:expr,$($f:ident:$offset:expr),+) => {
             #[test] fn $test() { assert_eq!(mem::size_of::<$s>(),$size); $(assert_eq!(mem::offset_of!($s,$f),$offset);)+ }
