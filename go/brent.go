@@ -25,9 +25,8 @@ func BrentMin[T Float](f func(T) T, a, b T, options *Options[T]) (Scalar[T], err
 		}
 		iterations++
 		u := s.trial(mid, t1, t2)
-		fu := value(f(u))
+		s.update(u, value(f(u)))
 		evaluations++
-		s.update(u, fu)
 	}
 }
 
@@ -75,7 +74,6 @@ func (s *brentSearch[T]) update(u, fu T) {
 	}
 }
 
-// selectValue keeps conditional scalar choices explicit without changing arithmetic.
 func selectValue[T any](condition bool, yes, no T) T {
 	if condition {
 		return yes

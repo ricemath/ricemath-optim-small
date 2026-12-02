@@ -49,36 +49,31 @@ func replayDiff[T Float](t *testing.T) {
 
 func replayOracleDiff[T Float](t *testing.T, name string, row []string) {
 	x := caseList[T](row[2])
-	cfg := map[string]struct {
-		fn           func(func([]T) T, []T, []T) (uint32, error)
-		size, offset int
-		unit         T
-	}{
-		"gradient_richardson": {GradientRichardson[T], len(x), 4, epsilon[T]()},
-		"hessian_fd":          {HessianFd[T], len(x) * len(x), 5, sqrt(epsilon[T]())},
-	}[name]
+	fn := selectValue(name == "hessian_fd", HessianFd[T], GradientRichardson[T])
+	size, offset := selectValue(name == "hessian_fd", len(x)*len(x), len(x)), selectValue(name == "hessian_fd", 5, 4)
+	unit := selectValue(name == "hessian_fd", sqrt(epsilon[T]()), epsilon[T]())
 	if row[0] == "error" {
 		x = map[string][]T{"empty_x": nil, "nan_x": {T(math.NaN())}, "inf_x": {T(math.Inf(1))}, "short_g": {1}, "short_hess": {1}, "nan_f": {1}, "inf_f": {1}, "trial_nan": {1}}[row[1]]
 		size := selectValue(row[1] == "short_g" || row[1] == "short_hess", 0, 1)
-		_, err := cfg.fn(func([]T) T { return T(math.NaN()) }, x, make([]T, size))
+		_, err := fn(func([]T) T { return T(math.NaN()) }, x, make([]T, size))
 		want := map[string]string{"empty_x": "InvalidInput:x", "nan_x": "InvalidInput:x", "inf_x": "InvalidInput:x", "short_g": "InvalidInput:g", "short_hess": "InvalidInput:hess"}[row[1]]
 		want = selectValue(want == "", "NonFiniteValue", want)
 		failIf(t, !errorMatches(want, err), row, err)
 		return
 	}
 	before := append([]T(nil), x...)
-	got := make([]T, cfg.size)
+	got := make([]T, size)
 	calls := uint32(0)
-	e, err := cfg.fn(func(v []T) T { calls++; return richProblem(name, row[1], v) }, x, got)
+	e, err := fn(func(v []T) T { calls++; return richProblem(name, row[1], v) }, x, got)
 	failIf(t, err != nil || e != calls || !reflect.DeepEqual(before, x), row, err, e, calls)
 	if row[0] == "evaluations" {
 		want := map[string]int{"gradient_richardson": 4 * len(x), "hessian_fd": 1 + 2*len(x)*len(x)}[name]
 		failIf(t, e != uint32(want), e, want)
 		return
 	}
-	o, k, scale := caseList[float64](row[cfg.offset]), caseList[float64](row[cfg.offset+1]), caseList[float64](row[cfg.offset+2])
+	o, k, scale := caseList[float64](row[offset]), caseList[float64](row[offset+1]), caseList[float64](row[offset+2])
 	for j, v := range got {
-		failIf(t, !isFinite(v) || math.Abs(float64(v)-o[j]) > k[j]*float64(cfg.unit)*scale[j], row, j, v, o[j])
+		failIf(t, !isFinite(v) || math.Abs(float64(v)-o[j]) > k[j]*float64(unit)*scale[j], row, j, v, o[j])
 	}
 }
 
