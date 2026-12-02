@@ -1,5 +1,6 @@
 """Generate Cholesky extras using 60-digit methods and independent S/X checks."""
 import argparse
+from collections.abc import Callable, Iterable
 import math
 import pathlib
 import sys
@@ -9,31 +10,31 @@ import numpy as np
 import scipy
 
 
-def text(values):
+def text(values: Iterable) -> str:
     """Serialize real values without losing binary precision."""
     return ",".join(repr(float(v)) for v in values)
 
 
-def update(l, v, cast, hypot):
+def update(factor: object, v: object, cast: Callable, hypot: Callable) -> object:
     """Mirror the stated recurrence in the selected arithmetic."""
-    l, v = l.copy(), v.copy()
+    factor, v = factor.copy(), v.copy()
     for k in range(len(v)):
-        r = hypot(l[k, k], v[k])
-        c, s = cast(r / l[k, k]), cast(v[k] / l[k, k])
-        l[k, k] = r
+        r = hypot(factor[k, k], v[k])
+        c, s = cast(r / factor[k, k]), cast(v[k] / factor[k, k])
+        factor[k, k] = r
         for i in range(k + 1, len(v)):
-            l[i, k] = cast(cast(l[i, k] + cast(s * v[i])) / c)
-            v[i] = cast(cast(c * v[i]) - cast(s * l[i, k]))
-    return l
+            factor[i, k] = cast(cast(factor[i, k] + cast(s * v[i])) / c)
+            v[i] = cast(cast(c * v[i]) - cast(s * factor[i, k]))
+    return factor
 
 
-def generate(dtype, date):
+def generate(dtype: type, date: str) -> None:
     """Write eight SPD cases, three operations each, and invalid-input cases."""
     eps, rng = float(np.finfo(dtype).eps), np.random.default_rng(317)
-    rows = [f"# gen_cholesky_extras.py 1.0; {date}; Python {sys.version.split()[0]}; "
+    rows = [(f"# gen_cholesky_extras.py 1.0; {date}; Python {sys.version.split()[0]}; "
             f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
             "60 digits; |got-o| <= k eps scale; scale=max(1,max|o|); "
-            "k=power-of-two >= max(16 n,4 mirror-error/(eps scale)); X bound=1e-8 cond(A).",
+            "k=power-of-two >= max(16 n,4 mirror-error/(eps scale)); X bound=1e-8 cond(A)."),
             "function\tcase\tinput\to\tx\tk\tscale"]
     for case, n in enumerate((1, 3, 5, 2, 4, 5, 2, 5)):
         b = rng.normal(size=(n, n))
@@ -41,9 +42,9 @@ def generate(dtype, date):
              if case < 3 else b @ b.T + np.eye(n))
         if case > 5:
             a = np.diag(np.geomspace(1e-4, 1, n))
-        l = np.linalg.cholesky(a.astype(dtype).astype(float)).astype(dtype)
+        factor = np.linalg.cholesky(a.astype(dtype).astype(float)).astype(dtype)
         v = rng.uniform(-1, 1, n).astype(dtype)
-        lm, vm = mp.matrix(l.astype(float).tolist()), mp.matrix(v.astype(float).tolist())
+        lm, vm = mp.matrix(factor.astype(float).tolist()), mp.matrix(v.astype(float).tolist())
         am = lm * lm.T
         inv = mp.matrix(n)
         for j in range(n):
@@ -57,9 +58,9 @@ def generate(dtype, date):
         af, vf = np.array(am.tolist(), float), v.astype(float)
         cross = ([np.linalg.slogdet(af)[1]], np.linalg.inv(af).flatten(),
                  np.linalg.cholesky(af + np.outer(vf, vf)).flatten())
-        mirror = ([dtype(2) * sum((dtype(math.log(float(l[i, i]))) for i in range(n)), dtype(0))],
-                  np.linalg.inv((l.astype(float) @ l.astype(float).T)).flatten(),
-                  update(l, v, dtype, lambda x, y: dtype(math.hypot(float(x), float(y)))).flatten())
+        mirror = ([dtype(2) * sum((dtype(math.log(float(factor[i, i]))) for i in range(n)), dtype(0))],
+                  np.linalg.inv(factor.astype(float) @ factor.astype(float).T).flatten(),
+                  update(factor, v, dtype, lambda x, y: dtype(math.hypot(float(x), float(y)))).flatten())
         for op, oracle, x, m in zip(("logdet", "inverse", "rank1_update"),
                                    ([logdet], list(inv), list(upd)), cross, mirror, strict=True):
             o = np.array([float(q) for q in oracle])
@@ -67,12 +68,25 @@ def generate(dtype, date):
             assert np.max(np.abs(x - o)) <= 1e-8 * np.linalg.cond(af) * scale
             ratio = float(np.max(np.abs(np.array(m) - o))) / (eps * scale)
             k = 2 ** math.ceil(math.log2(max(16 * n, 4 * ratio)))
-            rows.append(f"cholesky_{op}\t{case}\t{n};{text(l.flatten())};{text(v)}\t"
+            rows.append(f"cholesky_{op}\t{case}\t{n};{text(factor.flatten())};{text(v)}\t"
                         f"{text(o)}\t{text(x)}\t{k}\t{scale!r}")
-    rows.extend(f"error\t{case}\t0\t0\t0\t0\t0" for case in
-                ("n", "overflow", "l", "pivot_zero", "pivot_negative", "pivot_nan", "out", "v", "v_nan", "v_inf"))
+    for case, n, values, vector, length, want, ops in (
+        ("n", 0, [1], [1], 1, "n", "all"),
+        ("overflow", sys.maxsize * 2 + 1, [1], [1], 1, "l", "all"),
+        ("l", 2, [1], [1], 1, "l", "all"),
+        ("pivot_zero", 1, [0], [1], 1, "l", "all"),
+        ("pivot_negative", 1, [-1], [1], 1, "l", "all"),
+        ("pivot_nan", 1, [math.nan], [1], 1, "l", "all"),
+        ("out", 2, [1, 0, 0, 1], [1, 1], 1, "out", "inverse"),
+        ("v", 2, [1, 0, 0, 1], [1], 4, "v", "update"),
+        ("v_nan", 1, [1], [math.nan], 1, "v", "update"),
+        ("v_inf", 1, [1], [math.inf], 1, "v", "update"),
+    ):
+        rows.append(f"error\t{case}\t{n};{text(values)};{text(vector)};{length}"
+                    f"\t{want}\t{ops}\t0\t0")
     suffix = "_f32" if dtype == np.float32 else ""
-    dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"cholesky_extras{suffix}.tsv"
+    dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data"
+    dest = dest / f"cholesky_extras{suffix}.tsv"
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
