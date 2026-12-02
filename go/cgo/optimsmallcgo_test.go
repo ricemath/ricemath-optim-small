@@ -149,6 +149,7 @@ func (c row) num(key string) float64 {
 	}
 	return v
 }
+
 func integer(s string) int {
 	n, err := strconv.Atoi(s)
 	if err != nil {
@@ -156,6 +157,7 @@ func integer(s string) int {
 	}
 	return n
 }
+
 func options(c row) pure.Options[float64] {
 	o := pure.Options[float64]{XtolAbs: math.Sqrt(0x1p-52), XtolRel: math.Sqrt(0x1p-52), FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 10000, MaxEvals: 100000}
 	if c["xtol"] != "-" {
@@ -247,27 +249,7 @@ func sliceRow(c row, native bool) ([]float64, error) {
 	j := func(v, out []float64) { jacobianProblem(c["problem"], v, out) }
 	switch c["function"] {
 	case "gradient_fd", "jacobian_fd":
-		m := map[string]int{"rosen_ls": 2, "exp_fit": 8, "quad_fit": 6, "circle": 6}[c["problem"]]
-		short := map[string][3]int{"short_g": {1, 0, 0}, "short_jac": {0, 1, 0}, "short_work": {0, 0, 1}}[c["variant"]]
-		g, jac, work, r0 := make([]float64, n-short[0]), make([]float64, m*n-short[1]), make([]float64, m-short[2]), make([]float64, m)
-		if c["function"] == "gradient_fd" {
-			fn := pure.GradientFd[float64]
-			if native {
-				fn = GradientFd
-			}
-			_, err := fn(f, x, g)
-			return g, err
-		}
-		r(x, r0)
-		if c["variant"] == "empty_r0" {
-			r0 = nil
-		}
-		fn := pure.JacobianFd[float64]
-		if native {
-			fn = JacobianFd
-		}
-		_, err := fn(r, x, r0, jac, work)
-		return jac, err
+		return diffRow(c, native, x, f, r)
 	case "nelder_mead", "powell":
 		fn, size := pure.NelderMead[float64], pure.NelderMeadWorkLen(n)
 		if c["function"] == "powell" {
@@ -306,6 +288,31 @@ func sliceRow(c row, native bool) ([]float64, error) {
 		s, err := fn(r, j, x, m, &o, work)
 		return append(x, s.Value), err
 	}
+}
+
+func diffRow(c row, native bool, x []float64, f func([]float64) float64, r func([]float64, []float64)) ([]float64, error) {
+	n := len(x)
+	m := map[string]int{"rosen_ls": 2, "exp_fit": 8, "quad_fit": 6, "circle": 6}[c["problem"]]
+	short := map[string][3]int{"short_g": {1, 0, 0}, "short_jac": {0, 1, 0}, "short_work": {0, 0, 1}}[c["variant"]]
+	g, jac, work, r0 := make([]float64, n-short[0]), make([]float64, m*n-short[1]), make([]float64, m-short[2]), make([]float64, m)
+	if c["function"] == "gradient_fd" {
+		fn := pure.GradientFd[float64]
+		if native {
+			fn = GradientFd
+		}
+		_, err := fn(f, x, g)
+		return g, err
+	}
+	r(x, r0)
+	if c["variant"] == "empty_r0" {
+		r0 = nil
+	}
+	fn := pure.JacobianFd[float64]
+	if native {
+		fn = JacobianFd
+	}
+	_, err := fn(r, x, r0, jac, work)
+	return jac, err
 }
 
 func errorKind(err error) string {
@@ -443,3 +450,48 @@ func BenchmarkPowellWorkLenGo(b *testing.B)  { benchmarkSize(b, false) }
 func BenchmarkPowellWorkLenCgo(b *testing.B) { benchmarkSize(b, true) }
 func BenchmarkGoldenGo(b *testing.B)         { benchmarkGolden(b, false) }
 func BenchmarkGoldenCgo(b *testing.B)        { benchmarkGolden(b, true) }
+
+func TestWorkspaceAndErrorRecords(t *testing.T) {
+	for _, c := range rows(t) {
+		x := numbers(c["x0"])
+		n := len(x)
+		if c["function"] == "powell" && PowellWorkLen(n) != pure.PowellWorkLen(n) {
+			t.Fatal("Powell workspace")
+		}
+		if c["function"] == "nelder_mead" && NelderMeadWorkLen(n) != pure.NelderMeadWorkLen(n) {
+			t.Fatal("Nelder-Mead workspace")
+		}
+		if strings.HasPrefix(c["function"], "levenberg_marquardt") && LmWorkLen(integer(c["extra"]), n) != pure.LmWorkLen(integer(c["extra"]), n) {
+			t.Fatal("LM workspace")
+		}
+	}
+	f := func(float64) float64 { return math.NaN() }
+	_, got := Golden(f, 0, 1, nil)
+	_, want := pure.Golden(f, 0, 1, nil)
+	var nf *pure.NonFiniteValueError
+	if !errors.As(got, &nf) || !reflect.DeepEqual(got, want) {
+		t.Fatalf("nonfinite: %v / %v", got, want)
+	}
+	a := []float64{1, 0, 0, -1}
+	b := append([]float64(nil), a...)
+	got, want = CholeskyFactor(a, 2), pure.CholeskyFactor(b, 2)
+	var pivot *pure.NotPositiveDefiniteError
+	if !errors.As(got, &pivot) || !reflect.DeepEqual(got, want) {
+		t.Fatalf("pivot: %v / %v", got, want)
+	}
+	o := pure.Options[float64]{XtolAbs: 1e-8, XtolRel: 1e-8, FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 1, MaxEvals: 100}
+	square := func(x float64) float64 { return x * x }
+	_, got = Golden(square, -1, 2, &o)
+	_, want = pure.Golden(square, -1, 2, &o)
+	var limit *pure.IterationLimitError[float64]
+	if !errors.As(got, &limit) || !reflect.DeepEqual(got, want) {
+		t.Fatalf("limit: %v / %v", got, want)
+	}
+	o.MaxIter = 0
+	_, got = Golden(square, -1, 2, &o)
+	_, want = pure.Golden(square, -1, 2, &o)
+	var invalid *pure.InvalidInputError
+	if !errors.As(got, &invalid) || !reflect.DeepEqual(got, want) {
+		t.Fatalf("option: %v / %v", got, want)
+	}
+}
