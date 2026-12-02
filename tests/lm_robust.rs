@@ -26,7 +26,7 @@ fn replay<T: Float>(data: &str) {
         let p = Problem::parse(c[2]).unwrap();
         let mut x: Vec<T> = match c[2] {
             "exp_fit" => vec![T::ONE, T::from_f64(-0.1)],
-            "quad_fit" => vec![T::ZERO; 3],
+            "quad_fit" => vec![T::ONE, T::HALF, T::from_f64(0.25)],
             _ => vec![T::ZERO, T::ZERO, T::ONE],
         };
         let start = x.clone();
@@ -143,11 +143,11 @@ fn budgets_and_workspace() {
     let r = |x: &[f64], r: &mut [f64]| r[0] = x[0] - 2.;
     let j = |_: &[f64], j: &mut [f64]| j[0] = 1.;
     let mut x = [0.];
-    let mut w = [0.; 10];
+    let mut w = [0.; 11];
     let mut o = Options::default();
     assert_eq!(lm_robust_work_len(usize::MAX, 1), usize::MAX);
     assert!(matches!(
-        robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w[..9]),
+        robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w[..10]),
         Err(Error::InvalidInput { name: "work", .. })
     ));
     assert_eq!(x, [0.]);
