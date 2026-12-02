@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = Path("capi/include/ricemath_optimsmall.h")
@@ -28,7 +29,7 @@ RULES = """/* Status 0 is success; otherwise kind = code & 255 and position is e
  */"""
 
 
-def fail(source: str, offset: int, message: str) -> None:
+def fail(source: str, offset: int, message: str) -> NoReturn:
     """Report a source location and stop on unsupported syntax."""
     line = source.count("\n", 0, offset) + 1
     print(f"capi/src/lib.rs:{line}: {message}", file=sys.stderr)
@@ -46,7 +47,8 @@ def ctype(rust: str, suffix: str) -> str:
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
     if rust in primitives:
         return primitives[rust]
-    if re.fullmatch(r"RmOptimsmall\w+(?:<T>)?", rust):
+    if re.fullmatch(r"RmOptimsmall(?:Options|Scalar|Bracket|Minimum|Fn1|FnN|FnVec)<T>"
+                    r"|RmOptimsmallErrorDetail", rust):
         name = re.sub(r"(?<!^)(?=[A-Z])", "_", rust.removesuffix("<T>"))
         return name.lower() + (suffix if rust.endswith("<T>") else "")
     message = f"unsupported ABI type: {rust}"
@@ -69,7 +71,6 @@ def checked_arguments(source: str, offset: int, text: str, suffix: str) -> str:
         return arguments(text, suffix)
     except ValueError as error:
         fail(source, offset, str(error))
-    return ""  # fail always exits.
 
 
 def records(source: str) -> list[str]:
@@ -87,6 +88,9 @@ def records(source: str) -> list[str]:
             fail(source, match.start(), "unsupported record fields")
         if shared:
             entries = re.findall(r"pub (\w+): ([^,]+),", fields)
+            residue = re.sub(r"\s*///[^\n]*", "", fields)
+            if re.sub(r"\s*pub \w+: [^,]+,", "", residue).strip():
+                fail(source, match.start(), "unsupported shared record fields")
         for suffix in ([""] if shared else ["", "_f32"]):
             cname = ctype(shared or name + "<T>", suffix)
             members = checked_arguments(source, match.start(),
