@@ -15,7 +15,7 @@ func CholeskyFactor[T Float](a []T, n int) error {
 		for k := 0; k < j; k++ {
 			s -= T(a[j*n+k] * a[j*n+k])
 		}
-		if !(s > 0) {
+		if s <= 0 || isNaN(s) {
 			return &NotPositiveDefiniteError{Column: j}
 		}
 		d := sqrt(s)
@@ -146,7 +146,7 @@ func checkFactor[T Float](l []T, n int) error {
 		return err
 	}
 	for i := 0; i < n; i++ {
-		if !(l[i*n+i] > 0) {
+		if d := l[i*n+i]; d <= 0 || isNaN(d) {
 			return &InvalidInputError{Name: "l", Reason: "pivots must be positive"}
 		}
 	}

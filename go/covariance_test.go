@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -32,6 +33,38 @@ func replayCovariance[T Float](t *testing.T) {
 	}
 }
 
+func covarianceError[T Float](name string, one, out, work []T) (error, string) {
+	bad := []T{1, 0, 0, -1}
+	switch name {
+	case "unscaled_n0":
+		return CovarianceUnscaled(one, 4, 0, out, work), "n"
+	case "unscaled_m_lt_n":
+		return CovarianceUnscaled(one, 1, 2, out, work), "m"
+	case "unscaled_short_jac":
+		return CovarianceUnscaled(one[:3], 4, 1, out, work), "jac"
+	case "unscaled_short_cov":
+		return CovarianceUnscaled(one, 2, 2, out[:3], work), "cov"
+	case "unscaled_short_work":
+		return CovarianceUnscaled(one, 2, 2, out, work[:5]), "work"
+	case "unscaled_singular":
+		return CovarianceUnscaled([]T{0, 0}, 2, 1, out, work), "npd"
+	case "se_negative":
+		return StandardErrors(bad, 2, out), "cov"
+	case "se_nan":
+		return StandardErrors([]T{T(math.NaN())}, 1, out), "cov"
+	case "se_short_cov":
+		return StandardErrors(one[:3], 2, out), "cov"
+	case "se_short_se":
+		return StandardErrors(one, 2, out[:1]), "se"
+	case "corr_zero_diag":
+		return Correlation([]T{1, 0, 0, 0}, 2, out), "cov"
+	case "corr_short_corr":
+		return Correlation(one, 2, out[:3]), "corr"
+	default:
+		panic("unknown covariance error fixture: " + name)
+	}
+}
+
 func covarianceErrorRow[T Float](t *testing.T, name string) {
 	one, out, work := []T{1, 1, 1, 1}, make([]T, 4), make([]T, 6)
 	for i := range out {
@@ -40,44 +73,7 @@ func covarianceErrorRow[T Float](t *testing.T, name string) {
 	for i := range work {
 		work[i] = T(math.NaN())
 	}
-	bad := []T{1, 0, 0, -1}
-	var err error
-	want := "cov"
-	switch name {
-	case "unscaled_n0":
-		err = CovarianceUnscaled(one, 4, 0, out, work)
-		want = "n"
-	case "unscaled_m_lt_n":
-		err = CovarianceUnscaled(one, 1, 2, out, work)
-		want = "m"
-	case "unscaled_short_jac":
-		err = CovarianceUnscaled(one[:3], 4, 1, out, work)
-		want = "jac"
-	case "unscaled_short_cov":
-		err = CovarianceUnscaled(one, 2, 2, out[:3], work)
-	case "unscaled_short_work":
-		err = CovarianceUnscaled(one, 2, 2, out, work[:5])
-		want = "work"
-	case "unscaled_singular":
-		err = CovarianceUnscaled([]T{0, 0}, 2, 1, out, work)
-		want = "npd"
-	case "se_negative":
-		err = StandardErrors(bad, 2, out)
-	case "se_nan":
-		err = StandardErrors([]T{T(math.NaN())}, 1, out)
-	case "se_short_cov":
-		err = StandardErrors(one[:3], 2, out)
-	case "se_short_se":
-		err = StandardErrors(one, 2, out[:1])
-		want = "se"
-	case "corr_zero_diag":
-		err = Correlation([]T{1, 0, 0, 0}, 2, out)
-	case "corr_short_corr":
-		err = Correlation(one, 2, out[:3])
-		want = "corr"
-	default:
-		t.Fatal(name)
-	}
+	err, want := covarianceError(name, one, out, work)
 	expected := "InvalidInput:" + want
 	if want == "npd" {
 		expected = "NotPositiveDefinite"
@@ -162,8 +158,8 @@ func covarianceProperties[T Float](t *testing.T) {
 	failIf(t, Covariance([]T{1, 1, 1}, 3, 1, T(1), c, w) != nil || abs(c[0]-1/T(3)) > epsilon[T](), c)
 	failIf(t, Covariance([]T{1, 1, 1}, 3, 1, T(0), c, w) != nil || math.Float64bits(float64(c[0])) != 0, c)
 	err := Covariance([]T{1, 0, 1, 0, 1, 0}, 3, 2, T(1), cov, work)
-	pivot, ok := err.(*NotPositiveDefiniteError)
-	failIf(t, !ok || pivot.Column != 1, err)
+	var pivot *NotPositiveDefiniteError
+	failIf(t, !errors.As(err, &pivot) || pivot.Column != 1, err)
 }
 
 func TestCovarianceInputOrderAndUnchangedBuffers(t *testing.T) {
