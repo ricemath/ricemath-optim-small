@@ -6,20 +6,18 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* Status 0: success. Otherwise kind = code & 255, plus 256 * (position + 1).
- * Positions start at zero; option fields identify options. Kinds: 0 ok, 1 invalid_input,
+/* Status 0: success; else kind = code & 255, plus 256 * (position + 1).
+ * Positions start at 0; option names identify options. Kinds: 0 ok, 1 invalid_input,
  * 2 non_finite_value, 3 iteration_limit, 4 not_positive_definite, 5 null_pointer,
- * 6 panic, 7 unknown_error. Stop codes: RM_OPTIMSMALL_STOP_* below.
- * Status 0 writes outputs and out_evaluations; status 3 writes best point, value and
- * counts to *out (NaN bounds, UNKNOWN stop, UINT32_MAX minimum jacobians).
- * Other errors leave outputs unchanged. Slices retain what the core left in them.
- * detail may be NULL; otherwise written on every call, all zero on status 0.
- * set: RM_OPTIMSMALL_DETAIL_* numeric presence bits. field: core name, including
- * option names; code identifies the C argument. Required NULL pointers give kind 5
- * with position; ctx and detail may be NULL, slice pointers never (even length 0).
- * Storage must be aligned, valid for stated lengths and disjoint when writable.
- * Callbacks run on calling thread, receive ctx unchanged and must not unwind.
- * No shared state. Returned strings are static, never freed. */
+ * 6 panic, 7 unknown_error. Stops: RM_OPTIMSMALL_STOP_* below. Status 0 writes outputs
+ * and out_evaluations; status 3 writes best point, value, counts to *out, NaN bounds,
+ * UNKNOWN stop, UINT32_MAX minimum jacobians. Other errors leave outputs unchanged;
+ * slices retain core mutations. detail may be NULL; otherwise written every call,
+ * all zero on status 0. set holds RM_OPTIMSMALL_DETAIL_* numeric presence bits;
+ * field is the core name (including options); code identifies the C argument.
+ * Required NULL pointers give kind 5 with position; ctx/detail may be NULL, slices
+ * never (even length 0). Storage: aligned, valid lengths, disjoint when writable.
+ * Callbacks: calling thread, ctx unchanged, no unwind. No shared state; strings static. */
 #define RM_OPTIMSMALL_OK 0 /* Success. */
 #define RM_OPTIMSMALL_INVALID_INPUT 1 /* An input is invalid. */
 #define RM_OPTIMSMALL_NON_FINITE_VALUE 2 /* A starting function value is not finite. */
