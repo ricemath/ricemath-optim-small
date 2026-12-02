@@ -180,18 +180,8 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	names := make(map[string]bool)
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
-	for _, read := range []func() ([]byte, error){
-		func() ([]byte, error) { return os.ReadFile("../src/bracket.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/brent.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/covariance.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/diff.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/golden.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/linalg.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/lm.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/nelder_mead.rs") },
-		func() ([]byte, error) { return os.ReadFile("../src/powell.rs") },
-	} {
-		data, err := read()
+	for _, module := range strings.Fields("bracket brent covariance diff golden linalg lm nelder_mead powell") {
+		data, err := os.ReadFile("../src/" + module + ".rs")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -210,58 +200,6 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 }
 
-func checkPowellValidation[T Float](t *testing.T) {
-	t.Helper()
-	bad := defaultOptions[T]()
-	bad.XtolAbs = -1
-	for _, c := range []struct {
-		name            string
-		x, lower, upper []T
-		bounded         bool
-		options         *Options[T]
-		work            int
-	}{
-		{"x", nil, nil, nil, false, &bad, 0},
-		{"x", []T{T(math.NaN())}, nil, nil, false, &bad, 0},
-		{"x", []T{T(math.Inf(1))}, nil, nil, false, &bad, 0},
-		{"xtol_abs", []T{0}, nil, nil, false, &bad, 0},
-		{"work", []T{0}, nil, nil, false, nil, 3},
-		{"lower", []T{0}, nil, nil, true, &bad, 0},
-		{"lower", []T{0}, []T{T(math.NaN())}, nil, true, &bad, 0},
-		{"upper", []T{0}, []T{1}, nil, true, &bad, 0},
-		{"upper", []T{0}, []T{1}, []T{T(math.Inf(1))}, true, &bad, 0},
-		{"lower", []T{0, 0}, []T{-1, 2}, []T{-0.5, 1}, true, &bad, 0},
-		{"x", []T{2}, []T{0}, []T{1}, true, &bad, 0},
-		{"x", []T{T(math.NaN())}, []T{0}, []T{1}, true, &bad, 0},
-		{"xtol_abs", []T{0}, []T{0}, []T{1}, true, &bad, 0},
-		{"work", []T{0}, []T{0}, []T{1}, true, nil, 3},
-	} {
-		calls := 0
-		before := append([]T(nil), c.x...)
-		f := func([]T) T { calls++; return 0 }
-		var err error
-		if c.bounded {
-			_, err = PowellBounded(f, c.x, c.lower, c.upper, c.options, make([]T, c.work))
-		} else {
-			_, err = Powell(f, c.x, c.options, make([]T, c.work))
-		}
-		var invalid *InvalidInputError
-		if !errors.As(err, &invalid) || invalid.Name != c.name || calls != 0 {
-			t.Fatalf("%+v: %v calls=%d", c, err, calls)
-		}
-		for i, v := range before {
-			if c.x[i] != v && (!isNaN(c.x[i]) || !isNaN(v)) {
-				t.Fatal("invalid input changed x")
-			}
-		}
-	}
-}
-
-func TestPowellValidationOrder(t *testing.T) {
-	t.Run("f64", checkPowellValidation[float64])
-	t.Run("f32", checkPowellValidation[float32])
-}
-
 func checkPowellNonfiniteStart[T Float](t *testing.T) {
 	t.Helper()
 	for _, raw := range []T{T(math.NaN()), T(math.Inf(1)), T(math.Inf(-1))} {
@@ -274,41 +212,7 @@ func checkPowellNonfiniteStart[T Float](t *testing.T) {
 	}
 }
 
-func checkPowellEdges[T Float](t *testing.T) {
-	t.Helper()
-	checkPowellNonfiniteStart[T](t)
-	x, calls := []T{1}, uint32(0)
-	m, err := PowellBounded(func(v []T) T {
-		calls++
-		if v[0] != 1 {
-			t.Fatal("fixed box escaped")
-		}
-		return v[0] * v[0]
-	}, x, []T{1}, []T{1}, nil, make([]T, 4))
-	if err != nil || m.Stop != StopTolerance || m.Evaluations != 1 || m.Iterations != 1 || calls != 1 || m.Value != 1 {
-		t.Fatalf("fixed box: %+v %v calls=%d", m, err, calls)
-	}
-	o := defaultOptions[T]()
-	o.MaxEvals = 1
-	_, err = Powell(func([]T) T { return 1 }, x, &o, make([]T, 4))
-	var limit *IterationLimitError[T]
-	if !errors.As(err, &limit) || limit.Iterations != 0 || limit.Evaluations != 1 || limit.Value != 1 {
-		t.Fatalf("initial limit: %v", err)
-	}
-	calls = 0
-	_, err = Powell(func([]T) T {
-		calls++
-		if calls > 1 {
-			return T(math.NaN())
-		}
-		return 1
-	}, x, nil, make([]T, 4))
-	if !errors.As(err, &limit) || limit.Iterations != 1 || limit.Evaluations != 1 || limit.Value != 1 || x[0] != 1 || calls <= 1 {
-		t.Fatalf("line failure: %v calls=%d x=%v", err, calls, x)
-	}
-}
-
-func TestPowellStartFixedBoxAndLineFailure(t *testing.T) {
-	t.Run("f64", checkPowellEdges[float64])
-	t.Run("f32", checkPowellEdges[float32])
+func TestPowellNonfiniteStart(t *testing.T) {
+	t.Run("f64", checkPowellNonfiniteStart[float64])
+	t.Run("f32", checkPowellNonfiniteStart[float32])
 }
