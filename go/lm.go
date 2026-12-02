@@ -32,6 +32,7 @@ func lmAdd(a, b int) int {
 	}
 	return a + b
 }
+
 func lmMul(a, b int) int {
 	top := int(^uint(0) >> 1)
 	if a < 0 || b < 0 || (b != 0 && a > top/b) {
@@ -121,6 +122,7 @@ func lmCost[T Float](r []T) T {
 	}
 	return .5 * sum
 }
+
 func lmNorm[T Float](x []T) T {
 	norm := T(0)
 	for _, v := range x {
@@ -128,6 +130,7 @@ func lmNorm[T Float](x []T) T {
 	}
 	return norm
 }
+
 func lmNormal[T Float](jac, r, a, g []T) {
 	n := len(g)
 	for i := range g {
@@ -151,6 +154,7 @@ func lmSplit[T Float](work []T, m, n int) lmMemory[T] {
 	take := func(size int) []T { head := work[:size]; work = work[size:]; return head }
 	return lmMemory[T]{take(m * n), take(m), take(m), take(n * n), take(n * n), take(n), take(n), take(n)}
 }
+
 func (s lmMemory[T]) step(mu T) (bool, error) {
 	n := len(s.g)
 	copy(s.l, s.a)
@@ -165,25 +169,22 @@ func (s lmMemory[T]) step(mu T) (bool, error) {
 	}
 	return true, CholeskySolve(s.l, n, s.dx)
 }
+
 func lmLimit[T Float](fit Minimum[T]) error {
 	return &IterationLimitError[T]{X: T(math.NaN()), Value: fit.Value, Iterations: fit.Iterations, Evaluations: fit.Evaluations}
 }
-func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (uint32, error), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
-	o, err := checkLm(x, m, options, len(work))
-	if err != nil {
-		return Minimum[T]{}, err
-	}
-	s := lmSplit(work, m, len(x))
+
+func lmStart[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (uint32, error), x []T, s lmMemory[T]) (Minimum[T], T, error) {
 	residual(x, s.r)
 	for _, v := range s.r {
 		if !isFinite(v) {
-			return Minimum[T]{}, &NonFiniteValueError{Evaluations: 1}
+			return Minimum[T]{}, 0, &NonFiniteValueError{Evaluations: 1}
 		}
 	}
 	fit := Minimum[T]{Value: lmCost(s.r), Evaluations: 1, Jacobians: 1, Stop: StopGradient}
 	ev, err := jacobian(x, s.r, s.jac, s.rn)
 	if err != nil {
-		return Minimum[T]{}, err
+		return Minimum[T]{}, 0, err
 	}
 	fit.Evaluations += ev
 	lmNormal(s.jac, s.r, s.a, s.g)
@@ -192,6 +193,19 @@ func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (
 		mu = fmax(mu, s.a[i*len(x)+i])
 	}
 	mu *= T(1e-3)
+	return fit, mu, nil
+}
+
+func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (uint32, error), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
+	o, err := checkLm(x, m, options, len(work))
+	if err != nil {
+		return Minimum[T]{}, err
+	}
+	s := lmSplit(work, m, len(x))
+	fit, mu, err := lmStart(residual, jacobian, x, s)
+	if err != nil {
+		return Minimum[T]{}, err
+	}
 	nu := T(2)
 	for {
 		if lmNorm(s.g) <= o.Gtol {
@@ -229,7 +243,7 @@ func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (
 			copy(x, s.xn)
 			copy(s.r, s.rn)
 			fit.Value = next
-			ev, err = jacobian(x, s.r, s.jac, s.rn)
+			ev, err := jacobian(x, s.r, s.jac, s.rn)
 			if err != nil {
 				return Minimum[T]{}, err
 			}
@@ -265,6 +279,7 @@ func lmLossTerms[T Float](loss Loss, z T) (T, T) {
 		return z, 1
 	}
 }
+
 func lmRobustCost[T Float](r, weights []T, loss Loss, scale T) T {
 	sum := T(0)
 	for k, v := range r {
