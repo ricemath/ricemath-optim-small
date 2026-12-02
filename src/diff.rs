@@ -51,6 +51,137 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
     }
 }
 
+/// Computes a fourth-order central-difference gradient by one Richardson step.
+/// Returns `4 * x.len()` evaluations and restores the original bits of `x`.
+/// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
+///
+/// # Usage
+///
+/// Use for scalar objectives when a more accurate finite-difference estimate is useful.
+/// The callback must be finite at the four perturbed points for each coordinate.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] when `x` is empty or non-finite, or when `g` is too short.
+/// Returns [`Error::NonFiniteValue`] when a sampled function value is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::diff::gradient_richardson;
+/// let mut x = [2.0_f64];
+/// let mut g = [0.0];
+/// assert_eq!(gradient_richardson(|v| v[0] * v[0], &mut x, &mut g)?, 4);
+/// assert!((g[0] - 4.0).abs() < 1e-8);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`gradient_fd`] uses one central-difference step without extrapolation.
+pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    g: &mut [T],
+) -> Result<u32, Error<T>> {
+    check_x(x)?;
+    if g.len() < x.len() {
+        return Err(invalid("g", "must hold at least x.len() entries"));
+    }
+    let h0 = T::EPSILON.cbrt().sqrt();
+    let mut evaluations = 0_u32;
+    for (j, gj) in g.iter_mut().take(x.len()).enumerate() {
+        let Some(&xj) = x.get(j) else { continue };
+        let mut h = h0 * xj.abs();
+        if h == T::ZERO {
+            h = h0;
+        }
+        let mut differences = [T::ZERO; 2];
+        for (i, divisor) in [T::ONE, T::TWO].iter().enumerate() {
+            let step = h / *divisor;
+            let xp = xj + step;
+            let xm = xj - step;
+            set(x, j, xp);
+            let fp = f(x);
+            set(x, j, xm);
+            let fm = f(x);
+            set(x, j, xj);
+            evaluations = evaluations.saturating_add(2);
+            if !fp.is_finite() || !fm.is_finite() {
+                return Err(Error::NonFiniteValue { evaluations });
+            }
+            if let Some(slot) = differences.get_mut(i) {
+                *slot = (fp - fm) / (xp - xm);
+            }
+        }
+        let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(1)) else {
+            continue;
+        };
+        *gj = d2 + (d2 - d1) / T::from_f64(3.0);
+    }
+    Ok(evaluations)
+}
+
+/// Computes a fourth-order scalar derivative by one Richardson step.
+/// Returns the derivative and the four function evaluations.
+///
+/// # Usage
+///
+/// Use for a scalar function that is smooth near `x`; the callback must be finite at
+/// both perturbed points for each step size.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] when `x` is non-finite.
+/// Returns [`Error::NonFiniteValue`] when a sampled function value is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::diff::derivative_richardson;
+/// let (d, evaluations) = derivative_richardson(|x: f64| x * x, 2.0)?;
+/// assert_eq!(evaluations, 4);
+/// assert!((d - 4.0).abs() < 1e-8);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`gradient_richardson`] applies Richardson extrapolation to each coordinate of a slice.
+pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    x: T,
+) -> Result<(T, u32), Error<T>> {
+    if !x.is_finite() {
+        return Err(invalid("x", "must be finite"));
+    }
+    let h0 = T::EPSILON.cbrt().sqrt();
+    let mut h = h0 * x.abs();
+    if h == T::ZERO {
+        h = h0;
+    }
+    let mut differences = [T::ZERO; 2];
+    let mut evaluations = 0_u32;
+    for (i, divisor) in [T::ONE, T::TWO].iter().enumerate() {
+        let step = h / *divisor;
+        let xp = x + step;
+        let xm = x - step;
+        let fp = f(xp);
+        let fm = f(xm);
+        evaluations = evaluations.saturating_add(2);
+        if !fp.is_finite() || !fm.is_finite() {
+            return Err(Error::NonFiniteValue { evaluations });
+        }
+        if let Some(slot) = differences.get_mut(i) {
+            *slot = (fp - fm) / (xp - xm);
+        }
+    }
+    let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(1)) else {
+        return Err(invalid("x", "invalid step"));
+    };
+    Ok((d2 + (d2 - d1) / T::from_f64(3.0), evaluations))
+}
+
 /// Computes a central-difference gradient with step `cbrt(EPSILON) * abs(x[j])`,
 /// using `cbrt(EPSILON)` when the step is zero. Returns `2 * x.len()` evaluations.
 /// The original bits of `x` are restored before returning, including on errors.
