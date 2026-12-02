@@ -95,3 +95,8 @@ func failIf(t *testing.T, failed bool, detail ...any) {
 		t.Fatal(detail...)
 	}
 }
+
+func TestDerivativeRichardson(t *testing.T) {
+	d, n, err := DerivativeRichardson(func(x float64) float64 { return x * x * x }, 2)
+	failIf(t, err != nil || n != 4 || math.Abs(d-12) > 1e-6, d, n, err)
+}
