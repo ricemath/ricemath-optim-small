@@ -21,24 +21,6 @@ func weightedModel[T Float](name string, x []T, t T) (T, T, T) {
 	}
 }
 
-func weightedCallbacks[T Float](name string) (func([]T, []T), func([]T, []T)) {
-	truth := selectValue(name == "line", []T{1, 2}, selectValue(name == "decay", []T{2, -.5}, []T{2, 1}))
-	r := func(x, r []T) {
-		for i := range r {
-			t := T(i) * .5
-			v, _, _ := weightedModel(name, x, t)
-			target, _, _ := weightedModel(name, truth, t)
-			r[i] = v - (target + (T(i%3)-1)/16)
-		}
-	}
-	j := func(x, j []T) {
-		for i := 0; i < len(j)/2; i++ {
-			_, j[2*i], j[2*i+1] = weightedModel(name, x, T(i)*.5)
-		}
-	}
-	return r, j
-}
-
 func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
 	robust, weighted := c["function"] == "levenberg_marquardt_robust", c["function"] == "levenberg_marquardt_weighted"
 	x, m, o := []T(nil), matrixInt(c["extra"]), defaultOptions[T]()
@@ -52,8 +34,7 @@ func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
 		x, o = caseList[T](c["x0"]), caseOptions[T](c)
 	}
 	x = x[:selectValue(c["variant"] == "empty_x", 0, len(x))]
-	size := selectValue(robust, LmRobustWorkLen(m, len(x)), LmWorkLen(m, len(x))) - selectValue(c["variant"] == "short_work", 1, 0)
-	work := make([]T, size)
+	work := make([]T, selectValue(robust, LmRobustWorkLen(m, len(x)), LmWorkLen(m, len(x)))-selectValue(c["variant"] == "short_work", 1, 0))
 	r := func(x, r []T) {
 		residualProblem(c["problem"], x, r)
 		if c["outliers"] == "2" {
@@ -69,7 +50,22 @@ func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
 		loss := map[string]Loss{"linear": LossLinear, "soft_l1": LossSoftL1, "huber": LossHuber, "cauchy": LossCauchy, "arctan": LossArctan}[c["loss"]]
 		fit, err = LevenbergMarquardtRobust(r, j, loss, T(c.num("f_scale")), x, m, &o, work)
 	case weighted:
-		r, j = weightedCallbacks[T](c["problem"])
+		name := c["problem"]
+		truth := selectValue(name == "line", []T{1, 2}, selectValue(name == "decay", []T{2, -.5}, []T{2, 1}))
+		r = func(x, r []T) {
+			for i := range r {
+				t := T(i) * .5
+				v, _, _ := weightedModel(name, x, t)
+				target, _, _ := weightedModel(name, truth, t)
+				r[i] = v - (target + (T(i%3)-1)/16)
+			}
+		}
+		j = func(x, j []T) {
+			for i := 0; i < len(j)/2; i++ {
+				_, j[2*i], j[2*i+1] = weightedModel(name, x, T(i)*.5)
+			}
+		}
+
 		fit, err = LevenbergMarquardtWeighted(r, j, caseList[T](c["weights"]), x, m, &o, work)
 	case c["function"] == "levenberg_marquardt_fd":
 		fit, err = LevenbergMarquardtFd(r, x, m, &o, work)
@@ -90,13 +86,12 @@ func replayLm[T Float](t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		report := replayReport{}
+		report := replayReport{Rows: len(table.Rows)}
 		for _, row := range table.Rows {
 			c := replayCase{}
 			for i, key := range table.Columns {
 				c[key] = row[i]
 			}
-			report.Rows++
 			out, err := lmRow[T](c)
 			if c["error"] != "-" {
 				report.ErrorRows++
@@ -115,9 +110,9 @@ func replayLm[T Float](t *testing.T) {
 	}
 }
 
-func TestLevenbergMarquardtRobustWeightedFd(t *testing.T) { replayLm[float64](t); replayLm[float32](t) }
-
-func TestLmWorkLenLoss(t *testing.T) {
+func TestLevenbergMarquardtRobustWeightedFdLmWorkLenLoss(t *testing.T) {
+	replayLm[float64](t)
+	replayLm[float32](t)
 	top := int(^uint(0) >> 1)
 	failIf(t, LmWorkLen(8, 2) != 46 || LmRobustWorkLen(8, 2) != 64 || LmWorkLen(top, 2) != top || LmRobustWorkLen(top, 2) != top, "work lengths")
 	for i, name := range []string{"Linear", "SoftL1", "Huber", "Cauchy", "Arctan", "Unknown"} {
