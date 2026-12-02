@@ -68,13 +68,12 @@ func replayOracleDiff[T Float](t *testing.T, name string, row []string) {
 		return
 	}
 	before := append([]T(nil), x...)
-	got := make([]T, size)
-	calls := uint32(0)
+	got, calls := make([]T, size), uint32(0)
 	e, err := fn(func(v []T) T { calls++; return richProblem(name, row[1], v) }, x, got)
 	failIf(t, err != nil || e != calls || !reflect.DeepEqual(before, x), row, err, e, calls)
 	if row[0] == "evaluations" {
 		want := map[string]int{"gradient_richardson": 4 * len(x), "hessian_fd": 1 + 2*len(x)*len(x)}[name]
-		failIf(t, e != uint32(want), e, want)
+		failIf(t, float64(e) != float64(want), e, want)
 		return
 	}
 	o, k, scale := caseList[float64](row[offset]), caseList[float64](row[offset+1]), caseList[float64](row[offset+2])

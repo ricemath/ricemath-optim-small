@@ -65,11 +65,12 @@ func (s *brentSearch[T]) update(u, fu T) {
 	} else {
 		s.lo = point
 	}
-	if fu <= s.fx {
+	switch {
+	case fu <= s.fx:
 		s.v, s.fv, s.w, s.fw, s.x, s.fx = s.w, s.fw, s.x, s.fx, u, fu
-	} else if fu <= s.fw || s.w == s.x {
+	case fu <= s.fw || s.w == s.x:
 		s.v, s.fv, s.w, s.fw = s.w, s.fw, u, fu
-	} else if fu <= s.fv || s.v == s.x || s.v == s.w {
+	case fu <= s.fv || s.v == s.x || s.v == s.w:
 		s.v, s.fv = u, fu
 	}
 }
