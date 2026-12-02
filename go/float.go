@@ -3,8 +3,7 @@ package optimsmall
 import "math"
 
 // Abs and conversions are exact; sqrt is correctly rounded for both types.
-// Cbrt, exp and cos use Go math algorithms, not libm; float32 uses float64
-// evaluation followed by rounding. Agreement is checked within fixture bounds.
+// Cbrt/exp/cos use Go math rather than libm, rounding float64 to float32 within fixture bounds.
 func is32[T Float]() bool { return T(1)+T(0x1p-24) == T(1) }
 
 func epsilon[T Float]() T {
@@ -26,12 +25,14 @@ func fmin[T Float](x, y T) T {
 	}
 	return y
 }
+
 func fmax[T Float](x, y T) T {
 	if x > y {
 		return x
 	}
 	return y
 }
+
 func checkFinite[T Float](name string, x T) error {
 	if !isFinite(x) {
 		return &InvalidInputError{Name: name, Reason: "must be finite"}

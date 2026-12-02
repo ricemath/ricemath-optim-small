@@ -5,6 +5,7 @@ import "math"
 // Stop identifies a successful stop rule; it has no units and carries no error.
 type Stop int
 
+// Successful stop reasons.
 const (
 	StopTolerance  Stop = iota // StopTolerance means the method's tolerance rule holds.
 	StopGradient               // StopGradient means max(abs(J^T r)) <= Gtol.

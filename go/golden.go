@@ -40,7 +40,6 @@ func Golden[T Float](f func(T) T, a, b T, options *Options[T]) (Scalar[T], error
 		}
 		s.Bracket = [2]T{lo, hi}
 		if hi-lo <= 2*o.XTolerance(s.X) {
-			s.Stop = StopTolerance
 			return s, nil
 		}
 		if s.Iterations >= o.MaxIter || s.Evaluations >= o.MaxEvals {
