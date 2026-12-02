@@ -43,7 +43,7 @@ macro_rules! record {
 record!(RmOptimsmallOptions, "C tolerances and limits.", xtol_abs:T => "Absolute x tolerance.", xtol_rel:T => "Relative x tolerance.", ftol_abs:T => "Absolute value tolerance.", ftol_rel:T => "Relative value tolerance.", gtol:T => "Gradient tolerance.", max_iter:u32 => "Iteration limit.", max_evals:u32 => "Evaluation limit.");
 record!(RmOptimsmallScalar, "C scalar result.", x:T => "Best point.", value:T => "Value at x.", lo:T => "Lower bracket end.", hi:T => "Upper bracket end.", iterations:u32 => "Iterations made.", evaluations:u32 => "Evaluations made.", stop:i32 => "Stop code.");
 record!(RmOptimsmallBracket, "C downhill bracket.", a:T => "First end.", b:T => "Middle point.", c:T => "Other end.", fa:T => "Value at a.", fb:T => "Value at b.", fc:T => "Value at c.", evaluations:u32 => "Evaluations made.");
-record!(RmOptimsmallDetail, "Optional error data.", x:T => "Best point, otherwise NaN.", value:T => "Best value, otherwise NaN.", iterations:u32 => "Iterations made, otherwise zero.", evaluations:u32 => "Evaluations made, otherwise zero.", column:u64 => "Failed pivot column, otherwise u64::MAX.");
+record!(RmOptimsmallDetail, "Optional error data.", x:T => "Best point, otherwise NaN.", value:T => "Best value, otherwise NaN.", iterations:u32 => "Iterations made, otherwise zero.", evaluations:u32 => "Evaluations made, otherwise zero.", column:u64 => "Failed pivot column, otherwise `u64::MAX`.");
 
 /// Function value at `x`; `ctx` is passed unchanged. The callback must not unwind.
 pub type RmOptimsmallFn1<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
@@ -87,43 +87,16 @@ pub fn options_of<T: Float>(o: &RmOptimsmallOptions<T>) -> Options<T> {
     result.max_evals = o.max_evals;
     result
 }
-/// Copies core options into the C layout.
-pub fn options_values<T: Float>(o: &Options<T>) -> RmOptimsmallOptions<T> {
-    RmOptimsmallOptions {
-        xtol_abs: o.xtol_abs,
-        xtol_rel: o.xtol_rel,
-        ftol_abs: o.ftol_abs,
-        ftol_rel: o.ftol_rel,
-        gtol: o.gtol,
-        max_iter: o.max_iter,
-        max_evals: o.max_evals,
-    }
+macro_rules! convert {
+    ($doc:literal,$name:ident,$s:ident:$from:ident,$to:ident; $($field:ident=$value:expr),+) => {
+        #[doc=$doc] pub fn $name<T:Float>($s:&$from<T>)->$to<T> { $to { $($field:$value,)+ } }
+    };
 }
-/// Copies a scalar result into the C layout without changing float bits.
-pub fn scalar_of<T: Float>(s: &Scalar<T>) -> RmOptimsmallScalar<T> {
-    RmOptimsmallScalar {
-        x: s.x,
-        value: s.value,
-        lo: s.bracket.0,
-        hi: s.bracket.1,
-        iterations: s.iterations,
-        evaluations: s.evaluations,
-        stop: stop_code(s.stop),
-    }
-}
-/// Copies a bracket result into the C layout without changing float bits.
-pub fn bracket_of<T: Float>(b: &Bracket<T>) -> RmOptimsmallBracket<T> {
-    RmOptimsmallBracket {
-        a: b.a,
-        b: b.b,
-        c: b.c,
-        fa: b.fa,
-        fb: b.fb,
-        fc: b.fc,
-        evaluations: b.evaluations,
-    }
-}
+convert!("Copies core options into the C layout.",options_values,o:Options,RmOptimsmallOptions; xtol_abs=o.xtol_abs,xtol_rel=o.xtol_rel,ftol_abs=o.ftol_abs,ftol_rel=o.ftol_rel,gtol=o.gtol,max_iter=o.max_iter,max_evals=o.max_evals);
+convert!("Copies scalar result fields without changing float bits.",scalar_of,s:Scalar,RmOptimsmallScalar; x=s.x,value=s.value,lo=s.bracket.0,hi=s.bracket.1,iterations=s.iterations,evaluations=s.evaluations,stop=stop_code(s.stop));
+convert!("Copies bracket result fields without changing float bits.",bracket_of,b:Bracket,RmOptimsmallBracket; a=b.a,b=b.b,c=b.c,fa=b.fa,fb=b.fb,fc=b.fc,evaluations=b.evaluations);
 /// Converts a core stop reason to its C code.
+#[must_use]
 pub fn stop_code(s: Stop) -> i32 {
     match s {
         Stop::Tolerance => RM_OPTIMSMALL_STOP_TOLERANCE,
@@ -134,6 +107,7 @@ pub fn stop_code(s: Stop) -> i32 {
     }
 }
 /// Initializes detail and copies any data carried by the core error.
+#[must_use]
 pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
     let mut d = RmOptimsmallDetail {
         x: T::NAN,
@@ -156,7 +130,7 @@ pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
         }
         Some(Error::NonFiniteValue { evaluations }) => d.evaluations = *evaluations,
         Some(Error::NotPositiveDefinite { column }) => {
-            d.column = u64::try_from(*column).unwrap_or(u64::MAX)
+            d.column = u64::try_from(*column).unwrap_or(u64::MAX);
         }
         _ => {}
     }
@@ -189,7 +163,7 @@ pub extern "C" fn rm_optimsmall_version() -> *const c_char {
     static VERSION: [u8; ricemath_optim_small::VERSION.len() + 1] = const {
         let mut bytes = [0; ricemath_optim_small::VERSION.len() + 1];
         let mut source = ricemath_optim_small::VERSION.as_bytes();
-        let mut target = bytes.as_mut_slice();
+        let mut target: &mut [u8] = &mut bytes;
         while let ([byte, rest @ ..], [out, tail @ ..]) = (source, target) {
             *out = *byte;
             source = rest;
@@ -210,7 +184,7 @@ struct Call<T, R> {
     detail: *mut RmOptimsmallDetail<T>,
 }
 fn run<T: Float, R>(
-    c: Call<T, R>,
+    c: &Call<T, R>,
     method: impl FnOnce(&mut dyn FnMut(T) -> T, T, T, &Options<T>) -> Result<R, Error<T>>,
 ) -> i32 {
     let mut detail = detail_of(None);
@@ -279,7 +253,7 @@ macro_rules! export_method {
     (@one $doc:literal,$name:ident,$t:ty,$method:path,$result:ident,$convert:ident) => {
         #[doc=$doc] #[doc="# Safety\nNon-null options must be aligned and readable; out and optional detail must be aligned, writable, and disjoint. The callback must accept x and ctx, keep these objects valid, and never unwind. Null ctx is passed unchanged; a null callback, options, or out is rejected."]
         #[unsafe(no_mangle)] pub unsafe extern "C" fn $name(f:RmOptimsmallFn1<$t>,ctx:*mut c_void,a:$t,b:$t,options:*const RmOptimsmallOptions<$t>,out:*mut $result<$t>,detail:*mut RmOptimsmallDetail<$t>)->i32 {
-            run(Call { f,ctx,a,b,options,out,detail },|f,a,b,o| $method(f,a,b,o).map(|s| $convert(&s)))
+            run(&Call { f,ctx,a,b,options,out,detail },|f,a,b,o| $method(f,a,b,o).map(|s| $convert(&s)))
         }
     };
 }
@@ -325,281 +299,103 @@ mod tests {
         mem::{offset_of, size_of},
         ptr,
     };
+    macro_rules! call {
+        ($f:expr; $($arg:expr),*) => {{
+            // SAFETY: tests provide live aligned objects or explicitly supported nulls and valid callbacks.
+            unsafe { $f($($arg),*) }
+        }};
+    }
+    macro_rules! same { ($a:expr,$b:expr; $($f:ident),+) => { $(assert_eq!($a.$f,$b.$f);)+ }; }
+    macro_rules! bits { ($a:expr,$b:expr; $($f:ident),+) => { $(assert_eq!($a.$f.to_bits(),$b.$f.to_bits());)+ }; }
     macro_rules! precision {
-        ($test:ident, $t:ty, $default:ident, $golden:ident, $brent:ident, $bracket:ident) => {
+        ($test:ident,$t:ty,$default:ident,$golden:ident,$brent:ident,$bracket:ident) => { mod $test {
+            use super::*;
+            type Export = unsafe extern "C" fn(RmOptimsmallFn1<$t>,*mut c_void,$t,$t,*const RmOptimsmallOptions<$t>,*mut RmOptimsmallScalar<$t>,*mut RmOptimsmallDetail<$t>)->i32;
+            type Solver = fn(fn($t)->$t,$t,$t,&Options<$t>)->Result<Scalar<$t>,Error<$t>>;
+            const METHODS: [(Export,Solver);2] = [($golden,ricemath_optim_small::golden::golden),($brent,ricemath_optim_small::brent::brent_min)];
+            fn parabola(x:$t)->$t { (x-2.0)*(x-2.0)+1.0 }
+            unsafe extern "C" fn callback(x:$t,_:*mut c_void)->$t { parabola(x) }
+            unsafe extern "C" fn nan_fn(_:$t,_:*mut c_void)->$t { <$t>::NAN }
+            unsafe extern "C" fn counted(x:$t,ctx:*mut c_void)->$t {
+                // SAFETY: tests supply a unique live u32 counter.
+                unsafe { *ctx.cast::<u32>() += 1; }
+                parabola(x)
+            }
+            fn marker()->RmOptimsmallScalar<$t> { RmOptimsmallScalar { x:-9.0,value:-8.0,lo:-7.0,hi:-6.0,iterations:9,evaluations:8,stop:-1 } }
+            fn check_detail(d:RmOptimsmallDetail<$t>,e:Option<&Error<$t>>) {
+                let expected = detail_of(e);
+                bits!(d,expected; x,value);
+                same!(d,expected; iterations,evaluations,column);
+            }
             #[test]
-            fn $test() -> Result<(), Error<$t>> {
-                unsafe extern "C" fn parabola(x: $t, _: *mut c_void) -> $t {
-                    (x - 2.0) * (x - 2.0) + 1.0
-                }
-                unsafe extern "C" fn nan_fn(_: $t, _: *mut c_void) -> $t {
-                    <$t>::NAN
-                }
-                unsafe extern "C" fn counted(x: $t, ctx: *mut c_void) -> $t {
-                    // SAFETY: the test passes a unique live u32 counter.
-                    unsafe {
-                        *ctx.cast::<u32>() += 1;
-                    }
-                    (x - 2.0) * (x - 2.0) + 1.0
-                }
-                let mut o = options_values(&Options::<$t>::default());
-                // SAFETY: o is a writable options object.
-                assert_eq!(unsafe { $default(&raw mut o) }, 0);
-                assert_eq!(o, options_values(&Options::<$t>::default()));
-                assert_eq!(options_values(&options_of(&o)), o);
-                // SAFETY: null is explicitly handled before accessing out.
-                assert_eq!(unsafe { $default(ptr::null_mut()) }, 261);
-                let marker = RmOptimsmallScalar {
-                    x: -9.0,
-                    value: -8.0,
-                    lo: -7.0,
-                    hi: -6.0,
-                    iterations: 9,
-                    evaluations: 8,
-                    stop: -1,
-                };
-                let mut out = marker;
-                let mut detail = detail_of::<$t>(None);
-                type Export = unsafe extern "C" fn(
-                    RmOptimsmallFn1<$t>,
-                    *mut c_void,
-                    $t,
-                    $t,
-                    *const RmOptimsmallOptions<$t>,
-                    *mut RmOptimsmallScalar<$t>,
-                    *mut RmOptimsmallDetail<$t>,
-                ) -> i32;
-                type Solver =
-                    fn(fn($t) -> $t, $t, $t, &Options<$t>) -> Result<Scalar<$t>, Error<$t>>;
-                let methods: [(Export, Solver); 2] = [
-                    ($golden, ricemath_optim_small::golden::golden),
-                    ($brent, ricemath_optim_small::brent::brent_min),
-                ];
-                let callback: RmOptimsmallFn1<$t> = Some(parabola);
-                for (export, core) in methods {
+            fn scalar_results()->Result<(),Error<$t>> {
+                let o = options_values(&Options::<$t>::default());
+                for (export,solver) in METHODS {
+                    let mut out = marker();
+                    let mut d = detail_of(None);
                     let mut count = 0_u32;
-                    let ctx = (&raw mut count).cast();
-                    let expected = scalar_of(&core(
-                        |x: $t| (x - 2.0) * (x - 2.0) + 1.0,
-                        0.0,
-                        5.0,
-                        &options_of(&o),
-                    )?);
-                    // SAFETY: all objects live through the call; counted receives the counter.
-                    assert_eq!(
-                        unsafe {
-                            export(
-                                Some(counted),
-                                ctx,
-                                0.0,
-                                5.0,
-                                &raw const o,
-                                &raw mut out,
-                                &raw mut detail,
-                            )
-                        },
-                        0
-                    );
-                    assert_eq!(
-                        (
-                            out.x.to_bits(),
-                            out.value.to_bits(),
-                            out.lo.to_bits(),
-                            out.hi.to_bits(),
-                            out.iterations,
-                            out.evaluations,
-                            out.stop
-                        ),
-                        (
-                            expected.x.to_bits(),
-                            expected.value.to_bits(),
-                            expected.lo.to_bits(),
-                            expected.hi.to_bits(),
-                            expected.iterations,
-                            expected.evaluations,
-                            expected.stop
-                        )
-                    );
-                    assert_eq!(count, out.evaluations);
-                    assert!(detail.x.is_nan() && detail.value.is_nan());
-                    assert_eq!(
-                        (detail.iterations, detail.evaluations, detail.column),
-                        (0, 0, u64::MAX)
-                    );
-                    for (a, b, negative, status) in [
-                        (<$t>::NAN, 5.0, false, 769),
-                        (1.0, 1.0, false, 1025),
-                        (0.0, 5.0, true, 1281),
-                        (0.0, 5.0, false, 3),
-                    ] {
-                        let mut bad = o;
-                        if negative {
-                            bad.xtol_abs = -1.0;
-                        } else if status == 3 {
-                            bad.max_evals = 3;
-                        }
-                        let error =
-                            core(|x: $t| (x - 2.0) * (x - 2.0) + 1.0, a, b, &options_of(&bad))
-                                .err();
-                        out = marker;
-                        // SAFETY: pointers name live objects and parabola does not use ctx.
-                        assert_eq!(
-                            unsafe {
-                                export(
-                                    Some(parabola),
-                                    ptr::null_mut(),
-                                    a,
-                                    b,
-                                    &raw const bad,
-                                    &raw mut out,
-                                    &raw mut detail,
-                                )
-                            },
-                            status
-                        );
-                        assert_eq!(out, marker);
-                        let expected = detail_of(error.as_ref());
-                        assert_eq!(
-                            (
-                                detail.x.to_bits(),
-                                detail.value.to_bits(),
-                                detail.iterations,
-                                detail.evaluations,
-                                detail.column
-                            ),
-                            (
-                                expected.x.to_bits(),
-                                expected.value.to_bits(),
-                                expected.iterations,
-                                expected.evaluations,
-                                expected.column
-                            )
-                        );
-                    }
-                    for (f, options, output, status) in [
-                        (None, &raw const o, &raw mut out, 261),
-                        (callback, ptr::null(), &raw mut out, 1285),
-                        (callback, &raw const o, ptr::null_mut(), 1541),
-                    ] {
-                        out = marker;
-                        // SAFETY: null pointers are rejected; other pointers are live.
-                        assert_eq!(
-                            unsafe {
-                                export(
-                                    f,
-                                    ptr::null_mut(),
-                                    0.0,
-                                    5.0,
-                                    options,
-                                    output,
-                                    &raw mut detail,
-                                )
-                            },
-                            status
-                        );
-                        assert_eq!(out, marker);
-                        assert!(detail.x.is_nan() && detail.value.is_nan());
-                        assert_eq!(
-                            (detail.iterations, detail.evaluations, detail.column),
-                            (0, 0, u64::MAX)
-                        );
-                    }
-                    // SAFETY: null ctx and detail are optional; other arguments are valid.
-                    assert_eq!(
-                        unsafe {
-                            export(
-                                Some(parabola),
-                                ptr::null_mut(),
-                                0.0,
-                                5.0,
-                                &raw const o,
-                                &raw mut out,
-                                ptr::null_mut(),
-                            )
-                        },
-                        0
-                    );
+                    let expected = scalar_of(&solver(parabola,0.0,5.0,&options_of(&o))?);
+                    assert_eq!(call!(export; Some(counted),(&raw mut count).cast(),0.0,5.0,&raw const o,&raw mut out,&raw mut d),0);
+                    bits!(out,expected; x,value,lo,hi);
+                    same!(out,expected; iterations,evaluations,stop);
+                    assert_eq!(count,out.evaluations);
+                    check_detail(d,None);
+                    assert_eq!(call!(export; Some(callback),ptr::null_mut(),0.0,5.0,&raw const o,&raw mut out,ptr::null_mut()),0);
                 }
-                let error = ricemath_optim_small::golden::golden(
-                    |_: $t| <$t>::NAN,
-                    0.0,
-                    5.0,
-                    &options_of(&o),
-                )
-                .err();
-                out = marker;
-                // SAFETY: the callback and all required pointers are valid.
-                assert_eq!(
-                    unsafe {
-                        $golden(
-                            Some(nan_fn),
-                            ptr::null_mut(),
-                            0.0,
-                            5.0,
-                            &raw const o,
-                            &raw mut out,
-                            &raw mut detail,
-                        )
-                    },
-                    2
-                );
-                assert_eq!(out, marker);
-                assert_eq!(detail.evaluations, detail_of(error.as_ref()).evaluations);
-                let expected = bracket_of(&ricemath_optim_small::bracket::bracket_min(
-                    |x: $t| (x - 2.0) * (x - 2.0) + 1.0,
-                    0.0,
-                    1.0,
-                    &options_of(&o),
-                )?);
-                let mut bracket = expected;
-                let mut count = 0_u32;
-                // SAFETY: pointers are live and counted receives a unique counter.
-                assert_eq!(
-                    unsafe {
-                        $bracket(
-                            Some(counted),
-                            (&raw mut count).cast(),
-                            0.0,
-                            1.0,
-                            &raw const o,
-                            &raw mut bracket,
-                            &raw mut detail,
-                        )
-                    },
-                    0
-                );
-                assert_eq!(
-                    (
-                        bracket.a.to_bits(),
-                        bracket.b.to_bits(),
-                        bracket.c.to_bits(),
-                        bracket.fa.to_bits(),
-                        bracket.fb.to_bits(),
-                        bracket.fc.to_bits(),
-                        bracket.evaluations
-                    ),
-                    (
-                        expected.a.to_bits(),
-                        expected.b.to_bits(),
-                        expected.c.to_bits(),
-                        expected.fa.to_bits(),
-                        expected.fb.to_bits(),
-                        expected.fc.to_bits(),
-                        expected.evaluations
-                    )
-                );
-                assert_eq!(count, bracket.evaluations);
-                assert!(detail.x.is_nan() && detail.value.is_nan());
-                assert_eq!(
-                    (detail.iterations, detail.evaluations, detail.column),
-                    (0, 0, u64::MAX)
-                );
-                let e = Error::<$t>::NotPositiveDefinite { column: 1 };
-                assert_eq!(error_code(&e, &[]), 4);
-                assert_eq!(detail_of(Some(&e)).column, 1);
                 Ok(())
             }
-        };
+            #[test]
+            fn errors() {
+                let o = options_values(&Options::<$t>::default());
+                for (export,solver) in METHODS {
+                    let mut out = marker();
+                    let mut d = detail_of(None);
+                    for (a,b,negative,status) in [(<$t>::NAN,5.0,false,769),(1.0,1.0,false,1025),(0.0,5.0,true,1281),(0.0,5.0,false,3)] {
+                        let mut bad = o;
+                        if negative { bad.xtol_abs = -1.0; } else if status == 3 { bad.max_evals = 3; }
+                        let error = solver(parabola,a,b,&options_of(&bad)).err();
+                        assert!(error.is_some());
+                        assert_eq!(call!(export; Some(callback),ptr::null_mut(),a,b,&raw const bad,&raw mut out,&raw mut d),status);
+                        assert_eq!(out,marker());
+                        check_detail(d,error.as_ref());
+                    }
+                    let f: RmOptimsmallFn1<$t> = Some(callback);
+                    for (f,options,output,status) in [(None,&raw const o,&raw mut out,261),(f,ptr::null(),&raw mut out,1285),(f,&raw const o,ptr::null_mut(),1541)] {
+                        assert_eq!(call!(export; f,ptr::null_mut(),0.0,5.0,options,output,&raw mut d),status);
+                        assert_eq!(out,marker());
+                        check_detail(d,None);
+                    }
+                }
+                let mut out = marker();
+                let mut d = detail_of(None);
+                let error = ricemath_optim_small::golden::golden(|_: $t| <$t>::NAN,0.0,5.0,&options_of(&o)).err();
+                assert_eq!(call!($golden; Some(nan_fn),ptr::null_mut(),0.0,5.0,&raw const o,&raw mut out,&raw mut d),2);
+                assert_eq!(out,marker());
+                check_detail(d,error.as_ref());
+            }
+            #[test]
+            fn bracket_and_options()->Result<(),Error<$t>> {
+                let mut o = options_values(&Options::<$t>::default());
+                o.max_iter = 1;
+                assert_eq!(call!($default; &raw mut o),0);
+                assert_eq!(o,options_values(&Options::<$t>::default()));
+                assert_eq!(options_values(&options_of(&o)),o);
+                assert_eq!(call!($default; ptr::null_mut()),261);
+                let expected = bracket_of(&ricemath_optim_small::bracket::bracket_min(parabola,0.0,1.0,&options_of(&o))?);
+                let mut out = expected;
+                let mut d = detail_of(None);
+                let mut count = 0_u32;
+                assert_eq!(call!($bracket; Some(counted),(&raw mut count).cast(),0.0,1.0,&raw const o,&raw mut out,&raw mut d),0);
+                bits!(out,expected; a,b,c,fa,fb,fc);
+                same!(out,expected; evaluations);
+                assert_eq!(count,out.evaluations);
+                check_detail(d,None);
+                let e = Error::<$t>::NotPositiveDefinite { column:1 };
+                assert_eq!(error_code(&e,&[]),4);
+                assert_eq!(detail_of(Some(&e)).column,1);
+                Ok(())
+            }
+        }};
     }
     precision!(
         double,
@@ -640,27 +436,24 @@ mod tests {
             (99, c"unknown"),
         ] {
             // SAFETY: the function returns a static terminated string.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_optimsmall_error_kind_name(code)) },
-                name
-            );
+            let actual = unsafe { CStr::from_ptr(rm_optimsmall_error_kind_name(code)) };
+            assert_eq!(actual, name);
         }
         // SAFETY: the function returns a static terminated version string.
-        assert_eq!(
-            unsafe { CStr::from_ptr(rm_optimsmall_version()) }.to_bytes(),
-            ricemath_optim_small::VERSION.as_bytes()
-        );
+        let version = unsafe { CStr::from_ptr(rm_optimsmall_version()) };
+        assert_eq!(version.to_bytes(), ricemath_optim_small::VERSION.as_bytes());
     }
-    #[test]
-    fn layouts() {
-        macro_rules! layout { ($s:ty,$size:expr,$($f:ident:$offset:expr),+) => { assert_eq!(size_of::<$s>(),$size); $(assert_eq!(offset_of!($s,$f),$offset);)+ }; }
-        layout!(RmOptimsmallOptions<f64>,48,max_iter:40,max_evals:44);
-        layout!(RmOptimsmallOptions<f32>,28,max_iter:20,max_evals:24);
-        layout!(RmOptimsmallScalar<f64>,48,iterations:32,evaluations:36,stop:40);
-        layout!(RmOptimsmallScalar<f32>,28,iterations:16,evaluations:20,stop:24);
-        layout!(RmOptimsmallBracket<f64>,56,evaluations:48);
-        layout!(RmOptimsmallBracket<f32>,28,evaluations:24);
-        layout!(RmOptimsmallDetail<f64>,32,iterations:16,evaluations:20,column:24);
-        layout!(RmOptimsmallDetail<f32>,24,iterations:8,evaluations:12,column:16);
+    macro_rules! layout {
+        ($test:ident,$s:ty,$size:expr,$($f:ident:$offset:expr),+) => {
+            #[test] fn $test() { assert_eq!(size_of::<$s>(),$size); $(assert_eq!(offset_of!($s,$f),$offset);)+ }
+        };
     }
+    layout!(options64,RmOptimsmallOptions<f64>,48,max_iter:40,max_evals:44);
+    layout!(options32,RmOptimsmallOptions<f32>,28,max_iter:20,max_evals:24);
+    layout!(scalar64,RmOptimsmallScalar<f64>,48,iterations:32,evaluations:36,stop:40);
+    layout!(scalar32,RmOptimsmallScalar<f32>,28,iterations:16,evaluations:20,stop:24);
+    layout!(bracket64,RmOptimsmallBracket<f64>,56,evaluations:48);
+    layout!(bracket32,RmOptimsmallBracket<f32>,28,evaluations:24);
+    layout!(detail64,RmOptimsmallDetail<f64>,32,iterations:16,evaluations:20,column:24);
+    layout!(detail32,RmOptimsmallDetail<f32>,24,iterations:8,evaluations:12,column:16);
 }
