@@ -250,7 +250,7 @@ func checkPowellValidation[T Float](t *testing.T) {
 			t.Fatalf("%+v: %v calls=%d", c, err, calls)
 		}
 		for i, v := range before {
-			if c.x[i] != v && !(isNaN(c.x[i]) && isNaN(v)) {
+			if c.x[i] != v && (!isNaN(c.x[i]) || !isNaN(v)) {
 				t.Fatal("invalid input changed x")
 			}
 		}
@@ -262,7 +262,7 @@ func TestPowellValidationOrder(t *testing.T) {
 	t.Run("f32", checkPowellValidation[float32])
 }
 
-func checkPowellEdges[T Float](t *testing.T) {
+func checkPowellNonfiniteStart[T Float](t *testing.T) {
 	t.Helper()
 	for _, raw := range []T{T(math.NaN()), T(math.Inf(1)), T(math.Inf(-1))} {
 		x, calls := []T{1}, 0
@@ -272,6 +272,11 @@ func checkPowellEdges[T Float](t *testing.T) {
 			t.Fatalf("start: %v calls=%d x=%v", err, calls, x)
 		}
 	}
+}
+
+func checkPowellEdges[T Float](t *testing.T) {
+	t.Helper()
+	checkPowellNonfiniteStart[T](t)
 	x, calls := []T{1}, uint32(0)
 	m, err := PowellBounded(func(v []T) T {
 		calls++
