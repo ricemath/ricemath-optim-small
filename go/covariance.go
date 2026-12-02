@@ -1,10 +1,8 @@
 package optimsmall
 
-// Covariance writes s^2 (J^T J)^-1, s^2 = 2 cost/(m-n), from a row-major
-// m by n Jacobian. Entry (i,j) has parameter-i times parameter-j units.
-// InvalidInputError checks n, m>n, jac, finite nonnegative cost, cov, work in order.
-// NotPositiveDefiniteError identifies a singular/indefinite normal matrix pivot.
-// Caller supplies n*n cov and n*n+n work entries; trailing entries stay intact.
+// Covariance writes s^2 (J^T J)^-1, s^2=2 cost/(m-n), in parameter-product units.
+// InvalidInputError checks n, m>n, jac, finite nonnegative cost, cov, work in order;
+// NotPositiveDefiniteError identifies a failed normal matrix pivot. Work needs n*n+n entries.
 func Covariance[T Float](jac []T, m, n int, cost T, cov, work []T) error {
 	if err := checkCovariance(jac, m, n, &cost, cov, work); err != nil {
 		return err
@@ -12,10 +10,8 @@ func Covariance[T Float](jac []T, m, n int, cost T, cov, work []T) error {
 	return scaledCovariance(jac, m, n, (cost+cost)/fromLen[T](m-n), cov, work)
 }
 
-// CovarianceUnscaled writes (J^T J)^-1 for known residual standard deviations,
-// in parameter-product units. It requires m>=n and caller-owned cov/work memory.
-// InvalidInputError checks n, m, jac, cov, work before mutation;
-// NotPositiveDefiniteError reports the first failed normal matrix pivot.
+// CovarianceUnscaled writes (J^T J)^-1 in parameter-product units, requiring m>=n.
+// InvalidInputError checks n, m, jac, cov, work; NotPositiveDefiniteError reports a failed pivot.
 func CovarianceUnscaled[T Float](jac []T, m, n int, cov, work []T) error {
 	if err := checkCovariance(jac, m, n, nil, cov, work); err != nil {
 		return err
@@ -23,59 +19,44 @@ func CovarianceUnscaled[T Float](jac []T, m, n int, cov, work []T) error {
 	return scaledCovariance(jac, m, n, T(1), cov, work)
 }
 
-// StandardErrors writes se_i = sqrt(cov_ii) in parameter units.
-// InvalidInputError checks n, cov size, se size, then finite nonnegative diagonals
-// before writing the first n entries of se.
+// StandardErrors writes sqrt(cov_ii) in parameter units. InvalidInputError checks
+// n, cov size, se size, then finite nonnegative diagonals before mutation.
 func StandardErrors[T Float](cov []T, n int, se []T) error {
-	if err := checkMatrix(len(cov), n, "cov"); err != nil {
-		return err
-	}
-	if len(se) < n {
-		return &InvalidInputError{Name: "se", Reason: "must have at least n elements"}
-	}
-	if err := checkCovDiagonal(cov, n, false); err != nil {
-		return err
-	}
-	for i := 0; i < n; i++ {
-		se[i] = sqrt(cov[i*n+i])
-	}
-	return nil
+	return covarianceSummary(cov, n, se, false)
 }
 
-// Correlation writes the unitless cov_ij/sqrt(cov_ii cov_jj), with diagonal 1.
-// InvalidInputError checks n, cov size, corr size, then finite positive diagonals
-// before writing the first n*n entries of corr.
+// Correlation writes unitless cov_ij/sqrt(cov_ii cov_jj), with diagonal 1.
+// InvalidInputError checks n, cov size, corr size, then finite positive diagonals.
 func Correlation[T Float](cov []T, n int, corr []T) error {
+	return covarianceSummary(cov, n, corr, true)
+}
+
+func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error {
 	if err := checkMatrix(len(cov), n, "cov"); err != nil {
 		return err
 	}
-	if len(corr) < n*n {
-		return &InvalidInputError{Name: "corr", Reason: "must have at least n * n elements"}
+	size, name, reason := n, "se", "must have at least n elements"
+	if correlation {
+		size, name, reason = n*n, "corr", "must have at least n * n elements"
 	}
-	if err := checkCovDiagonal(cov, n, true); err != nil {
-		return err
+	if len(out) < size {
+		return &InvalidInputError{Name: name, Reason: reason}
 	}
-	for i := 0; i < n; i++ {
-		for j := 0; j < n; j++ {
-			if i == j {
-				corr[i*n+j] = 1
-			} else {
-				corr[i*n+j] = cov[i*n+j] / sqrt(T(cov[i*n+i]*cov[j*n+j]))
-			}
-		}
-	}
-	return nil
-}
-
-func checkCovDiagonal[T Float](cov []T, n int, positive bool) error {
 	for i := 0; i < n; i++ {
 		d := cov[i*n+i]
-		if !isFinite(d) || d < 0 || (positive && d == 0) {
-			reason := "diagonal must be finite and nonnegative"
-			if positive {
-				reason = "diagonal must be finite and positive"
+		if !isFinite(d) || d < 0 || (correlation && d == 0) {
+			return &InvalidInputError{Name: "cov", Reason: selectValue(correlation, "diagonal must be finite and positive", "diagonal must be finite and nonnegative")}
+		}
+	}
+	for k := range out[:size] {
+		if correlation {
+			i, j := k/n, k%n
+			out[k] = 1
+			if i != j {
+				out[k] = cov[k] / sqrt(T(cov[i*n+i]*cov[j*n+j]))
 			}
-			return &InvalidInputError{Name: "cov", Reason: reason}
+		} else {
+			out[k] = sqrt(cov[k*n+k])
 		}
 	}
 	return nil
