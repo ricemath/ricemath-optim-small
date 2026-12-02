@@ -32,7 +32,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		}
 	}
 	var want []string
-	for _, example := range regexp.MustCompile(`(?s)// docs:start.*?// Output:\n((?:\t// .*\n?)+)`).FindAllStringSubmatch(source, -1) {
+	for _, example := range regexp.MustCompile(`(?s)// docs:start.*?// Output:\n((?:\t// [^\n]*\n?)+)`).FindAllStringSubmatch(source, -1) {
 		for _, line := range strings.Split(strings.TrimSpace(example[1]), "\n") {
 			want = append(want, strings.TrimPrefix(strings.TrimSpace(line), "// "))
 		}

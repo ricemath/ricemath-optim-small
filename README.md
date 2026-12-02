@@ -4,6 +4,8 @@ Rust optimization for engineers and scientists: golden-section and Brent scalar 
 Nelder-Mead and Powell derivative-free minimization, and Levenberg-Marquardt nonlinear least squares,
 with caller-defined units for parameters, objective values, and residuals.
 
+A pure Go port of every function is in `go/` (package `optimsmall`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## What you can compute
 
 Start at the [how-to guide index](docs/guide/index.md), which maps common questions to pages.
