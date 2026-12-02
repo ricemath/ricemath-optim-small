@@ -293,10 +293,7 @@ func lmValidationInputs[T Float](kind, bad string) ([]T, int, Options[T], []T, [
 	want := "InvalidInput:" + bad
 	switch bad {
 	case "x":
-		x = nil
-		m = 0
-		o.MaxIter = 0
-		work = nil
+		x, m, o.MaxIter, work = nil, 0, 0, nil
 	case "finite_x":
 		x[0] = T(math.NaN())
 		want = "InvalidInput:x"
