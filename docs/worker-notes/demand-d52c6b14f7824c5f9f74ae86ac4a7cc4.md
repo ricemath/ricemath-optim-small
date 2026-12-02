@@ -9,3 +9,4 @@ Focused race tests pass: 49 float64 and 35 float32 Golden rows. Both value mutat
 Extended replay to all scalar, vector, residual and Jacobian test problems with Rust operation order. First gate reached Go formatting; formatting fixed, focused race tests and strict lint running.
 All 204 problem fixture checks and both Golden replays pass under race detection; strict Go lint passed before adding adapters for later rows. Full gate rerun in progress.
 Adapter rejection tests pass; fixed one staticcheck style finding. Gate was blocked by read-only staticcheck cache, so rerunning with cache directories under /tmp.
+Gate now passes Rust, no_std, docs, Go lint and race tests; cross builds are running. Cache overrides affect only this command and are not stored as project state.

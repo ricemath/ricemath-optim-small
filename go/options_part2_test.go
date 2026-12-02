@@ -14,9 +14,7 @@ func TestOptionsDefaults(t *testing.T) {
 	if cbrt(27.0) != 3 || o.XtolAbs != math.Sqrt(0x1p-52) || o.FtolRel != 0x1p-52 || o.MaxIter != 10000 || o.MaxEvals != 100000 || o.XTolerance(-2) != 3*o.XtolAbs || o.FTolerance(1) != 2*o.FtolRel {
 		t.Fatal(o)
 	}
-	if err := defaultOptions[float32]().Validate(); err != nil {
-		t.Fatal(err)
-	}
+	check(t, defaultOptions[float32]().Validate() == nil, "float32 defaults")
 }
 
 func TestOptionsValidate(t *testing.T) {
@@ -48,9 +46,7 @@ func TestOptionsValidate(t *testing.T) {
 		}
 	}
 	o := Options[float64]{MaxIter: 1, MaxEvals: 1}
-	if err := o.Validate(); err != nil {
-		t.Fatal(err)
-	}
+	check(t, o.Validate() == nil, "zero tolerances")
 	o.XtolAbs, o.XtolRel, o.MaxIter = -1, math.NaN(), 0
 	var e *InvalidInputError
 	if !errors.As(o.Validate(), &e) || e.Name != "xtol_abs" {
@@ -74,9 +70,7 @@ func TestReplayProblemsAndFloatHelpers(t *testing.T) {
 }
 
 func TestScalarNonFiniteValuesCountAsInfinity(t *testing.T) {
-	if value(1.5) != 1.5 {
-		t.Fatal("finite value changed")
-	}
+	check(t, value(1.5) == 1.5, "finite value changed")
 	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		if !math.IsInf(value(v), 1) || !math.IsInf(float64(value(float32(v))), 1) {
 			t.Fatal(v)
@@ -86,21 +80,15 @@ func TestScalarNonFiniteValuesCountAsInfinity(t *testing.T) {
 
 func TestStop(t *testing.T) {
 	for i, want := range []string{"Tolerance", "Gradient", "SmallStep", "NoProgress"} {
-		if Stop(i).String() != want {
-			t.Fatal(i)
-		}
+		check(t, Stop(i).String() == want, fmt.Sprint(i))
 	}
-	if Stop(-1).String() != "Unknown" || Stop(4).String() != "Unknown" {
-		t.Fatal("invalid stop")
-	}
+	check(t, Stop(-1).String() == "Unknown" && Stop(4).String() == "Unknown", "invalid stop")
 }
 
 func TestGoldenIntervalOrderAndEvaluationCount(t *testing.T) {
 	f := func(x float64) float64 { return exp(x) - 2*x }
 	up, err := Golden(f, -1, 2, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check(t, err == nil, fmt.Sprint(err))
 	down, err := Golden(f, 2, -1, nil)
 	if err != nil || up != down || up.Evaluations != up.Iterations+2 || up.Stop != StopTolerance || math.Abs(up.X-math.Ln2) >= 1e-7 {
 		t.Fatalf("%+v %+v %v", up, down, err)
