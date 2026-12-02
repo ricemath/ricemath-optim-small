@@ -91,12 +91,12 @@ func replayNMBounded[T Float](t *testing.T, file string) {
 		for i, key := range table.Columns {
 			c[key] = row[i]
 		}
-		x, lower, upper := caseList[T](c["x0"]), nmBoundList[T](c["lower"]), nmBoundList[T](c["upper"])
+		x, lower, upper := nmBoundList[T](c["x0"]), nmBoundList[T](c["lower"]), nmBoundList[T](c["upper"])
 		o, calls := caseOptions[T](c), uint32(0)
 		m, err := NelderMeadBounded(func(v []T) T {
 			calls++
 			for i, a := range v {
-				if !(lower[i] <= a && a <= upper[i]) {
+				if lower[i] > a || a > upper[i] || !isFinite(a) {
 					t.Fatalf("outside box: %v", v)
 				}
 			}
@@ -145,11 +145,11 @@ func nmTrace[T Float](t *testing.T, bounded bool) ([]uint64, Minimum[T]) {
 	var m Minimum[T]
 	var err error
 	if bounded {
-		max := T(fromF64[T](math.MaxFloat32))
+		largest := fromF64[T](math.MaxFloat32)
 		if !is32[T]() {
-			max = T(fromF64[T](math.MaxFloat64))
+			largest = fromF64[T](math.MaxFloat64)
 		}
-		m, err = NelderMeadBounded(f, x, []T{-max, -max, -max}, []T{max, max, max}, nil, w)
+		m, err = NelderMeadBounded(f, x, []T{-largest, -largest, -largest}, []T{largest, largest, largest}, nil, w)
 	} else {
 		m, err = NelderMead(f, x, nil, w)
 	}
