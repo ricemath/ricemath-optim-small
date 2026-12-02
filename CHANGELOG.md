@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/` (static and shared library, generated header `capi/include/ricemath_optimsmall.h`, every function in f64 and f32 with C callbacks, no_std static library, not published).
+
 ## 0.1.0 (not yet published)
 
 - Shared API: sealed `Float` (`f32`, `f64`, `libm`), `Error`, `Options`, `Stop`, `Scalar`,
