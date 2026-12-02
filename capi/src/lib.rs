@@ -40,14 +40,15 @@ record!(RmOptimsmallDetail, "Optional error data.", x:T => "Best point, otherwis
 /// Function value at `x`; `ctx` is passed unchanged. The callback must not unwind.
 pub type RmOptimsmallFn1<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
 fn position(kind: i32, name: &str, inputs: &[&str]) -> i32 {
-    inputs
-        .iter()
-        .position(|&s| s == name)
-        .and_then(|k| i32::try_from(k).ok())
-        .and_then(|k| k.checked_add(1))
-        .and_then(|k| k.checked_mul(256))
-        .and_then(|offset| kind.checked_add(offset))
-        .unwrap_or(kind)
+    let k = inputs.iter().position(|&s| s == name);
+    k.and_then(|k| {
+        i32::try_from(k)
+            .ok()?
+            .checked_add(1)?
+            .checked_mul(256)?
+            .checked_add(kind)
+    })
+    .unwrap_or(kind)
 }
 /// Encodes an error kind and its input position; option fields name `options`.
 pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
@@ -116,13 +117,10 @@ pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
     }
     d
 }
-/// Returns the low byte of a status.
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_optimsmall_error_kind(code: i32) -> i32 {
-    code & 255
-}
 macro_rules! kind_names {
     ($($code:literal => $name:literal),+) => {
+        /// Returns the low byte of a status.
+        #[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_error_kind(code:i32)->i32 { code & 255 }
         /// Returns a static, nul-terminated error kind name.
         #[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_error_kind_name(code:i32)->*const c_char {
             match rm_optimsmall_error_kind(code) { $($code => $name,)+ _ => c"unknown" }.as_ptr()
@@ -239,11 +237,7 @@ bracket! { "Finds a downhill bracket.",rm_optimsmall_bracket_min, rm_optimsmall_
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core::{
-        ffi::CStr,
-        mem::{offset_of, size_of},
-        ptr,
-    };
+    use core::{ffi::CStr, mem, ptr};
     macro_rules! call {
         ($f:expr; $($arg:expr),*) => {{
             // SAFETY: tests provide live aligned objects or explicitly supported nulls and valid callbacks.
@@ -353,7 +347,7 @@ mod tests {
     precision! { single,f32, rm_optimsmall_options_default_f32, rm_optimsmall_golden_f32, rm_optimsmall_brent_min_f32, rm_optimsmall_bracket_min_f32 }
     macro_rules! layout {
         ($test:ident,$s:ty,$size:expr,$($f:ident:$offset:expr),+) => {
-            #[test] fn $test() { assert_eq!(size_of::<$s>(),$size); $(assert_eq!(offset_of!($s,$f),$offset);)+ }
+            #[test] fn $test() { assert_eq!(mem::size_of::<$s>(),$size); $(assert_eq!(mem::offset_of!($s,$f),$offset);)+ }
         };
     }
     layout!(options64,RmOptimsmallOptions<f64>,48,max_iter:40,max_evals:44);
