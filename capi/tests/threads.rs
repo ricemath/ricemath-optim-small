@@ -142,12 +142,9 @@ fn scalar(
     };
     (
         code,
-        vec![
-            out.x.to_bits(),
-            out.value.to_bits(),
-            out.lo.to_bits(),
-            out.hi.to_bits(),
-        ],
+        [out.x, out.value, out.lo, out.hi]
+            .map(f64::to_bits)
+            .to_vec(),
         (out.iterations, out.evaluations, 0, out.stop),
         Vec::new(),
     )
@@ -248,14 +245,7 @@ fn run(c: &Case<'_>) -> Snapshot {
             0
         }
     };
-    assert_eq!(
-        ctx.calls,
-        expected,
-        "{} {} {}",
-        c.get("function"),
-        c.get("problem"),
-        c.get("variant")
-    );
+    assert_eq!(ctx.calls, expected, "{:?}", c.fields);
     Snapshot {
         code,
         values,
@@ -288,14 +278,7 @@ fn concurrent_replay() {
                     for offset in 0..cases.len() {
                         let i = (start + offset) % cases.len();
                         let c = &cases[i];
-                        assert_eq!(
-                            run(c),
-                            expected[i],
-                            "{} {} {}",
-                            c.get("function"),
-                            c.get("problem"),
-                            c.get("variant")
-                        );
+                        assert_eq!(run(c), expected[i], "{:?}", c.fields);
                     }
                 }
             });
