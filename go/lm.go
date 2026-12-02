@@ -51,7 +51,7 @@ func LmRobustWorkLen(m, n int) int { return lmAdd(LmWorkLen(m, n), lmAdd(lmAdd(m
 
 // LevenbergMarquardt minimizes sum(r*r)/2 with (J^T J+mu I) dx=-J^T r. Cost has squared residual units; x retains the best parameters. Errors: InvalidInputError (x, m, options, work in order), NonFiniteValueError at start, IterationLimitError with best cost. Nil options use defaults.
 func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
-	evaluate := func(x, r, j, w []T) (uint32, error) { jacobian(x, j); return 0, nil }
+	evaluate := func(x, _, j, _ []T) (uint32, error) { jacobian(x, j); return 0, nil }
 	return runLm(residual, evaluate, x, m, options, work)
 }
 
@@ -161,13 +161,14 @@ func (s lmMemory[T]) step(mu T) (bool, error) {
 	for i := range s.g {
 		s.l[i*n+i] += mu
 	}
-	if CholeskyFactor(s.l, n) != nil {
-		return false, nil
+	positive := CholeskyFactor(s.l, n) == nil
+	if positive {
+		for i, gi := range s.g {
+			s.dx[i] = -gi
+		}
+		return positive, CholeskySolve(s.l, n, s.dx)
 	}
-	for i, gi := range s.g {
-		s.dx[i] = -gi
-	}
-	return true, CholeskySolve(s.l, n, s.dx)
+	return positive, nil
 }
 
 func lmLimit[T Float](fit Minimum[T]) error {
@@ -194,6 +195,19 @@ func lmStart[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T)
 	}
 	mu *= T(1e-3)
 	return fit, mu, nil
+}
+
+func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu, cost T) (T, T) {
+	for i, xi := range x {
+		s.xn[i] = xi + s.dx[i]
+	}
+	residual(s.xn, s.rn)
+	next, pred := lmCost(s.rn), T(0)
+	for i, d := range s.dx {
+		pred += T(d * (T(mu*d) - s.g[i]))
+	}
+	pred *= .5
+	return next, (cost - next) / pred
 }
 
 func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (uint32, error), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
@@ -228,17 +242,8 @@ func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T, []T, []T) (
 			fit.Stop = StopSmallStep
 			return fit, nil
 		}
-		for i, xi := range x {
-			s.xn[i] = xi + s.dx[i]
-		}
-		residual(s.xn, s.rn)
+		next, rho := s.trial(residual, x, mu, fit.Value)
 		fit.Evaluations++
-		next, pred := lmCost(s.rn), T(0)
-		for i, d := range s.dx {
-			pred += T(d * (T(mu*d) - s.g[i]))
-		}
-		pred *= .5
-		rho := (fit.Value - next) / pred
 		if isFinite(next) && rho > 0 {
 			copy(x, s.xn)
 			copy(s.r, s.rn)
@@ -275,6 +280,8 @@ func lmLossTerms[T Float](loss Loss, z T) (T, T) {
 		return T(math.Log1p(float64(z))), 1 / (1 + z)
 	case LossArctan:
 		return T(math.Atan(float64(z))), 1 / (1 + T(z*z))
+	case LossLinear:
+		return z, 1
 	default:
 		return z, 1
 	}

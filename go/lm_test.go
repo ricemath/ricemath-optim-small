@@ -60,29 +60,34 @@ func lmTable[T Float](t *testing.T, name string) []replayCase {
 	return rows
 }
 
+func lmRobustProblem[T Float](c replayCase) ([]T, int, func([]T, []T), func([]T, []T)) {
+	x := []T{1, T(-.1)}
+	m := 8
+	switch c["problem"] {
+	case "quad_fit":
+		x, m = []T{1, .5, .25}, 6
+	case "circle":
+		x, m = []T{0, 0, 1}, 6
+	}
+	r := func(x, r []T) {
+		residualProblem(c["problem"], x, r)
+		if c["outliers"] == "2" {
+			r[1] -= 2
+			r[len(r)-2] += 2
+		}
+	}
+	j := func(x, j []T) { jacobianProblem(c["problem"], x, j) }
+	return x, m, r, j
+}
+
 func robustReplay[T Float](t *testing.T) {
 	fits := map[string]float64{}
 	report := replayReport{}
 	for _, c := range lmTable[T](t, "lm_robust") {
 		report.Rows++
 		loss := map[string]Loss{"linear": LossLinear, "soft_l1": LossSoftL1, "huber": LossHuber, "cauchy": LossCauchy, "arctan": LossArctan}[c["loss"]]
-		x := []T{1, T(-.1)}
-		m := 8
-		switch c["problem"] {
-		case "quad_fit":
-			x, m = []T{1, .5, .25}, 6
-		case "circle":
-			x, m = []T{0, 0, 1}, 6
-		}
+		x, m, r, j := lmRobustProblem[T](c)
 		start := append([]T(nil), x...)
-		r := func(x, r []T) {
-			residualProblem(c["problem"], x, r)
-			if c["outliers"] == "2" {
-				r[1] -= 2
-				r[len(r)-2] += 2
-			}
-		}
-		j := func(x, j []T) { jacobianProblem(c["problem"], x, j) }
 		o := defaultOptions[T]()
 		o.XtolRel = T(selectValue(is32[T](), 1e-4, 1e-9))
 		o.XtolAbs, o.FtolRel = o.XtolRel, o.XtolRel
@@ -282,12 +287,60 @@ func TestLoss(t *testing.T) {
 	failIf(t, Loss(-1).String() != "Unknown" || Loss(5).String() != "Unknown", "invalid loss")
 }
 
+func lmValidationInputs[T Float](kind, bad string) ([]T, int, Options[T], []T, []T, T, string) {
+	x, m, o := []T{0}, 1, defaultOptions[T]()
+	work, weights, scale := make([]T, LmRobustWorkLen(1, 1)), []T{1}, T(1)
+	want := "InvalidInput:" + bad
+	switch bad {
+	case "x":
+		x = nil
+		m = 0
+		o.MaxIter = 0
+		work = nil
+	case "finite_x":
+		x[0] = T(math.NaN())
+		want = "InvalidInput:x"
+	case "m":
+		m = 0
+		o.MaxIter = 0
+		work = nil
+	case "xtol_abs":
+		o.XtolAbs = -1
+		work = nil
+	case "work":
+		work = nil
+	case "extra":
+		switch kind {
+		case "weighted":
+			weights = []T{-1}
+			want = "InvalidInput:weights"
+		case "robust":
+			scale = 0
+			want = "InvalidInput:f_scale"
+		default:
+			return nil, 0, o, nil, nil, 0, ""
+		}
+	case "start":
+		want = "NonFiniteValue"
+	case "limit":
+		o.MaxEvals = 1
+		want = "IterationLimit"
+	case "difference":
+		if kind != "fd" {
+			return nil, 0, o, nil, nil, 0, ""
+		}
+		want = "NonFiniteValue"
+	}
+	return x, m, o, work, weights, scale, want
+}
+
 func lmValidation[T Float](t *testing.T) {
 	for _, kind := range []string{"plain", "fd", "weighted", "robust"} {
 		for _, bad := range []string{"x", "finite_x", "m", "xtol_abs", "work", "extra", "start", "limit", "difference"} {
-			x, m, o := []T{0}, 1, defaultOptions[T]()
-			work, weights, scale := make([]T, LmRobustWorkLen(1, 1)), []T{1}, T(1)
-			want := "InvalidInput:" + bad
+			x, m, o, work, weights, scale, want := lmValidationInputs[T](kind, bad)
+			if want == "" {
+				continue
+			}
 			calls := 0
 			r := func(v, r []T) {
 				calls++
@@ -297,45 +350,6 @@ func lmValidation[T Float](t *testing.T) {
 				}
 			}
 			j := func(_, j []T) { j[0] = 1 }
-			switch bad {
-			case "x":
-				x = nil
-				m = 0
-				o.MaxIter = 0
-				work = nil
-			case "finite_x":
-				x[0] = T(math.NaN())
-				want = "InvalidInput:x"
-			case "m":
-				m = 0
-				o.MaxIter = 0
-				work = nil
-			case "xtol_abs":
-				o.XtolAbs = -1
-				work = nil
-			case "work":
-				work = nil
-			case "extra":
-				if kind == "weighted" {
-					weights = []T{-1}
-					want = "InvalidInput:weights"
-				} else if kind == "robust" {
-					scale = 0
-					want = "InvalidInput:f_scale"
-				} else {
-					continue
-				}
-			case "start":
-				want = "NonFiniteValue"
-			case "limit":
-				o.MaxEvals = 1
-				want = "IterationLimit"
-			case "difference":
-				if kind != "fd" {
-					continue
-				}
-				want = "NonFiniteValue"
-			}
 			var err error
 			switch kind {
 			case "plain":
