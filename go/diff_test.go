@@ -59,15 +59,10 @@ func replayOracleDiff[T Float](t *testing.T, name string, row []string) {
 	}[name]
 	if row[0] == "error" {
 		x = map[string][]T{"empty_x": nil, "nan_x": {T(math.NaN())}, "inf_x": {T(math.Inf(1))}, "short_g": {1}, "short_hess": {1}, "nan_f": {1}, "inf_f": {1}, "trial_nan": {1}}[row[1]]
-		size := 1
-		if row[1] == "short_g" || row[1] == "short_hess" {
-			size = 0
-		}
+		size := selectValue(row[1] == "short_g" || row[1] == "short_hess", 0, 1)
 		_, err := cfg.fn(func([]T) T { return T(math.NaN()) }, x, make([]T, size))
 		want := map[string]string{"empty_x": "InvalidInput:x", "nan_x": "InvalidInput:x", "inf_x": "InvalidInput:x", "short_g": "InvalidInput:g", "short_hess": "InvalidInput:hess"}[row[1]]
-		if want == "" {
-			want = "NonFiniteValue"
-		}
+		want = selectValue(want == "", "NonFiniteValue", want)
 		failIf(t, !errorMatches(want, err), row, err)
 		return
 	}
