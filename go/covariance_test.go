@@ -33,33 +33,33 @@ func replayCovariance[T Float](t *testing.T) {
 	}
 }
 
-func covarianceError[T Float](name string, one, out, work []T) (error, string) {
+func covarianceError[T Float](name string, one, out, work []T) (string, error) {
 	bad := []T{1, 0, 0, -1}
 	switch name {
 	case "unscaled_n0":
-		return CovarianceUnscaled(one, 4, 0, out, work), "n"
+		return "n", CovarianceUnscaled(one, 4, 0, out, work)
 	case "unscaled_m_lt_n":
-		return CovarianceUnscaled(one, 1, 2, out, work), "m"
+		return "m", CovarianceUnscaled(one, 1, 2, out, work)
 	case "unscaled_short_jac":
-		return CovarianceUnscaled(one[:3], 4, 1, out, work), "jac"
+		return "jac", CovarianceUnscaled(one[:3], 4, 1, out, work)
 	case "unscaled_short_cov":
-		return CovarianceUnscaled(one, 2, 2, out[:3], work), "cov"
+		return "cov", CovarianceUnscaled(one, 2, 2, out[:3], work)
 	case "unscaled_short_work":
-		return CovarianceUnscaled(one, 2, 2, out, work[:5]), "work"
+		return "work", CovarianceUnscaled(one, 2, 2, out, work[:5])
 	case "unscaled_singular":
-		return CovarianceUnscaled([]T{0, 0}, 2, 1, out, work), "npd"
+		return "npd", CovarianceUnscaled([]T{0, 0}, 2, 1, out, work)
 	case "se_negative":
-		return StandardErrors(bad, 2, out), "cov"
+		return "cov", StandardErrors(bad, 2, out)
 	case "se_nan":
-		return StandardErrors([]T{T(math.NaN())}, 1, out), "cov"
+		return "cov", StandardErrors([]T{T(math.NaN())}, 1, out)
 	case "se_short_cov":
-		return StandardErrors(one[:3], 2, out), "cov"
+		return "cov", StandardErrors(one[:3], 2, out)
 	case "se_short_se":
-		return StandardErrors(one, 2, out[:1]), "se"
+		return "se", StandardErrors(one, 2, out[:1])
 	case "corr_zero_diag":
-		return Correlation([]T{1, 0, 0, 0}, 2, out), "cov"
+		return "cov", Correlation([]T{1, 0, 0, 0}, 2, out)
 	case "corr_short_corr":
-		return Correlation(one, 2, out[:3]), "corr"
+		return "corr", Correlation(one, 2, out[:3])
 	default:
 		panic("unknown covariance error fixture: " + name)
 	}
@@ -73,7 +73,7 @@ func covarianceErrorRow[T Float](t *testing.T, name string) {
 	for i := range work {
 		work[i] = T(math.NaN())
 	}
-	err, want := covarianceError(name, one, out, work)
+	want, err := covarianceError(name, one, out, work)
 	expected := "InvalidInput:" + want
 	if want == "npd" {
 		expected = "NotPositiveDefinite"
