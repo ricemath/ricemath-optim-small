@@ -95,6 +95,11 @@ pub fn stop_code(s: Stop) -> i32 {
         _ => RM_OPTIMSMALL_STOP_UNKNOWN,
     }
 }
+macro_rules! copy_detail {
+    ($e:expr,$d:ident; $($variant:ident { $($field:ident),+ }),+) => {
+        match $e { $(Some(Error::$variant { $($field),+ }) => { $($d.$field = *$field;)+ })+ _ => {} }
+    };
+}
 /// Initializes detail and copies any data carried by the core error.
 #[must_use]
 pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
@@ -105,23 +110,9 @@ pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
         evaluations: 0,
         column: u64::MAX,
     };
-    match e {
-        Some(Error::IterationLimit {
-            x,
-            value,
-            iterations,
-            evaluations,
-        }) => {
-            d.x = *x;
-            d.value = *value;
-            d.iterations = *iterations;
-            d.evaluations = *evaluations;
-        }
-        Some(Error::NonFiniteValue { evaluations }) => d.evaluations = *evaluations,
-        Some(Error::NotPositiveDefinite { column }) => {
-            d.column = u64::try_from(*column).unwrap_or(u64::MAX);
-        }
-        _ => {}
+    copy_detail!(e,d; IterationLimit { x,value,iterations,evaluations },NonFiniteValue { evaluations });
+    if let Some(Error::NotPositiveDefinite { column }) = e {
+        d.column = u64::try_from(*column).unwrap_or(u64::MAX);
     }
     d
 }
@@ -130,22 +121,15 @@ pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
 pub extern "C" fn rm_optimsmall_error_kind(code: i32) -> i32 {
     code & 255
 }
-/// Returns a static, nul-terminated error kind name.
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_optimsmall_error_kind_name(code: i32) -> *const c_char {
-    match rm_optimsmall_error_kind(code) {
-        0 => c"ok",
-        1 => c"invalid_input",
-        2 => c"non_finite_value",
-        3 => c"iteration_limit",
-        4 => c"not_positive_definite",
-        5 => c"null_pointer",
-        6 => c"panic",
-        7 => c"unknown_error",
-        _ => c"unknown",
-    }
-    .as_ptr()
+macro_rules! kind_names {
+    ($($code:literal => $name:literal),+) => {
+        /// Returns a static, nul-terminated error kind name.
+        #[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_error_kind_name(code:i32)->*const c_char {
+            match rm_optimsmall_error_kind(code) { $($code => $name,)+ _ => c"unknown" }.as_ptr()
+        }
+    };
 }
+kind_names!(0=>c"ok",1=>c"invalid_input",2=>c"non_finite_value",3=>c"iteration_limit",4=>c"not_positive_definite",5=>c"null_pointer",6=>c"panic",7=>c"unknown_error");
 /// Returns the static, nul-terminated core version.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_version() -> *const c_char {
@@ -176,40 +160,37 @@ fn run<T: Float, R>(
     method: impl FnOnce(&mut dyn FnMut(T) -> T, T, T, &Options<T>) -> Result<R, Error<T>>,
 ) -> i32 {
     let mut detail = detail_of(None);
-    let status = if c.f.is_none() {
-        261
-    } else if c.options.is_null() {
-        1285
-    } else if c.out.is_null() {
-        1541
-    } else if let Some(f) = c.f {
-        // SAFETY: the export contract requires readable aligned options; null was rejected.
-        let options = unsafe { *c.options };
-        let mut callback = |x| {
-            // SAFETY: the export contract requires a callable non-unwinding function and valid ctx.
-            unsafe { f(x, c.ctx) }
-        };
-        let invoke = || method(&mut callback, c.a, c.b, &options_of(&options));
-        #[cfg(feature = "std")]
-        let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
-        #[cfg(not(feature = "std"))]
-        let result: Result<_, core::convert::Infallible> = Ok(invoke());
-        match result {
-            Ok(Ok(value)) => {
-                // SAFETY: the export contract requires a writable aligned output; null was rejected.
-                unsafe {
-                    c.out.write(value);
+    let status = match c.f {
+        None => RM_OPTIMSMALL_NULL_POINTER + 256,
+        Some(_) if c.options.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 5,
+        Some(_) if c.out.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 6,
+        Some(f) => {
+            // SAFETY: the export contract requires readable aligned options; null was rejected.
+            let options = unsafe { *c.options };
+            let mut callback = |x| {
+                // SAFETY: the export contract requires a callable non-unwinding function and valid ctx.
+                unsafe { f(x, c.ctx) }
+            };
+            let invoke = || method(&mut callback, c.a, c.b, &options_of(&options));
+            #[cfg(feature = "std")]
+            let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
+            #[cfg(not(feature = "std"))]
+            let result: Result<_, core::convert::Infallible> = Ok(invoke());
+            match result {
+                Ok(Ok(value)) => {
+                    // SAFETY: the export contract requires a writable aligned output; null was rejected.
+                    unsafe {
+                        c.out.write(value);
+                    }
+                    RM_OPTIMSMALL_OK
                 }
-                RM_OPTIMSMALL_OK
+                Ok(Err(e)) => {
+                    detail = detail_of(Some(&e));
+                    error_code(&e, &["f", "ctx", "a", "b", "options", "out", "detail"])
+                }
+                Err(_) => RM_OPTIMSMALL_PANIC,
             }
-            Ok(Err(e)) => {
-                detail = detail_of(Some(&e));
-                error_code(&e, &["f", "ctx", "a", "b", "options", "out", "detail"])
-            }
-            Err(_) => RM_OPTIMSMALL_PANIC,
         }
-    } else {
-        RM_OPTIMSMALL_NULL_POINTER + 256
     };
     if !c.detail.is_null() {
         // SAFETY: the export contract requires a writable aligned detail when non-null.
