@@ -99,17 +99,32 @@ fn inactive_box_matches() {
     let mut w = [0.0; 10];
     let o = Options::default();
     powell(|x| problem("booth", x), &mut a, &o, &mut w).unwrap();
-    powell_bounded(|x| problem("booth", x), &mut b, &[-8.0; 2], &[8.0; 2], &o, &mut w).unwrap();
+    powell_bounded(
+        |x| problem("booth", x),
+        &mut b,
+        &[-8.0; 2],
+        &[8.0; 2],
+        &o,
+        &mut w,
+    )
+    .unwrap();
     assert!(a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5));
     let r = common::replay::<f64, _>("powell", |c| {
         let mut x = c.x0::<f64>();
-        if c.variant == "empty_x" { x.clear(); }
+        if c.variant == "empty_x" {
+            x.clear();
+        }
         let mut w = vec![0.0; powell_work_len(x.len())];
-        if c.variant == "short_work" { w.pop(); }
+        if c.variant == "short_work" {
+            w.pop();
+        }
         let p = c.problem().unwrap();
         let m = powell(|v| p.f(v), &mut x, &c.options(), &mut w)?;
         x.push(m.value);
-        Ok(common::Outcome { values: x, evals: Some(m.evaluations) })
+        Ok(common::Outcome {
+            values: x,
+            evals: Some(m.evaluations),
+        })
     });
     assert_eq!((r.rows, r.error_rows), (54, 6));
 }
