@@ -8,6 +8,7 @@ import (
 // Loss selects dimensionless rho(z), z=(r/fScale)^2; errors are reported by solvers.
 type Loss int
 
+// Supported dimensionless residual losses.
 const (
 	LossLinear Loss = iota // LossLinear uses rho(z)=z.
 	LossSoftL1             // LossSoftL1 uses rho(z)=2*(sqrt(1+z)-1).
@@ -125,7 +126,7 @@ func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Mini
 	fit.Jacobians++
 	n := len(s.g)
 	for i := range s.g {
-		s.g[i] = -subtractProducts(T(0), s.jac[i:], s.r, n)
+		s.g[i] = T(0) - subtractProducts(T(0), s.jac[i:], s.r, n)
 	}
 	for p := range s.a {
 		s.a[p] = 0
@@ -137,14 +138,15 @@ func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Mini
 }
 
 func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu T, fit *Minimum[T]) (T, T) {
-	pred := T(0)
 	for i, xi := range x {
 		s.xn[i] = xi + s.dx[i]
-		pred += T(s.dx[i] * (T(mu*s.dx[i]) - s.g[i]))
 	}
 	residual(s.xn, s.rn)
 	fit.Evaluations++
-	next := lmCost(s.rn)
+	next, pred := lmCost(s.rn), T(0)
+	for i, d := range s.dx {
+		pred += T(d * (T(mu*d) - s.g[i]))
+	}
 	pred *= .5
 	return next, (fit.Value - next) / pred
 }
