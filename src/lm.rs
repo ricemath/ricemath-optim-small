@@ -346,7 +346,7 @@ where
             *v = xi + di;
         }
         residual(xn, rn);
-        fit.evaluations += 1;
+        fit.evaluations += ev + 1;
         let next = cost(rn);
         let pred = T::HALF
             * dx.iter()
@@ -478,8 +478,8 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 /// # See also
 /// [`Loss`], [`levenberg_marquardt_weighted`].
 pub fn levenberg_marquardt_robust<T, R, J>(
-    mut residual: R,
-    mut jacobian: J,
+    residual: R,
+    jacobian: J,
     loss: Loss,
     f_scale: T,
     x: &mut [T],
@@ -502,10 +502,11 @@ where
     if loss == Loss::Linear {
         return levenberg_marquardt(residual, jacobian, x, m, options, work);
     }
+    let (mut rf, mut jf) = (residual, jacobian);
     let (r, rest) = work.split_at_mut(m);
     let (weights, rest) = rest.split_at_mut(m);
     let (previous, scratch) = rest.split_at_mut(x.len());
-    residual(x, r);
+    rf(x, r);
     if r.iter().any(|v| !v.is_finite()) {
         return Err(Error::NonFiniteValue { evaluations: 1 });
     }
@@ -522,15 +523,7 @@ where
         let old_cost = fit.value;
         let mut inner = *options;
         inner.max_evals = options.max_evals - fit.evaluations - 1;
-        let result = levenberg_marquardt_weighted(
-            &mut residual,
-            &mut jacobian,
-            weights,
-            x,
-            m,
-            &inner,
-            scratch,
-        );
+        let result = levenberg_marquardt_weighted(&mut rf, &mut jf, weights, x, m, &inner, scratch);
         fit.iterations += 1;
         let (ev, nj, exhausted) = match result {
             Ok(v) => (v.evaluations, v.jacobians, false),
@@ -538,7 +531,7 @@ where
             Err(e) => return Err(e),
         };
         fit.jacobians += nj;
-        residual(x, r);
+        rf(x, r);
         fit.evaluations += ev + 1;
         fit.value = robust_cost(r, weights, loss, f_scale);
         let change = x
