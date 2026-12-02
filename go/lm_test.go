@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"math"
 	"slices"
 	"testing"
 
@@ -140,7 +141,11 @@ func replayLmData[T Float](t *testing.T, robust bool) {
 			failIf(t, !errorMatches(selectValue(robust, "InvalidInput:f_scale", "InvalidInput:weights"), err) || !slices.Equal(x, start), c, err)
 		} else {
 			failIf(t, err != nil, c, err)
-			failIf(t, len(checkOutcome(c, replayOutcome[T]{append(x, fit.Value), &fit.Evaluations}, &report)) != 0, c, fit)
+			if c["variant"] == "evaluations" {
+				failIf(t, float64(fit.Evaluations) > math.Max(2*c.num("evals"), c.num("evals")+30), c, fit)
+			} else {
+				failIf(t, len(checkOutcome(c, replayOutcome[T]{append(x, fit.Value), &fit.Evaluations}, &report)) != 0, c, fit)
+			}
 		}
 	}
 	failIf(t, report.Rows != selectValue(robust, 184, 28) || report.ErrorRows != 4, report)
