@@ -314,13 +314,16 @@ macro_rules! precision {
             check(c.get("error"), &result, inputs, |d| {
                 let mut x = x.clone(); let mut work = work.clone(); let mut out = marker;
                 let ctx = context(&mut p);
-                // SAFETY: callbacks, context, options and disjoint buffers live through the call; d is optional.
-                let code = unsafe { match name {
-                    "nelder_mead" => $nd(Some(f),ctx,x.as_mut_ptr(),n,&co,work.as_mut_ptr(),work.len(),&raw mut out,d),
-                    "powell" => $pow(Some(f),ctx,x.as_mut_ptr(),n,&co,work.as_mut_ptr(),work.len(),&raw mut out,d),
-                    "levenberg_marquardt" => $lm(Some(residual),Some(jac),ctx,x.as_mut_ptr(),n,m,&co,work.as_mut_ptr(),work.len(),&raw mut out,d),
-                    _ => $fd(Some(residual),ctx,x.as_mut_ptr(),n,m,&co,work.as_mut_ptr(),work.len(),&raw mut out,d),
-                } };
+                let code = match name {
+                    // SAFETY: callback, context, options and disjoint buffers live through the call; d is optional.
+                    "nelder_mead" => unsafe { $nd(Some(f),ctx,x.as_mut_ptr(),n,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                    // SAFETY: callback, context, options and disjoint buffers live through the call; d is optional.
+                    "powell" => unsafe { $pow(Some(f),ctx,x.as_mut_ptr(),n,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                    // SAFETY: callbacks, context, options and disjoint buffers live through the call; d is optional.
+                    "levenberg_marquardt" => unsafe { $lm(Some(residual),Some(jac),ctx,x.as_mut_ptr(),n,m,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                    // SAFETY: callback, context, options and disjoint buffers live through the call; d is optional.
+                    _ => unsafe { $fd(Some(residual),ctx,x.as_mut_ptr(),n,m,&raw const co,work.as_mut_ptr(),work.len(),&raw mut out,d) },
+                };
                 let want = match &result {
                     Ok(v) => minimum_of(v),
                     Err(e) => if let Some((_,value,iterations,evaluations)) = limit_of(e) {
