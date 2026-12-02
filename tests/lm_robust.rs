@@ -5,9 +5,6 @@ use ricemath_optim_small::lm::{
     Loss, levenberg_marquardt, levenberg_marquardt_robust as robust, lm_robust_work_len,
 };
 use ricemath_optim_small::{Error, Float, Options};
-fn num(s: &str) -> f64 {
-    s.parse().unwrap()
-}
 fn replay<T: Float>(data: &str) {
     let mut fits = std::collections::BTreeMap::new();
     let mut counts = (0, 0);
@@ -44,14 +41,20 @@ fn replay<T: Float>(data: &str) {
         o.xtol_abs = o.xtol_rel;
         o.ftol_rel = o.xtol_rel;
         let mut work = vec![T::ZERO; lm_robust_work_len(p.m(), x.len())];
-        let scale = T::from_f64(num(c[4]));
+        let scale = T::from_f64(c[4].parse::<f64>().unwrap());
         let result = robust(r, j, loss, scale, &mut x, p.m(), &o, &mut work);
         counts.0 += 1;
         if c[11] != "-" {
-            let Err(Error::InvalidInput { name, .. }) = result else {
-                panic!("{line}")
-            };
-            assert_eq!(name, "f_scale");
+            assert!(
+                matches!(
+                    result,
+                    Err(Error::InvalidInput {
+                        name: "f_scale",
+                        ..
+                    })
+                ),
+                "{line}"
+            );
             assert_eq!(x, start);
             counts.1 += 1;
             continue;
@@ -59,10 +62,10 @@ fn replay<T: Float>(data: &str) {
         let fit = result.unwrap_or_else(|e| panic!("{line}: {e:?}"));
         let i: usize = c[5].parse().unwrap();
         let actual = if i == x.len() { fit.value } else { x[i] }.to_f64();
-        let oracle = num(c[6]);
-        let bound = num(c[7]) * num(c[8]);
+        let oracle = c[6].parse::<f64>().unwrap();
+        let bound = c[7].parse::<f64>().unwrap() * c[8].parse::<f64>().unwrap();
         assert!((actual - oracle).abs() <= bound, "{actual}: {line}");
-        let cross = num(c[9]);
+        let cross = c[9].parse::<f64>().unwrap();
         assert!((actual - cross).abs() <= bound + (cross - oracle).abs());
         let ev: u32 = c[10].parse().unwrap();
         assert!(fit.evaluations <= (2 * ev).max(ev + 30), "{line}: {fit:?}");
@@ -81,8 +84,8 @@ fn resistance(fits: &std::collections::BTreeMap<(&str, &str, &str, &str, usize),
         let distance = |loss| {
             (0..if name == "exp_fit" { 2 } else { 3 })
                 .map(|i| {
-                    (fits[&(name, loss, "0.1", "2", i)] - fits[&(name, loss, "0.1", "0", i)])
-                        .powi(2)
+                    let d = fits[&(name, loss, "0.1", "2", i)] - fits[&(name, loss, "0.1", "0", i)];
+                    d * d
                 })
                 .sum::<f64>()
         };

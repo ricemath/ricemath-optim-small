@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import math
 import pathlib
 import sys
 from functools import partial
@@ -15,6 +14,7 @@ least_squares = importlib.import_module("scipy.optimize").least_squares
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
+gen = importlib.import_module("gen_fixtures")
 Num = fo.Num
 Scalar = np.float32 | np.float64 | mp.mpf
 Precision = type[np.float32] | type[np.float64]
@@ -41,7 +41,7 @@ def callbacks(name: str, outliers: int, m: Num) -> tuple:
     return residual, partial(fo.jacobian, name, m=m)
 def mirror(name: str, outliers: int, loss: str, scale: float, dtype: Precision) -> tuple:
     """IRLS over the existing numpy LM mirror, with a fresh weighted solve each pass."""
-    m = fo.Num(dtype)
+    m = Num(dtype)
     c, s = m.c, m.c(scale)
     tol = 1e-9 if dtype is np.float64 else 1e-4
     o = mi.Opts(tol, tol, tol, tol, 0., 10000, 100000)
@@ -74,7 +74,7 @@ def rows(dtype: Precision) -> list:
         for loss in ("linear", "soft_l1", "huber", "cauchy", "arctan"):
             for scale in (.1, 1.):
                 x, value, ev = mirror(name, outliers, loss, scale, dtype)
-                m = fo.Num(None, dtype)
+                m = Num(None, dtype)
                 res, jac = callbacks(name, outliers, m)
                 s, n = m.c(scale), len(x)
                 def gradient(*x: tuple, context: tuple = (res, jac, n, loss, s, m)) -> tuple:
@@ -84,14 +84,14 @@ def rows(dtype: Precision) -> list:
                                      for k, v in enumerate(r)) for i in range(n))
                 root = mp.findroot(gradient, [float(v) for v in x], tol=mp.mpf("1e-65"))
                 optimum = sum(s*s*terms(loss, (r/s)**2, m)[0]/2 for r in res(list(root)))
-                xr, _ = callbacks(name, outliers, fo.Num(np.float64, dtype))
+                xr, _ = callbacks(name, outliers, Num(np.float64, dtype))
                 cross = least_squares(xr, [float(v) for v in x], loss=loss, f_scale=float(s),
                                       xtol=1e-13, ftol=1e-13, gtol=1e-13)
                 for i, (oracle, actual, check) in enumerate(zip(
                         [*root, optimum], [*x, value], [*cross.x, cross.cost], strict=True)):
                     bound = (1e-8 if dtype is np.float64 else 1e-3) * (1 + abs(float(oracle)))
                     ratio = 4 * abs(float(actual) - float(oracle)) / bound
-                    k = max(2., 2.**math.ceil(math.log2(max(1., ratio))))
+                    k = max(2., gen.pow2ceil(max(1., ratio)))
                     result.append(["levenberg_marquardt_robust", loss, name, outliers, scale,
                                    i, float(oracle), k, bound, check, ev, "-"])
     result.extend(["levenberg_marquardt_robust", "huber", "exp_fit", 0, scale,
