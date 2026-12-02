@@ -107,9 +107,7 @@ func (s *powellSearch[T]) limit() error {
 	return &IterationLimitError[T]{X: T(math.NaN()), Value: s.fx, Iterations: s.iterations, Evaluations: s.evaluations}
 }
 
-func powellAdd(a, b uint32) uint32 {
-	return uint32(min(uint64(a)+uint64(b), uint64(math.MaxUint32)))
-}
+func powellAdd(a, b uint32) uint32 { return uint32(min(uint64(a)+uint64(b), uint64(math.MaxUint32))) }
 
 func (s *powellSearch[T]) clip(x []T) {
 	box := nmSimplex[T]{lower: s.lower, upper: s.upper}
