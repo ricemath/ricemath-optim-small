@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Given both fixture precisions, when covariance and its summaries run, then all rows meet their generated bounds.
 func TestCovarianceUnscaledCorrelationStandardErrorsReplay(t *testing.T) {
 	replayCovariance[float64](t)
 	replayCovariance[float32](t)
@@ -194,4 +195,38 @@ func covarianceInputs[T Float](t *testing.T) {
 		failIf(t, !errorMatches("InvalidInput:"+item.name, err), item, err)
 		failIf(t, !sameMatrix(cov, []T{7}) || !sameMatrix(work, []T{9, 9}), cov, work)
 	}
+}
+
+func TestCorrelationStandardErrorsInputOrder(t *testing.T) {
+	covarianceSummaries[float64](t)
+	covarianceSummaries[float32](t)
+}
+
+func covarianceSummaries[T Float](t *testing.T) {
+	out := []T{7, 9, 11, 13, 17}
+	for _, item := range []struct {
+		cov     []T
+		n, size int
+		name    string
+	}{
+		{nil, 0, 0, "n"},
+		{nil, -1, 0, "n"},
+		{nil, int(^uint(0) >> 1), 0, "cov"},
+		{[]T{1, 0, 0}, 2, 0, "cov"},
+		{[]T{1, 0, 0, -1}, 2, 0, "out"},
+		{[]T{1, 0, 0, -1}, 2, 4, "cov"},
+		{[]T{1, 0, 0, T(math.Inf(1))}, 2, 4, "cov"},
+	} {
+		seName, corrName := item.name, item.name
+		if item.name == "out" {
+			seName, corrName = "se", "corr"
+		}
+		failIf(t, !errorMatches("InvalidInput:"+seName, StandardErrors(item.cov, item.n, out[:item.size])), item)
+		failIf(t, !errorMatches("InvalidInput:"+corrName, Correlation(item.cov, item.n, out[:item.size])), item)
+		failIf(t, !sameMatrix(out, []T{7, 9, 11, 13, 17}), out)
+	}
+	cov := []T{4, 3, 3, 9, 19}
+	failIf(t, StandardErrors(cov, 2, out) != nil || !sameMatrix(out, []T{2, 3, 11, 13, 17}), out)
+	failIf(t, Correlation(cov, 2, out) != nil || !sameMatrix(out, []T{1, .5, .5, 1, 17}), out)
+	failIf(t, StandardErrors([]T{0}, 1, out) != nil || out[0] != 0, out)
 }
