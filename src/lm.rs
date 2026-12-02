@@ -435,11 +435,10 @@ pub enum Loss {
 /// [`lm_work_len`].
 #[must_use]
 pub const fn lm_robust_work_len(m: usize, n: usize) -> usize {
-    lm_work_len(m, n)
-        .saturating_add(m.saturating_mul(2))
-        .saturating_add(n)
+    lm_work_len(m, n).saturating_add(m.saturating_add(m).saturating_add(n))
 }
 fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
+    let v = z.to_f64();
     match loss {
         Loss::SoftL1 => {
             let s = (T::ONE + z).sqrt();
@@ -447,11 +446,8 @@ fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
         }
         Loss::Huber if z > T::ONE => (T::TWO * z.sqrt() - T::ONE, T::ONE / z.sqrt()),
         Loss::Linear | Loss::Huber => (z, T::ONE),
-        Loss::Cauchy => (T::from_f64(libm::log1p(z.to_f64())), T::ONE / (T::ONE + z)),
-        Loss::Arctan => (
-            T::from_f64(libm::atan(z.to_f64())),
-            T::ONE / (T::ONE + z * z),
-        ),
+        Loss::Cauchy => (T::from_f64(libm::log1p(v)), T::ONE / (T::ONE + z)),
+        Loss::Arctan => (T::from_f64(libm::atan(v)), T::ONE / (T::ONE + z * z)),
     }
 }
 fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T {
