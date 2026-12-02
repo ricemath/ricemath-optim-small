@@ -370,12 +370,12 @@ options_default! { "Writes the default options.",rm_optimsmall_options_default, 
 method_1d! { "Minimizes by golden-section search.",rm_optimsmall_golden, rm_optimsmall_golden_f32, ricemath_optim_small::golden::golden }
 method_1d! { "Minimizes by Brent's method.",rm_optimsmall_brent_min, rm_optimsmall_brent_min_f32, ricemath_optim_small::brent::brent_min }
 bracket! { "Finds a downhill bracket.",rm_optimsmall_bracket_min, rm_optimsmall_bracket_min_f32, ricemath_optim_small::bracket::bracket_min }
-record!(RmOptimsmallMinimum, "C minimum. Status 3 writes the best value and counts, u32::MAX jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged.", value:T => "Best objective value or least-squares cost.", iterations:u32 => "Completed iterations.", evaluations:u32 => "Function or residual evaluations.", jacobians:u32 => "Jacobian evaluations, or u32::MAX when unknown.", stop:i32 => "Stop reason code.");
+record!(RmOptimsmallMinimum, "C minimum. Status 3 writes the best value and counts, `u32::MAX` jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged.", value:T => "Best objective value or least-squares cost.", iterations:u32 => "Completed iterations.", evaluations:u32 => "Function or residual evaluations.", jacobians:u32 => "Jacobian evaluations, or `u32::MAX` when unknown.", stop:i32 => "Stop reason code.");
 convert!("Copies a core minimum without changing float bits.",minimum_of,m:Minimum,RmOptimsmallMinimum; value=m.value,iterations=m.iterations,evaluations=m.evaluations,jacobians=m.jacobians,stop=stop_code(m.stop));
 /// Value at x[0..n]; ctx is passed unchanged. The callback must not unwind.
 pub type RmOptimsmallFnN<T> =
     Option<unsafe extern "C" fn(x: *const T, n: usize, ctx: *mut c_void) -> T>;
-/// Fills all out_len residual or row-major Jacobian entries. The callback must not unwind.
+/// Fills all `out_len` residual or row-major Jacobian entries. The callback must not unwind.
 pub type RmOptimsmallFnVec<T> = Option<
     unsafe extern "C" fn(x: *const T, n: usize, out: *mut T, out_len: usize, ctx: *mut c_void),
 >;
@@ -872,7 +872,7 @@ mod tests {
             fn boundary_errors() {
                 let mut o = options_values(&Options::<$t>::default()); let len = rm_optimsmall_nelder_mead_work_len(2);
                 for with_detail in [true,false] {
-                    for (xlen,wlen,limit,null,status,field,reason) in [(2,len-1,false,false,1537,"work","must hold the simplex and trial points"),(0,len,false,false,769,"x","must be nonempty"),(2,len,true,false,3,"",""),(2,len,false,true,773,"x","the pointer is null")] {
+                    for (xlen,wlen,limit,null,status,field,reason) in [(2,len-1,false,false,1537,"work","must hold the simplex and trial points"),(0,len,false,false,769,"x","must be nonempty and finite"),(2,len,true,false,3,"",""),(2,len,false,true,773,"x","the pointer is null")] {
                         o.max_evals = if limit { 5 } else { 100_000 };
                         let (mut x,mut xc,mut w,mut wc,mut out,mut d) = ([0.0;2],[0.0;2],[0.0;15],[0.0;15],marker(),used_detail());
                         let expected = core_api::nelder_mead(bowl,&mut xc[..xlen],&options_of(&o),&mut wc[..wlen]);
