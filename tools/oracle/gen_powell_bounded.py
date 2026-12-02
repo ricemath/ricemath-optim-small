@@ -7,6 +7,7 @@ import importlib
 import pathlib
 import sys
 from typing import TYPE_CHECKING, cast
+from unittest.mock import patch
 
 import numpy as np
 
@@ -50,47 +51,23 @@ def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: 
         max_iter=100, max_evals=200), m)
     if result.value < fx:
         x, fx = clip([a + result.x*d for a, d in zip(x, u, strict=True)]), result.value
-
     return x, fx, result.evaluations
 
 
 def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
-    """Independent numpy direction-set loop and feasible Brent line searches."""
+    """Reuse the independent Powell loop with feasible lines and clipped extrapolation."""
     name, start, lower, upper, _ = problem
-    c, m = w.dtype, w.m
-    x, lower, upper = ([c(v) for v in seq] for seq in (start, lower, upper))
-    dirs = [[c(i == j) for j in range(len(x))] for i in range(len(x))]
-    ev, it = 1, 0
-
-    def clip(v: list) -> list:
-        return [min(max(a, lo), h) for a, lo, h in zip(v, lower, upper, strict=True)]
-
     def evaluate(v: list) -> object:
-        return fo.fn(name, v, m)
-
-
-    fx = evaluate(x)
-    while it < opts.max_iter and ev < opts.max_evals:
-        it += 1
-        xs, fs, big, ib = list(x), fx, c(0), 0
-        for i, u in enumerate(dirs):
-            fp = fx
-            x, fx, used = bounded_line((x, fx), u, (lower, upper), (w, opts), evaluate)
-            ev += used
-            if fp - fx > big:
-                big, ib = fp - fx, i
-        if c(2)*(fs - fx) <= c(opts.ftol_rel)*(abs(fs) + abs(fx)) + c(opts.ftol_abs):
-            return mi.Minimum(x, fx, it, ev, 0, "Tolerance")
-        d = [a - b for a, b in zip(x, xs, strict=True)]
-        ft = evaluate(clip([a + b for a, b in zip(x, d, strict=True)]))
-        ev += 1
-        a, b = fs - fx - big, fs - ft
-        if ft < fs and c(2)*(fs - c(2)*fx + ft)*(a*a) - big*(b*b) < c(0):
-            x, fx, used = bounded_line((x, fx), d, (lower, upper), (w, opts), evaluate)
-            ev += used
-            dirs[ib], dirs[-1] = dirs[-1], d
-    message = "bounded mirror limit"
-    raise RuntimeError(message)
+        for j, (lo, hi) in enumerate(zip(lower, upper, strict=True)):
+            v[j] = min(max(v[j], w.dtype(lo)), w.dtype(hi))
+        return fo.fn(name, v, w.m)
+    def line(*args: object) -> tuple:
+        f, x, fx, u, options, _ = args
+        return bounded_line((x, fx), u, (lower, upper), (w, options), f)
+    bounds = ([w.dtype(v) for v in seq] for seq in (lower, upper))
+    lower, upper = bounds
+    with patch.object(mi, "_line", line):
+        return mi.powell(evaluate, [w.dtype(v) for v in start], opts, w.m)
 
 
 def write(dtype: type, date: str) -> None:
