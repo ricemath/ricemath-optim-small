@@ -49,9 +49,7 @@ func TestOptionsValidate(t *testing.T) {
 	check(t, o.Validate() == nil, "zero tolerances")
 	o.XtolAbs, o.XtolRel, o.MaxIter = -1, math.NaN(), 0
 	var e *InvalidInputError
-	if !errors.As(o.Validate(), &e) || e.Name != "xtol_abs" {
-		t.Fatal(e)
-	}
+	check(t, errors.As(o.Validate(), &e) && e.Name == "xtol_abs", fmt.Sprint(e))
 }
 
 func TestReplayProblemsAndFloatHelpers(t *testing.T) {
@@ -152,15 +150,11 @@ func TestGoldenInputErrors(t *testing.T) {
 	}
 	_, err := Golden(func(float32) float32 { return float32(math.NaN()) }, 0, 1, nil)
 	var e *NonFiniteValueError
-	if !errors.As(err, &e) || e.Evaluations != 2 {
-		t.Fatal(err)
-	}
+	check(t, errors.As(err, &e) && e.Evaluations == 2, fmt.Sprint(err))
 	o := defaultOptions[float64]()
 	o.MaxIter = 0
 	_, err = Golden(func(x float64) float64 { t.Fatal("invalid options evaluated"); return x }, 0, 1, &o)
-	if !errorMatches("InvalidInput:max_iter", err) {
-		t.Fatal(err)
-	}
+	check(t, errorMatches("InvalidInput:max_iter", err), fmt.Sprint(err))
 }
 
 func TestGoldenZeroToleranceEndsWithoutProgress(t *testing.T) {
@@ -198,9 +192,7 @@ func TestGoldenReplayRejectsPerturbation(t *testing.T) {
 		t.Fatal("called without rows")
 		return replayOutcome[float64]{}, nil
 	})
-	if len(diagnostics) != 1 || !strings.Contains(diagnostics[0], "no rows") {
-		t.Fatal(diagnostics)
-	}
+	check(t, len(diagnostics) == 1 && strings.Contains(diagnostics[0], "no rows"), fmt.Sprint(diagnostics))
 }
 
 func TestReplayAdaptersRejectInvalidResults(t *testing.T) {
