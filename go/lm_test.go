@@ -289,9 +289,9 @@ func lmValidation[T Float](t *testing.T) {
 			work, weights, scale := make([]T, LmRobustWorkLen(1, 1)), []T{1}, T(1)
 			want := "InvalidInput:" + bad
 			calls := 0
-			r := func(_, r []T) {
+			r := func(v, r []T) {
 				calls++
-				r[0] = 1
+				r[0] = v[0] + 1
 				if bad == "start" || (bad == "difference" && calls > 1) {
 					r[0] = T(math.NaN())
 				}
