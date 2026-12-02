@@ -21,11 +21,36 @@ gen = importlib.import_module("gen_fixtures")
 mp, scipy = gen.mp, gen.scipy
 PROBLEMS = [
     ("sphere3", [0, 0, 0], [-4, -1, -4], [0.8, 4, 4], [0.8, -1, 0.5]),
-    ("rosenbrock", [0, 0], [-2]*2, [0.5]*2, [0.5, 0.25]),
+    ("rosenbrock", [0.5, 0.2], [-2]*2, [0.5]*2, [0.5, 0.25]),
     ("beale", [3.5, 0.25], [0, 0.25], [3.5, 1], [3, 0.5]),
     ("booth", [0, 0], [-8]*2, [8]*2, [1, 3]),
     ("sphere3", [0, 0, 0], [0, -4, -4], [0, 4, 4], [0, -2, 0.5]),
 ]
+
+
+def bounded_line(x: list, fx: object, u: list, bounds: tuple,
+                 w: Writer, opts: Opts, evaluate: object) -> tuple:
+    """Search the feasible line with numpy arithmetic and Brent's method."""
+    lower, upper = bounds
+    c, m = w.dtype, w.m
+    def clip(v: list) -> list:
+        return [min(max(a, lo), h) for a, lo, h in zip(v, lower, upper, strict=True)]
+    amin, amax = c(-np.finfo(c).max), c(np.finfo(c).max)
+    for a, d, lo, h in zip(x, u, lower, upper, strict=True):
+        if d != 0:
+            p, q = (lo - a) / d, (h - a) / d
+            amin, amax = max(amin, min(p, q)), min(amax, max(p, q))
+    if amin >= amax or not any(u):
+        return x, fx, 0
+    def g(alpha: object) -> object:
+        return evaluate(clip([a + alpha*d for a, d in zip(x, u, strict=True)]))
+    result = mi.brent_min(g, amin, amax, mi.Opts(
+        opts.xtol_abs, opts.xtol_rel, opts.ftol_abs, opts.ftol_rel,
+        max_iter=100, max_evals=200), m)
+    if result.value < fx:
+        x, fx = clip([a + result.x*d for a, d in zip(x, u, strict=True)]), result.value
+
+    return x, fx, result.evaluations
 
 
 def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
@@ -37,28 +62,11 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     ev, it = 1, 0
 
     def clip(v: list) -> list:
-        return [min(max(a, l), h) for a, l, h in zip(v, lower, upper, strict=True)]
+        return [min(max(a, lo), h) for a, lo, h in zip(v, lower, upper, strict=True)]
 
     def evaluate(v: list) -> object:
         return fo.fn(name, v, m)
 
-    def line(u: list) -> None:
-        nonlocal x, fx, ev
-        amin, amax = c(-np.finfo(c).max), c(np.finfo(c).max)
-        for a, d, l, h in zip(x, u, lower, upper, strict=True):
-            if d != 0:
-                p, q = (l - a) / d, (h - a) / d
-                amin, amax = max(amin, min(p, q)), min(amax, max(p, q))
-        if amin >= amax or not any(u):
-            return
-        def g(alpha: object) -> object:
-            return evaluate(clip([a + alpha*d for a, d in zip(x, u, strict=True)]))
-        result = mi.brent_min(g, amin, amax, mi.Opts(
-            opts.xtol_abs, opts.xtol_rel, opts.ftol_abs, opts.ftol_rel,
-            max_iter=100, max_evals=200), m)
-        ev += result.evaluations
-        if result.value < fx:
-            x, fx = clip([a + result.x*d for a, d in zip(x, u, strict=True)]), result.value
 
     fx = evaluate(x)
     while it < opts.max_iter and ev < opts.max_evals:
@@ -66,7 +74,8 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         xs, fs, big, ib = list(x), fx, c(0), 0
         for i, u in enumerate(dirs):
             fp = fx
-            line(u)
+            x, fx, used = bounded_line(x, fx, u, (lower, upper), w, opts, evaluate)
+            ev += used
             if fp - fx > big:
                 big, ib = fp - fx, i
         if c(2)*(fs - fx) <= c(opts.ftol_rel)*(abs(fs) + abs(fx)) + c(opts.ftol_abs):
@@ -76,9 +85,11 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         ev += 1
         a, b = fs - fx - big, fs - ft
         if ft < fs and c(2)*(fs - c(2)*fx + ft)*(a*a) - big*(b*b) < c(0):
-            line(d)
+            x, fx, used = bounded_line(x, fx, d, (lower, upper), w, opts, evaluate)
+            ev += used
             dirs[ib], dirs[-1] = dirs[-1], d
-    raise RuntimeError("bounded mirror limit")
+    message = "bounded mirror limit"
+    raise RuntimeError(message)
 
 
 def write(dtype: type, date: str) -> None:
@@ -90,10 +101,10 @@ def write(dtype: type, date: str) -> None:
         result = bounded_mirror(problem, w, mi.Opts(xtol, xtol, ftol, ftol))
         xo = [w.o.c(v) for v in optimum]
         fs = fo.fn(name, xo, w.o)
-        gradient = [mp.diff(lambda z, j=j: fo.fn(name, xo[:j] + [z] + xo[j+1:], w.o), v)
+        gradient = [mp.diff(lambda z, j=j, name=name, xo=xo: fo.fn(name, [*xo[:j], z, *xo[j+1:]], w.o), v)
                     for j, v in enumerate(xo)]
-        for v, l, h, g in zip(xo, lower, upper, gradient, strict=True):
-            assert (l == h or (v == w.o.c(l) and g >= -mp.mpf("1e-60")) or
+        for v, lo, h, g in zip(xo, lower, upper, gradient, strict=True):
+            assert (lo == h or (v == w.o.c(lo) and g >= -mp.mpf("1e-60")) or
                     (v == w.o.c(h) and g <= mp.mpf("1e-60")) or abs(g) < mp.mpf("1e-60"))
         lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.fn(nm, v, w.o), xo))
         sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol, slope=max(1, *map(abs, gradient)))
@@ -125,7 +136,8 @@ def write(dtype: type, date: str) -> None:
                     f"InvalidInput:{error}")
         w.rows[-1].extend((lo, hi))
     suffix = "" if dtype is np.float64 else "_f32"
-    path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"powell_bounded{suffix}.tsv"
+    folder = pathlib.Path(__file__).resolve().parents[2] / "tests/data"
+    path = folder / f"powell_bounded{suffix}.tsv"
     path.parent.mkdir(exist_ok=True)
     header = [(f"# generator: tools/oracle/gen_powell_bounded.py 1.0; "
         f"python {sys.version.split()[0]}; "
