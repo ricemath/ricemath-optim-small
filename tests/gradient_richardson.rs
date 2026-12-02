@@ -70,7 +70,7 @@ fn replay<T: Float>(data: &str) {
             let mut g = vec![T::ZERO; x.len()];
             assert_eq!(
                 gradient_richardson(|v| problem(fields[1], v), &mut x, &mut g).unwrap(),
-                4 * x.len() as u32
+                4 * u32::try_from(x.len()).unwrap()
             );
             continue;
         }
