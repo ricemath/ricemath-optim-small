@@ -126,7 +126,6 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 }
 
 /// Minimizes inside finite inclusive box bounds; uses [`powell_work_len`] workspace.
-/// Feasible Brent lines and clipped extrapolation permit fixed coordinates.
 ///
 /// # Usage
 /// Use for a small derivative-free objective; non-unimodal lines can cause stagnation.
@@ -299,12 +298,11 @@ fn line<T: Float, F: FnMut(&[T]) -> T>(
     let mut amax = T::MAX;
     if let Some((lower, upper)) = bounds {
         for (((xj, uj), l), h) in x.iter().zip(u).zip(lower).zip(upper) {
-            if *uj > T::ZERO {
-                amin = amin.max((*l - *xj) / *uj);
-                amax = amax.min((*h - *xj) / *uj);
-            } else if *uj < T::ZERO {
-                amin = amin.max((*h - *xj) / *uj);
-                amax = amax.min((*l - *xj) / *uj);
+            if uj.abs() > T::ZERO {
+                let a = (*l - *xj) / *uj;
+                let b = (*h - *xj) / *uj;
+                amin = amin.max(a.min(b));
+                amax = amax.min(a.max(b));
             }
         }
         if amin >= amax || u.iter().all(|v| v.abs() <= T::ZERO) {

@@ -68,10 +68,10 @@ fn replay<T: Float>(data: &str) {
         }
         assert_eq!(m.evaluations, calls);
         assert_eq!(m.evaluations, r[18].parse::<u32>().unwrap());
-        let y = match r[2] {
-            "x" => x[r[10].parse::<usize>().unwrap()].to_f64(),
-            "f" => m.value.to_f64(),
-            _ => panic!("variant"),
+        let y = if r[2] == "f" {
+            m.value.to_f64()
+        } else {
+            x[r[10].parse::<usize>().unwrap()].to_f64()
         };
         let number = |i: usize| r[i].parse::<f64>().unwrap();
         let (oracle, bound, cross) = (number(12), number(15) * number(16), number(17));
