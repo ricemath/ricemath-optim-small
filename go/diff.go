@@ -3,12 +3,11 @@ package optimsmall
 import "math"
 
 func checkDiffX[T Float](x []T) error {
+	bad := len(x) == 0
 	for _, v := range x {
-		if !isFinite(v) {
-			return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
-		}
+		bad = bad || !isFinite(v)
 	}
-	if len(x) == 0 {
+	if bad {
 		return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
 	}
 	return nil
@@ -16,10 +15,7 @@ func checkDiffX[T Float](x []T) error {
 
 func diffStep[T Float](x, h0 T) T {
 	h := h0 * abs(x)
-	if h == 0 {
-		return h0
-	}
-	return h
+	return selectValue(h == 0, h0, h)
 }
 
 func addEvaluations(n, step uint32) uint32 {
@@ -44,11 +40,7 @@ func centralGradient[T Float](f func([]T) T, x, g []T, richardson bool) (uint32,
 		return 0, &InvalidInputError{Name: "g", Reason: "must hold at least x.len() entries"}
 	}
 	h0 := cbrt(epsilon[T]())
-	steps := 1
-	if richardson {
-		h0 = sqrt(h0)
-		steps = 2
-	}
+	h0, steps := selectValue(richardson, sqrt(h0), h0), selectValue(richardson, 2, 1)
 	evaluations := uint32(0)
 	for j, xj := range x {
 		h := diffStep(xj, h0)
@@ -63,10 +55,7 @@ func centralGradient[T Float](f func([]T) T, x, g []T, richardson bool) (uint32,
 			}
 			d[i] = (fp - fm) / (xp - xm)
 		}
-		g[j] = d[0]
-		if richardson {
-			g[j] = d[1] + (d[1]-d[0])/3
-		}
+		g[j] = selectValue(richardson, d[1]+(d[1]-d[0])/3, d[0])
 	}
 	return evaluations, nil
 }
@@ -135,10 +124,7 @@ func HessianFd[T Float](f func([]T) T, x, hess []T) (uint32, error) {
 		for j := i; j < n; j++ {
 			xj := x[j]
 			hj := T(xj+diffStep(xj, h0)) - xj
-			signs := [][2]T{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
-			if i == j {
-				signs = [][2]T{{1, 1}, {-1, -1}}
-			}
+			signs := selectValue(i == j, [][2]T{{1, 1}, {-1, -1}}, [][2]T{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}})
 			var v [4]T
 			for k, sign := range signs {
 				v[k] = diffSample(f, x, i, xi+T(sign[0]*hi), j, xj+T(sign[1]*hj), &evaluations)
@@ -146,10 +132,7 @@ func HessianFd[T Float](f func([]T) T, x, hess []T) (uint32, error) {
 					return 0, &NonFiniteValueError{Evaluations: evaluations}
 				}
 			}
-			entry := (v[0] - v[1] - v[2] + v[3]) / (T(4*hi) * hj)
-			if i == j {
-				entry = (v[0] - T(2*f0) + v[1]) / (hi * hi)
-			}
+			entry := selectValue(i == j, (v[0]-T(2*f0)+v[1])/(hi*hi), (v[0]-v[1]-v[2]+v[3])/(T(4*hi)*hj))
 			hess[i*n+j], hess[j*n+i] = entry, entry
 		}
 	}

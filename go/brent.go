@@ -47,35 +47,23 @@ func (s *brentSearch[T]) trial(mid, t1, t2 T) T {
 			s.e, s.d = s.d, p/q
 			u := s.x + s.d
 			if u-s.lo < t2 || s.hi-u < t2 {
-				s.d = -t1
-				if s.x < mid {
-					s.d = t1
-				}
+				s.d = selectValue(s.x < mid, t1, -t1)
 			}
 			parabolic = true
 		}
 	}
 	if !parabolic {
-		s.e = s.lo - s.x
-		if s.x < mid {
-			s.e = s.hi - s.x
-		}
+		s.e = selectValue(s.x < mid, s.hi, s.lo) - s.x
 		s.d = fromF64[T](0.3819660112501051) * s.e
 	}
 	if abs(s.d) >= t1 {
 		return s.x + s.d
 	}
-	if s.d > 0 {
-		return s.x + t1
-	}
-	return s.x - t1
+	return s.x + selectValue(s.d > 0, t1, -t1)
 }
 
 func (s *brentSearch[T]) update(u, fu T) {
-	point := u
-	if fu <= s.fx {
-		point = s.x
-	}
+	point := selectValue(fu <= s.fx, s.x, u)
 	if (u < s.x) == (fu <= s.fx) {
 		s.hi = point
 	} else {
@@ -88,4 +76,12 @@ func (s *brentSearch[T]) update(u, fu T) {
 	} else if fu <= s.fv || s.v == s.x || s.v == s.w {
 		s.v, s.fv = u, fu
 	}
+}
+
+// selectValue keeps conditional scalar choices explicit without changing arithmetic.
+func selectValue[T any](condition bool, yes, no T) T {
+	if condition {
+		return yes
+	}
+	return no
 }
