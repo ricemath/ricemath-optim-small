@@ -4,7 +4,7 @@
 //! Optional caller-owned detail is reset on every call. Returned strings are static and must not be freed.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::{c_char, c_void};
-use ricemath_optim_small::{Bracket, Error, Float, Options, Scalar, Stop};
+use ricemath_optim_small::{Bracket, Error, Float, Minimum, Options, Scalar, Stop};
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler.
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -370,6 +370,158 @@ options_default! { "Writes the default options.",rm_optimsmall_options_default, 
 method_1d! { "Minimizes by golden-section search.",rm_optimsmall_golden, rm_optimsmall_golden_f32, ricemath_optim_small::golden::golden }
 method_1d! { "Minimizes by Brent's method.",rm_optimsmall_brent_min, rm_optimsmall_brent_min_f32, ricemath_optim_small::brent::brent_min }
 bracket! { "Finds a downhill bracket.",rm_optimsmall_bracket_min, rm_optimsmall_bracket_min_f32, ricemath_optim_small::bracket::bracket_min }
+record!(RmOptimsmallMinimum, "C minimum. Status 3 writes the best value and counts, u32::MAX jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged.", value:T => "Best objective value or least-squares cost.", iterations:u32 => "Completed iterations.", evaluations:u32 => "Function or residual evaluations.", jacobians:u32 => "Jacobian evaluations, or u32::MAX when unknown.", stop:i32 => "Stop reason code.");
+convert!("Copies a core minimum without changing float bits.",minimum_of,m:Minimum,RmOptimsmallMinimum; value=m.value,iterations=m.iterations,evaluations=m.evaluations,jacobians=m.jacobians,stop=stop_code(m.stop));
+/// Value at x[0..n]; ctx is passed unchanged. The callback must not unwind.
+pub type RmOptimsmallFnN<T> = Option<unsafe extern "C" fn(x:*const T,n:usize,ctx:*mut c_void)->T>;
+/// Fills all out_len residual or row-major Jacobian entries. The callback must not unwind.
+pub type RmOptimsmallFnVec<T> = Option<unsafe extern "C" fn(x:*const T,n:usize,out:*mut T,out_len:usize,ctx:*mut c_void)>;
+fn caught<T: Float,R>(invoke:impl FnOnce()->Result<R,Error<T>>)->Result<Result<R,Error<T>>,Fault> {
+    #[cfg(feature="std")]
+    let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
+    #[cfg(not(feature="std"))]
+    let result:Result<_,core::convert::Infallible> = Ok(invoke());
+    result.map_err(|_| Fault::new(RM_OPTIMSMALL_PANIC,"","the library had an internal error"))
+}
+fn minimum_limit<T:Float>(e:&Error<T>)->Option<RmOptimsmallMinimum<T>> {
+    limit_of(e).map(|(_,value,iterations,evaluations)| RmOptimsmallMinimum { value,iterations,evaluations,jacobians:u32::MAX,stop:RM_OPTIMSMALL_STOP_UNKNOWN })
+}
+macro_rules! slice_ref {
+    ($p:ident,$len:ident) => {{
+        // SAFETY: the export requires readable aligned storage of len elements; null was rejected.
+        unsafe { core::slice::from_raw_parts($p,$len) }
+    }};
+}
+macro_rules! slice_mut {
+    ($p:ident,$len:ident) => {{
+        // SAFETY: the export requires disjoint writable aligned storage of len elements; null was rejected.
+        unsafe { core::slice::from_raw_parts_mut($p,$len) }
+    }};
+}
+macro_rules! callback_n {
+    ($f:ident,$ctx:ident) => { |x:&[_]| {
+        // SAFETY: the export requires a callable non-unwinding callback and valid ctx; x lives through the call.
+        unsafe { $f(x.as_ptr(),x.len(),$ctx) }
+    } };
+}
+macro_rules! callback_vec {
+    ($f:ident,$ctx:ident) => { |x:&[_],out:&mut [_]| {
+        // SAFETY: callback is valid by the export contract; core supplies disjoint live slices for this call.
+        unsafe { $f(x.as_ptr(),x.len(),out.as_mut_ptr(),out.len(),$ctx) }
+    } };
+}
+macro_rules! emit {
+    (unit,$r:ident,$inputs:ident) => { $r.map_err(|e| fault_of(&e,$inputs)) };
+    (count,$r:ident,$inputs:ident,$out:ident) => {{
+        let value = $r.map_err(|e| fault_of(&e,$inputs))?;
+        // SAFETY: export requires aligned writable output; null was rejected.
+        unsafe { $out.write(value); }
+        Ok(())
+    }};
+    (minimum,$r:ident,$inputs:ident,$out:ident) => {{
+        let (value,status) = match $r { Ok(m)=>(Some(minimum_of(&m)),Ok(())),Err(e)=>(minimum_limit(&e),Err(fault_of(&e,$inputs))) };
+        if let Some(value) = value {
+            // SAFETY: export requires aligned writable output; null was rejected.
+            unsafe { $out.write(value); }
+        }
+        status
+    }};
+}
+macro_rules! slice_export {
+    ($name:ident,($($arg:ident:$ty:ty),*),$detail:ident,[$($cb:ident),*],[$($pointer:ident),*],$inputs:ident,$body:block) => {
+        /// Calls the corresponding core method, preserving its slice mutations on every status.
+        /// # Safety
+        /// All required pointers, even for empty slices, must be non-null, aligned and valid for their stated lengths.
+        /// Slices and output structs must not overlap; mutable storage must be writable and uniquely borrowed.
+        /// Options must be readable. Callbacks must fill every output element, must not unwind, and must accept ctx.
+        /// Detail may be null; otherwise it must be writable, aligned and disjoint from all other storage.
+        #[unsafe(no_mangle)] pub unsafe extern "C" fn $name($($arg:$ty,)*$detail:*mut RmOptimsmallErrorDetail)->i32 {
+            let $inputs = &[$(stringify!($arg),)*"detail"];
+            let result = (|| {
+                let null = |name| Fault::new(position(RM_OPTIMSMALL_NULL_POINTER,name,$inputs),name,"the pointer is null");
+                $(let $cb = $cb.ok_or_else(|| null(stringify!($cb)))?;)*
+                $(if $pointer.is_null() { return Err(null(stringify!($pointer))); })*
+                $body
+            })();
+            finish(result,$detail)
+        }
+    };
+}
+macro_rules! factor {
+    ($name:ident,$t:ty) => { slice_export!($name,(a:*mut $t,a_len:usize,n:usize),detail,[],[a],inputs,{
+        let result = caught(|| ricemath_optim_small::cholesky_factor(slice_mut!(a,a_len),n))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! solve {
+    ($name:ident,$t:ty) => { slice_export!($name,(l:*const $t,l_len:usize,n:usize,b:*mut $t,b_len:usize),detail,[],[l,b],inputs,{
+        let result = caught(|| ricemath_optim_small::cholesky_solve(slice_ref!(l,l_len),n,slice_mut!(b,b_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! covariance {
+    ($name:ident,$t:ty) => { slice_export!($name,(jac:*const $t,jac_len:usize,m:usize,n:usize,cost:$t,cov:*mut $t,cov_len:usize,work:*mut $t,work_len:usize),detail,[],[jac,cov,work],inputs,{
+        let result = caught(|| ricemath_optim_small::covariance(slice_ref!(jac,jac_len),m,n,cost,slice_mut!(cov,cov_len),slice_mut!(work,work_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! gradient {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,g:*mut $t,g_len:usize,out_evaluations:*mut u32),detail,[f],[x,g,out_evaluations],inputs,{
+        let result = caught(|| ricemath_optim_small::gradient_fd(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(g,g_len)))?;
+        emit!(count,result,inputs,out_evaluations)
+    }); };
+}
+macro_rules! jacobian {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnVec<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,r0:*const $t,r0_len:usize,jac:*mut $t,jac_len:usize,work:*mut $t,work_len:usize,out_evaluations:*mut u32),detail,[f],[x,r0,jac,work,out_evaluations],inputs,{
+        let result = caught(|| ricemath_optim_small::jacobian_fd(callback_vec!(f,ctx),slice_mut!(x,x_len),slice_ref!(r0,r0_len),slice_mut!(jac,jac_len),slice_mut!(work,work_len)))?;
+        emit!(count,result,inputs,out_evaluations)
+    }); };
+}
+macro_rules! minimize {
+    ($name:ident,$t:ty,$method:path) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[f],[x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| $method(callback_n!(f,ctx),slice_mut!(x,x_len),&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! lm {
+    ($name:ident,$t:ty) => { slice_export!($name,(residual:RmOptimsmallFnVec<$t>,jacobian:RmOptimsmallFnVec<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,m:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[residual,jacobian],[x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| ricemath_optim_small::levenberg_marquardt(callback_vec!(residual,ctx),callback_vec!(jacobian,ctx),slice_mut!(x,x_len),m,&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! lm_fd {
+    ($name:ident,$t:ty) => { slice_export!($name,(residual:RmOptimsmallFnVec<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,m:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[residual],[x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| ricemath_optim_small::levenberg_marquardt_fd(callback_vec!(residual,ctx),slice_mut!(x,x_len),m,&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! pair {
+    ($shape:ident,$double:ident,$single:ident $(,$method:path)?) => { $shape!($double,f64 $(,$method)?); $shape!($single,f32 $(,$method)?); };
+}
+pair!(factor,rm_optimsmall_cholesky_factor,rm_optimsmall_cholesky_factor_f32);
+pair!(solve,rm_optimsmall_cholesky_solve,rm_optimsmall_cholesky_solve_f32);
+pair!(covariance,rm_optimsmall_covariance,rm_optimsmall_covariance_f32);
+pair!(gradient,rm_optimsmall_gradient_fd,rm_optimsmall_gradient_fd_f32);
+pair!(jacobian,rm_optimsmall_jacobian_fd,rm_optimsmall_jacobian_fd_f32);
+pair!(minimize,rm_optimsmall_nelder_mead,rm_optimsmall_nelder_mead_f32,ricemath_optim_small::nelder_mead);
+pair!(minimize,rm_optimsmall_powell,rm_optimsmall_powell_f32,ricemath_optim_small::powell);
+pair!(lm,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_f32);
+pair!(lm_fd,rm_optimsmall_levenberg_marquardt_fd,rm_optimsmall_levenberg_marquardt_fd_f32);
+/// Returns the core simplex workspace length for n coordinates.
+#[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_nelder_mead_work_len(n:usize)->usize { ricemath_optim_small::nelder_mead_work_len(n) }
+/// Returns the core direction-set workspace length for n coordinates.
+#[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_powell_work_len(n:usize)->usize { ricemath_optim_small::powell_work_len(n) }
+/// Returns the saturating core least-squares workspace length for m residuals and n coordinates.
+#[unsafe(no_mangle)] pub extern "C" fn rm_optimsmall_lm_work_len(m:usize,n:usize)->usize { ricemath_optim_small::lm_work_len(m,n) }
 #[cfg(test)]
 mod tests {
     use super::*;
