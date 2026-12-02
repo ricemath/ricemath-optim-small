@@ -28,9 +28,10 @@ PROBLEMS = [
 ]
 
 
-def bounded_line(x: list, fx: object, u: list, bounds: tuple,
-                 w: Writer, *, opts: Opts, evaluate: object) -> tuple:
+def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: object) -> tuple:
     """Search the feasible line with numpy arithmetic and Brent's method."""
+    x, fx = point
+    w, opts = oracle
     lower, upper = bounds
     c, m = w.dtype, w.m
     def clip(v: list) -> list:
@@ -74,7 +75,7 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         xs, fs, big, ib = list(x), fx, c(0), 0
         for i, u in enumerate(dirs):
             fp = fx
-            x, fx, used = bounded_line(x, fx, u, (lower, upper), w, opts=opts, evaluate=evaluate)
+            x, fx, used = bounded_line((x, fx), u, (lower, upper), (w, opts), evaluate)
             ev += used
             if fp - fx > big:
                 big, ib = fp - fx, i
@@ -85,7 +86,7 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         ev += 1
         a, b = fs - fx - big, fs - ft
         if ft < fs and c(2)*(fs - c(2)*fx + ft)*(a*a) - big*(b*b) < c(0):
-            x, fx, used = bounded_line(x, fx, d, (lower, upper), w, opts=opts, evaluate=evaluate)
+            x, fx, used = bounded_line((x, fx), d, (lower, upper), (w, opts), evaluate)
             ev += used
             dirs[ib], dirs[-1] = dirs[-1], d
     message = "bounded mirror limit"
