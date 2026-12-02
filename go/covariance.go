@@ -43,14 +43,13 @@ func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error
 		}
 	}
 	for k := range out[:size] {
-		if correlation {
-			i, j := k/n, k%n
-			out[k] = 1
-			if i != j {
-				out[k] = cov[k] / sqrt(T(cov[i*n+i]*cov[j*n+j]))
-			}
-		} else {
+		i, j := k/n, k%n
+		if !correlation {
 			out[k] = sqrt(cov[k*n+k])
+		} else if i == j {
+			out[k] = 1
+		} else {
+			out[k] = cov[k] / sqrt(T(cov[i*n+i]*cov[j*n+j]))
 		}
 	}
 	return nil
@@ -84,14 +83,12 @@ func checkCovariance[T Float](jac []T, m, n int, cost *T, cov, work []T) error {
 
 func scaledCovariance[T Float](jac []T, m, n int, s2 T, cov, work []T) error {
 	a, b := work[:n*n], work[n*n:n*n+n]
-	for i := 0; i < n; i++ {
-		for j := 0; j < n; j++ {
-			sum := T(0)
-			for k := 0; k < m; k++ {
-				sum += T(jac[k*n+i] * jac[k*n+j])
-			}
-			a[i*n+j] = sum
+	for p := range a {
+		i, j, sum := p/n, p%n, T(0)
+		for k := 0; k < m; k++ {
+			sum += T(jac[k*n+i] * jac[k*n+j])
 		}
+		a[p] = sum
 	}
 	if err := CholeskyFactor(a, n); err != nil {
 		return err

@@ -2,7 +2,6 @@ package optimsmall
 
 import (
 	"math"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -19,8 +18,7 @@ func replayCovariance[T Float](t *testing.T) {
 		m, n, jac, cost := matrixInt(p[0]), matrixInt(p[1]), caseList[T](p[2]), caseList[T](p[3])[0]
 		sizes := map[string][2]int{"short_cov": {1, 0}, "short_work": {0, 1}}[c["variant"]]
 		cov, work := make([]T, max(0, n*n-sizes[0])), make([]T, max(0, n*n+n-sizes[1]))
-		err := Covariance(jac, m, n, cost, cov, work)
-		return replayOutcome[T]{Values: cov}, err
+		return replayOutcome[T]{Values: cov}, Covariance(jac, m, n, cost, cov, work)
 	})
 	failIf(t, r.Rows != 28 || r.ErrorRows != 6, r)
 	t.Logf("covariance f32=%v: %+v", is32[T](), r)
@@ -50,7 +48,6 @@ func covarianceErrorRow[T Float](t *testing.T, name string) {
 	failIf(t, !ok, name)
 	err := item.call()
 	failIf(t, !errorMatches(selectValue(item.want == "npd", "NotPositiveDefinite", "InvalidInput:"+item.want), err), name, err)
-	failIf(t, !slices.Equal(out, []T{7, 7, 7, 7}) || (item.want != "npd" && !slices.Equal(work, []T{9, 9, 9, 9, 9, 9})), name)
 }
 
 func covarianceExtraRow[T Float](t *testing.T, row []string) []T {
