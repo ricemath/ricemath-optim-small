@@ -215,6 +215,22 @@ func TestGoldenReplayRejectsPerturbation(t *testing.T) {
 	}
 }
 
+func TestReplayAdaptersRejectInvalidResults(t *testing.T) {
+	var bracket, minimum, slice replayErrors
+	replayBracket(&bracket, func(func(float64) float64, float64, float64, *Options[float64]) (Bracket[float64], error) {
+		return Bracket[float64]{Fb: 1}, nil
+	})
+	replayMinimum(&minimum, "nelder_mead", func(int) int { return 0 }, func(func([]float64) float64, []float64, []float64, *Options[float64]) (Minimum[float64], error) {
+		return Minimum[float64]{}, nil
+	})
+	replaySlice(&slice, "golden", func(c replayCase) replayCase { return c }, func(replayCase) ([]float64, error) { return nil, nil })
+	for _, diagnostics := range []replayErrors{bracket, minimum, slice} {
+		if len(diagnostics) != 1 || !strings.HasPrefix(diagnostics[0], "failed rows") {
+			t.Fatal(diagnostics)
+		}
+	}
+}
+
 func TestOptionsGivenDocumentationWhenCheckedThenMatchRust(t *testing.T) {
 	sections := "/// # Usage\n/// # Examples\n/// # See also\n"
 	cases := []struct {
