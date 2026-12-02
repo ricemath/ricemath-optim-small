@@ -1,6 +1,5 @@
 """Generate robust LM roots, scipy cross-checks and independently mirrored bounds."""
 import argparse
-import csv
 import importlib
 import math
 import pathlib
@@ -14,10 +13,8 @@ least_squares = importlib.import_module("scipy.optimize").least_squares
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
-LOSSES = ("linear", "soft_l1", "huber", "cauchy", "arctan")
-def terms(loss: str, z: object, num: object) -> tuple:
+def terms(loss: str, z: object, m: object) -> tuple:
     """Return rho and its derivative without using the library under test."""
-    m = num
     one, two = m.c(1.), m.c(2.)
     if loss == "linear" or (loss == "huber" and z <= one):
         return z, one
@@ -29,9 +26,8 @@ def terms(loss: str, z: object, num: object) -> tuple:
     if loss == "cauchy":
         return (mp.log1p(z) if m.mp else m.c(np.log1p(float(z)))), one / (one + z)
     return (mp.atan(z) if m.mp else m.c(np.arctan(float(z)))), one / (one + z * z)
-def callbacks(name: str, outliers: int, num: object) -> tuple:
+def callbacks(name: str, outliers: int, m: object) -> tuple:
     """Use existing problem definitions, subtracting two fixed contaminations."""
-    m = num
     def residual(x: list) -> list:
         r = fo.residual(name, x, m)
         if outliers:
@@ -52,11 +48,9 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> 
     value, ev = cost(x), 1
     for _ in range(o.max_iter):
         w = [m.sqrt(terms(loss, (r / s) * (r / s), m)[1]) for r in res(x)]
-        def weighted(x: list, w: list = w) -> list:
-            return [r * v for r, v in zip(res(x), w, strict=True)]
-        def weighted_jac(x: list, w: list = w) -> list:
-            return [v * w[i // len(x)] for i, v in enumerate(jac(x))]
-        fit = mi.levenberg_marquardt(weighted, weighted_jac, x, o, m)
+        fit = mi.levenberg_marquardt(
+            lambda x, w=w: [r * v for r, v in zip(res(x), w, strict=True)],
+            lambda x, w=w: [v * w[i // len(x)] for i, v in enumerate(jac(x))], x, o, m)
         next_cost = cost(fit.x)
         ev += fit.evaluations + 1
         change = max(abs(a - b) for a, b in zip(x, fit.x, strict=True))
@@ -72,7 +66,7 @@ def rows(dtype: object) -> list:
     result = []
     for name, outliers in [("exp_fit", 0), ("exp_fit", 2), ("quad_fit", 0),
                            ("quad_fit", 2), ("circle", 0)]:
-        for loss in LOSSES:
+        for loss in ("linear", "soft_l1", "huber", "cauchy", "arctan"):
             for scale in (.1, 1.):
                 x, value, ev = mirror(name, outliers, loss, scale, dtype)
                 m = fo.Num(None, dtype)
@@ -112,7 +106,5 @@ if __name__ == "__main__":
                          f"# python {sys.version.split()[0]}; mpmath {mp.__version__}; "
                          f"numpy {np.__version__}; scipy {scipy.__version__}\n"
                          "# abs(actual-o) <= k*scale; k=max(2,pow2ceil(4*mirror_error/scale)).\n")
-            writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-            writer.writerow(["function", "loss", "problem", "outliers", "f_scale",
-                             "i", "o", "k", "scale", "x", "evals", "error"])
-            writer.writerows(rows(dtype))
+            stream.write("function\tloss\tproblem\toutliers\tf_scale\ti\to\tk\tscale\tx\tevals\terror\n")
+            stream.writelines("\t".join(map(str, row)) + "\n" for row in rows(dtype))

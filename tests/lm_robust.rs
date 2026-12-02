@@ -63,10 +63,7 @@ fn replay<T: Float>(data: &str) {
         let bound = num(c[7]) * num(c[8]);
         assert!((actual - oracle).abs() <= bound, "{actual}: {line}");
         let cross = num(c[9]);
-        assert!(
-            (actual - cross).abs() <= bound + (cross - oracle).abs(),
-            "{line}"
-        );
+        assert!((actual - cross).abs() <= bound + (cross - oracle).abs());
         let ev: u32 = c[10].parse().unwrap();
         assert!(fit.evaluations <= (2 * ev).max(ev + 30), "{line}: {fit:?}");
         fits.insert((c[2], c[1], c[4], c[3], i), actual);
@@ -96,11 +93,8 @@ fn resistance(fits: &std::collections::BTreeMap<(&str, &str, &str, &str, usize),
 }
 
 #[test]
-fn oracle_f64() {
+fn oracle_rows() {
     replay::<f64>(include_str!("data/lm_robust.tsv"));
-}
-#[test]
-fn oracle_f32() {
     replay::<f32>(include_str!("data/lm_robust_f32.tsv"));
 }
 #[test]
@@ -108,9 +102,7 @@ fn shared_replay() {
     common::replay::<f64, _>("levenberg_marquardt", |c| {
         let p = c.problem().unwrap();
         let mut x = c.x0::<f64>();
-        if c.variant == "empty_x" {
-            x.clear();
-        }
+        x.truncate(usize::from(c.variant != "empty_x") * x.len());
         let len = usize::from(c.variant != "short_work") * lm_robust_work_len(c.m(), x.len());
         let mut w = vec![0.; len];
         let r = |x: &[f64], r: &mut [f64]| p.residual(x, r);
