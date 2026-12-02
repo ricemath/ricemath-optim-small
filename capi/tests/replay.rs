@@ -62,45 +62,6 @@ fn list<T: Float>(s: &str) -> Vec<T> {
     }
 }
 
-trait NativeBits {
-    type Bits: PartialEq;
-    fn native_bits(self) -> Self::Bits;
-}
-impl NativeBits for f64 {
-    type Bits = u64;
-    fn native_bits(self) -> u64 {
-        self.to_bits()
-    }
-}
-impl NativeBits for f32 {
-    type Bits = u32;
-    fn native_bits(self) -> u32 {
-        self.to_bits()
-    }
-}
-fn detail_bits(
-    d: &RmOptimsmallErrorDetail,
-) -> (
-    i32,
-    u32,
-    [u64; 5],
-    [core::ffi::c_char; 32],
-    [core::ffi::c_char; 128],
-) {
-    (
-        d.code,
-        d.set,
-        [
-            d.expected,
-            d.found,
-            d.index,
-            d.expected_value.to_bits(),
-            d.found_value.to_bits(),
-        ],
-        d.field,
-        d.reason,
-    )
-}
 fn check<T: Float, R>(
     error: &str,
     result: &Result<R, Error<T>>,
@@ -135,7 +96,12 @@ fn check<T: Float, R>(
     };
     let code = call(&raw mut detail)?;
     same!(code, expected.code);
-    same!(detail_bits(&detail), detail_bits(&expected));
+    same!(
+        detail.expected_value.to_bits(),
+        expected.expected_value.to_bits()
+    );
+    same!(detail.found_value.to_bits(), expected.found_value.to_bits());
+    same!(detail, expected);
     let kind = match error.split(':').next().unwrap() {
         "-" => 0,
         "InvalidInput" => 1,
@@ -188,11 +154,11 @@ macro_rules! invoke {
     };
 }
 macro_rules! precision {
-    ($module:ident, $t:ty, $factor:ident, $(($handler:ident, $name:literal, $method:path, $c:ident)),+) => {
+    ($module:ident, $t:ty, $bits:ty, $factor:ident, $(($handler:ident, $name:literal, $method:path, $c:ident)),+) => {
     mod $module {
         use super::*;
         type T = $t;
-        fn bits(s: &[T]) -> Vec<<T as NativeBits>::Bits> { s.iter().map(|x| x.native_bits()).collect() }
+        fn bits(s: &[T]) -> Vec<$bits> { s.iter().map(|x| x.to_bits()).collect() }
         unsafe extern "C" fn f1(x: T, ctx: *mut c_void) -> T {
             // SAFETY: replay passes a live Problem as ctx for this synchronous call.
             unsafe { (*ctx.cast::<Problem>()).f1(x) }
@@ -253,23 +219,24 @@ macro_rules! precision {
             let n = parts[0].parse().unwrap(); let a: Vec<T> = list(parts[1]); let b: Vec<T> = list(parts[2]);
             let mut ac = a.clone(); let mut bc = b.clone();
             let factor = core_api::cholesky_factor(&mut ac,n);
-            let inputs = if factor.is_err() { vec!["a","a_len","n","detail"] } else { vec!["l","l_len","n","b","b_len","detail"] };
+            let failed_factor = factor.is_err();
+            let factor_inputs = &["a","a_len","n","detail"];
+            let solve_inputs = &["l","l_len","n","b","b_len","detail"];
             let result = factor.and_then(|()| method(&ac,n,&mut bc));
-            check(c.get("error"),&result,&inputs,|d| {
+            check(c.get("error"),&result,if failed_factor { factor_inputs } else { solve_inputs },|d| {
                 let mut a = a.clone(); let mut b = b.clone();
-                let factor_result = core_api::cholesky_factor(&mut a.clone(),n);
-                check(if factor_result.is_ok() { "-" } else { c.get("error") },&factor_result,&["a","a_len","n","detail"],|fd| {
-                    let mut fresh = a.clone();
-                    // SAFETY: fresh is writable for its stated length; fd is optional caller storage.
-                    let code = unsafe { $factor(fresh.as_mut_ptr(),fresh.len(),n,fd) };
-                    same!(bits(&fresh),bits(&ac)); Ok(code)
-                })?;
-                // SAFETY: a is writable for its length; detail is null or valid disjoint storage.
-                let code = unsafe { $factor(a.as_mut_ptr(),a.len(),n,d) };
-                let code = if code == 0 {
+                let code = if failed_factor {
+                    // SAFETY: a is writable for its length; d is optional disjoint caller storage.
+                    unsafe { $factor(a.as_mut_ptr(),a.len(),n,d) }
+                } else {
+                    check("-",&Ok::<(),Error<T>>(()),factor_inputs,|fd| {
+                        // SAFETY: a is writable for its length; fd is live disjoint caller storage.
+                        let code = unsafe { $factor(a.as_mut_ptr(),a.len(),n,fd) };
+                        same!(bits(&a),bits(&ac)); Ok(code)
+                    })?;
                     // SAFETY: a and b are live disjoint buffers of the stated lengths.
                     unsafe { export(a.as_ptr(),a.len(),n,b.as_mut_ptr(),b.len(),d) }
-                } else { code };
+                };
                 same!(bits(&a),bits(&ac)); same!(bits(&b),bits(&bc)); Ok(code)
             })
         }
@@ -318,8 +285,8 @@ macro_rules! precision {
 macro_rules! precisions {
     ($(($handler:ident,$name:literal,$method:path,$double:ident,$single:ident)),+) => {
         const FUNCTIONS: &[&str] = &[$($name),+];
-        precision!(double,f64,rm_optimsmall_cholesky_factor,$(($handler,$name,$method,$double)),+);
-        precision!(single,f32,rm_optimsmall_cholesky_factor_f32,$(($handler,$name,$method,$single)),+);
+        precision!(double,f64,u64,rm_optimsmall_cholesky_factor,$(($handler,$name,$method,$double)),+);
+        precision!(single,f32,u32,rm_optimsmall_cholesky_factor_f32,$(($handler,$name,$method,$single)),+);
     };
 }
 table!(precisions);
