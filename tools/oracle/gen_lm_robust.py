@@ -1,6 +1,9 @@
 """Generate robust LM roots, scipy cross-checks and independently mirrored bounds."""
+from __future__ import annotations
+
 import argparse
 import importlib
+from functools import partial
 import math
 import pathlib
 import sys
@@ -12,7 +15,10 @@ least_squares = importlib.import_module("scipy.optimize").least_squares
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
-def terms(loss: str, z: object, m: object) -> tuple:
+Num = fo.Num
+Scalar = np.float32 | np.float64 | mp.mpf
+Precision = type[np.float32] | type[np.float64]
+def terms(loss: str, z: Scalar, m: Num) -> tuple:
     """Return rho and its derivative without using the library under test."""
     one, two = m.c(1.), m.c(2.)
     if loss == "linear" or (loss == "huber" and z <= one):
@@ -25,15 +31,15 @@ def terms(loss: str, z: object, m: object) -> tuple:
     if loss == "cauchy":
         return (mp.log1p(z) if m.mp else m.c(np.log1p(float(z)))), one / (one + z)
     return (mp.atan(z) if m.mp else m.c(np.arctan(float(z)))), one / (one + z * z)
-def callbacks(name: str, outliers: int, m: object) -> tuple:
+def callbacks(name: str, outliers: int, m: Num) -> tuple:
     """Use existing problem definitions, subtracting two fixed contaminations."""
     def residual(x: list) -> list:
         r = fo.residual(name, x, m)
         if outliers:
             r[1], r[-2] = r[1] - m.c(2.), r[-2] + m.c(2.)
         return r
-    return residual, lambda x: fo.jacobian(name, x, m)
-def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> tuple:
+    return residual, partial(fo.jacobian, name, m=m)
+def mirror(name: str, outliers: int, loss: str, scale: float, dtype: Precision) -> tuple:
     """IRLS over the existing numpy LM mirror, with a fresh weighted solve each pass."""
     m = fo.Num(dtype)
     c, s = m.c, m.c(scale)
@@ -41,7 +47,7 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> 
     o = mi.Opts(tol, tol, tol, tol, 0., 10000, 100000)
     res, jac = callbacks(name, outliers, m)
     x = [c(v) for v in ([1., .5, .25] if name == "quad_fit" else fo.PLS[name][1])]
-    def cost(x: list) -> object:
+    def cost(x: list) -> Scalar:
         return sum((c(.5) * s * s * terms(loss, (r / s) * (r / s), m)[0]
                     for r in res(x)), c(0.))
     value, ev = cost(x), 1
@@ -60,11 +66,11 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> 
             return x, value, ev
     msg = "IRLS mirror did not converge"
     raise ValueError(msg)
-def rows(dtype: object) -> list:
+def rows(dtype: Precision) -> list:
     """Find 70-digit gradient roots near each mirror solution and bound every component."""
     result = []
-    for name, outliers in [("exp_fit", 0), ("exp_fit", 2), ("quad_fit", 0),
-                           ("quad_fit", 2), ("circle", 0)]:
+    for name, outliers in (("exp_fit", 0), ("exp_fit", 2), ("quad_fit", 0),
+                           ("quad_fit", 2), ("circle", 0)):
         for loss in ("linear", "soft_l1", "huber", "cauchy", "arctan"):
             for scale in (.1, 1.):
                 x, value, ev = mirror(name, outliers, loss, scale, dtype)
@@ -96,14 +102,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 70
-    for dtype in (np.float64, np.float32):
-        suffix = "_f32" if dtype is np.float32 else ""
-        path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"lm_robust{suffix}.tsv"
-        with path.open("w", encoding="utf-8", newline="") as stream:
-            stream.write(f"# generator: gen_lm_robust.py 1.0; date {args.date}; precision 70\n"
-                         f"# python {sys.version.split()[0]}; mpmath {mp.__version__}; "
-                         f"numpy {np.__version__}; scipy {scipy.__version__}\n"
-                         "# abs(actual-o) <= k*scale; k=max(2,pow2ceil(4*mirror_error/scale)).\n")
-            stream.write("function\tloss\tproblem\toutliers\tf_scale\ti\to\tk\tscale\tx\tevals\terror\n")
-            stream.writelines("\t".join(map(str, row)) + "\n" for row in rows(dtype))
+    with mp.workdps(70):
+        for dtype in (np.float64, np.float32):
+            suffix = "_f32" if dtype is np.float32 else ""
+            path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"lm_robust{suffix}.tsv"
+            with path.open("w", encoding="utf-8", newline="") as stream:
+                stream.write(f"# generator: gen_lm_robust.py 1.0; date {args.date}; precision 70\n"
+                             f"# python {sys.version.split()[0]}; mpmath {mp.__version__}; "
+                             f"numpy {np.__version__}; scipy {scipy.__version__}\n"
+                             "# abs(actual-o) <= k*scale; k=max(2,pow2ceil(4*mirror_error/scale)).\n")
+                stream.write("function\tloss\tproblem\toutliers\tf_scale\ti\to\tk\tscale\tx\tevals\terror\n")
+                stream.writelines("\t".join(map(str, row)) + "\n" for row in rows(dtype))
