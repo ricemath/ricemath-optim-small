@@ -9,10 +9,8 @@ static void check(int passed, const char *name) {
     ++checks; if (!passed) { printf("FAIL: %s\n", name); failed = 1; }
 }
 static int detail_is_zero(const rm_optimsmall_error_detail *d) {
-    int zero = d->code==0 && d->set==0 && d->expected==0 && d->found==0 && d->index==0
-        && d->expected_value==0 && d->found_value==0;
-    for (size_t k=0;k<sizeof(d->field);++k) { zero = zero && d->field[k]==0; }
-    for (size_t k=0;k<sizeof(d->reason);++k) { zero = zero && d->reason[k]==0; }
+    int zero = d->code==0 && d->set==0 && d->expected==0 && d->found==0 && d->index==0 && d->expected_value==0 && d->found_value==0;
+    for (size_t k=0;k<sizeof(d->field);++k) { zero = zero && d->field[k]==0; } for (size_t k=0;k<sizeof(d->reason);++k) { zero = zero && d->reason[k]==0; }
     return zero;
 }
 #define CHECK(test) check((test), #test)
@@ -78,8 +76,7 @@ static void detail_layout(void) {
 int main(void) {
     static const char *const names[]={"ok","invalid_input","non_finite_value","iteration_limit",
         "not_positive_definite","null_pointer","panic","unknown_error"};
-    rm_optimsmall_layout(); rm_optimsmall_layout_f32(); detail_layout();
-    if (!failed) {
+    rm_optimsmall_layout(); rm_optimsmall_layout_f32(); detail_layout(); if (!failed) {
         rm_optimsmall_scalar_checks(); rm_optimsmall_scalar_checks_f32();
         rm_optimsmall_matrix_checks(); rm_optimsmall_matrix_checks_f32();
         rm_optimsmall_minimum_checks(); rm_optimsmall_minimum_checks_f32();
@@ -90,6 +87,5 @@ int main(void) {
         CHECK(strcmp(rm_optimsmall_error_kind_name(99),"unknown")==0);
         CHECK(rm_optimsmall_version()[0]!='\0');
     }
-    printf("%u checks\n",checks);
-    return failed;
+    printf("%u checks\n",checks); return failed;
 }
