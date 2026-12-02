@@ -82,9 +82,8 @@ def generate(dtype: type, date: str) -> None:
         n = math.isqrt(len(values))
         rows.append(f"error\t{case}\t{n};{text(values)};{text(vector)};{length}"
                     f"\t{want}\t{ops}\t0\t0")
-    suffix = "_f32" if dtype == np.float32 else ""
     dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data"
-    dest = dest / f"cholesky_extras{suffix}.tsv"
+    dest = dest / f"cholesky_extras{'_f32' if dtype == np.float32 else ''}.tsv"
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
