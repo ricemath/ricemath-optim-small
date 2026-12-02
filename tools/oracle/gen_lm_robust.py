@@ -47,16 +47,16 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: Precision) 
     o = mi.Opts(tol, tol, tol, tol, 0., 10000, 100000)
     res, jac = callbacks(name, outliers, m)
     x = [c(v) for v in ([1., .5, .25] if name == "quad_fit" else fo.PLS[name][1])]
-    def cost(x: list) -> Scalar:
-        return sum((c(.5) * s * s * terms(loss, (r / s) * (r / s), m)[0]
-                    for r in res(x)), c(0.))
-    value, ev = cost(x), 1
+    value = sum((c(.5) * s * s * terms(loss, (r / s) * (r / s), m)[0]
+                 for r in res(x)), c(0.))
+    ev = 1
     for _ in range(o.max_iter):
         w = [m.sqrt(terms(loss, (r / s) * (r / s), m)[1]) for r in res(x)]
         fit = mi.levenberg_marquardt(
             lambda x, w=w: [r * v for r, v in zip(res(x), w, strict=True)],
             lambda x, w=w: [v * w[i // len(x)] for i, v in enumerate(jac(x))], x, o, m)
-        next_cost = cost(fit.x)
+        next_cost = sum((c(.5) * s * s * terms(loss, (r / s) * (r / s), m)[0]
+                         for r in res(fit.x)), c(0.))
         ev += fit.evaluations + 1
         change = max(abs(a - b) for a, b in zip(x, fit.x, strict=True))
         done = (loss == "linear" or (change <= c(tol) * (c(1.) + max(map(abs, fit.x)))
