@@ -4,6 +4,7 @@ import importlib
 import math
 import pathlib
 import sys
+from itertools import chain
 
 import numpy as np
 
@@ -18,8 +19,10 @@ def jacobians() -> list[tuple[str, list[list[float]]]]:
     """Return the named float64 Jacobians of the test cases."""
     out = []
     ts = [0.5 * i for i in range(8)]
-    out.append(("exponential", [[math.exp(-0.5 * t), -2.0 * t * math.exp(-0.5 * t)] for t in ts]))
-    out.append(("quadratic", [[1.0, t, t * t] for t in ts[:6]]))
+    out.extend((
+        ("exponential", [[math.exp(-0.5 * t), -2.0 * t * math.exp(-0.5 * t)] for t in ts]),
+        ("quadratic", [[1.0, t, t * t] for t in ts[:6]]),
+    ))
     circle = []
     for i in range(7):
         a = 0.9 * i
@@ -34,15 +37,14 @@ def jacobians() -> list[tuple[str, list[list[float]]]]:
     return out
 
 
-def exact_inverse(jac: list[list[float]]) -> object:
-    """Route O: mpmath inverse of J^T J at 70 digits."""
-    j = mp.matrix(jac)
-    return (j.T * j) ** -1
+def model(xd: np.ndarray, *q: float) -> np.ndarray:
+    """Linear model whose Jacobian is the design matrix."""
+    return xd @ np.array(q)
 
 
-def row_text(vals: list) -> str:
-    """Return a comma list of float64 texts."""
-    return gen.ltext(vals)
+def design(xd: np.ndarray, *_q: float) -> np.ndarray:
+    """Jacobian of the linear model."""
+    return xd
 
 
 def bound_k(
@@ -63,8 +65,9 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
     """Return the covariance_unscaled row and the exact covariance rounded to dtype."""
     jr = np.array(jac, dtype=dtype)
     m, n = jr.shape
-    exact_mp = exact_inverse(jr.astype(np.float64).tolist())
-    exact = np.array([[float(exact_mp[i, j]) for j in range(n)] for i in range(n)])
+    jm = mp.matrix(jr.astype(np.float64).tolist())
+    inv = (jm.T * jm) ** -1
+    exact = np.array([[float(inv[i, j]) for j in range(n)] for i in range(n)])
     a = jr.T @ jr
     mirror = np.linalg.inv(a)
     k, scale = bound_k(a, dtype, exact, mirror)
@@ -74,19 +77,17 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
         if not np.allclose(mat, exact, rtol=1e-6 * float(np.linalg.cond(x.T @ x)), atol=0):
             msg = f"numpy inverse disagrees: {name}"
             raise ValueError(msg)
-        xs = np.arange(m, dtype=np.float64)
         _, pcov = curve_fit(
-            lambda t, *q: x[t.astype(int)] @ np.array(q), xs, np.zeros(m), p0=np.ones(n),
-            sigma=np.ones(m), absolute_sigma=True, jac=lambda t, *_q: x[t.astype(int)],
+            model, x, np.zeros(m), p0=np.ones(n), sigma=np.ones(m), absolute_sigma=True, jac=design,
         )
         if not np.allclose(pcov, exact, rtol=1e-6 * float(np.linalg.cond(x.T @ x)), atol=0):
             msg = f"curve_fit pcov disagrees: {name}"
             raise ValueError(msg)
-    flat = [v for r in jr.astype(np.float64).tolist() for v in r]
+    flat = list(chain.from_iterable(jr.astype(np.float64).tolist()))
     entries = [str(i) for i in range(n * n)]
     row = "\t".join([
-        "covariance_unscaled", name, f"{m};{n};{row_text(flat)}", ",".join(entries),
-        row_text(exact.flatten().tolist()), str(int(k)), repr(scale),
+        "covariance_unscaled", name, f"{m};{n};{gen.ltext(flat)}", ",".join(entries),
+        gen.ltext(exact.flatten().tolist()), str(int(k)), repr(scale),
     ])
     rounded = exact.astype(dtype)
     sym = (rounded + rounded.T) / dtype(2)
@@ -97,7 +98,7 @@ def derived_rows(name: str, cov: np.ndarray) -> list[str]:
     """Return standard_errors and correlation rows for a covariance matrix rounded to dtype."""
     n = cov.shape[0]
     cm = mp.matrix([[mp.mpf(float(v)) for v in r] for r in cov])
-    text = f"{n};{row_text(cov.flatten().tolist())}"
+    text = f"{n};{gen.ltext(cov.flatten().tolist())}"
     se = [mp.sqrt(cm[i, i]) for i in range(n)]
     corr = [cm[i, j] / mp.sqrt(cm[i, i] * cm[j, j]) for i in range(n) for j in range(n)]
     c64 = cov.astype(np.float64)
@@ -108,9 +109,9 @@ def derived_rows(name: str, cov: np.ndarray) -> list[str]:
     se_o = [float(v) for v in se]
     return [
         "\t".join(["standard_errors", name, text, ",".join(str(i) for i in range(n)),
-                   row_text(se_o), "4", row_text([abs(v) for v in se_o])]),
+                   gen.ltext(se_o), "4", gen.ltext([abs(v) for v in se_o])]),
         "\t".join(["correlation", name, text, ",".join(str(i) for i in range(n * n)),
-                   row_text([float(v) for v in corr]), "8", "1.0"]),
+                   gen.ltext([float(v) for v in corr]), "8", "1.0"]),
     ]
 
 
