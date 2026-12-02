@@ -532,7 +532,8 @@ where
         jacobians: 0,
         stop: Stop::Tolerance,
     };
-    while fit.iterations < options.max_iter && fit.evaluations + 1 < options.max_evals {
+    while fit.iterations < options.max_iter && fit.evaluations < options.max_evals.saturating_sub(1)
+    {
         previous.copy_from_slice(x);
         let old_cost = fit.value;
         let mut inner = *options;

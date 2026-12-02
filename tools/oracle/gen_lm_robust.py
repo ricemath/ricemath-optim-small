@@ -40,7 +40,7 @@ def callbacks(name: str, outliers: int, num: object) -> tuple:
     def residual(x: list) -> list:
         r = fo.residual(name, x, m)
         if outliers:
-            r[0], r[-1] = r[0] - m.c(2.), r[-1] + m.c(2.)
+            r[1], r[-2] = r[1] - m.c(2.), r[-2] + m.c(2.)
         return r
     return residual, lambda x: fo.jacobian(name, x, m)
 

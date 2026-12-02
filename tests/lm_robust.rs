@@ -33,8 +33,8 @@ fn replay<T: Float>(data: &str) {
         let r = |x: &[T], r: &mut [T]| {
             p.residual(x, r);
             if c[3] == "2" {
-                r[0] = r[0] - T::TWO;
-                let k = r.len() - 1;
+                r[1] = r[1] - T::TWO;
+                let k = r.len() - 2;
                 r[k] = r[k] + T::TWO;
             }
         };
@@ -137,4 +137,48 @@ fn shared_replay() {
             evals: Some(fit.evaluations),
         })
     });
+}
+#[test]
+fn budgets_and_workspace() {
+    let r = |x: &[f64], r: &mut [f64]| r[0] = x[0] - 2.;
+    let j = |_: &[f64], j: &mut [f64]| j[0] = 1.;
+    let mut x = [0.];
+    let mut w = [0.; 10];
+    let mut o = Options::default();
+    assert_eq!(lm_robust_work_len(usize::MAX, 1), usize::MAX);
+    assert!(matches!(
+        robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w[..9]),
+        Err(Error::InvalidInput { name: "work", .. })
+    ));
+    assert_eq!(x, [0.]);
+    o.max_iter = 1;
+    assert!(matches!(
+        robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w),
+        Err(Error::IterationLimit { iterations: 1, .. })
+    ));
+    o.max_iter = 100;
+    o.max_evals = 1;
+    x[0] = 0.;
+    let result = robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w);
+    assert!(matches!(
+        result,
+        Err(Error::IterationLimit {
+            evaluations: 1,
+            value: 1.5,
+            ..
+        })
+    ));
+    assert!(matches!(
+        robust(
+            |_, r| r[0] = f64::NAN,
+            j,
+            Loss::Cauchy,
+            1.,
+            &mut x,
+            1,
+            &o,
+            &mut w
+        ),
+        Err(Error::NonFiniteValue { evaluations: 1 })
+    ));
 }
