@@ -43,11 +43,9 @@ func centralGradient[T Float](f func([]T) T, x, g []T, richardson bool) (uint32,
 	h0, steps := selectValue(richardson, sqrt(h0), h0), selectValue(richardson, 2, 1)
 	evaluations := uint32(0)
 	for j, xj := range x {
-		h := diffStep(xj, h0)
-		var d [2]T
+		h, d := diffStep(xj, h0), [2]T{}
 		for i := 0; i < steps; i++ {
-			step := h / T(i+1)
-			xp, xm := xj+step, xj-step
+			xp, xm := xj+h/T(i+1), xj-h/T(i+1)
 			fp := diffSample(f, x, j, xp, j, xp, &evaluations)
 			fm := diffSample(f, x, j, xm, j, xm, &evaluations)
 			if !isFinite(fp) || !isFinite(fm) {
@@ -113,8 +111,7 @@ func HessianFd[T Float](f func([]T) T, x, hess []T) (uint32, error) {
 	if len(hess)/n < n {
 		return 0, &InvalidInputError{Name: "hess", Reason: "must hold x.len() * x.len() entries"}
 	}
-	evaluations := uint32(1)
-	f0 := f(x)
+	evaluations, f0 := uint32(1), f(x)
 	if !isFinite(f0) {
 		return 0, &NonFiniteValueError{Evaluations: evaluations}
 	}

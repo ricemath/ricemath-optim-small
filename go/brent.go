@@ -34,8 +34,10 @@ func BrentMin[T Float](f func(T) T, a, b T, options *Options[T]) (Scalar[T], err
 type brentSearch[T Float] struct{ lo, hi, x, w, v, fx, fw, fv, d, e T }
 
 func (s *brentSearch[T]) trial(mid, t1, t2 T) T {
-	parabolic := false
-	if abs(s.e) > t1 {
+	oldD, oldE := s.d, s.e
+	s.e = selectValue(s.x < mid, s.hi, s.lo) - s.x
+	s.d = fromF64[T](0.3819660112501051) * s.e
+	if abs(oldE) > t1 {
 		r, q := (s.x-s.w)*(s.fx-s.fv), (s.x-s.v)*(s.fx-s.fw)
 		p := T((s.x-s.v)*q) - T((s.x-s.w)*r)
 		q = 2 * (q - r)
@@ -43,18 +45,13 @@ func (s *brentSearch[T]) trial(mid, t1, t2 T) T {
 			p = -p
 		}
 		q = abs(q)
-		if abs(p) < abs(T(T(.5)*q)*s.e) && p > T(q*(s.lo-s.x)) && p < T(q*(s.hi-s.x)) {
-			s.e, s.d = s.d, p/q
+		if abs(p) < abs(T(T(.5)*q)*oldE) && p > T(q*(s.lo-s.x)) && p < T(q*(s.hi-s.x)) {
+			s.e, s.d = oldD, p/q
 			u := s.x + s.d
 			if u-s.lo < t2 || s.hi-u < t2 {
 				s.d = selectValue(s.x < mid, t1, -t1)
 			}
-			parabolic = true
 		}
-	}
-	if !parabolic {
-		s.e = selectValue(s.x < mid, s.hi, s.lo) - s.x
-		s.d = fromF64[T](0.3819660112501051) * s.e
 	}
 	if abs(s.d) >= t1 {
 		return s.x + s.d
