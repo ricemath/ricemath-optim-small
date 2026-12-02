@@ -3,7 +3,5 @@ package optimsmall
 import "testing"
 
 func TestBracketMinReplay(t *testing.T) {
-	for _, r := range []replayReport{replayBracket(t, BracketMin[float64]), replayBracket(t, BracketMin[float32])} {
-		t.Logf("BracketMin: %+v", r)
-	}
+	t.Logf("BracketMin f64/f32: %+v", []replayReport{replayBracket(t, BracketMin[float64]), replayBracket(t, BracketMin[float32])})
 }

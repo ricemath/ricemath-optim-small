@@ -26,8 +26,7 @@ func BracketMin[T Float](f func(T) T, a, b T, options *Options[T]) (Bracket[T], 
 		if !isFinite(c) {
 			return Bracket[T]{}, &IterationLimitError[T]{X: b, Value: fb, Evaluations: evaluations}
 		}
-		fc = value(f(c))
-		evaluations++
+		fc, evaluations = value(f(c)), evaluations+1
 	}
 	return Bracket[T]{a, b, c, fa, fb, fc, evaluations}, nil
 }

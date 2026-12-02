@@ -1,7 +1,5 @@
 package optimsmall
 
-import "math"
-
 func checkDiffX[T Float](x []T) error {
 	bad := len(x) == 0
 	for _, v := range x {
@@ -19,7 +17,7 @@ func diffStep[T Float](x, h0 T) T {
 }
 
 func addEvaluations(n, step uint32) uint32 {
-	return uint32(min(uint64(n)+uint64(step), math.MaxUint32))
+	return uint32(min(uint64(n)+uint64(step), uint64(1<<32-1)))
 }
 
 // GradientRichardson computes d2+(d2-d1)/3 from central differences at h and h/2, h=sqrt(cbrt(eps))*abs(x[j]) (use sqrt(cbrt(eps)) at zero). Entries have objective/coordinate units. It restores x and returns 4*len(x) calls. Errors are InvalidInputError (x, g) or NonFiniteValueError with counts.
