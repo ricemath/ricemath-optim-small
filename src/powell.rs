@@ -125,27 +125,15 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
     powell_impl(&mut f, x, options, work, None)
 }
 
-/// Minimizes within finite inclusive box bounds, using `powell_work_len(x.len())` workspace.
-/// Every line uses its feasible interval with Brent; extrapolation and roundoff are clipped.
-/// Fixed coordinates are permitted. The best point remains in `x`, including on a limit.
+/// Minimizes inside finite inclusive box bounds; uses [`powell_work_len`] workspace.
+/// Feasible Brent lines and clipped extrapolation permit fixed coordinates.
 ///
 /// # Usage
-///
-/// Use for a small derivative-free objective with box constraints; local minima are possible.
-///
-/// # See also
-///
-/// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
-///
+/// Use for a small derivative-free objective; non-unimodal lines can cause stagnation.
 /// # Errors
-///
-/// Checks `lower` length and finiteness, then `upper` length and finiteness, then
-/// `lower <= upper` (named `lower`), then `x` inside the box, then Powell's inputs.
-/// Returns [`Error::InvalidInput`] for these failures; non-finite starting values and
-/// search limits return the same errors as [`powell`].
-///
+/// Checks finite matching `lower`, then `upper`, then `lower <= upper` (named `lower`),
+/// then `x` inside the box, then [`powell`] inputs. Returns the same errors as [`powell`].
 /// # Examples
-///
 /// ```
 /// use ricemath_optim_small::{Options, powell::powell_bounded};
 /// let mut x = [0.0_f64];
@@ -153,6 +141,8 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 ///     &Options::default(), &mut [0.0; 4]).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-6);
 /// ```
+/// # See also
+/// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
 pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -169,11 +159,12 @@ pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(
     if lower.iter().zip(upper).any(|(l, u)| l > u) {
         return Err(invalid("lower", "must not exceed upper"));
     }
-    if x.iter()
+    let outside = x
+        .iter()
         .zip(lower)
         .zip(upper)
-        .any(|((v, l), u)| v < l || v > u)
-    {
+        .any(|((v, l), u)| v < l || v > u);
+    if outside {
         return Err(invalid("x", "must be inside the box"));
     }
     powell_impl(&mut f, x, options, work, Some((lower, upper)))
@@ -316,10 +307,7 @@ fn line<T: Float, F: FnMut(&[T]) -> T>(
                 amax = amax.min((*l - *xj) / *uj);
             }
         }
-        if amin >= amax
-            || u.iter()
-                .all(|v| v.partial_cmp(&T::ZERO) == Some(core::cmp::Ordering::Equal))
-        {
+        if amin >= amax || u.iter().all(|v| v.abs() <= T::ZERO) {
             return Some(0);
         }
     }
