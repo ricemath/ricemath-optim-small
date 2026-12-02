@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import argparse
 import importlib
-from functools import partial
 import math
 import pathlib
 import sys
+from functools import partial
 
 import numpy as np
 
@@ -105,11 +105,13 @@ if __name__ == "__main__":
     with mp.workdps(70):
         for dtype in (np.float64, np.float32):
             suffix = "_f32" if dtype is np.float32 else ""
-            path = pathlib.Path(__file__).resolve().parents[2] / "tests/data" / f"lm_robust{suffix}.tsv"
+            path = (pathlib.Path(__file__).resolve().parents[2]
+                    / "tests/data" / f"lm_robust{suffix}.tsv")
             with path.open("w", encoding="utf-8", newline="") as stream:
                 stream.write(f"# generator: gen_lm_robust.py 1.0; date {args.date}; precision 70\n"
                              f"# python {sys.version.split()[0]}; mpmath {mp.__version__}; "
                              f"numpy {np.__version__}; scipy {scipy.__version__}\n"
-                             "# abs(actual-o) <= k*scale; k=max(2,pow2ceil(4*mirror_error/scale)).\n")
+                             "# abs(actual-o) <= k*scale; "
+                             "k=max(2,pow2ceil(4*mirror_error/scale)).\n")
                 stream.write("function\tloss\tproblem\toutliers\tf_scale\ti\to\tk\tscale\tx\tevals\terror\n")
                 stream.writelines("\t".join(map(str, row)) + "\n" for row in rows(dtype))
