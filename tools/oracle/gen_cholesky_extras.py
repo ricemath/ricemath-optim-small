@@ -5,7 +5,7 @@ import math
 import pathlib
 import sys
 from collections.abc import Callable, Iterable
-from typing import Any, Protocol, Self, TypeVar
+from typing import Protocol, Self, TypeVar
 
 import numpy as np
 
@@ -16,10 +16,21 @@ scipy = importlib.import_module("scipy")
 class Matrix(Protocol):
     """Mutable matrix operations shared by mpmath and numpy arrays."""
 
-    def copy(self) -> Self: ...
-    def __len__(self) -> int: ...
-    def __getitem__(self, key: Any, /) -> Any: ...
-    def __setitem__(self, key: Any, value: Any, /) -> None: ...
+    def copy(self) -> Self:
+        """Return an independent matrix with the same scalar arithmetic."""
+        ...
+
+    def __len__(self) -> int:
+        """Return the number of rows."""
+        ...
+
+    def __getitem__(self, key: int | tuple[int, int], /) -> float:
+        """Read a real scalar by vector or matrix index."""
+        ...
+
+    def __setitem__(self, key: int | tuple[int, int], value: float, /) -> None:
+        """Write a real scalar by vector or matrix index."""
+        ...
 
 
 M = TypeVar("M", bound=Matrix)
