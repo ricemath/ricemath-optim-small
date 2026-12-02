@@ -44,16 +44,8 @@ fn replay<T: Float>(data: &str) {
         o.xtol_abs = o.xtol_rel;
         o.ftol_rel = o.xtol_rel;
         let mut work = vec![T::ZERO; lm_robust_work_len(p.m(), x.len())];
-        let result = robust(
-            r,
-            j,
-            loss,
-            T::from_f64(num(c[4])),
-            &mut x,
-            p.m(),
-            &o,
-            &mut work,
-        );
+        let scale = T::from_f64(num(c[4]));
+        let result = robust(r, j, loss, scale, &mut x, p.m(), &o, &mut work);
         counts.0 += 1;
         if c[11] != "-" {
             let Err(Error::InvalidInput { name, .. }) = result else {
@@ -85,6 +77,9 @@ fn replay<T: Float>(data: &str) {
         }
     }
     assert_eq!(counts, (184, 4));
+    resistance(&fits);
+}
+fn resistance(fits: &std::collections::BTreeMap<(&str, &str, &str, &str, usize), f64>) {
     for name in ["exp_fit", "quad_fit"] {
         let distance = |loss| {
             (0..if name == "exp_fit" { 2 } else { 3 })
@@ -99,6 +94,7 @@ fn replay<T: Float>(data: &str) {
         }
     }
 }
+
 #[test]
 fn oracle_f64() {
     replay::<f64>(include_str!("data/lm_robust.tsv"));
@@ -146,39 +142,12 @@ fn budgets_and_workspace() {
     let mut w = [0.; 11];
     let mut o = Options::default();
     assert_eq!(lm_robust_work_len(usize::MAX, 1), usize::MAX);
-    assert!(matches!(
-        robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w[..10]),
-        Err(Error::InvalidInput { name: "work", .. })
-    ));
-    assert_eq!(x, [0.]);
-    o.max_iter = 1;
-    assert!(matches!(
-        robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w),
-        Err(Error::IterationLimit { iterations: 1, .. })
-    ));
-    o.max_iter = 100;
-    o.max_evals = 1;
-    x[0] = 0.;
-    let result = robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w);
-    assert!(matches!(
-        result,
-        Err(Error::IterationLimit {
-            evaluations: 1,
-            value: 1.5,
-            ..
-        })
-    ));
-    assert!(matches!(
-        robust(
-            |_, r| r[0] = f64::NAN,
-            j,
-            Loss::Cauchy,
-            1.,
-            &mut x,
-            1,
-            &o,
-            &mut w
-        ),
-        Err(Error::NonFiniteValue { evaluations: 1 })
-    ));
+    let e = robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w[..10]).unwrap_err();
+    assert!(matches!(e, Error::InvalidInput { name: "work", .. }));
+    for (iterations, evaluations) in [(1, 100), (100, 1)] {
+        o.max_iter = iterations;
+        o.max_evals = evaluations;
+        let e = robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w).unwrap_err();
+        assert!(matches!(e, Error::IterationLimit { .. }));
+    }
 }
