@@ -94,9 +94,9 @@ func oracleDiff[T Float](t *testing.T) {
 				t.Fatalf("%v: %v calls=%d/%d", row, err, e, calls)
 			}
 			if row[0] == "evaluations" {
-				want := uint32(4 * n)
+				want := 4 * lenCount(n)
 				if name == "hessian_fd" {
-					want = uint32(1 + 2*n*n)
+					want = 1 + 2*lenCount(n)*lenCount(n)
 				}
 				if e != want {
 					t.Fatal(e, want)
@@ -104,33 +104,7 @@ func oracleDiff[T Float](t *testing.T) {
 				counts++
 				continue
 			}
-			offset := 4
-			unit := float64(epsilon[T]())
-			if name == "hessian_fd" {
-				offset = 5
-				unit = float64(sqrt(epsilon[T]()))
-			}
-			columns := make([][]T, len(row)-3)
-			for j := 3; j < len(row); j++ {
-				columns[j-3] = caseList[T](row[j])
-			}
-			for j, v := range got[:size] {
-				index := int(columns[0][j])
-				if name == "hessian_fd" {
-					index = index*n + int(columns[1][j])
-					if diffBits([]T{v})[0] != diffBits([]T{got[(j%n)*n+j/n]})[0] {
-						t.Fatal("asymmetric Hessian")
-					}
-				}
-				o, k, scale := float64(columns[offset-3][j]), float64(columns[offset-2][j]), float64(columns[offset-1][j])
-				// Parse reference outputs as float64, without rounding them to T.
-				exact, _ := fixture.Floats(row[offset], ",")
-				o = exact[j]
-				if index != j || math.Abs(float64(v)-o) > k*unit*scale {
-					t.Fatalf("%s %s entry=%d got=%g oracle=%g", name, row[1], j, v, o)
-				}
-				values++
-			}
+			values += checkDiffOracle(t, name, row, got[:size], n)
 		}
 		t.Logf("%s f32=%v: rows=%d values=%d counts=%d errors=%d", name, is32[T](), len(table.Rows), values, counts, errors)
 		want := 10
@@ -141,6 +115,37 @@ func oracleDiff[T Float](t *testing.T) {
 			t.Fatal(len(table.Rows))
 		}
 	}
+}
+
+func lenCount(n int) uint32 { return uint32(n & math.MaxUint32) }
+func checkDiffOracle[T Float](t *testing.T, name string, row []string, got []T, n int) int {
+	offset, unit := 4, float64(epsilon[T]())
+	if name == "hessian_fd" {
+		offset = 5
+		unit = float64(sqrt(epsilon[T]()))
+	}
+	columns := make([][]float64, len(row)-3)
+	for j := 3; j < len(row); j++ {
+		var err error
+		columns[j-3], err = fixture.Floats(row[j], ",")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for j, v := range got {
+		index := int(columns[0][j])
+		if name == "hessian_fd" {
+			index = index*n + int(columns[1][j])
+			if diffBits([]T{v})[0] != diffBits([]T{got[(j%n)*n+j/n]})[0] {
+				t.Fatal("asymmetric Hessian")
+			}
+		}
+		o, k, scale := columns[offset-3][j], columns[offset-2][j], columns[offset-1][j]
+		if index != j || math.Abs(float64(v)-o) > k*unit*scale {
+			t.Fatalf("%s %s entry=%d got=%g oracle=%g", name, row[1], j, v, o)
+		}
+	}
+	return len(got)
 }
 
 func richProblem[T Float](name string, x []T) T {
@@ -212,25 +217,29 @@ func diffError[T Float](t *testing.T, method, name string) {
 		} else {
 			_, err = GradientRichardson(f, x, make([]T, size))
 		}
-		var invalid *InvalidInputError
-		var nf *NonFiniteValueError
-		if errors.As(err, &invalid) {
-			want := "x"
-			if name == "short_g" {
-				want = "g"
-			}
-			if name == "short_hess" {
-				want = "hess"
-			}
-			if invalid.Name != want || calls != 0 {
-				t.Fatal(name, err, calls)
-			}
-		} else if !errors.As(err, &nf) || nf.Evaluations != calls || calls == 0 {
-			t.Fatal(name, err, calls)
-		}
+		checkDiffError(t, name, err, calls)
 		if !reflect.DeepEqual(before, diffBits(x)) {
 			t.Fatal("input not restored", name)
 		}
+	}
+}
+
+func checkDiffError(t *testing.T, name string, err error, calls uint32) {
+	var invalid *InvalidInputError
+	var nf *NonFiniteValueError
+	if errors.As(err, &invalid) {
+		want := "x"
+		if name == "short_g" {
+			want = "g"
+		}
+		if name == "short_hess" {
+			want = "hess"
+		}
+		if invalid.Name != want || calls != 0 {
+			t.Fatal(name, err, calls)
+		}
+	} else if !errors.As(err, &nf) || nf.Evaluations != calls || calls == 0 {
+		t.Fatal(name, err, calls)
 	}
 }
 
