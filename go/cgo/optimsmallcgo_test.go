@@ -385,18 +385,26 @@ func TestConcurrentCallDetails(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for k := 0; k < 10; k++ {
-				a := float64(i)
-				if i%2 == 0 {
+				a, z := float64(i), float64(i)+2
+				o := pure.Options[float64]{XtolAbs: 1e-8, XtolRel: 1e-8, FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 10000, MaxEvals: 100000}
+				switch i {
+				case 0:
 					a = math.NaN()
+				case 1:
+					z = math.NaN()
+				case 2:
+					o.XtolRel = -1
+				case 3:
+					o.MaxIter = 0
 				}
 				f := func(x float64) float64 { d := x - float64(i); return d * d }
-				got, err := Golden(f, a, float64(i)+2, nil)
-				want, expected := pure.Golden(f, a, float64(i)+2, nil)
+				got, err := Golden(f, a, z, &o)
+				want, expected := pure.Golden(f, a, z, &o)
 				if !reflect.DeepEqual(got, want) || errorKind(err) != errorKind(expected) {
 					t.Errorf("call %d: %v %v want %v %v", i, got, err, want, expected)
 				}
 				var invalid *pure.InvalidInputError
-				if i%2 == 0 && (!errors.As(err, &invalid) || invalid.Name != "a") {
+				if i < 4 && (!errors.As(err, &invalid) || invalid.Name != []string{"a", "b", "xtol_rel", "max_iter"}[i]) {
 					t.Errorf("call %d: %v", i, err)
 				}
 			}
@@ -498,5 +506,20 @@ func TestWorkspaceAndErrorRecords(t *testing.T) {
 	var invalid *pure.InvalidInputError
 	if !errors.As(got, &invalid) || !reflect.DeepEqual(got, want) {
 		t.Fatalf("option: %v / %v", got, want)
+	}
+}
+
+func TestMinimumLimitDetails(t *testing.T) {
+	o := pure.Options[float64]{XtolAbs: 1e-8, XtolRel: 1e-8, FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 1, MaxEvals: 10000}
+	a, b := []float64{0, 0, 0}, []float64{0, 0, 0}
+	f := func(x []float64) float64 { return vectorProblem("sphere3", x) }
+	_, got := NelderMead(f, a, &o, make([]float64, NelderMeadWorkLen(len(a))))
+	_, want := pure.NelderMead(f, b, &o, make([]float64, pure.NelderMeadWorkLen(len(b))))
+	var g, w *pure.IterationLimitError[float64]
+	if !errors.As(got, &g) || !errors.As(want, &w) {
+		t.Fatalf("limits: %v / %v", got, want)
+	}
+	if !math.IsNaN(g.X) || g.Value != w.Value || g.Iterations != w.Iterations || g.Evaluations != w.Evaluations || !reflect.DeepEqual(a, b) {
+		t.Fatalf("limit fields: %+v / %+v", g, w)
 	}
 }

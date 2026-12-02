@@ -32,6 +32,7 @@ import "C"
 
 import (
 	"fmt"
+	"math"
 	"runtime/cgo"
 	"unsafe"
 
@@ -192,7 +193,7 @@ func minimum(kind C.int, cb callbacks, x []float64, m int, o *pure.Options[float
 	var out C.rm_optimsmall_minimum
 	var d C.rm_optimsmall_error_detail
 	code := C.minimum_call(kind, context(&h), ptr(x), C.size_t(len(x)), C.size_t(m), coptions(o), ptr(work), C.size_t(len(work)), &out, &d)
-	err := status(code, &d, 0, float64(out.value), uint32(out.iterations), uint32(out.evaluations))
+	err := status(code, &d, math.NaN(), float64(out.value), uint32(out.iterations), uint32(out.evaluations))
 	if err != nil {
 		return pure.Minimum[float64]{}, err
 	}
