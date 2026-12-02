@@ -879,13 +879,20 @@ mod tests {
                         let xp = if null { ptr::null_mut() } else { x.as_mut_ptr() };
                         let dp = if with_detail { &raw mut d } else { ptr::null_mut() };
                         assert_eq!(call!($nm; Some(cb),ptr::null_mut(),xp,xlen,&raw const o,w.as_mut_ptr(),wlen,&raw mut out,dp),status);
+                        if with_detail {
+                            let expected_detail = if null { Fault::new(status,field,reason).detail() } else {
+                                fault_of(expected.as_ref().unwrap_err(),&["f","ctx","x","x_len","options","work","work_len","out","detail"]).detail()
+                            };
+                            assert_eq!(d,expected_detail);
+                        }
                         if limit { let e = expected.unwrap_err(); let (_,v,it,ev) = limit_of(&e).unwrap(); assert_eq!(out.value.to_bits(),v.to_bits()); assert_eq!((out.iterations,out.evaluations,out.jacobians,out.stop),(it,ev,u32::MAX,4)); slices(&x,&xc);
-                            if with_detail { assert_eq!(d,fault_of(&e,&["f","ctx","x","x_len","options","work","work_len","out","detail"]).detail()); }
                         } else { assert_eq!(out,marker()); }
                         if with_detail { assert_eq!(d.code,status); text(&d.field,field); text(&d.reason,reason); }
                     }
                     let (mut a,mut d) = ([1.0,2.0,2.0,1.0],used_detail()); let dp = if with_detail { &raw mut d } else { ptr::null_mut() };
-                    assert_eq!(call!($factor; a.as_mut_ptr(),4,2,dp),4); if with_detail { assert_eq!((d.index,d.set),(1,4)); }
+                    let mut ac = a; let e = core_api::cholesky_factor(&mut ac,2).unwrap_err();
+                    assert_eq!(call!($factor; a.as_mut_ptr(),4,2,dp),4); slices(&a,&ac);
+                    if with_detail { assert_eq!((d.index,d.set),(1,4)); assert_eq!(d,fault_of(&e,&["a","a_len","n","detail"]).detail()); }
                     let (mut x,mut w,mut out) = ([0.0;2],[0.0;30],marker());
                     let callbacks: [(RmOptimsmallFnVec<$t>,RmOptimsmallFnVec<$t>,i32);2] = [(None,Some(jac_cb),261),(Some(res_cb),None,517)];
                     for (r,j,status) in callbacks {
