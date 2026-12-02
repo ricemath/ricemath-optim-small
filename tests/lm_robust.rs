@@ -1,13 +1,117 @@
 //! Independent oracle replay and properties for robust least squares.
-use ricemath_optim_small::lm::{Loss, levenberg_marquardt_robust, lm_robust_work_len};
-use ricemath_optim_small::Options;
+mod common;
+use common::{Outcome, problems::Problem};
+use ricemath_optim_small::lm::{
+    Loss, levenberg_marquardt, levenberg_marquardt_robust, lm_robust_work_len,
+};
+use ricemath_optim_small::{Error, Float, Options};
+fn replay<T: Float>(data: &str) {
+    let mut counts = (0, 0);
+    for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
+        let c: Vec<_> = line.split('\t').collect();
+        assert_eq!(c.len(), 12);
+        assert_eq!(c[0], "levenberg_marquardt_robust");
+        let loss = match c[1] {
+            "linear" => Loss::Linear,
+            "soft_l1" => Loss::SoftL1,
+            "huber" => Loss::Huber,
+            "cauchy" => Loss::Cauchy,
+            "arctan" => Loss::Arctan,
+            _ => panic!("unknown loss"),
+        };
+        let p = Problem::parse(c[2]).unwrap();
+        let mut x: Vec<T> = match c[2] {
+            "exp_fit" => vec![T::ONE, T::from_f64(-0.1)],
+            "quad_fit" => vec![T::ZERO; 3],
+            _ => vec![T::ZERO, T::ZERO, T::ONE],
+        };
+        let start = x.clone();
+        let r = |x: &[T], r: &mut [T]| {
+            p.residual(x, r);
+            if c[3] == "2" {
+                r[0] = r[0] - T::TWO;
+                let k = r.len() - 1;
+                r[k] = r[k] + T::TWO;
+            }
+        };
+        let j = |x: &[T], j: &mut [T]| p.jacobian(x, j);
+        let mut o = Options::default();
+        o.xtol_rel = T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e-9 } else { 1e-4 });
+        o.xtol_abs = o.xtol_rel;
+        o.ftol_rel = o.xtol_rel;
+        let mut work = vec![T::ZERO; lm_robust_work_len(p.m(), x.len())];
+        let result = levenberg_marquardt_robust(
+            r,
+            j,
+            loss,
+            T::from_f64(c[4].parse().unwrap()),
+            &mut x,
+            p.m(),
+            &o,
+            &mut work,
+        );
+        counts.0 += 1;
+        if c[11] != "-" {
+            assert!(matches!(
+                result,
+                Err(Error::InvalidInput {
+                    name: "f_scale",
+                    ..
+                })
+            ));
+            assert_eq!(x, start);
+            counts.1 += 1;
+            continue;
+        }
+        let fit = result.unwrap_or_else(|e| panic!("{line}: {e:?}"));
+        let i: usize = c[5].parse().unwrap();
+        let actual = if i == x.len() { fit.value } else { x[i] }.to_f64();
+        let oracle: f64 = c[6].parse().unwrap();
+        let bound = c[7].parse::<f64>().unwrap() * c[8].parse::<f64>().unwrap();
+        assert!((actual - oracle).abs() <= bound, "{actual}: {line}");
+        let cross: f64 = c[9].parse().unwrap();
+        assert!(
+            (actual - cross).abs() <= bound + (cross - oracle).abs(),
+            "{line}"
+        );
+        let ev: u32 = c[10].parse().unwrap();
+        assert!(fit.evaluations <= (2 * ev).max(ev + 30), "{line}: {fit:?}");
+        if loss == Loss::Linear {
+            let mut plain = start;
+            let v = levenberg_marquardt(r, j, &mut plain, p.m(), &o, &mut work).unwrap();
+            assert_eq!((x, fit), (plain, v));
+        }
+    }
+    assert_eq!(counts, (194, 4));
+}
 #[test]
-fn linear_fit() {
-    let mut x = [0.0_f64];
-    let mut work = vec![0.0; lm_robust_work_len(1, 1)];
-    let fit = levenberg_marquardt_robust(
-        |x, r| r[0] = x[0] - 2.0, |_, j| j[0] = 1.0,
-        Loss::Linear, 1.0, &mut x, 1, &Options::default(), &mut work,
-    ).unwrap();
-    assert!(fit.value < 1e-12);
+fn oracle_f64() {
+    replay::<f64>(include_str!("data/lm_robust.tsv"));
+}
+#[test]
+fn oracle_f32() {
+    replay::<f32>(include_str!("data/lm_robust_f32.tsv"));
+}
+#[test]
+fn shared_replay() {
+    common::replay::<f64, _>("levenberg_marquardt", |c| {
+        let p = c.problem().unwrap();
+        let mut x = c.x0::<f64>();
+        let mut w = vec![0.; lm_robust_work_len(c.m(), x.len())];
+        let fit = levenberg_marquardt_robust(
+            |x, r| p.residual(x, r),
+            |x, j| p.jacobian(x, j),
+            Loss::Linear,
+            1.,
+            &mut x,
+            c.m(),
+            &c.options(),
+            &mut w,
+        )?;
+        x.push(fit.value);
+        Ok::<_, Error<f64>>(Outcome {
+            values: x,
+            evals: Some(fit.evaluations),
+        })
+    });
 }
