@@ -8,7 +8,6 @@ import (
 // Loss selects dimensionless rho(z), z=(r/fScale)^2; errors are reported by solvers.
 type Loss int
 
-// Supported dimensionless residual losses.
 const (
 	LossLinear Loss = iota // LossLinear uses rho(z)=z.
 	LossSoftL1             // LossSoftL1 uses rho(z)=2*(sqrt(1+z)-1).
@@ -89,8 +88,7 @@ func LevenbergMarquardtWeighted[T Float](residual func([]T, []T), jacobian func(
 
 func lmCost[T Float](r []T) T { return value(.5 * abs(subtractProducts(T(0), r, r, 1))) }
 
-func lmNorm[T Float](x []T) T {
-	norm := T(0)
+func lmNorm[T Float](x []T) (norm T) {
 	for _, v := range x {
 		norm = fmax(norm, abs(v))
 	}
@@ -115,17 +113,15 @@ func (s lmMemory[T]) step(mu T) error {
 }
 
 func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Minimum[T]) error {
-	ev := uint32(0)
 	if jacobian == nil {
-		var err error
-		ev, err = JacobianFd(residual, x, s.r, s.jac, s.rn)
+		ev, err := JacobianFd(residual, x, s.r, s.jac, s.rn)
 		if err != nil {
 			return err
 		}
+		fit.Evaluations += ev
 	} else {
 		jacobian(x, s.jac)
 	}
-	fit.Evaluations += ev
 	fit.Jacobians++
 	n := len(s.g)
 	for i := range s.g {
@@ -210,8 +206,7 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 	}
 }
 
-func lmRobustCost[T Float](r, weights []T, loss Loss, scale T) T {
-	sum := T(0)
+func lmRobustCost[T Float](r, weights []T, loss Loss, scale T) (sum T) {
 	for k, v := range r {
 		q := v / scale
 		z := T(q * q)
