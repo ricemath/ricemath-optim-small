@@ -129,6 +129,14 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 /// Every line uses its feasible interval with Brent; extrapolation and roundoff are clipped.
 /// Fixed coordinates are permitted. The best point remains in `x`, including on a limit.
 ///
+/// # Usage
+///
+/// Use for a small derivative-free objective with box constraints; local minima are possible.
+///
+/// # See also
+///
+/// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
+///
 /// # Errors
 ///
 /// Checks `lower` length and finiteness, then `upper` length and finiteness, then
@@ -161,7 +169,11 @@ pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(
     if lower.iter().zip(upper).any(|(l, u)| l > u) {
         return Err(invalid("lower", "must not exceed upper"));
     }
-    if x.iter().zip(lower).zip(upper).any(|((v, l), u)| v < l || v > u) {
+    if x.iter()
+        .zip(lower)
+        .zip(upper)
+        .any(|((v, l), u)| v < l || v > u)
+    {
         return Err(invalid("x", "must be inside the box"));
     }
     powell_impl(&mut f, x, options, work, Some((lower, upper)))
@@ -313,7 +325,7 @@ fn line<T: Float, F: FnMut(&[T]) -> T>(
             *t = *xj + alpha * *uj;
         }
         clip(trial, bounds);
-        value(f(trial))
+        f(trial)
     };
     let (a, b, used) = if bounds.is_some() {
         (amin, amax, 0)
