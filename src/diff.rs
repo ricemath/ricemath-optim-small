@@ -96,8 +96,8 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
         if h == T::ZERO {
             h = h0;
         }
-        let mut differences = [T::ZERO; 4];
-        for (i, divisor) in [T::ONE, T::ONE, T::TWO, T::TWO].iter().enumerate() {
+        let mut differences = [T::ZERO; 2];
+        for (i, divisor) in [T::ONE, T::TWO].iter().enumerate() {
             let step = h / *divisor;
             let xp = xj + step;
             let xm = xj - step;
@@ -114,7 +114,7 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
                 *slot = (fp - fm) / (xp - xm);
             }
         }
-        let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(2)) else {
+        let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(1)) else {
             continue;
         };
         *gj = d2 + (d2 - d1) / T::from_f64(3.0);

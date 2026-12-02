@@ -21,7 +21,7 @@ fn cubic_gradient_count_and_restore() {
         &mut g,
     )
     .unwrap();
-    assert_eq!((n, calls, bits(&x)), (16, 16, before));
+    assert_eq!((n, calls, bits(&x)), (8, 8, before));
     assert!((g[0]).abs() < 1e-6);
     assert!((g[1] - 12.0).abs() < 1e-6);
 }
@@ -65,7 +65,7 @@ fn replay<T: Float>(data: &str) {
         if fields[0] == "evaluations" {
             let mut x = fields[2].split(',').map(|v| T::from_f64(v.parse().unwrap())).collect::<Vec<_>>();
             let mut g = vec![T::ZERO; x.len()];
-            assert_eq!(gradient_richardson(|v| problem(fields[1], v), &mut x, &mut g).unwrap(), 8 * x.len() as u32);
+            assert_eq!(gradient_richardson(|v| problem(fields[1], v), &mut x, &mut g).unwrap(), 4 * x.len() as u32);
             continue;
         }
         let point: Vec<T> = fields[2]
@@ -91,7 +91,7 @@ fn replay<T: Float>(data: &str) {
         .unwrap();
         assert_eq!(
             (eval, calls, bits(&x)),
-            (u32::try_from(8 * x.len()).unwrap(), 8 * x.len(), original)
+            (u32::try_from(4 * x.len()).unwrap(), 4 * x.len(), original)
         );
         for (j, value) in got.iter().enumerate() {
             let p = indices.iter().position(|i| *i == j).unwrap();
