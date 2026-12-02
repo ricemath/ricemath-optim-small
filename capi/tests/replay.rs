@@ -443,12 +443,29 @@ fn problems_are_used() {
     assert!(j.iter().all(|v| v.is_finite()));
 }
 
-const SLICE_FUNCTIONS: &[&str] = &["nelder_mead", "powell", "levenberg_marquardt", "levenberg_marquardt_fd"];
+const SLICE_FUNCTIONS: &[&str] = &[
+    "nelder_mead",
+    "powell",
+    "levenberg_marquardt",
+    "levenberg_marquardt_fd",
+];
 #[test]
 fn replay_slices_f64() {
-    replay(include_str!("../../tests/fixtures/cases.tsv"), "cases.tsv", (148,60,24), SLICE_FUNCTIONS, double::slices);
+    replay(
+        include_str!("../../tests/fixtures/cases.tsv"),
+        "cases.tsv",
+        (148, 60, 24),
+        SLICE_FUNCTIONS,
+        double::slices,
+    );
 }
 #[test]
 fn replay_slices_f32() {
-    replay(include_str!("../../tests/fixtures/cases_f32.tsv"), "cases_f32.tsv", (100,46,24), SLICE_FUNCTIONS, single::slices);
+    replay(
+        include_str!("../../tests/fixtures/cases_f32.tsv"),
+        "cases_f32.tsv",
+        (100, 46, 24),
+        SLICE_FUNCTIONS,
+        single::slices,
+    );
 }
