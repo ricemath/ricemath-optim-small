@@ -3,16 +3,16 @@
 package optimsmallcgo
 
 import (
- "errors"
- "math"
- "reflect"
- "strconv"
- "strings"
- "sync"
- "testing"
+	"errors"
+	"math"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
 
- pure "github.com/ricemath/ricemath-optim-small-rust/go"
- "github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
+	pure "github.com/ricemath/ricemath-optim-small-rust/go"
+	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
 func identity(x float64) float64 { return x }
@@ -140,95 +140,306 @@ func numbers(text string) []float64 {
 	return result
 }
 
-
 type row map[string]string
-func (c row) num(key string) float64 { v, _, err := fixture.Float(c[key]); if err != nil { panic(err) }; return v }
-func integer(s string) int { n, err := strconv.Atoi(s); if err != nil { panic(err) }; return n }
+
+func (c row) num(key string) float64 {
+	v, _, err := fixture.Float(c[key])
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+func integer(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		panic(err)
+	}
+	return n
+}
 func options(c row) pure.Options[float64] {
- o := pure.Options[float64]{XtolAbs: math.Sqrt(0x1p-52), XtolRel: math.Sqrt(0x1p-52), FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 10000, MaxEvals: 100000}
- if c["xtol"] != "-" { o.XtolAbs, o.XtolRel = c.num("xtol"), c.num("xtol") }
- if c["ftol"] != "-" { o.FtolAbs, o.FtolRel = c.num("ftol"), c.num("ftol") }
- if c["max_evals"] != "-" { o.MaxEvals = uint32(c.num("max_evals")) }
- return o
+	o := pure.Options[float64]{XtolAbs: math.Sqrt(0x1p-52), XtolRel: math.Sqrt(0x1p-52), FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 10000, MaxEvals: 100000}
+	if c["xtol"] != "-" {
+		o.XtolAbs, o.XtolRel = c.num("xtol"), c.num("xtol")
+	}
+	if c["ftol"] != "-" {
+		o.FtolAbs, o.FtolRel = c.num("ftol"), c.num("ftol")
+	}
+	if c["max_evals"] != "-" {
+		o.MaxEvals = uint32(c.num("max_evals"))
+	}
+	return o
 }
+
 func rows(t testing.TB) []row {
- t.Helper(); table, err := fixture.Read("../../tests/fixtures/cases.tsv"); if err != nil { t.Fatal(err) }
- out := make([]row, 0, len(table.Rows))
- for _, fields := range table.Rows { c := make(row); for i, key := range table.Columns { c[key] = fields[i] }; out = append(out, c) }; return out
+	t.Helper()
+	table, err := fixture.Read("../../tests/fixtures/cases.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := make([]row, 0, len(table.Rows))
+	for _, fields := range table.Rows {
+		c := make(row)
+		for i, key := range table.Columns {
+			c[key] = fields[i]
+		}
+		out = append(out, c)
+	}
+	return out
 }
+
 func scalarRow(c row, native bool) ([]float64, error) {
- f := func(x float64) float64 { return scalarProblem(c["problem"], x) }; o := options(c)
- if c["function"] == "bracket_min" {
-  fn := pure.BracketMin[float64]; if native { fn = BracketMin }; s, err := fn(f, c.num("a"), c.num("b"), &o)
-  return []float64{s.A,s.B,s.C,s.Fa,s.Fb,s.Fc}, err
- }
- fn := pure.Golden[float64]; if c["function"] == "brent_min" { fn = pure.BrentMin[float64] }; if native { fn = Golden; if c["function"] == "brent_min" { fn = BrentMin } }
- s, err := fn(f, c.num("a"), c.num("b"), &o); return []float64{s.X,s.Value}, err
+	f := func(x float64) float64 { return scalarProblem(c["problem"], x) }
+	o := options(c)
+	if c["function"] == "bracket_min" {
+		fn := pure.BracketMin[float64]
+		if native {
+			fn = BracketMin
+		}
+		s, err := fn(f, c.num("a"), c.num("b"), &o)
+		return []float64{s.A, s.B, s.C, s.Fa, s.Fb, s.Fc}, err
+	}
+	fn := pure.Golden[float64]
+	if c["function"] == "brent_min" {
+		fn = pure.BrentMin[float64]
+	}
+	if native {
+		fn = Golden
+		if c["function"] == "brent_min" {
+			fn = BrentMin
+		}
+	}
+	s, err := fn(f, c.num("a"), c.num("b"), &o)
+	return []float64{s.X, s.Value}, err
 }
+
 func matrixRow(c row, native bool) ([]float64, error) {
- p := strings.Split(c["extra"], ";")
- if c["function"] == "cholesky_solve" {
-  n, a, b := integer(p[0]), numbers(p[1]), numbers(p[2]); factor, solve := pure.CholeskyFactor[float64], pure.CholeskySolve[float64]; if native { factor, solve = CholeskyFactor, CholeskySolve }
-  err := factor(a,n); if err == nil { err = solve(a,n,b) }; return b, err
- }
- m,n,jac,cost := integer(p[0]), integer(p[1]), numbers(p[2]), numbers(p[3])[0]
- short := map[string][2]int{"short_cov":{1,0}, "short_work":{0,1}}[c["variant"]]
- cov, work := make([]float64,max(0,n*n-short[0])), make([]float64,max(0,n*n+n-short[1]))
- fn := pure.Covariance[float64]; if native { fn = Covariance }; return cov, fn(jac,m,n,cost,cov,work)
+	p := strings.Split(c["extra"], ";")
+	if c["function"] == "cholesky_solve" {
+		n, a, b := integer(p[0]), numbers(p[1]), numbers(p[2])
+		factor, solve := pure.CholeskyFactor[float64], pure.CholeskySolve[float64]
+		if native {
+			factor, solve = CholeskyFactor, CholeskySolve
+		}
+		err := factor(a, n)
+		if err == nil {
+			err = solve(a, n, b)
+		}
+		return b, err
+	}
+	m, n, jac, cost := integer(p[0]), integer(p[1]), numbers(p[2]), numbers(p[3])[0]
+	short := map[string][2]int{"short_cov": {1, 0}, "short_work": {0, 1}}[c["variant"]]
+	cov, work := make([]float64, max(0, n*n-short[0])), make([]float64, max(0, n*n+n-short[1]))
+	fn := pure.Covariance[float64]
+	if native {
+		fn = Covariance
+	}
+	return cov, fn(jac, m, n, cost, cov, work)
 }
+
 func sliceRow(c row, native bool) ([]float64, error) {
- x,o := numbers(c["x0"]), options(c); if c["variant"] == "empty_x" { x = nil }
- n := len(x); f := func(v []float64) float64 { return vectorProblem(c["problem"],v) }
- r := func(v,out []float64) { residualProblem(c["problem"],v,out) }; j := func(v,out []float64) { jacobianProblem(c["problem"],v,out) }
- switch c["function"] {
- case "gradient_fd", "jacobian_fd":
-  m := map[string]int{"rosen_ls":2,"exp_fit":8,"quad_fit":6,"circle":6}[c["problem"]]
-  short := map[string][3]int{"short_g":{1,0,0},"short_jac":{0,1,0},"short_work":{0,0,1}}[c["variant"]]
-  g,jac,work,r0 := make([]float64,n-short[0]),make([]float64,m*n-short[1]),make([]float64,m-short[2]),make([]float64,m)
-  if c["function"] == "gradient_fd" { fn := pure.GradientFd[float64]; if native { fn = GradientFd }; _,err := fn(f,x,g); return g,err }
-  r(x,r0); if c["variant"] == "empty_r0" { r0 = nil }; fn := pure.JacobianFd[float64]; if native { fn = JacobianFd }; _,err := fn(r,x,r0,jac,work); return jac,err
- case "nelder_mead", "powell":
-  fn,size := pure.NelderMead[float64], pure.NelderMeadWorkLen(n); if c["function"] == "powell" { fn,size = pure.Powell[float64],pure.PowellWorkLen(n) }; if native { fn = NelderMead; if c["function"] == "powell" { fn = Powell } }
-  if c["variant"] == "short_work" { size-- }; s,err := fn(f,x,&o,make([]float64,size)); return append(x,s.Value),err
- default:
-  m := integer(c["extra"]); size := pure.LmWorkLen(m,n); if c["variant"] == "short_work" { size-- }; work := make([]float64,size)
-  if c["function"] == "levenberg_marquardt_fd" { fn := pure.LevenbergMarquardtFd[float64]; if native { fn = LevenbergMarquardtFd }; s,err := fn(r,x,m,&o,work); return append(x,s.Value),err }
-  fn := pure.LevenbergMarquardt[float64]; if native { fn = LevenbergMarquardt }; s,err := fn(r,j,x,m,&o,work); return append(x,s.Value),err
- }
+	x, o := numbers(c["x0"]), options(c)
+	if c["variant"] == "empty_x" {
+		x = nil
+	}
+	n := len(x)
+	f := func(v []float64) float64 { return vectorProblem(c["problem"], v) }
+	r := func(v, out []float64) { residualProblem(c["problem"], v, out) }
+	j := func(v, out []float64) { jacobianProblem(c["problem"], v, out) }
+	switch c["function"] {
+	case "gradient_fd", "jacobian_fd":
+		m := map[string]int{"rosen_ls": 2, "exp_fit": 8, "quad_fit": 6, "circle": 6}[c["problem"]]
+		short := map[string][3]int{"short_g": {1, 0, 0}, "short_jac": {0, 1, 0}, "short_work": {0, 0, 1}}[c["variant"]]
+		g, jac, work, r0 := make([]float64, n-short[0]), make([]float64, m*n-short[1]), make([]float64, m-short[2]), make([]float64, m)
+		if c["function"] == "gradient_fd" {
+			fn := pure.GradientFd[float64]
+			if native {
+				fn = GradientFd
+			}
+			_, err := fn(f, x, g)
+			return g, err
+		}
+		r(x, r0)
+		if c["variant"] == "empty_r0" {
+			r0 = nil
+		}
+		fn := pure.JacobianFd[float64]
+		if native {
+			fn = JacobianFd
+		}
+		_, err := fn(r, x, r0, jac, work)
+		return jac, err
+	case "nelder_mead", "powell":
+		fn, size := pure.NelderMead[float64], pure.NelderMeadWorkLen(n)
+		if c["function"] == "powell" {
+			fn, size = pure.Powell[float64], pure.PowellWorkLen(n)
+		}
+		if native {
+			fn = NelderMead
+			if c["function"] == "powell" {
+				fn = Powell
+			}
+		}
+		if c["variant"] == "short_work" {
+			size--
+		}
+		s, err := fn(f, x, &o, make([]float64, size))
+		return append(x, s.Value), err
+	default:
+		m := integer(c["extra"])
+		size := pure.LmWorkLen(m, n)
+		if c["variant"] == "short_work" {
+			size--
+		}
+		work := make([]float64, size)
+		if c["function"] == "levenberg_marquardt_fd" {
+			fn := pure.LevenbergMarquardtFd[float64]
+			if native {
+				fn = LevenbergMarquardtFd
+			}
+			s, err := fn(r, x, m, &o, work)
+			return append(x, s.Value), err
+		}
+		fn := pure.LevenbergMarquardt[float64]
+		if native {
+			fn = LevenbergMarquardt
+		}
+		s, err := fn(r, j, x, m, &o, work)
+		return append(x, s.Value), err
+	}
 }
+
 func errorKind(err error) string {
- var invalid *pure.InvalidInputError
- if errors.As(err,&invalid) { return "InvalidInput:"+invalid.Name }
- for name,e := range map[string]error{"NonFiniteValue":pure.ErrNonFiniteValue,"IterationLimit":pure.ErrIterationLimit,"NotPositiveDefinite":pure.ErrNotPositiveDefinite} { if errors.Is(err,e) { return name } }
- if err == nil { return "-" }; return err.Error()
+	var invalid *pure.InvalidInputError
+	if errors.As(err, &invalid) {
+		return "InvalidInput:" + invalid.Name
+	}
+	for name, e := range map[string]error{"NonFiniteValue": pure.ErrNonFiniteValue, "IterationLimit": pure.ErrIterationLimit, "NotPositiveDefinite": pure.ErrNotPositiveDefinite} {
+		if errors.Is(err, e) {
+			return name
+		}
+	}
+	if err == nil {
+		return "-"
+	}
+	return err.Error()
 }
+
 func TestFixtureAgreement(t *testing.T) {
- funcs := map[string]func(row,bool)([]float64,error){"golden":scalarRow,"brent_min":scalarRow,"bracket_min":scalarRow,"cholesky_solve":matrixRow,"covariance":matrixRow,"gradient_fd":sliceRow,"jacobian_fd":sliceRow,"nelder_mead":sliceRow,"powell":sliceRow,"levenberg_marquardt":sliceRow,"levenberg_marquardt_fd":sliceRow}
- counts := make(map[string]int); equal,values := 0,0
- for _,c := range rows(t) {
-  fn,ok := funcs[c["function"]]; if !ok { continue }; counts[c["function"]]++
-  a,ea := fn(c,false); b,eb := fn(c,true)
-  if errorKind(ea) != c["error"] || errorKind(eb) != c["error"] { t.Errorf("%v: Go %v C %v",c,ea,eb); continue }; if ea != nil { continue }
-  i := integer(c["index"]); unit := 1.0; if c["unit"] == "eps" { unit = 0x1p-52 }; bound := c.num("k")*unit*c.num("scale"); oracle := c.num("o")
-  if math.IsNaN(a[i]) || math.IsNaN(b[i]) || math.Abs(a[i]-oracle)>bound || math.Abs(b[i]-oracle)>bound || math.Abs(a[i]-b[i])>2*bound { t.Errorf("%s %s %s[%d]: Go %g C %g oracle %g bound %g",c["function"],c["problem"],c["variant"],i,a[i],b[i],oracle,bound) }
-  values++; if math.Float64bits(a[i]) == math.Float64bits(b[i]) { equal++ }
- }
- for name := range funcs { if counts[name]==0 { t.Errorf("no rows: %s",name) } }; t.Logf("equal bits: %d/%d value rows; counts: %v",equal,values,counts)
+	funcs := map[string]func(row, bool) ([]float64, error){"golden": scalarRow, "brent_min": scalarRow, "bracket_min": scalarRow, "cholesky_solve": matrixRow, "covariance": matrixRow, "gradient_fd": sliceRow, "jacobian_fd": sliceRow, "nelder_mead": sliceRow, "powell": sliceRow, "levenberg_marquardt": sliceRow, "levenberg_marquardt_fd": sliceRow}
+	counts := make(map[string]int)
+	equal, values := 0, 0
+	for _, c := range rows(t) {
+		fn, ok := funcs[c["function"]]
+		if !ok {
+			continue
+		}
+		counts[c["function"]]++
+		a, ea := fn(c, false)
+		b, eb := fn(c, true)
+		if errorKind(ea) != c["error"] || errorKind(eb) != c["error"] {
+			t.Errorf("%v: Go %v C %v", c, ea, eb)
+			continue
+		}
+		if ea != nil {
+			continue
+		}
+		i := integer(c["index"])
+		unit := 1.0
+		if c["unit"] == "eps" {
+			unit = 0x1p-52
+		}
+		bound := c.num("k") * unit * c.num("scale")
+		oracle := c.num("o")
+		if math.IsNaN(a[i]) || math.IsNaN(b[i]) || math.Abs(a[i]-oracle) > bound || math.Abs(b[i]-oracle) > bound || math.Abs(a[i]-b[i]) > 2*bound {
+			t.Errorf("%s %s %s[%d]: Go %g C %g oracle %g bound %g", c["function"], c["problem"], c["variant"], i, a[i], b[i], oracle, bound)
+		}
+		values++
+		if math.Float64bits(a[i]) == math.Float64bits(b[i]) {
+			equal++
+		}
+	}
+	for name := range funcs {
+		if counts[name] == 0 {
+			t.Errorf("no rows: %s", name)
+		}
+	}
+	t.Logf("equal bits: %d/%d value rows; counts: %v", equal, values, counts)
 }
+
 func TestConcurrentCallDetails(t *testing.T) {
- var wg sync.WaitGroup
- for i:=0;i<8;i++ { wg.Add(1); go func(){ defer wg.Done(); for k:=0;k<10;k++ {
-  a := float64(i); if i%2 == 0 { a = math.NaN() }; f := func(x float64) float64 { d:=x-float64(i); return d*d }
-  got,err := Golden(f,a,float64(i)+2,nil); want,expected := pure.Golden(f,a,float64(i)+2,nil)
-  if !reflect.DeepEqual(got,want) || errorKind(err)!=errorKind(expected) { t.Errorf("call %d: %v %v want %v %v",i,got,err,want,expected) }
-  var invalid *pure.InvalidInputError; if i%2==0 && (!errors.As(err,&invalid) || invalid.Name!="a") { t.Errorf("call %d: %v",i,err) }
- }}() }; wg.Wait()
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for k := 0; k < 10; k++ {
+				a := float64(i)
+				if i%2 == 0 {
+					a = math.NaN()
+				}
+				f := func(x float64) float64 { d := x - float64(i); return d * d }
+				got, err := Golden(f, a, float64(i)+2, nil)
+				want, expected := pure.Golden(f, a, float64(i)+2, nil)
+				if !reflect.DeepEqual(got, want) || errorKind(err) != errorKind(expected) {
+					t.Errorf("call %d: %v %v want %v %v", i, got, err, want, expected)
+				}
+				var invalid *pure.InvalidInputError
+				if i%2 == 0 && (!errors.As(err, &invalid) || invalid.Name != "a") {
+					t.Errorf("call %d: %v", i, err)
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
-var benchSize int
-var benchScalar pure.Scalar[float64]
-func benchmarkSize(b *testing.B,native bool) { for _,c := range rows(b) { if c["function"]=="powell" && c["error"]=="-" { n:=len(numbers(c["x0"])); fn:=pure.PowellWorkLen; if native { fn=PowellWorkLen }; b.ResetTimer(); for i:=0;i<b.N;i++ { benchSize=fn(n) }; return } }; b.Fatal("no powell row") }
-func benchmarkGolden(b *testing.B,native bool) { for _,c:=range rows(b) { if c["function"]=="golden" && c["error"]=="-" { o:=options(c); a,z:=c.num("a"),c.num("b"); f:=func(x float64)float64{return scalarProblem(c["problem"],x)}; fn:=pure.Golden[float64]; if native {fn=Golden}; b.ResetTimer(); for i:=0;i<b.N;i++ { var err error; benchScalar,err=fn(f,a,z,&o); if err!=nil {b.Fatal(err)} }; return } }; b.Fatal("no golden row") }
-func BenchmarkPowellWorkLenGo(b *testing.B) { benchmarkSize(b,false) }
-func BenchmarkPowellWorkLenCgo(b *testing.B) { benchmarkSize(b,true) }
-func BenchmarkGoldenGo(b *testing.B) { benchmarkGolden(b,false) }
-func BenchmarkGoldenCgo(b *testing.B) { benchmarkGolden(b,true) }
+
+var (
+	benchSize   int
+	benchScalar pure.Scalar[float64]
+)
+
+func benchmarkSize(b *testing.B, native bool) {
+	for _, c := range rows(b) {
+		if c["function"] == "powell" && c["error"] == "-" {
+			n := len(numbers(c["x0"]))
+			fn := pure.PowellWorkLen
+			if native {
+				fn = PowellWorkLen
+			}
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				benchSize = fn(n)
+			}
+			return
+		}
+	}
+	b.Fatal("no powell row")
+}
+
+func benchmarkGolden(b *testing.B, native bool) {
+	for _, c := range rows(b) {
+		if c["function"] == "golden" && c["error"] == "-" {
+			o := options(c)
+			a, z := c.num("a"), c.num("b")
+			f := func(x float64) float64 { return scalarProblem(c["problem"], x) }
+			fn := pure.Golden[float64]
+			if native {
+				fn = Golden
+			}
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				var err error
+				benchScalar, err = fn(f, a, z, &o)
+				if err != nil {
+					b.Fatal(err)
+				}
+			}
+			return
+		}
+	}
+	b.Fatal("no golden row")
+}
+func BenchmarkPowellWorkLenGo(b *testing.B)  { benchmarkSize(b, false) }
+func BenchmarkPowellWorkLenCgo(b *testing.B) { benchmarkSize(b, true) }
+func BenchmarkGoldenGo(b *testing.B)         { benchmarkGolden(b, false) }
+func BenchmarkGoldenCgo(b *testing.B)        { benchmarkGolden(b, true) }
