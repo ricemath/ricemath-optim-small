@@ -1,11 +1,8 @@
 """Generate bounded Powell data; run with oracle Python and --date YYYY-MM-DD."""
-from __future__ import annotations
-
 import argparse
 import importlib
 import pathlib
 import sys
-from typing import cast
 from unittest.mock import patch
 
 import numpy as np
@@ -86,7 +83,7 @@ def write(dtype: type, date: str) -> None:
         )):
             key = gen.key("powell_bounded", name, variant, x0=gen.ltext(start),
                           xtol=xtol, ftol=ftol, index=index)
-            w.add(key, oracle, "abs", scale, cast("float", actual),
+            w.add(key, oracle, "abs", scale, actual,
                   x=float(xref), evals=result.evaluations)
             w.rows[-1].extend((gen.ltext(lower), gen.ltext(upper)))
     for variant, error, start, lo, hi in (
