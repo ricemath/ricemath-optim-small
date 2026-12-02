@@ -93,7 +93,9 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
     for (j, gj) in g.iter_mut().take(x.len()).enumerate() {
         let Some(&xj) = x.get(j) else { continue };
         let mut h = h0 * xj.abs();
-        if h == T::ZERO { h = h0; }
+        if h == T::ZERO {
+            h = h0;
+        }
         let mut differences = [T::ZERO; 4];
         for (i, divisor) in [T::ONE, T::ONE, T::TWO, T::TWO].iter().enumerate() {
             let step = h / *divisor;
@@ -112,7 +114,9 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
                 *slot = (fp - fm) / (xp - xm);
             }
         }
-        let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(2)) else { continue };
+        let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(2)) else {
+            continue;
+        };
         *gj = d2 + (d2 - d1) / T::from_f64(3.0);
     }
     Ok(evaluations)
@@ -144,11 +148,18 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// # See also
 ///
 /// [`gradient_richardson`] applies Richardson extrapolation to each coordinate of a slice.
-pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(mut f: F, x: T) -> Result<(T, u32), Error<T>> {
-    if !x.is_finite() { return Err(invalid("x", "must be finite")); }
+pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    x: T,
+) -> Result<(T, u32), Error<T>> {
+    if !x.is_finite() {
+        return Err(invalid("x", "must be finite"));
+    }
     let h0 = T::EPSILON.cbrt().sqrt();
     let mut h = h0 * x.abs();
-    if h == T::ZERO { h = h0; }
+    if h == T::ZERO {
+        h = h0;
+    }
     let mut differences = [T::ZERO; 2];
     let mut evaluations = 0_u32;
     for (i, divisor) in [T::ONE, T::TWO].iter().enumerate() {
@@ -161,9 +172,13 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(mut f: F, x: T) -> Resu
         if !fp.is_finite() || !fm.is_finite() {
             return Err(Error::NonFiniteValue { evaluations });
         }
-        if let Some(slot) = differences.get_mut(i) { *slot = (fp - fm) / (xp - xm); }
+        if let Some(slot) = differences.get_mut(i) {
+            *slot = (fp - fm) / (xp - xm);
+        }
     }
-    let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(1)) else { return Err(invalid("x", "invalid step")); };
+    let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(1)) else {
+        return Err(invalid("x", "invalid step"));
+    };
     Ok((d2 + (d2 - d1) / T::from_f64(3.0), evaluations))
 }
 
