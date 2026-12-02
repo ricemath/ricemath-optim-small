@@ -70,41 +70,10 @@ func oracleDiff[T Float](t *testing.T) {
 				errors++
 				continue
 			}
-			x := caseList[T](row[2])
-			before := diffBits(x)
-			n := len(x)
-			size := n
-			f := func(v []T) T { return vectorProblem(row[1], v) }
-			if name == "hessian_fd" {
-				size = n * n
-			} else {
-				f = func(v []T) T { return richProblem(row[1], v) }
-			}
-			got := make([]T, size+1)
-			got[size] = T(math.NaN())
-			calls := uint32(0)
-			objective := func(v []T) T { calls++; return f(v) }
-			var e uint32
-			if name == "hessian_fd" {
-				e, err = HessianFd(objective, x, got)
-			} else {
-				e, err = GradientRichardson(objective, x, got)
-			}
-			if err != nil || e != calls || !reflect.DeepEqual(before, diffBits(x)) || !isNaN(got[size]) {
-				t.Fatalf("%v: %v calls=%d/%d", row, err, e, calls)
-			}
+			values += oracleDiffRow[T](t, name, row)
 			if row[0] == "evaluations" {
-				want := 4 * lenCount(n)
-				if name == "hessian_fd" {
-					want = 1 + 2*lenCount(n)*lenCount(n)
-				}
-				if e != want {
-					t.Fatal(e, want)
-				}
 				counts++
-				continue
 			}
-			values += checkDiffOracle(t, name, row, got[:size], n)
 		}
 		t.Logf("%s f32=%v: rows=%d values=%d counts=%d errors=%d", name, is32[T](), len(table.Rows), values, counts, errors)
 		want := 10
@@ -117,7 +86,44 @@ func oracleDiff[T Float](t *testing.T) {
 	}
 }
 
-func lenCount(n int) uint32 { return uint32(n & math.MaxUint32) }
+func oracleDiffRow[T Float](t *testing.T, name string, row []string) int {
+	var err error
+	x := caseList[T](row[2])
+	before := diffBits(x)
+	n := len(x)
+	size := n
+	f := func(v []T) T { return vectorProblem(row[1], v) }
+	if name == "hessian_fd" {
+		size = n * n
+	} else {
+		f = func(v []T) T { return richProblem(row[1], v) }
+	}
+	got := make([]T, size+1)
+	got[size] = T(math.NaN())
+	calls := uint32(0)
+	objective := func(v []T) T { calls++; return f(v) }
+	var e uint32
+	if name == "hessian_fd" {
+		e, err = HessianFd(objective, x, got)
+	} else {
+		e, err = GradientRichardson(objective, x, got)
+	}
+	if err != nil || e != calls || !reflect.DeepEqual(before, diffBits(x)) || !isNaN(got[size]) {
+		t.Fatalf("%v: %v calls=%d/%d", row, err, e, calls)
+	}
+	if row[0] == "evaluations" {
+		want := 4 * lenCount(n)
+		if name == "hessian_fd" {
+			want = 1 + 2*lenCount(n)*lenCount(n)
+		}
+		if e != want {
+			t.Fatal(e, want)
+		}
+		return 0
+	}
+	return checkDiffOracle(t, name, row, got[:size], n)
+}
+func lenCount(n int) uint32 { return uint32(n & 0x7fffffff) }
 func checkDiffOracle[T Float](t *testing.T, name string, row []string, got []T, n int) int {
 	offset, unit := 4, float64(epsilon[T]())
 	if name == "hessian_fd" {

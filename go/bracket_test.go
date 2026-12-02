@@ -38,3 +38,19 @@ func TestBracketMinProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBracketMinValidationOrder(t *testing.T) {
+	bad := defaultOptions[float64]()
+	bad.MaxEvals = 0
+	for _, c := range []struct {
+		a, b float64
+		name string
+	}{{math.NaN(), math.Inf(1), "a"}, {0, math.Inf(1), "b"}, {1, 1, "b"}, {0, 1, "max_evals"}} {
+		calls := 0
+		_, err := BracketMin(func(x float64) float64 { calls++; return x }, c.a, c.b, &bad)
+		var invalid *InvalidInputError
+		if !errors.As(err, &invalid) || invalid.Name != c.name || calls != 0 {
+			t.Fatal(err, calls)
+		}
+	}
+}
