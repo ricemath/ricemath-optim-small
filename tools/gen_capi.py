@@ -96,7 +96,8 @@ def declarations(source: str) -> list[str]:
                 exempt = name.endswith("_work_len") or name in {
                     "rm_optimsmall_error_kind", "rm_optimsmall_error_kind_name",
                     "rm_optimsmall_version"}
-                if not exempt and not re.search(r"detail\s*:\s*\*mut RmOptimsmallErrorDetail$", args):
+                detail = re.search(r"detail\s*:\s*\*mut RmOptimsmallErrorDetail$", args)
+                if not exempt and not detail:
                     fail(source, match.start(), "export requires last argument detail")
                 output.append(f"{ctype(ret, '')} {name}({arguments(args, '')});")
                 continue
