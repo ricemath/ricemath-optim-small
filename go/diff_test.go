@@ -50,9 +50,8 @@ func replayDiff[T Float](t *testing.T) {
 
 func replayOracleDiff[T Float](t *testing.T, name string, row []string) {
 	x := caseList[T](row[2])
-	fn := selectValue(name == "hessian_fd", HessianFd[T], GradientRichardson[T])
+	fn, unit := selectValue(name == "hessian_fd", HessianFd[T], GradientRichardson[T]), selectValue(name == "hessian_fd", sqrt(epsilon[T]()), epsilon[T]())
 	size, offset := selectValue(name == "hessian_fd", len(x)*len(x), len(x)), selectValue(name == "hessian_fd", 5, 4)
-	unit := selectValue(name == "hessian_fd", sqrt(epsilon[T]()), epsilon[T]())
 	if row[0] == "error" {
 		x = map[string][]T{"empty_x": nil, "nan_x": {T(math.NaN())}, "inf_x": {T(math.Inf(1))}, "short_g": {1}, "short_hess": {1}, "nan_f": {1}, "inf_f": {1}, "trial_nan": {1}}[row[1]]
 		size := selectValue(row[1] == "short_g" || row[1] == "short_hess", 0, 1)
