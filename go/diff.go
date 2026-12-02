@@ -3,15 +3,9 @@ package optimsmall
 import "math"
 
 func checkDiffX[T Float](x []T) error {
-	if len(x) == 0 {
-		return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
-	}
-	for _, v := range x {
-		if !isFinite(v) {
-			return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
-		}
-	}
-	return nil
+ for _, v := range x { if !isFinite(v) { return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"} } }
+ if len(x) == 0 { return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"} }
+ return nil
 }
 
 func diffStep[T Float](x, h0 T) T {
