@@ -13,13 +13,11 @@ RULES = """/* Status 0: success; else kind = code & 255, plus 256 * (position + 
  * Positions start at 0; option names identify options. Kinds: 0 ok, 1 invalid_input,
  * 2 non_finite_value, 3 iteration_limit, 4 not_positive_definite, 5 null_pointer,
  * 6 panic, 7 unknown_error. Stops: RM_OPTIMSMALL_STOP_* below. Status 0 writes outputs
- * and out_evaluations; status 3 writes best point, value, counts to *out, NaN bounds,
- * UNKNOWN stop, UINT32_MAX minimum jacobians. Other errors leave outputs unchanged;
- * slices retain core mutations. detail may be NULL; otherwise written every call,
- * all zero on status 0. set holds RM_OPTIMSMALL_DETAIL_* numeric presence bits;
+ * and out_evaluations; status 3 writes best point, value, counts to *out. Other errors
+ * leave outputs unchanged; slices retain core mutations. detail may be NULL, written
+ * every call when non-NULL, all zero on status 0. set: RM_OPTIMSMALL_DETAIL_* bits;
  * field is the core name (including options); code identifies the C argument.
- * Required NULL pointers give kind 5 with position; ctx/detail may be NULL, slices
- * never (even length 0). Storage: aligned, valid lengths, disjoint when writable.
+ * Required NULL pointers: kind 5 with position; ctx/detail may be NULL, slices never (even length 0).
  * Callbacks: calling thread, ctx unchanged, no unwind. No shared state; strings static. */"""
 
 
