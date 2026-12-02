@@ -23,10 +23,7 @@ func diffStep[T Float](x, h0 T) T {
 }
 
 func addEvaluations(n, step uint32) uint32 {
-	if n > math.MaxUint32-step {
-		return math.MaxUint32
-	}
-	return n + step
+	return uint32(min(uint64(n)+uint64(step), math.MaxUint32))
 }
 
 // GradientRichardson computes d2+(d2-d1)/3 from central differences at h and h/2, h=sqrt(cbrt(eps))*abs(x[j]) (use sqrt(cbrt(eps)) at zero). Entries have objective/coordinate units. It restores x and returns 4*len(x) calls. Errors are InvalidInputError (x, g) or NonFiniteValueError with counts.
@@ -59,12 +56,8 @@ func centralGradient[T Float](f func([]T) T, x, g []T, richardson bool) (uint32,
 		for i := 0; i < steps; i++ {
 			step := h / T(i+1)
 			xp, xm := xj+step, xj-step
-			x[j] = xp
-			fp := f(x)
-			x[j] = xm
-			fm := f(x)
-			x[j] = xj
-			evaluations = addEvaluations(evaluations, 2)
+			fp := diffSample(f, x, j, xp, j, xp, &evaluations)
+			fm := diffSample(f, x, j, xm, j, xm, &evaluations)
 			if !isFinite(fp) || !isFinite(fm) {
 				return 0, &NonFiniteValueError{Evaluations: evaluations}
 			}
@@ -112,10 +105,8 @@ func JacobianFd[T Float](f func([]T, []T), x, r0, jac, work []T) (uint32, error)
 		f(x, work)
 		x[j] = xj
 		evaluations = addEvaluations(evaluations, 1)
-		for _, v := range work {
-			if !isFinite(v) {
-				return 0, &NonFiniteValueError{Evaluations: evaluations}
-			}
+		if checkDiffX(work) != nil {
+			return 0, &NonFiniteValueError{Evaluations: evaluations}
 		}
 		for k, r := range work {
 			jac[k*n+j] = (r - r0[k]) / h
@@ -150,10 +141,9 @@ func HessianFd[T Float](f func([]T) T, x, hess []T) (uint32, error) {
 			}
 			var v [4]T
 			for k, sign := range signs {
-				var err error
-				v[k], err = hessianSample(f, x, i, xi+T(sign[0]*hi), j, xj+T(sign[1]*hj), &evaluations)
-				if err != nil {
-					return 0, err
+				v[k] = diffSample(f, x, i, xi+T(sign[0]*hi), j, xj+T(sign[1]*hj), &evaluations)
+				if !isFinite(v[k]) {
+					return 0, &NonFiniteValueError{Evaluations: evaluations}
 				}
 			}
 			entry := (v[0] - v[1] - v[2] + v[3]) / (T(4*hi) * hj)
@@ -166,14 +156,11 @@ func HessianFd[T Float](f func([]T) T, x, hess []T) (uint32, error) {
 	return evaluations, nil
 }
 
-func hessianSample[T Float](f func([]T) T, x []T, i int, vi T, j int, vj T, evaluations *uint32) (T, error) {
+func diffSample[T Float](f func([]T) T, x []T, i int, vi T, j int, vj T, evaluations *uint32) T {
 	xi, xj := x[i], x[j]
 	x[i], x[j] = vi, vj
 	v := f(x)
 	x[i], x[j] = xi, xj
 	*evaluations = addEvaluations(*evaluations, 1)
-	if !isFinite(v) {
-		return 0, &NonFiniteValueError{Evaluations: *evaluations}
-	}
-	return v, nil
+	return v
 }
