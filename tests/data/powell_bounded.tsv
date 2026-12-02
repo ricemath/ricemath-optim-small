@@ -1,0 +1,26 @@
+# generator: tools/oracle/gen_powell_bounded.py 1.0; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1; date 2026-12-01
+# 70 digits; O: closed-form box minimizer with KKT check; X: scipy bounded Powell; P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2
+function	problem	variant	a	b	x0	xtol	ftol	max_evals	extra	index	error	o	o_dec	unit	scale	k	x	evals	lower	upper
+powell_bounded	sphere3	x	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	0	-	0.8	0.800000000000000044408920985006	abs	1.8000000071054274e-07	4.0	0.7999999450824847	191	-4.0,-1.0,-4.0	0.8,4.0,4.0
+powell_bounded	sphere3	x	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	1	-	-1.0	-1.0	abs	2.000000008881784e-07	8.0	-0.9999999999999999	191	-4.0,-1.0,-4.0	0.8,4.0,4.0
+powell_bounded	sphere3	x	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	2	-	0.5	0.5	abs	1.500000004440892e-07	2.0	0.5000000000000011	191	-4.0,-1.0,-4.0	0.8,4.0,4.0
+powell_bounded	sphere3	f	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	3	-	1.04	1.039999999999999982236431606	abs	4.000000027000624e-07	8.0	1.0400000219670091	191	-4.0,-1.0,-4.0	0.8,4.0,4.0
+powell_bounded	rosenbrock	x	-	-	0.5,0.2	1e-07	1e-12	-	-	0	-	0.5	0.5	abs	1.500000004440892e-07	2.0	-0.4281613778129051	40	-2.0,-2.0	0.5,0.5
+powell_bounded	rosenbrock	x	-	-	0.5,0.2	1e-07	1e-12	-	-	1	-	0.25	0.25	abs	1.250000002220446e-07	2.0	0.18332216545064517	40	-2.0,-2.0	0.5,0.5
+powell_bounded	rosenbrock	f	-	-	0.5,0.2	1e-07	1e-12	-	-	2	-	0.25	0.25	abs	1.500000006661338e-07	2.0	2.0396449210764556	40	-2.0,-2.0	0.5,0.5
+powell_bounded	beale	x	-	-	3.5,0.25	1e-07	1e-12	-	-	0	-	3.0	3.0	abs	4.0000000266453524e-07	2.0	2.9999999999948583	189	0.0,0.25	3.5,1.0
+powell_bounded	beale	x	-	-	3.5,0.25	1e-07	1e-12	-	-	1	-	0.5	0.5	abs	1.500000004440892e-07	2.0	0.4999999999991945	189	0.0,0.25	3.5,1.0
+powell_bounded	beale	f	-	-	3.5,0.25	1e-07	1e-12	-	-	2	-	0.0	0.0	abs	4.0000000266453524e-07	2.0	9.31403544705005e-24	189	0.0,0.25	3.5,1.0
+powell_bounded	booth	x	-	-	0.0,0.0	1e-07	1e-12	-	-	0	-	1.0	1.0	abs	2.000000008881784e-07	2.0	1.0000000000000002	45	-8.0,-8.0	8.0,8.0
+powell_bounded	booth	x	-	-	0.0,0.0	1e-07	1e-12	-	-	1	-	3.0	3.0	abs	4.0000000266453524e-07	2.0	3.0	45	-8.0,-8.0	8.0,8.0
+powell_bounded	booth	f	-	-	0.0,0.0	1e-07	1e-12	-	-	2	-	0.0	0.0	abs	4.0000000266453524e-07	2.0	0.0	45	-8.0,-8.0	8.0,8.0
+powell_bounded	sphere3	x	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	0	-	0.0	0.0	abs	1e-07	2.0	0.0	26	0.0,-4.0,-4.0	0.0,4.0,4.0
+powell_bounded	sphere3	x	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	1	-	-2.0	-2.0	abs	3.000000017763568e-07	2.0	-2.0	26	0.0,-4.0,-4.0	0.0,4.0,4.0
+powell_bounded	sphere3	x	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	2	-	0.5	0.5	abs	1.500000004440892e-07	2.0	0.5	26	0.0,-4.0,-4.0	0.0,4.0,4.0
+powell_bounded	sphere3	f	-	-	0.0,0.0,0.0	1e-07	1e-12	-	-	3	-	1.0	1.0	abs	6.000000044408921e-07	2.0	1.0	26	0.0,-4.0,-4.0	0.0,4.0,4.0
+powell_bounded	sphere3	lower_length	-	-	0,0,0	-	-	-	-	0	InvalidInput:lower	nan	-	-	-	nan	-	-	-4,-4	4,4,4
+powell_bounded	sphere3	upper_length	-	-	0,0,0	-	-	-	-	0	InvalidInput:upper	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4,4
+powell_bounded	sphere3	lower_nan	-	-	0,0,0	-	-	-	-	0	InvalidInput:lower	nan	-	-	-	nan	-	-	nan,-4,-4	4,4,4
+powell_bounded	sphere3	upper_inf	-	-	0,0,0	-	-	-	-	0	InvalidInput:upper	nan	-	-	-	nan	-	-	-4,-4,-4	inf,4,4
+powell_bounded	sphere3	reversed	-	-	0,0,0	-	-	-	-	0	InvalidInput:lower	nan	-	-	-	nan	-	-	5,-4,-4	4,4,4
+powell_bounded	sphere3	outside	-	-	5,0,0	-	-	-	-	0	InvalidInput:x	nan	-	-	-	nan	-	-	-4,-4,-4	4,4,4

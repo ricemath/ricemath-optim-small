@@ -1,0 +1,25 @@
+name: powell_bounded
+module: powell
+status: implemented
+formula: "shared powell loop; feasible Brent line intervals; clipped extrapolation"
+items: [powell_bounded]
+fixture: ../data/powell_bounded.tsv powell_bounded
+citations:
+  - source: "Powell (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "70-digit KKT box minima; replay_both_precisions"
+    test: tests/powell_bounded.rs
+  - route: X
+    what: "scipy bounded Powell; triangle bound against O"
+    test: tests/powell_bounded.rs
+  - route: P
+    what: "exact counts, feasible evaluations, projected gradient, inactive_box_matches, input errors"
+    test: tests/powell_bounded.rs
+types: [f32, f64]
+row: OPTIM-BOUNDED-POWELL
+signatures: "pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], lower: &[T], upper: &[T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>"
+summary: "Powell within finite inclusive coordinate bounds"
+range_note: "nonempty finite x inside matching finite lower <= upper; valid options; powell_work_len workspace; fixed coordinates permitted"
