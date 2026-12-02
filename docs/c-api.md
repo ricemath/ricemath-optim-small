@@ -201,4 +201,10 @@ The gate builds it against both libraries and compares each output with this blo
 
 <!-- expected output of capi/examples/example.c -->
 ```text
+brent_min: 2 1 5 6 0
+nelder_mead: 1.00000000000832 1.00000000001815 2.99557203642417e-22 306
+levenberg_marquardt_fd: 0.900000025528889 1.89999998903121 0.35
+covariance: 0.244999992951577 -0.104999994802894 -0.104999994802894 0.0699999970080039
+brent_min_f32: 2 1 5 6 0
+golden: 3 3 iteration_limit 1.90983005625053 3 1
 ```
