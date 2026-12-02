@@ -1,6 +1,5 @@
 """Generate robust LM roots, scipy cross-checks and independently mirrored bounds."""
 from __future__ import annotations
-
 import argparse
 import csv
 import importlib
@@ -8,9 +7,7 @@ import math
 import pathlib
 import sys
 import typing
-
 import numpy as np
-
 mp = importlib.import_module("mpmath")
 scipy = importlib.import_module("scipy")
 least_squares = importlib.import_module("scipy.optimize").least_squares
@@ -18,7 +15,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
 LOSSES = ("linear", "soft_l1", "huber", "cauchy", "arctan")
-
 def terms(loss: str, z: object, num: object) -> tuple:
     """Return rho and its derivative without using the library under test."""
     m = typing.cast("typing.Any", num)
@@ -33,7 +29,6 @@ def terms(loss: str, z: object, num: object) -> tuple:
     if loss == "cauchy":
         return (mp.log1p(z) if m.mp else m.c(np.log1p(float(z)))), one / (one + z)
     return (mp.atan(z) if m.mp else m.c(np.arctan(float(z)))), one / (one + z * z)
-
 def callbacks(name: str, outliers: int, num: object) -> tuple:
     """Use existing problem definitions, subtracting two fixed contaminations."""
     m = typing.cast("typing.Any", num)
@@ -43,7 +38,6 @@ def callbacks(name: str, outliers: int, num: object) -> tuple:
             r[1], r[-2] = r[1] - m.c(2.), r[-2] + m.c(2.)
         return r
     return residual, lambda x: fo.jacobian(name, x, m)
-
 def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> tuple:
     """IRLS over the existing numpy LM mirror, with a fresh weighted solve each pass."""
     m = fo.Num(dtype)
@@ -73,7 +67,6 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> 
             return x, value, ev
     msg = "IRLS mirror did not converge"
     raise ValueError(msg)
-
 def rows(dtype: object) -> list:
     """Find 70-digit gradient roots near each mirror solution and bound every component."""
     result = []
@@ -106,7 +99,6 @@ def rows(dtype: object) -> list:
                    0, "nan", "nan", "nan", "nan", 0, "f_scale"]
                   for scale in (0., -1., float("nan"), float("inf")))
     return result
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)

@@ -424,12 +424,9 @@ pub enum Loss {
     /// Bounded loss: rho(z) = atan(z).
     Arctan,
 }
-
-/// Workspace length for robust LM: weighted LM scratch plus 2 m + n; saturates on overflow.
+/// Robust LM scratch: weighted LM scratch plus 2 m + n; saturates on overflow.
 /// # Usage
 /// Allocate this many elements for [`levenberg_marquardt_robust`].
-/// # Errors
-/// None; dimensions are checked by the solver.
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_optim_small::lm::lm_robust_work_len(8, 2), 64);
@@ -442,7 +439,6 @@ pub const fn lm_robust_work_len(m: usize, n: usize) -> usize {
         .saturating_add(m.saturating_mul(2))
         .saturating_add(n)
 }
-
 fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
     match loss {
         Loss::SoftL1 => {
@@ -458,7 +454,6 @@ fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
         ),
     }
 }
-
 fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T {
     r.iter().zip(weights).fold(T::ZERO, |sum, (&r, w)| {
         let q = r / scale;
@@ -467,23 +462,19 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
         sum + T::HALF * scale * scale * rho
     })
 }
-
 /// Minimizes `sum f_scale^2 rho((r / f_scale)^2) / 2` by reweighted LM.
-/// Each pass freezes rho' as the weights of [`levenberg_marquardt_weighted`].
 /// Stops when x and cost changes meet relative tolerances scaled by 1 + their new norms.
 /// `iterations` counts outer passes; evaluations and Jacobians include all inner calls.
 /// # Usage
-/// Supply residual and row-major Jacobian callbacks and [`lm_robust_work_len`] scratch.
-/// Linear delegates to LM; otherwise `max_iter` bounds passes and each inner solve.
-/// `max_evals` limits total residual calls.
+/// Supply callbacks and [`lm_robust_work_len`] scratch. Linear delegates to LM;
+/// `max_iter` bounds passes and inner steps; `max_evals` bounds total residual calls.
 /// # Errors
 /// Invalid LM inputs, short workspace, or nonpositive/nonfinite `f_scale`;
 /// `NonFiniteValue` for starting residuals; `IterationLimit` with robust cost and best `x`.
 /// # Examples
 /// ```
 /// use ricemath_optim_small::{lm::*, Options};
-/// let mut x = [0.0_f64];
-/// let mut work = [0.0; 11];
+/// let (mut x, mut work) = ([0.0_f64], [0.0; 11]);
 /// let fit = levenberg_marquardt_robust(|x, r| r[0] = x[0] - 2.0,
 ///     |_, j| j[0] = 1.0, Loss::Huber, 1.0, &mut x, 1,
 ///     &Options::default(), &mut work).unwrap();

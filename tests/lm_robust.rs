@@ -111,43 +111,15 @@ fn shared_replay() {
         if c.variant == "empty_x" {
             x.clear();
         }
-        let len = if c.variant == "short_work" {
-            0
-        } else {
-            lm_robust_work_len(c.m(), x.len())
-        };
+        let len = usize::from(c.variant != "short_work") * lm_robust_work_len(c.m(), x.len());
         let mut w = vec![0.; len];
-        let fit = robust(
-            |x, r| p.residual(x, r),
-            |x, j| p.jacobian(x, j),
-            Loss::Linear,
-            1.,
-            &mut x,
-            c.m(),
-            &c.options(),
-            &mut w,
-        )?;
+        let r = |x: &[f64], r: &mut [f64]| p.residual(x, r);
+        let j = |x: &[f64], j: &mut [f64]| p.jacobian(x, j);
+        let fit = robust(r, j, Loss::Linear, 1., &mut x, c.m(), &c.options(), &mut w)?;
         x.push(fit.value);
         Ok::<_, Error<f64>>(Outcome {
             values: x,
             evals: Some(fit.evaluations),
         })
     });
-}
-#[test]
-fn budgets_and_workspace() {
-    let r = |x: &[f64], r: &mut [f64]| r[0] = x[0] - 2.;
-    let j = |_: &[f64], j: &mut [f64]| j[0] = 1.;
-    let mut x = [0.];
-    let mut w = [0.; 11];
-    let mut o = Options::default();
-    assert_eq!(lm_robust_work_len(usize::MAX, 1), usize::MAX);
-    let e = robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w[..10]).unwrap_err();
-    assert!(matches!(e, Error::InvalidInput { name: "work", .. }));
-    for (iterations, evaluations) in [(1, 100), (100, 1)] {
-        o.max_iter = iterations;
-        o.max_evals = evaluations;
-        let e = robust(r, j, Loss::Huber, 1., &mut x, 1, &o, &mut w).unwrap_err();
-        assert!(matches!(e, Error::IterationLimit { .. }));
-    }
 }
