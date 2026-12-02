@@ -83,8 +83,7 @@ type (
 	replayLogger interface{ Errorf(string, ...any) }
 )
 
-// replay uses exactly the fixture O/X bounds and P evaluation ceiling; it collects
-// all failures in one diagnostic and rejects a function without rows.
+// replay uses exactly the fixture O/X bounds and P evaluation ceiling; it collects all failures in one diagnostic and rejects a function without rows.
 func replay[T Float](t replayLogger, name string, fn func(replayCase) (replayOutcome[T], error)) replayReport {
 	file := "cases.tsv"
 	if is32[T]() {
