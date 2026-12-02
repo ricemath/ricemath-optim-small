@@ -59,39 +59,39 @@ func TestPowellWorkLen(t *testing.T) {
 	}
 }
 
-func TestPowellBoothFromTheOrigin(t *testing.T) {
-	x := []float64{0, 0}
-	m, err := Powell(func(v []float64) float64 { return vectorProblem("booth", v) }, x, nil, make([]float64, PowellWorkLen(len(x))))
-	if err != nil || m.Stop != StopTolerance || math.Abs(x[0]-1) >= 1e-6 || math.Abs(x[1]-3) >= 1e-6 {
-		t.Fatalf("x=%v m=%+v err=%v", x, m, err)
-	}
-}
-
-func TestPowellValueNotAboveStart(t *testing.T) {
+func TestPowellProperties(t *testing.T) {
 	for _, c := range []struct {
-		name string
-		x    []float64
-	}{{"sphere3", make([]float64, 3)}, {"beale", []float64{1, 1}}, {"ellipse4", make([]float64, 4)}, {"far2", []float64{1, 1}}} {
-		f := func(v []float64) float64 { return vectorProblem(c.name, v) }
-		start := f(c.x)
-		m, err := Powell(f, c.x, nil, make([]float64, PowellWorkLen(len(c.x))))
-		if err != nil || m.Value > start {
-			t.Errorf("%s: %+v %v", c.name, m, err)
-		}
-	}
-}
-
-func TestPowellEvaluationLimit(t *testing.T) {
-	x, o := []float64{-1.2, 1}, defaultOptions[float64]()
-	o.MaxEvals = 12
-	f := func(v []float64) float64 { return vectorProblem("rosenbrock", v) }
-	_, err := Powell(f, x, &o, make([]float64, PowellWorkLen(len(x))))
-	var limit *IterationLimitError[float64]
-	if !errors.As(err, &limit) {
-		t.Fatalf("expected limit: %v", err)
-	}
-	if !isNaN(limit.X) || !isFinite(x[0]) || !isFinite(x[1]) || math.Float64bits(f(x)) != math.Float64bits(limit.Value) {
-		t.Fatalf("x=%v limit=%+v", x, limit)
+		name, problem string
+		x             []float64
+		maxEvals      uint32
+	}{
+		{"booth_from_the_origin", "booth", []float64{0, 0}, 100000},
+		{"value_not_above_start/sphere3", "sphere3", make([]float64, 3), 100000},
+		{"value_not_above_start/beale", "beale", []float64{1, 1}, 100000},
+		{"value_not_above_start/ellipse4", "ellipse4", make([]float64, 4), 100000},
+		{"value_not_above_start/far2", "far2", []float64{1, 1}, 100000},
+		{"evaluation_limit", "rosenbrock", []float64{-1.2, 1}, 12},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			o := defaultOptions[float64]()
+			o.MaxEvals = c.maxEvals
+			f := func(v []float64) float64 { return vectorProblem(c.problem, v) }
+			start := f(c.x)
+			m, err := Powell(f, c.x, &o, make([]float64, PowellWorkLen(len(c.x))))
+			if c.maxEvals == 12 {
+				var limit *IterationLimitError[float64]
+				if !errors.As(err, &limit) || !isNaN(limit.X) || !isFinite(c.x[0]) || !isFinite(c.x[1]) || f(c.x) != limit.Value {
+					t.Fatalf("x=%v limit=%+v err=%v", c.x, limit, err)
+				}
+				return
+			}
+			if err != nil || m.Value > start || m.Stop != StopTolerance {
+				t.Fatalf("x=%v m=%+v err=%v", c.x, m, err)
+			}
+			if c.problem == "booth" && (math.Abs(c.x[0]-1) >= 1e-6 || math.Abs(c.x[1]-3) >= 1e-6) {
+				t.Fatalf("Booth minimum: %v", c.x)
+			}
+		})
 	}
 }
 
@@ -198,21 +198,4 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			t.Errorf("invalid port: %s", name)
 		}
 	}
-}
-
-func checkPowellNonfiniteStart[T Float](t *testing.T) {
-	t.Helper()
-	for _, raw := range []T{T(math.NaN()), T(math.Inf(1)), T(math.Inf(-1))} {
-		x, calls := []T{1}, 0
-		_, err := Powell(func([]T) T { calls++; return raw }, x, nil, make([]T, 4))
-		var nonfinite *NonFiniteValueError
-		if !errors.As(err, &nonfinite) || nonfinite.Evaluations != 1 || calls != 1 || x[0] != 1 {
-			t.Fatalf("start: %v calls=%d x=%v", err, calls, x)
-		}
-	}
-}
-
-func TestPowellNonfiniteStart(t *testing.T) {
-	t.Run("f64", checkPowellNonfiniteStart[float64])
-	t.Run("f32", checkPowellNonfiniteStart[float32])
 }

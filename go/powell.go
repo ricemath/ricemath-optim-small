@@ -6,24 +6,20 @@ import "math"
 // Counts are dimensionless. No error is returned; arithmetic must fit int.
 func PowellWorkLen(n int) int { return n*n + 3*n }
 
-// Powell minimizes f by direction searches, stopping when
-// 2*(fs-fx) <= FtolRel*(abs(fs)+abs(fx))+FtolAbs. Coordinates, objective
-// values and absolute tolerances use caller units; relative tolerances are
-// dimensionless. Nil options select defaults. Work needs PowellWorkLen(len(x))
-// entries. InvalidInputError names x, an option, or work in that check order.
-// NonFiniteValueError reports a nonfinite start. IterationLimitError reports
-// limits or failed line searches. The best point remains in x on a limit.
+// Powell minimizes f until 2*(fs-fx) <= FtolRel*(abs(fs)+abs(fx))+FtolAbs.
+// Coordinates, objective values and absolute tolerances use caller units;
+// relative tolerances are dimensionless. Nil options select defaults.
+// Work needs PowellWorkLen(len(x)) entries. InvalidInputError checks x,
+// options, then work. NonFiniteValueError reports a nonfinite start;
+// IterationLimitError leaves the best point in x on limits or line failure.
 func Powell[T Float](f func([]T) T, x []T, options *Options[T], work []T) (Minimum[T], error) {
 	return powellMinimize(f, x, options, work, nil, nil)
 }
 
-// PowellBounded uses the Powell stopping formula with line searches restricted
-// to inclusive finite lower/upper bounds. Bounds and coordinates use caller
-// units; objective values and absolute function tolerances use objective units.
-// Nil options select defaults. InvalidInputError checks lower, upper, bound
-// ordering (lower), box membership (x), then Powell inputs in that order.
-// NonFiniteValueError and IterationLimitError behave as in Powell, with the best
-// point left in x. Work needs PowellWorkLen(len(x)) entries.
+// PowellBounded uses Powell's stopping formula within finite inclusive bounds.
+// Units, defaults, work length and runtime errors are as in Powell.
+// InvalidInputError checks lower, upper, ordering (lower), membership (x),
+// then Powell inputs. Bounds use coordinate units; the best point stays in x.
 func PowellBounded[T Float](f func([]T) T, x, lower, upper []T, options *Options[T], work []T) (Minimum[T], error) {
 	for i, bound := range [][]T{lower, upper} {
 		name := "lower"
@@ -133,11 +129,8 @@ func powellAdd(a, b uint32) uint32 {
 }
 
 func (s *powellSearch[T]) clip(x []T) {
-	if s.lower != nil {
-		for i, v := range x {
-			x[i] = fmin(fmax(v, s.lower[i]), s.upper[i])
-		}
-	}
+	box := nmSimplex[T]{lower: s.lower, upper: s.upper}
+	box.clip(x)
 }
 
 func (s *powellSearch[T]) extrapolate(fs, big T, ib int) bool {
