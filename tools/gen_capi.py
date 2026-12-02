@@ -9,20 +9,18 @@ from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = Path("capi/include/ricemath_optimsmall.h")
-RULES = """/* Status 0: success. Otherwise kind = code & 255, plus 256 * (position + 1).
- * Positions start at zero; option fields identify options. Kinds: 0 ok, 1 invalid_input,
+RULES = """/* Status 0: success; else kind = code & 255, plus 256 * (position + 1).
+ * Positions start at 0; option names identify options. Kinds: 0 ok, 1 invalid_input,
  * 2 non_finite_value, 3 iteration_limit, 4 not_positive_definite, 5 null_pointer,
- * 6 panic, 7 unknown_error. Stop codes: RM_OPTIMSMALL_STOP_* below.
- * Status 0 writes outputs and out_evaluations; status 3 writes best point, value and
- * counts to *out (NaN bounds, UNKNOWN stop, UINT32_MAX minimum jacobians).
- * Other errors leave outputs unchanged. Slices retain what the core left in them.
- * detail may be NULL; otherwise written on every call, all zero on status 0.
- * set: RM_OPTIMSMALL_DETAIL_* numeric presence bits. field: core name, including
- * option names; code identifies the C argument. Required NULL pointers give kind 5
- * with position; ctx and detail may be NULL, slice pointers never (even length 0).
- * Storage must be aligned, valid for stated lengths and disjoint when writable.
- * Callbacks run on calling thread, receive ctx unchanged and must not unwind.
- * No shared state. Returned strings are static, never freed. */"""
+ * 6 panic, 7 unknown_error. Stops: RM_OPTIMSMALL_STOP_* below. Status 0 writes outputs
+ * and out_evaluations; status 3 writes best point, value, counts to *out, NaN bounds,
+ * UNKNOWN stop, UINT32_MAX minimum jacobians. Other errors leave outputs unchanged;
+ * slices retain core mutations. detail may be NULL; otherwise written every call,
+ * all zero on status 0. set holds RM_OPTIMSMALL_DETAIL_* numeric presence bits;
+ * field is the core name (including options); code identifies the C argument.
+ * Required NULL pointers give kind 5 with position; ctx/detail may be NULL, slices
+ * never (even length 0). Storage: aligned, valid lengths, disjoint when writable.
+ * Callbacks: calling thread, ctx unchanged, no unwind. No shared state; strings static. */"""
 
 
 def fail(source: str, offset: int, message: str) -> NoReturn:
@@ -102,7 +100,7 @@ def declarations(source: str) -> list[str]:
               "powell_work_len", "lm_work_len"}
     for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
                              source):
-        if not any(match[1].startswith("rm_optimsmall_" + name + "(") for name in exempt) and not re.search(
+        if match[1].split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(
                 r"(?:detail|\$detail):\s*\*mut RmOptimsmallErrorDetail\)->i32", match[1]):
             fail(source, match.start(), "export requires last argument detail")
     pattern = (r'pub (?:unsafe )?extern "C" fn rm_optimsmall_[^\n{]+'
@@ -110,21 +108,25 @@ def declarations(source: str) -> list[str]:
     for match in re.finditer(pattern, source, re.MULTILINE):
         try:
             if match[0].startswith("pub"):
-                name, args, ret = required(r'fn (\w+)\(([^)]*)\)\s*->\s*(.+)', match[0]).groups()
+                name, args, ret = required(r"fn (\w+)\(([^)]*)\)\s*->\s*(.+)", match[0]).groups()
                 output.append(f"{ctype(ret, '')} {name}({arguments(args, '')});")
                 continue
             shape, doc, first, _second = required(
-                r'^([a-z_]+)! \{ (?:(?:"([^"]*)",)|(?:(\w+),))?\s*(rm_optimsmall_\w+),',
+                r'^(\w+)! \{ (?:(?:"([^"]*)",)|(?:(\w+),))?\s*(rm_optimsmall_\w+),',
                 match[0]).groups()
             names = re.findall(r"rm_optimsmall_\w+", match[0])[:2]
             if shape == "pair":
                 signature = required(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[first])
                 args = signature[1] + f",{signature[2]}:*mut RmOptimsmallErrorDetail"
-                doc = required(r"/// (Calls the corresponding core method[^\n]*)", macros["slice_export"])[1]
-            else:
+                doc = required(r"/// (Calls the corresponding core method[^\n]*)",
+                               macros["slice_export"])[1]
+            elif shape in ("options_default", "method_1d", "bracket"):
                 template = "options_default" if shape == "options_default" else "export_method"
                 args = required(r"fn \$name\((.*?)\)->i32", macros[template])[1].replace(
-                    "$result", "RmOptimsmallBracket" if shape == "bracket" else "RmOptimsmallScalar")
+                    "$result", "RmOptimsmallBracket" if shape == "bracket" else "RmOptimsmallScalar"
+                )
+            else:
+                fail(source, match.start(), "unsupported export invocation")
             output.append(f"/* {doc} */")
             for export, suffix in zip(names, ("", "_f32"), strict=True):
                 output.append(f"int32_t {export}({arguments(args, suffix)});")
