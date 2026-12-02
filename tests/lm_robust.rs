@@ -70,9 +70,9 @@ fn replay<T: Float>(data: &str) {
         }
     }
     assert_eq!((fits.len(), errors), (180, 4));
-    for name in ["exp_fit", "quad_fit"] {
+    for (name, n) in [("exp_fit", 2), ("quad_fit", 3)] {
         let distance = |loss| {
-            (0..if name == "exp_fit" { 2 } else { 3 })
+            (0..n)
                 .map(|i| {
                     (fits[&(name, loss, "0.1", "2", i)] - fits[&(name, loss, "0.1", "0", i)])
                         .powi(2)
