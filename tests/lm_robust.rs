@@ -9,18 +9,19 @@ fn replay<T: Float>(data: &str) {
     let num = |s: &str| s.parse::<f64>().unwrap();
     let mut fits = std::collections::BTreeMap::new();
     let mut errors = 0;
+    let parse_loss = |name| match name {
+        "linear" => Loss::Linear,
+        "soft_l1" => Loss::SoftL1,
+        "huber" => Loss::Huber,
+        "cauchy" => Loss::Cauchy,
+        "arctan" => Loss::Arctan,
+        _ => panic!("unknown loss"),
+    };
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let c: Vec<_> = line.split('\t').collect();
         assert_eq!(c.len(), 12);
         assert_eq!(c[0], "levenberg_marquardt_robust");
-        let loss = match c[1] {
-            "linear" => Loss::Linear,
-            "soft_l1" => Loss::SoftL1,
-            "huber" => Loss::Huber,
-            "cauchy" => Loss::Cauchy,
-            "arctan" => Loss::Arctan,
-            _ => panic!("unknown loss"),
-        };
+        let loss = parse_loss(c[1]);
         let p = Problem::parse(c[2]).unwrap();
         let mut x: Vec<T> = match c[2] {
             "exp_fit" => vec![T::ONE, T::from_f64(-0.1)],
