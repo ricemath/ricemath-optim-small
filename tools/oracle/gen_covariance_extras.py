@@ -37,30 +37,6 @@ def jacobians() -> list[tuple[str, list[list[float]]]]:
     return out
 
 
-def model(xd: np.ndarray, *q: float) -> np.ndarray:
-    """Linear model whose Jacobian is the design matrix."""
-    return xd @ np.array(q)
-
-
-def design(xd: np.ndarray, *_q: float) -> np.ndarray:
-    """Jacobian of the linear model."""
-    return xd
-
-
-def bound_k(
-    a: np.ndarray, dtype: type, exact: np.ndarray, mirror: np.ndarray
-) -> tuple[float, float]:
-    """Return k and scale: k is a power of two above 16 n cond(J^T J) and 4x the mirror error."""
-    scale = float(np.max(np.abs(exact)))
-    cond = float(np.linalg.cond(a.astype(np.float64)))
-    eps = float(np.finfo(dtype).eps)
-    ratio = float(np.max(np.abs(mirror.astype(np.float64) - exact))) / (eps * scale)
-    if 16 * a.shape[0] * cond * eps > 0.5:
-        msg = f"ill-conditioned for {dtype}: cond {cond}"
-        raise ValueError(msg)
-    return gen.pow2ceil(max(16.0, 16.0 * a.shape[0] * cond, 4.0 * ratio)), scale
-
-
 def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[list[str], list]:
     """Return the covariance_unscaled row and the exact covariance rounded to dtype."""
     jr = np.array(jac, dtype=dtype)
@@ -70,7 +46,14 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
     exact = np.array([[float(inv[i, j]) for j in range(n)] for i in range(n)])
     a = jr.T @ jr
     mirror = np.linalg.inv(a)
-    k, scale = bound_k(a, dtype, exact, mirror)
+    scale = float(np.max(np.abs(exact)))
+    cond = float(np.linalg.cond(a.astype(np.float64)))
+    eps = float(np.finfo(dtype).eps)
+    ratio = float(np.max(np.abs(mirror.astype(np.float64) - exact))) / (eps * scale)
+    if 16 * n * cond * eps > 0.5:
+        msg = f"ill-conditioned for {dtype}: cond {cond}"
+        raise ValueError(msg)
+    k = gen.pow2ceil(max(16.0, 16.0 * n * cond, 4.0 * ratio))
     if dtype == np.float64:
         x = jr.astype(np.float64)
         mat = np.linalg.inv(x.T @ x)
@@ -78,7 +61,7 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
             msg = f"numpy inverse disagrees: {name}"
             raise ValueError(msg)
         _, pcov = curve_fit(
-            model, x, np.zeros(m), p0=np.ones(n), sigma=np.ones(m), absolute_sigma=True, jac=design,
+            lambda xd, *q: xd @ np.array(q), x, np.zeros(m), p0=np.ones(n), sigma=np.ones(m), absolute_sigma=True, jac=lambda xd, *_q: xd,
         )
         if not np.allclose(pcov, exact, rtol=1e-6 * float(np.linalg.cond(x.T @ x)), atol=0):
             msg = f"curve_fit pcov disagrees: {name}"
