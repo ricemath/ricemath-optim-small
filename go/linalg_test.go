@@ -9,7 +9,6 @@ import (
 	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
-// Atoi saturates overflow, preserving the fixtures' oversized dimension checks.
 func matrixInt(s string) int { n, _ := strconv.Atoi(s); return n }
 
 func TestCholeskyFactorCovarianceUnscaledCorrelationReplay(t *testing.T) {
