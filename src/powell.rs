@@ -122,6 +122,60 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
     options: &Options<T>,
     work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>> {
+    powell_impl(&mut f, x, options, work, None)
+}
+
+/// Minimizes inside finite inclusive box bounds; uses [`powell_work_len`] workspace.
+///
+/// # Usage
+/// Use for a small derivative-free objective; non-unimodal lines can cause stagnation.
+/// # Errors
+/// Checks finite matching `lower`, then `upper`, then `lower <= upper` (named `lower`),
+/// then `x` inside the box, then [`powell`] inputs. Returns the same errors as [`powell`].
+/// # Examples
+/// ```
+/// use ricemath_optim_small::{Options, powell::powell_bounded};
+/// let mut x = [0.0_f64];
+/// powell_bounded(|v| (v[0] - 2.0).powi(2), &mut x, &[0.0], &[1.0],
+///     &Options::default(), &mut [0.0; 4]).unwrap();
+/// assert!((x[0] - 1.0).abs() < 1e-6);
+/// ```
+/// # See also
+/// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
+pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    lower: &[T],
+    upper: &[T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>> {
+    for (name, bound) in [("lower", lower), ("upper", upper)] {
+        if bound.len() != x.len() || bound.iter().any(|v| !v.is_finite()) {
+            return Err(invalid(name, "must match x and be finite"));
+        }
+    }
+    if lower.iter().zip(upper).any(|(l, u)| l > u) {
+        return Err(invalid("lower", "must not exceed upper"));
+    }
+    let outside = x
+        .iter()
+        .zip(lower)
+        .zip(upper)
+        .any(|((v, l), u)| v < l || v > u);
+    if outside {
+        return Err(invalid("x", "must be inside the box"));
+    }
+    powell_impl(&mut f, x, options, work, Some((lower, upper)))
+}
+
+fn powell_impl<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+    bounds: Option<(&[T], &[T])>,
+) -> Result<Minimum<T>, Error<T>> {
     let n = x.len();
     if x.is_empty() || x.iter().any(|v| !v.is_finite()) {
         return Err(invalid("x", "must be nonempty and finite"));
@@ -157,7 +211,7 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
         let mut ib = 0;
         for (i, u) in dirs.chunks_exact(n).enumerate() {
             let fp = fx;
-            let Some(used) = line(&mut f, x, &mut fx, u, trial, &line_options) else {
+            let Some(used) = line(&mut f, x, &mut fx, u, trial, &line_options, bounds) else {
                 return Err(limit(fx, iterations, evaluations));
             };
             evaluations = evaluations.saturating_add(used);
@@ -181,6 +235,7 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
         for ((tj, xj), dj) in trial.iter_mut().zip(x.iter()).zip(d.iter()) {
             *tj = *xj + *dj;
         }
+        clip(trial, bounds);
         let ft = value(f(trial));
         evaluations = evaluations.saturating_add(1);
         if ft < fs {
@@ -188,7 +243,7 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
             let b = fs - ft;
             let t = T::TWO * (fs - T::TWO * fx + ft) * (a * a) - big * (b * b);
             if t < T::ZERO {
-                let Some(used) = line(&mut f, x, &mut fx, d, trial, &line_options) else {
+                let Some(used) = line(&mut f, x, &mut fx, d, trial, &line_options, bounds) else {
                     return Err(limit(fx, iterations, evaluations));
                 };
                 evaluations = evaluations.saturating_add(used);
@@ -237,20 +292,51 @@ fn line<T: Float, F: FnMut(&[T]) -> T>(
     u: &[T],
     trial: &mut [T],
     options: &Options<T>,
+    bounds: Option<(&[T], &[T])>,
 ) -> Option<u32> {
+    let mut amin = -T::MAX;
+    let mut amax = T::MAX;
+    if let Some((lower, upper)) = bounds {
+        for (((xj, uj), l), h) in x.iter().zip(u).zip(lower).zip(upper) {
+            if uj.abs() > T::ZERO {
+                let a = (*l - *xj) / *uj;
+                let b = (*h - *xj) / *uj;
+                amin = amin.max(a.min(b));
+                amax = amax.min(a.max(b));
+            }
+        }
+        if amin >= amax || u.iter().all(|v| v.abs() <= T::ZERO) {
+            return Some(0);
+        }
+    }
     let mut g = |alpha: T| {
         for ((t, xj), uj) in trial.iter_mut().zip(x.iter()).zip(u.iter()) {
             *t = *xj + alpha * *uj;
         }
+        clip(trial, bounds);
         f(trial)
     };
-    let br = bracket_min(&mut g, T::ZERO, T::ONE, options).ok()?;
-    let s = brent_min(&mut g, br.a, br.c, options).ok()?;
+    let (a, b, used) = if bounds.is_some() {
+        (amin, amax, 0)
+    } else {
+        let br = bracket_min(&mut g, T::ZERO, T::ONE, options).ok()?;
+        (br.a, br.c, br.evaluations)
+    };
+    let s = brent_min(&mut g, a, b, options).ok()?;
     if s.value < *fx {
         for (xj, uj) in x.iter_mut().zip(u.iter()) {
             *xj = *xj + s.x * *uj;
         }
+        clip(x, bounds);
         *fx = s.value;
     }
-    Some(br.evaluations + s.evaluations)
+    Some(used + s.evaluations)
+}
+
+fn clip<T: Float>(x: &mut [T], bounds: Option<(&[T], &[T])>) {
+    if let Some((lower, upper)) = bounds {
+        for ((v, l), u) in x.iter_mut().zip(lower).zip(upper) {
+            *v = v.max(*l).min(*u);
+        }
+    }
 }

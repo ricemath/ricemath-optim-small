@@ -1,0 +1,114 @@
+//! Bounded Powell: oracle replay, evaluation counts and box invariants.
+use ricemath_optim_small::powell::{powell, powell_bounded, powell_work_len};
+use ricemath_optim_small::{Error, Float, Options};
+mod common;
+fn problem<T: Float>(name: &str, x: &[T]) -> T {
+    use common::problems::Problem;
+    match name {
+        "sphere3" => Problem::Sphere3,
+        "rosenbrock" => Problem::Rosenbrock,
+        "beale" => Problem::Beale,
+        "booth" => Problem::Booth,
+        _ => panic!("unknown problem"),
+    }
+    .f(x)
+}
+fn list<T: Float>(text: &str) -> Vec<T> {
+    text.split(',')
+        .filter(|s| !s.is_empty())
+        .map(|s| T::from_f64(s.parse().unwrap()))
+        .collect()
+}
+fn replay<T: Float>(data: &str) {
+    let mut counts = (0, 0);
+    for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
+        let r: Vec<_> = line.split('\t').collect();
+        let (mut x, lower, upper) = (list::<T>(r[5]), list::<T>(r[19]), list::<T>(r[20]));
+        let mut options = Options::default();
+        if r[6] != "-" {
+            options.xtol_abs = T::from_f64(r[6].parse().unwrap());
+            options.xtol_rel = options.xtol_abs;
+            options.ftol_abs = T::from_f64(r[7].parse().unwrap());
+            options.ftol_rel = options.ftol_abs;
+        }
+        let mut work = vec![T::ZERO; powell_work_len(x.len())];
+        let mut calls = 0;
+        let mut f = |v: &[T]| {
+            calls += 1;
+            for ((v, l), u) in v.iter().zip(&lower).zip(&upper) {
+                assert!(l <= v && v <= u);
+            }
+            problem(r[1], v)
+        };
+        let result = powell_bounded(&mut f, &mut x, &lower, &upper, &options, &mut work);
+        if r[11] != "-" {
+            let Error::InvalidInput { name, .. } = result.unwrap_err() else {
+                panic!("error kind")
+            };
+            assert_eq!(format!("InvalidInput:{name}"), r[11]);
+            assert_eq!(calls, 0);
+            counts.1 += 1;
+            continue;
+        }
+        let m = result.unwrap();
+        if r[2] == "f" {
+            let v: Vec<_> = x.iter().map(|v| v.to_f64()).collect();
+            for j in 0..x.len() {
+                let mut plus = v.clone();
+                let mut minus = v.clone();
+                plus[j] += 1e-5;
+                minus[j] -= 1e-5;
+                let g = (problem(r[1], &plus) - problem(r[1], &minus)) / 2e-5;
+                let projected = v[j] - (v[j] - g).clamp(lower[j].to_f64(), upper[j].to_f64());
+                assert!(
+                    projected.abs() < 2.0 * options.xtol_abs.to_f64().sqrt(),
+                    "{line}: {projected}"
+                );
+            }
+        }
+        assert_eq!(m.evaluations, calls);
+        assert_eq!(m.evaluations, r[18].parse::<u32>().unwrap());
+        let y = if r[2] == "f" {
+            m.value.to_f64()
+        } else {
+            x[r[10].parse::<usize>().unwrap()].to_f64()
+        };
+        let number = |i: usize| r[i].parse::<f64>().unwrap();
+        let (oracle, bound, cross) = (number(12), number(15) * number(16), number(17));
+        assert!((y - oracle).abs() <= bound, "{line}: {y}, bound {bound}");
+        assert!((y - cross).abs() <= bound + (cross - oracle).abs());
+        counts.0 += 1;
+    }
+    assert_eq!(counts, (17, 6));
+}
+#[test]
+fn replay_both_precisions() {
+    replay::<f64>(include_str!("data/powell_bounded.tsv"));
+    replay::<f32>(include_str!("data/powell_bounded_f32.tsv"));
+}
+#[test]
+fn inactive_box_matches() {
+    let r = common::replay::<f64, _>("powell", |c| {
+        let mut x = c.x0::<f64>();
+        if c.variant == "empty_x" {
+            x.clear();
+        }
+        let mut w = vec![0.0; powell_work_len(x.len())];
+        if c.variant == "short_work" {
+            w.pop();
+        }
+        let mut bounded = x.clone();
+        let p = c.problem().unwrap();
+        let m = powell(|v| p.f(v), &mut x, &c.options(), &mut w)?;
+        let (lower, upper) = (vec![-10000.0; x.len()], vec![10000.0; x.len()]);
+        let o = c.options();
+        let bm = powell_bounded(|v| p.f(v), &mut bounded, &lower, &upper, &o, &mut w)?;
+        assert!((m.value - bm.value).abs() < 1e-4);
+        x.push(m.value);
+        Ok(common::Outcome {
+            values: x,
+            evals: Some(m.evaluations),
+        })
+    });
+    assert_eq!((r.rows, r.error_rows), (54, 6));
+}
