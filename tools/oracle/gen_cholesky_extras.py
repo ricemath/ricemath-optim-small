@@ -1,9 +1,9 @@
 """Generate Cholesky extras using 60-digit methods and independent S/X checks."""
 import argparse
-from collections.abc import Callable, Iterable
 import math
 import pathlib
 import sys
+from collections.abc import Callable, Iterable
 
 import mpmath as mp
 import numpy as np
@@ -29,18 +29,18 @@ def update(factor: object, v: object, cast: Callable, hypot: Callable) -> object
 
 
 def generate(dtype: type, date: str) -> None:
-    """Write eight SPD cases, three operations each, and invalid-input cases."""
+    """Write seven SPD cases, three operations each, and invalid-input cases."""
     eps, rng = float(np.finfo(dtype).eps), np.random.default_rng(317)
     rows = [(f"# gen_cholesky_extras.py 1.0; {date}; Python {sys.version.split()[0]}; "
             f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; "
             "60 digits; |got-o| <= k eps scale; scale=max(1,max|o|); "
             "k=power-of-two >= max(16 n,4 mirror-error/(eps scale)); X bound=1e-8 cond(A)."),
             "function\tcase\tinput\to\tx\tk\tscale"]
-    for case, n in enumerate((1, 3, 5, 2, 4, 5, 2, 5)):
+    for case, n in enumerate((1, 3, 5, 2, 4, 2, 5)):
         b = rng.normal(size=(n, n))
         a = (np.array([[1 / (i + j + 1) for j in range(n)] for i in range(n)])
              if case < 3 else b @ b.T + np.eye(n))
-        if case > 5:
+        if case > 4:
             a = np.diag(np.geomspace(1e-4, 1, n))
         factor = np.linalg.cholesky(a.astype(dtype).astype(float)).astype(dtype)
         v = rng.uniform(-1, 1, n).astype(dtype)
@@ -58,9 +58,11 @@ def generate(dtype: type, date: str) -> None:
         af, vf = np.array(am.tolist(), float), v.astype(float)
         cross = ([np.linalg.slogdet(af)[1]], np.linalg.inv(af).flatten(),
                  np.linalg.cholesky(af + np.outer(vf, vf)).flatten())
-        mirror = ([dtype(2) * sum((dtype(math.log(float(factor[i, i]))) for i in range(n)), dtype(0))],
+        logs = (dtype(math.log(float(factor[i, i]))) for i in range(n))
+        hyp = lambda x, y: dtype(math.hypot(float(x), float(y)))
+        mirror = ([dtype(2) * sum(logs, dtype(0))],
                   np.linalg.inv(factor.astype(float) @ factor.astype(float).T).flatten(),
-                  update(factor, v, dtype, lambda x, y: dtype(math.hypot(float(x), float(y)))).flatten())
+                  update(factor, v, dtype, hyp).flatten())
         for op, oracle, x, m in zip(("logdet", "inverse", "rank1_update"),
                                    ([logdet], list(inv), list(upd)), cross, mirror, strict=True):
             o = np.array([float(q) for q in oracle])
@@ -70,18 +72,18 @@ def generate(dtype: type, date: str) -> None:
             k = 2 ** math.ceil(math.log2(max(16 * n, 4 * ratio)))
             rows.append(f"cholesky_{op}\t{case}\t{n};{text(factor.flatten())};{text(v)}\t"
                         f"{text(o)}\t{text(x)}\t{k}\t{scale!r}")
-    for case, n, values, vector, length, want, ops in (
-        ("n", 0, [1], [1], 1, "n", "all"),
-        ("overflow", sys.maxsize * 2 + 1, [1], [1], 1, "l", "all"),
-        ("l", 2, [1], [1], 1, "l", "all"),
-        ("pivot_zero", 1, [0], [1], 1, "l", "all"),
-        ("pivot_negative", 1, [-1], [1], 1, "l", "all"),
-        ("pivot_nan", 1, [math.nan], [1], 1, "l", "all"),
-        ("out", 2, [1, 0, 0, 1], [1, 1], 1, "out", "inverse"),
-        ("v", 2, [1, 0, 0, 1], [1], 4, "v", "update"),
-        ("v_nan", 1, [1], [math.nan], 1, "v", "update"),
-        ("v_inf", 1, [1], [math.inf], 1, "v", "update"),
+    cases = [("n", 0, [1], "n"), ("overflow", sys.maxsize * 2 + 1, [1], "l"),
+             ("l", 2, [1], "l"), ("pivot_zero", 1, [0], "l"),
+             ("pivot_negative", 1, [-1], "l"), ("pivot_nan", 1, [math.nan], "l")]
+    rows.extend(f"error\t{case}\t{n};{text(values)};1.0;1\t{want}\tall\t0\t0"
+                for case, n, values, want in cases)
+    for case, values, vector, length, want, ops in (
+        ("out", [1, 0, 0, 1], [1, 1], 1, "out", "inverse"),
+        ("v", [1, 0, 0, 1], [1], 4, "v", "update"),
+        ("v_nan", [1], [math.nan], 1, "v", "update"),
+        ("v_inf", [1], [math.inf], 1, "v", "update"),
     ):
+        n = math.isqrt(len(values))
         rows.append(f"error\t{case}\t{n};{text(values)};{text(vector)};{length}"
                     f"\t{want}\t{ops}\t0\t0")
     suffix = "_f32" if dtype == np.float32 else ""

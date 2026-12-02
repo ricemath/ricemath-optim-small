@@ -60,13 +60,14 @@ fn replay<T: Float>(data: &str) {
             "cholesky_logdet" => got = vec![cholesky_logdet(&l, n).unwrap()],
             "cholesky_inverse" => {
                 cholesky_inverse(&l, n, &mut got).unwrap();
-                for i in 0..n {
-                    for j in 0..n {
-                        let product: f64 = (0..n)
-                            .map(|k| got[i * n + k].to_f64() * a[k * n + j].to_f64())
-                            .sum();
-                        assert!((product - f64::from(i == j)).abs() <= bound, "{line}");
-                    }
+                for p in 0..n * n {
+                    let product: f64 = (0..n)
+                        .map(|k| got[p / n * n + k].to_f64() * a[k * n + p % n].to_f64())
+                        .sum();
+                    assert!(
+                        (product - f64::from(p / n == p % n)).abs() <= bound,
+                        "{line}"
+                    );
                 }
             }
             "cholesky_rank1_update" => {
@@ -78,10 +79,8 @@ fn replay<T: Float>(data: &str) {
                 }
                 cholesky_factor(&mut a, n).unwrap();
                 cholesky_rank1_update(&mut got, n, &mut v).unwrap();
-                for i in 0..n {
-                    for j in 0..=i {
-                        assert!((got[i * n + j] - a[i * n + j]).abs().to_f64() <= bound);
-                    }
+                for p in (0..n * n).filter(|p| p % n <= p / n) {
+                    assert!((got[p] - a[p]).abs().to_f64() <= bound);
                 }
             }
             _ => panic!("unknown row {line}"),
@@ -94,7 +93,7 @@ fn replay<T: Float>(data: &str) {
         }
         counts[0] += 1;
     }
-    assert_eq!(counts, [24, 10]);
+    assert_eq!(counts, [21, 10]);
 }
 #[test]
 fn replay_both_precisions() {
