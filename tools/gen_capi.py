@@ -17,7 +17,7 @@ RULES = """/* Status 0: success; else kind = code & 255, plus 256 * (position + 
  * leave outputs unchanged; slices retain core mutations. detail may be NULL, written
  * every call when non-NULL, all zero on status 0. set: RM_OPTIMSMALL_DETAIL_* bits;
  * field is the core name (including options); code identifies the C argument.
- * Required NULL pointers: kind 5 with position; ctx/detail may be NULL, slices never (even length 0).
+ * Required NULL: kind 5 with position; ctx/detail may be NULL, slices never (even length 0).
  * Callbacks: calling thread, ctx unchanged, no unwind. No shared state; strings static. */"""
 
 

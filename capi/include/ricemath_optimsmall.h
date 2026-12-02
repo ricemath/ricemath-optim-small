@@ -14,7 +14,7 @@ extern "C" {
  * leave outputs unchanged; slices retain core mutations. detail may be NULL, written
  * every call when non-NULL, all zero on status 0. set: RM_OPTIMSMALL_DETAIL_* bits;
  * field is the core name (including options); code identifies the C argument.
- * Required NULL pointers: kind 5 with position; ctx/detail may be NULL, slices never (even length 0).
+ * Required NULL: kind 5 with position; ctx/detail may be NULL, slices never (even length 0).
  * Callbacks: calling thread, ctx unchanged, no unwind. No shared state; strings static. */
 #define RM_OPTIMSMALL_OK 0 /* Success. */
 #define RM_OPTIMSMALL_INVALID_INPUT 1 /* An input is invalid. */
