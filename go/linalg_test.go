@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"errors"
 	"math"
 	"strconv"
 	"strings"
@@ -39,6 +40,7 @@ func matrixTable[T Float](t *testing.T, name string, count int) *fixture.Table {
 	return table
 }
 
+// Given the generated matrices, when factored and solved, then every O/X/error row passes.
 func TestCholeskyFactorSolveReplay(t *testing.T) {
 	replayCholesky[float64](t)
 	replayCholesky[float32](t)
@@ -162,8 +164,8 @@ func choleskyProperties[T Float](t *testing.T) {
 		err := CholeskyFactor(item.a, 2)
 		failIf(t, !errorMatches("NotPositiveDefinite", err), err)
 		// errorMatches checks the sentinel; this checks the typed pivot detail.
-		pivot, ok := err.(*NotPositiveDefiniteError)
-		failIf(t, !ok || pivot.Column != item.column, err)
+		var pivot *NotPositiveDefiniteError
+		failIf(t, !errors.As(err, &pivot) || pivot.Column != item.column, err)
 	}
 	for _, item := range []struct {
 		l, b []T
@@ -190,4 +192,17 @@ func choleskyProperties[T Float](t *testing.T) {
 		failIf(t, !errorMatches("InvalidInput:"+item.name, item.err), item)
 	}
 	failIf(t, short[0] != 8, short)
+}
+
+func TestCholeskyInverseRank1UpdateTrailingBuffers(t *testing.T) {
+	choleskyBuffers[float64](t)
+	choleskyBuffers[float32](t)
+}
+
+func choleskyBuffers[T Float](t *testing.T) {
+	l, v, out := []T{2, T(math.NaN()), 1, 2, 19}, []T{1, 2, T(math.NaN())}, []T{0, 0, 0, 0, 23}
+	failIf(t, CholeskyInverse(l, 2, out) != nil || out[4] != 23, l, out)
+	failIf(t, CholeskyRank1Update(l, 2, v) != nil || !isNaN(l[1]) || l[4] != 19 || !isNaN(v[2]), l, v)
+	short := []T{4, 2, 2}
+	failIf(t, !errorMatches("InvalidInput:a", CholeskyFactor(short, 2)) || !sameMatrix(short, []T{4, 2, 2}), short)
 }
