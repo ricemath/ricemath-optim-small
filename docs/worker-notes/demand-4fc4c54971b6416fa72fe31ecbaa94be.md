@@ -13,3 +13,4 @@ Final gate passes Rust tests, lint and documentation so far. Extra capi no-defau
 C API no_std unit harness passes all 21 tests. Both gate runs reached Go staticcheck but could not write its cache outside the sandbox; rerunning the unchanged gate with cache directories under /tmp.
 Writable-cache gate rerun again passes fixture integrity, lint, workspace tests and root no_std tests. No implementation issues remain; waiting for the Go checks to complete.
 Go staticcheck/golangci-lint report zero issues, and race tests and benchmarks pass. Only the gate's cross-platform Go builds remain; no source edits since the final validation began.
+Completed: final tools/gate.sh exited 0 with last line GATE GREEN using writable /tmp caches. Focused C API tests pass 25 with std and 21 in the no_std unit harness; only the two authorized source/doc files and this required note changed.
