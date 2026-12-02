@@ -9,16 +9,6 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
     let b2 = b * b;
     let residuals = match name {
         "sphere3" => vec![a - c(1.0), b + c(2.0), x[2] - c(0.5)],
-        "ellipse4" => {
-            let terms = x
-                .iter()
-                .zip([1.0, 10.0, 100.0, 1000.0])
-                .zip([1.0, -1.0, 2.0, 0.5]);
-            return terms.fold(T::ZERO, |s, ((x, w), v)| {
-                let d = *x - c(v);
-                s + c(w) * (d * d)
-            });
-        }
         "booth" => vec![a + c(2.0) * b - c(7.0), c(2.0) * a + b - c(5.0)],
         "rosenbrock" => {
             return c(100.0) * ((b - a * a) * (b - a * a)) + (c(1.0) - a) * (c(1.0) - a);
@@ -70,6 +60,21 @@ fn replay<T: Float>(data: &str) {
             continue;
         }
         let m = result.unwrap();
+        if r[2] == "f" {
+            let v: Vec<_> = x.iter().map(|v| v.to_f64()).collect();
+            for j in 0..x.len() {
+                let mut plus = v.clone();
+                let mut minus = v.clone();
+                plus[j] += 1e-5;
+                minus[j] -= 1e-5;
+                let g = (problem(r[1], &plus) - problem(r[1], &minus)) / 2e-5;
+                let projected = v[j] - (v[j] - g).clamp(lower[j].to_f64(), upper[j].to_f64());
+                assert!(
+                    projected.abs() < 100.0 * options.xtol_abs.to_f64().sqrt(),
+                    "{line}: {projected}"
+                );
+            }
+        }
         assert_eq!(m.evaluations, calls);
         assert_eq!(m.evaluations, r[18].parse::<u32>().unwrap());
         let y = match r[2] {

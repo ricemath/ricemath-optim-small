@@ -316,7 +316,10 @@ fn line<T: Float, F: FnMut(&[T]) -> T>(
                 amax = amax.min((*l - *xj) / *uj);
             }
         }
-        if amin >= amax || u.iter().all(|v| *v <= T::ZERO && *v >= T::ZERO) {
+        if amin >= amax
+            || u.iter()
+                .all(|v| v.partial_cmp(&T::ZERO) == Some(core::cmp::Ordering::Equal))
+        {
             return Some(0);
         }
     }
