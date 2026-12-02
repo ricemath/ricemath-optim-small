@@ -95,57 +95,42 @@ def records(source: str) -> list[str]:
 
 
 def declarations(source: str) -> list[str]:
-    """Expand the supported export macros using their Rust signatures."""
+    """Expand export macros, rejecting unknown shapes and missing detail arguments."""
     macros = dict(re.findall(r"macro_rules! (\w+) \{\n(.*?)^\}", source, re.MULTILINE | re.DOTALL))
     output = []
-    parsed = set()
-    pattern = (r'pub (?:unsafe )?extern "C" fn (rm_optimsmall_\w+)\(([^)]*)\)\s*->\s*([^{}\n]+)'
-               r'|^(options_default|method_1d|bracket)! \{ "([^"]*)",([^}]+)\}'
-               r'|^pair! \{ (\w+),([^}]+)\}')
+    exempt = {"error_kind", "error_kind_name", "version", "nelder_mead_work_len",
+              "powell_work_len", "lm_work_len"}
+    for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
+                             source):
+        if not any(match[1].startswith("rm_optimsmall_" + name + "(") for name in exempt) and not re.search(
+                r"(?:detail|\$detail):\s*\*mut RmOptimsmallErrorDetail\)->i32", match[1]):
+            fail(source, match.start(), "export requires last argument detail")
+    pattern = (r'pub (?:unsafe )?extern "C" fn rm_optimsmall_[^\n{]+'
+               r'|^\w+![^\n]*rm_optimsmall_[^\n]*')
     for match in re.finditer(pattern, source, re.MULTILINE):
-        parsed.add(match.start())
-        name, args, ret, shape, doc, pair, slice_shape, slice_pair = match.groups()
         try:
-            if name:
+            if match[0].startswith("pub"):
+                name, args, ret = required(r'fn (\w+)\(([^)]*)\)\s*->\s*(.+)', match[0]).groups()
                 output.append(f"{ctype(ret, '')} {name}({arguments(args, '')});")
                 continue
-            shape = slice_shape or shape
-            names = (slice_pair or pair).split(",")[:2]
-            if slice_shape:
-                signature = required(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[shape])
+            shape, doc, first, _second = required(
+                r'^([a-z_]+)! \{ (?:(?:"([^"]*)",)|(?:(\w+),))?\s*(rm_optimsmall_\w+),',
+                match[0]).groups()
+            names = re.findall(r"rm_optimsmall_\w+", match[0])[:2]
+            if shape == "pair":
+                signature = required(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[first])
                 args = signature[1] + f",{signature[2]}:*mut RmOptimsmallErrorDetail"
+                doc = required(r"/// (Calls the corresponding core method[^\n]*)", macros["slice_export"])[1]
             else:
-                template_name = "options_default" if shape == "options_default" else "export_method"
-                signature = required(r"fn \$name\((.*?)\)->i32", macros[template_name])
-                args = signature[1].replace("$result", "RmOptimsmallBracket" if shape == "bracket"
-                                            else "RmOptimsmallScalar")
-            if not args.endswith("detail:*mut RmOptimsmallErrorDetail"):
-                fail(source, match.start(), "export requires last argument detail")
-            doc = doc or required(r"/// (Calls the corresponding core method[^\n]*)",
-                                  macros["slice_export"])[1]
+                template = "options_default" if shape == "options_default" else "export_method"
+                args = required(r"fn \$name\((.*?)\)->i32", macros[template])[1].replace(
+                    "$result", "RmOptimsmallBracket" if shape == "bracket" else "RmOptimsmallScalar")
             output.append(f"/* {doc} */")
-            for export, suffix in zip(names, ["", "_f32"], strict=True):
-                output.append(f"int32_t {export.strip()}({arguments(args, suffix)});")
+            for export, suffix in zip(names, ("", "_f32"), strict=True):
+                output.append(f"int32_t {export}({arguments(args, suffix)});")
         except (ValueError, KeyError) as error:
             fail(source, match.start(), str(error))
-    validate_exports(source, parsed)
     return output
-
-
-def validate_exports(source: str, parsed: set[int]) -> None:
-    """Reject unknown export shapes, including missing shared detail arguments."""
-    for match in re.finditer(r"^\w+![^\n]*rm_optimsmall_", source, re.MULTILINE):
-        if match.start() not in parsed:
-            fail(source, match.start(), "unsupported export invocation")
-    pattern = r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)'
-    exempt = {"rm_optimsmall_error_kind", "rm_optimsmall_error_kind_name",
-              "rm_optimsmall_version", "rm_optimsmall_nelder_mead_work_len",
-              "rm_optimsmall_powell_work_len", "rm_optimsmall_lm_work_len"}
-    for match in re.finditer(pattern, source):
-        signature = required(r"^(\w+|\$name)\((.*)\)\s*->\s*[^{}]+$", match[1])
-        if signature[1] not in exempt and not re.search(
-                r"(?:detail|\$detail):\s*\*mut RmOptimsmallErrorDetail$", signature[2]):
-            fail(source, match.start(), "export requires last argument detail")
 
 
 def generate(source: str) -> str:
