@@ -46,10 +46,8 @@ def generate(dtype: type, date: str) -> None:
         v = rng.uniform(-1, 1, n).astype(dtype)
         lm, vm = mp.matrix(factor.astype(float).tolist()), mp.matrix(v.astype(float).tolist())
         am = lm * lm.T
-        inv = mp.matrix(n)
-        for j in range(n):
-            rhs = mp.eye(n)[:, j]
-            inv[:, j] = mp.lu_solve(lm.T, mp.lu_solve(lm, rhs))
+        inv = mp.matrix([list(mp.lu_solve(lm.T, mp.lu_solve(lm, mp.eye(n)[:, j])))
+                         for j in range(n)]).T
         upd = update(lm, vm, mp.mpf, mp.hypot)
         logdet = 2 * sum(mp.log(lm[i, i]) for i in range(n))
         assert mp.norm(inv * am - mp.eye(n)) < mp.mpf("1e-50")
@@ -59,10 +57,10 @@ def generate(dtype: type, date: str) -> None:
         cross = ([np.linalg.slogdet(af)[1]], np.linalg.inv(af).flatten(),
                  np.linalg.cholesky(af + np.outer(vf, vf)).flatten())
         logs = (dtype(math.log(float(factor[i, i]))) for i in range(n))
-        hyp = lambda x, y: dtype(math.hypot(float(x), float(y)))
         mirror = ([dtype(2) * sum(logs, dtype(0))],
                   np.linalg.inv(factor.astype(float) @ factor.astype(float).T).flatten(),
-                  update(factor, v, dtype, hyp).flatten())
+                  update(factor, v, dtype,
+                         lambda x, y: dtype(math.hypot(float(x), float(y)))).flatten())
         for op, oracle, x, m in zip(("logdet", "inverse", "rank1_update"),
                                    ([logdet], list(inv), list(upd)), cross, mirror, strict=True):
             o = np.array([float(q) for q in oracle])

@@ -211,7 +211,6 @@ pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
 /// Writes the row-major inverse of `L L^T` to the first `n * n` entries of `out`.
 /// # Usage
 /// Supply a lower Cholesky factor and output space; column j solves against unit vector j.
-/// Output units are reciprocal matrix units; the factor is unchanged.
 /// # Errors
 /// Returns `InvalidInput` for invalid dimensions, pivots or short `out`, before writing output.
 /// # Examples
@@ -241,10 +240,8 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
 /// Updates the lower factor in place to factor `L L^T + v v^T`, overwriting `v`.
 /// # Usage
 /// Supply a lower Cholesky factor and finite vector in factor units; upper entries stay unchanged.
-/// The first `n` vector entries are scratch space; trailing entries are unchanged.
 /// # Errors
 /// Returns `InvalidInput` for invalid dimensions or pivots, or short/nonfinite `v`, before mutation.
-/// Arithmetic overflow can produce nonfinite output.
 /// # Examples
 /// ```
 /// let mut l = [3.0_f64];
@@ -284,11 +281,11 @@ pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Re
 
 fn check_factor<T: Float>(l: &[T], n: usize) -> Result<(), Error<T>> {
     check_matrix::<T>(l.len(), n, "l")?;
-    for (i, row) in l.chunks_exact(n).take(n).enumerate() {
-        let d = row.get(i).ok_or_else(|| invalid("l", "pivot"))?;
-        if d.partial_cmp(&T::ZERO) != Some(Ordering::Greater) {
-            return Err(invalid("l", "pivots must be positive"));
-        }
+    if l.chunks_exact(n).take(n).enumerate().any(|(i, row)| {
+        row.get(i)
+            .is_none_or(|d| d.partial_cmp(&T::ZERO) != Some(Ordering::Greater))
+    }) {
+        return Err(invalid("l", "pivots must be positive"));
     }
     Ok(())
 }
