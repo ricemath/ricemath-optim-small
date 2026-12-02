@@ -5,7 +5,7 @@ import math
 import pathlib
 import sys
 from collections.abc import Callable, Iterable
-from typing import Protocol, Self, TypeVar
+from typing import TypeVar
 
 import numpy as np
 
@@ -13,27 +13,7 @@ mp = importlib.import_module("mpmath")
 scipy = importlib.import_module("scipy")
 
 
-class Matrix(Protocol):
-    """Mutable matrix operations shared by mpmath and numpy arrays."""
-
-    def copy(self) -> Self:
-        """Return an independent matrix with the same scalar arithmetic."""
-        ...
-
-    def __len__(self) -> int:
-        """Return the number of rows."""
-        ...
-
-    def __getitem__(self, key: int | tuple[int, int], /) -> float:
-        """Read a real scalar by vector or matrix index."""
-        ...
-
-    def __setitem__(self, key: int | tuple[int, int], value: float, /) -> None:
-        """Write a real scalar by vector or matrix index."""
-        ...
-
-
-M = TypeVar("M", bound=Matrix)
+M = TypeVar("M", np.ndarray, mp.matrix)
 
 
 def text(values: Iterable) -> str:
@@ -41,7 +21,7 @@ def text(values: Iterable) -> str:
     return ",".join(repr(float(v)) for v in values)
 
 
-def update(factor: M, v: Matrix, cast: Callable, hypot: Callable) -> M:
+def update(factor: M, v: M, cast: Callable, hypot: Callable) -> M:
     """Mirror the stated recurrence in the selected arithmetic."""
     factor, v = factor.copy(), v.copy()
     for k in range(len(v)):
