@@ -13,7 +13,8 @@ static float parabola_f32(float x, void *ctx) {
 }
 static double rosenbrock(const double *x, size_t n, void *ctx) {
     (void)n; (void)ctx;
-    double a = x[1] - x[0] * x[0], b = 1 - x[0];
+    double a = x[1] - x[0] * x[0];
+    double b = 1 - x[0];
     return 100 * a * a + b * b;
 }
 static void residual(const double *p, size_t n, double *out, size_t len, void *ctx) {
@@ -30,10 +31,15 @@ int main(void) {
     rm_optimsmall_error_detail detail = {0};
     rm_optimsmall_options_f32 options_f32 = {0};
     rm_optimsmall_scalar_f32 scalar_f32 = {0};
-    double x[2] = {-1.2, 1}, nm_work[15] = {0};
-    double p[2] = {0, 0}, lm_work[30] = {0};
-    double r0[4] = {0}, jac[8] = {0}, jac_work[4] = {0};
-    double cov[4] = {0}, cov_work[6] = {0};
+    double x[2] = {-1.2, 1};
+    double nm_work[15] = {0};
+    double p[2] = {0, 0};
+    double lm_work[30] = {0};
+    double r0[4] = {0};
+    double jac[8] = {0};
+    double jac_work[4] = {0};
+    double cov[4] = {0};
+    double cov_work[6] = {0};
     uint32_t evaluations = 0;
     int32_t status;
     assert(rm_optimsmall_options_default(&options, NULL) == 0);
