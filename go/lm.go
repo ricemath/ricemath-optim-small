@@ -125,20 +125,19 @@ func lmSplit[T Float](work []T, m, n int) lmMemory[T] {
 	return lmMemory[T]{take(m * n), take(m), take(m), take(n * n), take(n * n), take(n), take(n), take(n)}
 }
 
-func (s lmMemory[T]) step(mu T) (bool, error) {
+func (s lmMemory[T]) step(mu T) error {
 	n := len(s.g)
 	copy(s.l, s.a)
 	for i := range s.g {
 		s.l[i*n+i] += mu
 	}
-	positive := CholeskyFactor(s.l, n) == nil
-	if positive {
-		for i, gi := range s.g {
-			s.dx[i] = -gi
-		}
-		return positive, CholeskySolve(s.l, n, s.dx)
+	if err := CholeskyFactor(s.l, n); err != nil {
+		return err
 	}
-	return positive, nil
+	for i, gi := range s.g {
+		s.dx[i] = -gi
+	}
+	return CholeskySolve(s.l, n, s.dx)
 }
 
 func lmLimit[T Float](fit Minimum[T]) error {
@@ -203,11 +202,7 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 			return Minimum[T]{}, lmLimit(fit)
 		}
 		fit.Iterations++
-		ok, err := s.step(mu)
-		if err != nil {
-			return Minimum[T]{}, err
-		}
-		if !ok {
+		if err := s.step(mu); err != nil {
 			mu *= nu
 			nu *= 2
 			continue
