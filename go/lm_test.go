@@ -201,6 +201,11 @@ func weightedReplay[T Float](t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v: %v", c, err)
 		}
+		failIf(t, float64(fit.Evaluations) > math.Max(2*c.num("evals"), c.num("evals")+30), c, fit)
+		if c["variant"] == "evaluations" {
+			report.EvalRows++
+			continue
+		}
 		values := append(append([]T(nil), x...), fit.Value)
 		failIf(t, len(checkOutcome(c, replayOutcome[T]{values, &fit.Evaluations}, &report)) != 0, c, fit)
 		a, b := caseList[T](c["x0"]), caseList[T](c["x0"])
@@ -256,19 +261,99 @@ func TestLevenbergMarquardt(t *testing.T) {
 	lmProperties[float64](t)
 	lmProperties[float32](t)
 }
+
 func TestLevenbergMarquardtRobust(t *testing.T) { robustReplay[float64](t); robustReplay[float32](t) }
+
 func TestLevenbergMarquardtWeighted(t *testing.T) {
 	weightedReplay[float64](t)
 	weightedReplay[float32](t)
 }
+
 func TestLmWorkLen(t *testing.T) {
 	failIf(t, LmWorkLen(8, 2) != 46 || LmRobustWorkLen(8, 2) != 64, "eight blocks")
 	top := int(^uint(0) >> 1)
 	failIf(t, LmWorkLen(top, 2) != top || LmRobustWorkLen(top, 2) != top, "saturation")
 }
+
 func TestLoss(t *testing.T) {
 	for i, name := range []string{"Linear", "SoftL1", "Huber", "Cauchy", "Arctan"} {
 		failIf(t, Loss(i).String() != name, name)
 	}
 	failIf(t, Loss(-1).String() != "Unknown" || Loss(5).String() != "Unknown", "invalid loss")
+}
+
+func lmValidation[T Float](t *testing.T) {
+	for _, kind := range []string{"plain", "fd", "weighted", "robust"} {
+		for _, bad := range []string{"x", "finite_x", "m", "xtol_abs", "work", "extra", "start", "limit", "difference"} {
+			x, m, o := []T{0}, 1, defaultOptions[T]()
+			work, weights, scale := make([]T, LmRobustWorkLen(1, 1)), []T{1}, T(1)
+			want := "InvalidInput:" + bad
+			calls := 0
+			r := func(_, r []T) {
+				calls++
+				r[0] = 1
+				if bad == "start" || (bad == "difference" && calls > 1) {
+					r[0] = T(math.NaN())
+				}
+			}
+			j := func(_, j []T) { j[0] = 1 }
+			switch bad {
+			case "x":
+				x = nil
+				m = 0
+				o.MaxIter = 0
+				work = nil
+			case "finite_x":
+				x[0] = T(math.NaN())
+				want = "InvalidInput:x"
+			case "m":
+				m = 0
+				o.MaxIter = 0
+				work = nil
+			case "xtol_abs":
+				o.XtolAbs = -1
+				work = nil
+			case "work":
+				work = nil
+			case "extra":
+				if kind == "weighted" {
+					weights = []T{-1}
+					want = "InvalidInput:weights"
+				} else if kind == "robust" {
+					scale = 0
+					want = "InvalidInput:f_scale"
+				} else {
+					continue
+				}
+			case "start":
+				want = "NonFiniteValue"
+			case "limit":
+				o.MaxEvals = 1
+				want = "IterationLimit"
+			case "difference":
+				if kind != "fd" {
+					continue
+				}
+				want = "NonFiniteValue"
+			}
+			var err error
+			switch kind {
+			case "plain":
+				_, err = LevenbergMarquardt(r, j, x, m, &o, work)
+			case "fd":
+				_, err = LevenbergMarquardtFd(r, x, m, &o, work)
+			case "weighted":
+				_, err = LevenbergMarquardtWeighted(r, j, weights, x, m, &o, work)
+			case "robust":
+				_, err = LevenbergMarquardtRobust(r, j, LossLinear, scale, x, m, &o, work)
+			}
+			failIf(t, !errorMatches(want, err), kind, bad, err)
+			failIf(t, len(want) > 13 && want[:13] == "InvalidInput:" && calls != 0, kind, bad, calls)
+		}
+	}
+}
+
+func TestLevenbergMarquardtValidation(t *testing.T) {
+	lmValidation[float64](t)
+	lmValidation[float32](t)
 }
