@@ -10,12 +10,8 @@ import (
 )
 
 // Atoi saturates overflow, preserving the fixtures' oversized dimension checks.
-func matrixInt(s string) int {
-	n, _ := strconv.Atoi(s)
-	return n
-}
+func matrixInt(s string) int { n, _ := strconv.Atoi(s); return n }
 
-// Given the generated matrices, when factored and solved, then every O/X/error row passes.
 func TestCholeskyFactorCovarianceUnscaledCorrelationReplay(t *testing.T) {
 	replayCholesky[float64](t)
 	replayCholesky[float32](t)
@@ -40,8 +36,7 @@ func replayCholesky[T Float](t *testing.T) {
 
 func replayMatrices[T Float](t *testing.T, name string, count, oracle int, run func(*testing.T, []string) []T) {
 	table, err := fixture.Read("../tests/data/" + name + selectValue(is32[T](), "_f32", "") + ".tsv")
-	failIf(t, err != nil, err)
-	failIf(t, len(table.Rows) != count, name, len(table.Rows))
+	failIf(t, err != nil || len(table.Rows) != count, name, err)
 	t.Logf("%s f32=%v: rows=%d", name, is32[T](), len(table.Rows))
 	for _, row := range table.Rows {
 		got := run(t, row)
@@ -81,8 +76,6 @@ func choleskyExtraRow[T Float](t *testing.T, row []string) []T {
 		"cholesky_inverse":      func() error { return CholeskyInverse(l, n, got) },
 		"cholesky_rank1_update": func() error { copy(got, l); return CholeskyRank1Update(got, n, v) },
 	}
-	call, ok := calls[row[0]]
-	failIf(t, !ok, row)
-	failIf(t, call() != nil, row)
+	failIf(t, calls[row[0]]() != nil, row)
 	return got
 }
