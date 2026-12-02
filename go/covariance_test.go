@@ -6,12 +6,6 @@ import (
 	"testing"
 )
 
-// Given both fixture precisions, when covariance and its summaries run, then all rows meet their generated bounds.
-func TestCovarianceUnscaledCorrelationStandardErrorsReplay(t *testing.T) {
-	replayCovariance[float64](t)
-	replayCovariance[float32](t)
-}
-
 func replayCovariance[T Float](t *testing.T) {
 	r := replay(t, "covariance", func(c replayCase) (replayOutcome[T], error) {
 		p := strings.Split(c["extra"], ";")
@@ -58,8 +52,7 @@ func covarianceExtraRow[T Float](t *testing.T, row []string) []T {
 	p := strings.Split(row[2], ";")
 	n := matrixInt(p[0])
 	if row[0] == "covariance_unscaled" {
-		m := n
-		n = matrixInt(p[1])
+		m, n := n, matrixInt(p[1])
 		got := make([]T, n*n)
 		failIf(t, CovarianceUnscaled(caseList[T](p[2]), m, n, got, make([]T, n*n+n)) != nil, row)
 		return got

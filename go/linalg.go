@@ -8,14 +8,14 @@ func CholeskyFactor[T Float](a []T, n int) error {
 		return err
 	}
 	for j := 0; j < n; j++ {
-		s := subtractProducts(a[j*n+j], a[j*n:j*n+j], a[j*n:j*n+j])
+		s := subtractProducts(a[j*n+j], a[j*n:j*n+j], a[j*n:j*n+j], 1)
 		if s <= 0 || isNaN(s) {
 			return &NotPositiveDefiniteError{Column: j}
 		}
 		d := sqrt(s)
 		a[j*n+j] = d
 		for i := j + 1; i < n; i++ {
-			s := subtractProducts(a[i*n+j], a[i*n:i*n+j], a[j*n:j*n+j])
+			s := subtractProducts(a[i*n+j], a[i*n:i*n+j], a[j*n:j*n+j], 1)
 			a[i*n+j] = s / d
 		}
 	}
@@ -31,13 +31,13 @@ func CholeskySolve[T Float](l []T, n int, b []T) error {
 		return &InvalidInputError{Name: "b", Reason: "must have at least n elements"}
 	}
 	for i := 0; i < n; i++ {
-		s := subtractProducts(b[i], l[i*n:i*n+i], b[:i])
+		s := subtractProducts(b[i], l[i*n:i*n+i], b[:i], 1)
 		b[i] = s / l[i*n+i]
 	}
 	for i := n - 1; i >= 0; i-- {
 		s := b[i]
-		for k := i + 1; k < n; k++ {
-			s -= T(l[k*n+i] * b[k])
+		if i+1 < n {
+			s = subtractProducts(s, l[(i+1)*n+i:], b[i+1:n], n)
 		}
 		b[i] = s / l[i*n+i]
 	}
@@ -132,9 +132,9 @@ func checkFactor[T Float](l []T, n int) error {
 	return nil
 }
 
-func subtractProducts[T Float](s T, a, b []T) T {
-	for i, v := range a {
-		s -= T(v * b[i])
+func subtractProducts[T Float](s T, a, b []T, stride int) T {
+	for i, v := range b {
+		s -= T(a[i*stride] * v)
 	}
 	return s
 }

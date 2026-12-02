@@ -56,6 +56,7 @@ func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error
 }
 
 func checkCovariance[T Float](jac []T, m, n int, cost *T, cov, work []T) error {
+	size := n * n
 	switch {
 	case n <= 0:
 		return &InvalidInputError{Name: "n", Reason: "must be positive"}
@@ -67,15 +68,11 @@ func checkCovariance[T Float](jac []T, m, n int, cost *T, cov, work []T) error {
 		return &InvalidInputError{Name: "jac", Reason: "must have at least m * n elements"}
 	case cost != nil && (!isFinite(*cost) || *cost < 0):
 		return &InvalidInputError{Name: "cost", Reason: "must be finite and nonnegative"}
-	}
-	if err := checkMatrix(len(cov), n, "cov"); err != nil {
-		return err
-	}
-	size := n * n
-	if size > int(^uint(0)>>1)-n {
+	case len(cov) < size:
+		return &InvalidInputError{Name: "cov", Reason: "must have at least n * n elements"}
+	case size > int(^uint(0)>>1)-n:
 		return &InvalidInputError{Name: "work", Reason: "work size overflow"}
-	}
-	if len(work) < size+n {
+	case len(work) < size+n:
 		return &InvalidInputError{Name: "work", Reason: "must have at least n * n + n elements"}
 	}
 	return nil
