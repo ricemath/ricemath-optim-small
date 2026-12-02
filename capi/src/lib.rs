@@ -488,7 +488,8 @@ mod tests {
                     assert_eq!(call!(export; Some(callback),ptr::null_mut(),0.0,5.0,&raw const o,&raw mut out,ptr::null_mut()),3);
                     assert_eq!((out.x,out.value,out.iterations,out.evaluations),(x,value,iterations,evaluations));
                 }
-                for (export,found) in [($golden as Export,2),($brent as Export,1)] {
+                let nonfinite: [(Export,u64);2] = [($golden,2),($brent,1)];
+                for (export,found) in nonfinite {
                     let (mut out,mut d) = (marker(),used_detail());
                     assert_eq!(call!(export; Some(nan_fn),ptr::null_mut(),0.0,5.0,&raw const o,&raw mut out,&raw mut d),2);
                     assert_eq!(out,marker()); assert_eq!((d.code,d.set,d.found),(2,2,found));
