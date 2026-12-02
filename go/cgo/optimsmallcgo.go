@@ -45,6 +45,8 @@ type callbacks struct {
 }
 
 // Each synchronous call owns its handle; no Go pointer is stored in C.
+func context(h *cgo.Handle) unsafe.Pointer { return unsafe.Pointer(h) }
+
 func callback(ctx unsafe.Pointer) callbacks { return cgo.Handle(*(*uintptr)(ctx)).Value().(callbacks) }
 
 //export goScalar
@@ -111,7 +113,7 @@ func scalar(kind C.int, f func(float64) float64, a, b float64, o *pure.Options[f
 	defer h.Delete()
 	var out C.rm_optimsmall_scalar
 	var d C.rm_optimsmall_error_detail
-	code := C.scalar_call(kind, unsafe.Pointer(&h), C.double(a), C.double(b), coptions(o), &out, &d)
+	code := C.scalar_call(kind, context(&h), C.double(a), C.double(b), coptions(o), &out, &d)
 	err := status(code, &d, float64(out.x), float64(out.value), uint32(out.iterations), uint32(out.evaluations))
 	if err != nil {
 		return pure.Scalar[float64]{}, err
@@ -135,7 +137,7 @@ func BracketMin(f func(float64) float64, a, b float64, o *pure.Options[float64])
 	defer h.Delete()
 	var out C.rm_optimsmall_bracket
 	var d C.rm_optimsmall_error_detail
-	code := C.bracket_call(unsafe.Pointer(&h), C.double(a), C.double(b), coptions(o), &out, &d)
+	code := C.bracket_call(context(&h), C.double(a), C.double(b), coptions(o), &out, &d)
 	err := status(code, &d, float64(out.b), float64(out.fb), 0, uint32(out.evaluations))
 	if err != nil {
 		return pure.Bracket[float64]{}, err
@@ -170,7 +172,7 @@ func GradientFd(f func([]float64) float64, x, g []float64) (uint32, error) {
 	defer h.Delete()
 	var e C.uint32_t
 	var d C.rm_optimsmall_error_detail
-	code := C.gradient_call(unsafe.Pointer(&h), ptr(x), C.size_t(len(x)), ptr(g), C.size_t(len(g)), &e, &d)
+	code := C.gradient_call(context(&h), ptr(x), C.size_t(len(x)), ptr(g), C.size_t(len(g)), &e, &d)
 	return uint32(e), status(code, &d, 0, 0, 0, 0)
 }
 
@@ -180,7 +182,7 @@ func JacobianFd(f func([]float64, []float64), x, r0, jac, work []float64) (uint3
 	defer h.Delete()
 	var e C.uint32_t
 	var d C.rm_optimsmall_error_detail
-	code := C.jacobian_call(unsafe.Pointer(&h), ptr(x), C.size_t(len(x)), ptr(r0), C.size_t(len(r0)), ptr(jac), C.size_t(len(jac)), ptr(work), C.size_t(len(work)), &e, &d)
+	code := C.jacobian_call(context(&h), ptr(x), C.size_t(len(x)), ptr(r0), C.size_t(len(r0)), ptr(jac), C.size_t(len(jac)), ptr(work), C.size_t(len(work)), &e, &d)
 	return uint32(e), status(code, &d, 0, 0, 0, 0)
 }
 
@@ -189,7 +191,7 @@ func minimum(kind C.int, cb callbacks, x []float64, m int, o *pure.Options[float
 	defer h.Delete()
 	var out C.rm_optimsmall_minimum
 	var d C.rm_optimsmall_error_detail
-	code := C.minimum_call(kind, unsafe.Pointer(&h), ptr(x), C.size_t(len(x)), C.size_t(m), coptions(o), ptr(work), C.size_t(len(work)), &out, &d)
+	code := C.minimum_call(kind, context(&h), ptr(x), C.size_t(len(x)), C.size_t(m), coptions(o), ptr(work), C.size_t(len(work)), &out, &d)
 	err := status(code, &d, 0, float64(out.value), uint32(out.iterations), uint32(out.evaluations))
 	if err != nil {
 		return pure.Minimum[float64]{}, err
@@ -209,6 +211,9 @@ func Powell(f func([]float64) float64, x []float64, o *pure.Options[float64], wo
 
 // LevenbergMarquardt fits residuals with a caller Jacobian through Rust.
 func LevenbergMarquardt(r, j func([]float64, []float64), x []float64, m int, o *pure.Options[float64], work []float64) (pure.Minimum[float64], error) {
+	if j == nil {
+		return LevenbergMarquardtFd(r, x, m, o, work)
+	}
 	return minimum(2, callbacks{residual: r, jacobian: j}, x, m, o, work)
 }
 
