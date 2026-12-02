@@ -10,3 +10,4 @@ Moved fault, panic and concurrency checks into the existing precision macro so b
 Both precisions now pass 25 focused tests, including panic and four-thread isolation. Kept the diff below 400 added lines using the repository's existing macro layout; awaiting the gate and final lint result.
 The gate has passed workspace tests and root no_std tests so far. Final source formatting is unchanged by rustfmt; final gate rerun is queued behind the current cargo lock, with no source changes planned.
 Final gate passes Rust tests, lint and documentation so far. Extra capi no-default test command hit the existing host staticlib panic-handler constraint; retrying --lib to test the no_std unit harness without standalone C artifacts.
+C API no_std unit harness passes all 21 tests. Both gate runs reached Go staticcheck but could not write its cache outside the sandbox; rerunning the unchanged gate with cache directories under /tmp.
