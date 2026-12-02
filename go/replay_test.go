@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"testing"
 
 	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
@@ -131,12 +130,11 @@ func replay[T Float](t replayLogger, name string, fn func(replayCase) (replayOut
 	return r
 }
 
-func replayScalar[T Float](t *testing.T, name string, fn func(func(T) T, T, T, *Options[T]) (Scalar[T], error)) replayReport {
-	t.Helper()
+func replayScalar[T Float](t replayLogger, name string, fn func(func(T) T, T, T, *Options[T]) (Scalar[T], error)) replayReport {
 	return replay(t, name, func(c replayCase) (replayOutcome[T], error) {
 		o := caseOptions[T](c)
 		s, err := fn(func(x T) T { return scalarProblem(c["problem"], x) }, T(c.num("a")), T(c.num("b")), &o)
-		if err == nil && (s.Bracket[0] > s.X || s.X > s.Bracket[1]) {
+		if err == nil && !(s.Bracket[0] <= s.X && s.X <= s.Bracket[1]) {
 			return replayOutcome[T]{}, fmt.Errorf("point outside bracket")
 		}
 		return replayOutcome[T]{[]T{s.X, s.Value}, &s.Evaluations}, err
@@ -146,7 +144,7 @@ func replayScalar[T Float](t *testing.T, name string, fn func(func(T) T, T, T, *
 func checkOutcome[T Float](c replayCase, out replayOutcome[T], r *replayReport) []string {
 	failures := make([]string, 0)
 	index := int(c.num("index"))
-	if index >= len(out.Values) {
+	if index < 0 || index >= len(out.Values) {
 		failures = append(failures, "missing value")
 		return failures
 	}
