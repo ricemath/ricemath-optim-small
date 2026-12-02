@@ -1,7 +1,7 @@
 //! A thin C layer over the Rust crate, with no formulas or mutable state.
 //! Status zero means success; other statuses encode an error kind and input position.
-//! Output is written only on success. Optional detail is reset on every call and
-//! carries core error data. Returned strings are static and must not be freed.
+//! Output is written on success and on iteration limit (status 3); other errors leave it unchanged.
+//! Optional caller-owned detail is reset on every call. Returned strings are static and must not be freed.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::{c_char, c_void};
 use ricemath_optim_small::{Bracket, Error, Float, Options, Scalar, Stop};
@@ -34,9 +34,98 @@ macro_rules! record {
     };
 }
 record!(RmOptimsmallOptions, "C tolerances and limits.", xtol_abs:T => "Absolute x tolerance.", xtol_rel:T => "Relative x tolerance.", ftol_abs:T => "Absolute value tolerance.", ftol_rel:T => "Relative value tolerance.", gtol:T => "Gradient tolerance.", max_iter:u32 => "Iteration limit.", max_evals:u32 => "Evaluation limit.");
-record!(RmOptimsmallScalar, "C scalar result.", x:T => "Best point.", value:T => "Value at x.", lo:T => "Lower bracket end.", hi:T => "Upper bracket end.", iterations:u32 => "Iterations made.", evaluations:u32 => "Evaluations made.", stop:i32 => "Stop code.");
-record!(RmOptimsmallBracket, "C downhill bracket.", a:T => "First end.", b:T => "Middle point.", c:T => "Other end.", fa:T => "Value at a.", fb:T => "Value at b.", fc:T => "Value at c.", evaluations:u32 => "Evaluations made.");
-record!(RmOptimsmallDetail, "Optional error data.", x:T => "Best point, otherwise NaN.", value:T => "Best value, otherwise NaN.", iterations:u32 => "Iterations made, otherwise zero.", evaluations:u32 => "Evaluations made, otherwise zero.", column:u64 => "Failed pivot column, otherwise `u64::MAX`.");
+record!(RmOptimsmallScalar, "C scalar result. Status 3 writes the best point, value and counts, NaN bounds and unknown stop; other errors leave it unchanged.", x:T => "Best point.", value:T => "Value at x.", lo:T => "Lower bracket end.", hi:T => "Upper bracket end.", iterations:u32 => "Iterations made.", evaluations:u32 => "Evaluations made.", stop:i32 => "Stop code.");
+record!(RmOptimsmallBracket, "C downhill bracket. Status 3 writes b, fb and evaluations, with other coordinates and values NaN; other errors leave it unchanged.", a:T => "First end.", b:T => "Middle point.", c:T => "Other end.", fa:T => "Value at a.", fb:T => "Value at b.", fc:T => "Value at c.", evaluations:u32 => "Evaluations made.");
+/// Shared caller-owned error data for both floating-point types.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmOptimsmallErrorDetail {
+    /// Encoded status, zero on success.
+    pub code: i32,
+    /// Presence bits for the numeric fields.
+    pub set: u32,
+    /// Expected count, zero unless its bit is set.
+    pub expected: u64,
+    /// Observed count, zero unless its bit is set.
+    pub found: u64,
+    /// Failed index, zero unless its bit is set.
+    pub index: u64,
+    /// Expected value, zero unless its bit is set.
+    pub expected_value: f64,
+    /// Observed value, zero unless its bit is set.
+    pub found_value: f64,
+    /// Nul-terminated core field name, with zero-filled tail.
+    pub field: [c_char; 32],
+    /// Nul-terminated reason, with zero-filled tail.
+    pub reason: [c_char; 128],
+}
+macro_rules! detail_bits {
+    ($($name:ident = $value:expr;)*) => { $(#[doc = "Numeric field presence bit."] pub const $name: u32 = $value;)* };
+}
+detail_bits! {
+    RM_OPTIMSMALL_DETAIL_EXPECTED = 1;
+    RM_OPTIMSMALL_DETAIL_FOUND = 2;
+    RM_OPTIMSMALL_DETAIL_INDEX = 4;
+    RM_OPTIMSMALL_DETAIL_EXPECTED_VALUE = 8;
+    RM_OPTIMSMALL_DETAIL_FOUND_VALUE = 16;
+}
+const EMPTY_DETAIL: RmOptimsmallErrorDetail = RmOptimsmallErrorDetail {
+    code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0,
+    field: [0; 32], reason: [0; 128],
+};
+/// Small internal error description, expanded only at the C boundary.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    found: Option<u64>,
+    index: Option<u64>,
+}
+impl Fault {
+    fn new(code: i32, field: &'static str, reason: &'static str) -> Self {
+        Self { code, field, reason, found: None, index: None }
+    }
+    /// Expands this fault into fully initialized caller-owned error data.
+    #[must_use]
+    pub fn detail(&self) -> RmOptimsmallErrorDetail {
+        let mut d = EMPTY_DETAIL;
+        d.code = self.code;
+        if let Some(found) = self.found { d.found = found; d.set |= RM_OPTIMSMALL_DETAIL_FOUND; }
+        if let Some(index) = self.index { d.index = index; d.set |= RM_OPTIMSMALL_DETAIL_INDEX; }
+        copy_text(self.field, &mut d.field);
+        copy_text(self.reason, &mut d.reason);
+        d
+    }
+}
+fn copy_text(source: &str, target: &mut [c_char]) {
+    let mut end = source.len().min(target.len().saturating_sub(1));
+    while !source.is_char_boundary(end) { end -= 1; }
+    for (to, from) in target.iter_mut().zip(source.bytes().take(end)) {
+        *to = c_char::from_ne_bytes([from]);
+    }
+}
+/// Copies core error metadata while preserving the encoded C argument position.
+#[must_use]
+pub fn fault_of<T>(e: &Error<T>, inputs: &[&str]) -> Fault {
+    let mut fault = Fault::new(error_code(e, inputs), "", "");
+    match e {
+        Error::InvalidInput { name, reason } => { fault.field = name; fault.reason = reason; }
+        Error::NonFiniteValue { evaluations } => fault.found = Some(u64::from(*evaluations)),
+        Error::IterationLimit { iterations, .. } => fault.found = Some(u64::from(*iterations)),
+        Error::NotPositiveDefinite { column } => fault.index = u64::try_from(*column).ok(),
+        _ => {}
+    }
+    fault
+}
+/// Returns the best result and counts carried by an iteration-limit error.
+#[must_use]
+pub fn limit_of<T: Copy>(e: &Error<T>) -> Option<(T, T, u32, u32)> {
+    match e {
+        Error::IterationLimit { x, value, iterations, evaluations } => Some((*x, *value, *iterations, *evaluations)),
+        _ => None,
+    }
+}
 /// Function value at `x`; `ctx` is passed unchanged. The callback must not unwind.
 pub type RmOptimsmallFn1<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
 fn position(kind: i32, name: &str, inputs: &[&str]) -> i32 {
@@ -96,27 +185,6 @@ stops! {
     SmallStep => RM_OPTIMSMALL_STOP_SMALL_STEP = 2, "The step was small.";
     NoProgress => RM_OPTIMSMALL_STOP_NO_PROGRESS = 3, "No new point could be made.";
 }
-macro_rules! copy_detail {
-    ($e:expr,$d:ident; $($variant:ident { $($field:ident),+ }),+) => {
-        match $e { $(Some(Error::$variant { $($field),+ }) => { $($d.$field = *$field;)+ })+ _ => {} }
-    };
-}
-/// Initializes detail and copies any data carried by the core error.
-#[must_use]
-pub fn detail_of<T: Float>(e: Option<&Error<T>>) -> RmOptimsmallDetail<T> {
-    let mut d = RmOptimsmallDetail {
-        x: T::NAN,
-        value: T::NAN,
-        iterations: 0,
-        evaluations: 0,
-        column: u64::MAX,
-    };
-    copy_detail!(e,d; IterationLimit { x,value,iterations,evaluations },NonFiniteValue { evaluations });
-    if let Some(Error::NotPositiveDefinite { column }) = e {
-        d.column = u64::try_from(*column).unwrap_or(u64::MAX);
-    }
-    d
-}
 macro_rules! kind_names {
     ($($code:literal => $name:literal),+) => {
         /// Returns the low byte of a status.
@@ -150,84 +218,87 @@ fn run<T: Float, R>(
     interval: (T, T),
     options: *const RmOptimsmallOptions<T>,
     out: *mut R,
-    detail_out: *mut RmOptimsmallDetail<T>,
     method: impl FnOnce(&mut dyn FnMut(T) -> T, T, T, &Options<T>) -> Result<R, Error<T>>,
-) -> i32 {
-    let mut detail = detail_of(None);
-    let status = match f {
-        None => RM_OPTIMSMALL_NULL_POINTER + 256,
-        Some(_) if options.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 5,
-        Some(_) if out.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 6,
-        Some(f) => {
-            // SAFETY: the export contract requires readable aligned options; null was rejected.
-            let options = unsafe { *options };
-            let mut callback = |x| {
-                // SAFETY: the export contract requires a callable non-unwinding function and valid ctx.
-                unsafe { f(x, ctx) }
-            };
-            let invoke = || method(&mut callback, interval.0, interval.1, &options_of(&options));
-            #[cfg(feature = "std")]
-            let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
-            #[cfg(not(feature = "std"))]
-            let result: Result<_, core::convert::Infallible> = Ok(invoke());
-            match result {
-                Ok(Ok(value)) => {
-                    // SAFETY: the export contract requires a writable aligned output; null was rejected.
-                    unsafe {
-                        out.write(value);
-                    }
-                    RM_OPTIMSMALL_OK
-                }
-                Ok(Err(e)) => {
-                    detail = detail_of(Some(&e));
-                    error_code(&e, &["f", "ctx", "a", "b", "options", "out", "detail"])
-                }
-                Err(_) => RM_OPTIMSMALL_PANIC,
-            }
-        }
+    limit: impl FnOnce(&Error<T>) -> Option<R>,
+) -> Result<(), Fault> {
+    let inputs = &["f", "ctx", "a", "b", "options", "out", "detail"];
+    let null = |name| Fault::new(position(RM_OPTIMSMALL_NULL_POINTER, name, inputs), name, "the pointer is null");
+    let f = f.ok_or_else(|| null("f"))?;
+    if options.is_null() { return Err(null("options")); }
+    if out.is_null() { return Err(null("out")); }
+    // SAFETY: the export contract requires readable aligned options; null was rejected.
+    let options = unsafe { *options };
+    let options = options_of(&options);
+    let mut callback = |x| {
+        // SAFETY: the export contract requires a callable non-unwinding function and valid ctx.
+        unsafe { f(x, ctx) }
     };
-    if !detail_out.is_null() {
-        // SAFETY: the export contract requires a writable aligned detail when non-null.
-        unsafe {
-            detail_out.write(detail);
-        }
+    let invoke = || method(&mut callback, interval.0, interval.1, &options);
+    #[cfg(feature = "std")]
+    let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
+    #[cfg(not(feature = "std"))]
+    let result: Result<_, core::convert::Infallible> = Ok(invoke());
+    let result = result.map_err(|_| Fault::new(RM_OPTIMSMALL_PANIC, "", "the library had an internal error"))?;
+    let (value, status) = match result {
+        Ok(value) => (Some(value), Ok(())),
+        Err(e) => (limit(&e), Err(fault_of(&e, inputs))),
+    };
+    if let Some(value) = value {
+        // SAFETY: the export contract requires a writable aligned output; null was rejected.
+        unsafe { out.write(value); }
     }
     status
 }
-fn defaults<T: Float>(out: *mut RmOptimsmallOptions<T>) -> i32 {
+fn defaults<T: Float>(out: *mut RmOptimsmallOptions<T>) -> Result<(), Fault> {
     if out.is_null() {
-        return RM_OPTIMSMALL_NULL_POINTER + 256;
+        return Err(Fault::new(RM_OPTIMSMALL_NULL_POINTER + 256, "out", "the pointer is null"));
     }
     // SAFETY: the export contract requires a writable aligned output; null was rejected.
-    unsafe {
-        out.write(options_values(&Options::default()));
+    unsafe { out.write(options_values(&Options::default())); }
+    Ok(())
+}
+fn finish(result: Result<(), Fault>, detail: *mut RmOptimsmallErrorDetail) -> i32 {
+    let (code, value) = match result { Ok(()) => (0, EMPTY_DETAIL), Err(fault) => (fault.code, fault.detail()) };
+    if !detail.is_null() {
+        // SAFETY: the export contract requires aligned writable disjoint detail storage when non-null.
+        unsafe { detail.write(value); }
     }
-    RM_OPTIMSMALL_OK
+    code
+}
+fn scalar_limit<T: Float>(e: &Error<T>) -> Option<RmOptimsmallScalar<T>> {
+    limit_of(e).map(|(x, value, iterations, evaluations)| RmOptimsmallScalar {
+        x, value, iterations, evaluations, lo: T::NAN, hi: T::NAN, stop: RM_OPTIMSMALL_STOP_UNKNOWN,
+    })
+}
+fn bracket_limit<T: Float>(e: &Error<T>) -> Option<RmOptimsmallBracket<T>> {
+    limit_of(e).map(|(b, fb, _, evaluations)| RmOptimsmallBracket {
+        b, fb, evaluations, a: T::NAN, c: T::NAN, fa: T::NAN, fc: T::NAN,
+    })
 }
 macro_rules! options_default {
     ($doc:literal,$double:ident,$single:ident,$method:path) => { options_default!(@one $doc,$double,f64); options_default!(@one $doc,$single,f32); };
     (@one $doc:literal,$name:ident,$t:ty) => {
-        #[doc=$doc] #[doc="# Safety\nNon-null out must be aligned and writable for one options struct."]
-        #[unsafe(no_mangle)] pub unsafe extern "C" fn $name(out:*mut RmOptimsmallOptions<$t>)->i32 { defaults(out) }
+        #[doc=$doc] #[doc="# Safety\nNon-null out must be aligned and writable for one options struct. Detail is null or aligned and writable for one detail struct, disjoint from every other argument (not checked); use one struct per call in progress."]
+        #[unsafe(no_mangle)] pub unsafe extern "C" fn $name(out:*mut RmOptimsmallOptions<$t>,detail:*mut RmOptimsmallErrorDetail)->i32 { finish(defaults(out),detail) }
     };
 }
 macro_rules! export_method {
-    ($doc:literal,$double:ident,$single:ident,$method:path,$result:ident,$convert:ident) => { export_method!(@one $doc,$double,f64,$method,$result,$convert); export_method!(@one $doc,$single,f32,$method,$result,$convert); };
-    (@one $doc:literal,$name:ident,$t:ty,$method:path,$result:ident,$convert:ident) => {
-        #[doc=$doc] #[doc="# Safety\nNon-null options must be aligned and readable; out and optional detail must be aligned, writable, and disjoint. The callback must accept x and ctx, keep these objects valid, and never unwind. Null ctx is passed unchanged; a null callback, options, or out is rejected."]
-        #[unsafe(no_mangle)] pub unsafe extern "C" fn $name(f:RmOptimsmallFn1<$t>,ctx:*mut c_void,a:$t,b:$t,options:*const RmOptimsmallOptions<$t>,out:*mut $result<$t>,detail:*mut RmOptimsmallDetail<$t>)->i32 {
-            run(f,ctx,(a,b),options,out,detail,|f,a,b,o| $method(f,a,b,o).map(|s| $convert(&s)))
+    ($doc:literal,$double:ident,$single:ident,$method:path,$result:ident,$convert:ident,$limit:ident) => { export_method!(@one $doc,$double,f64,$method,$result,$convert,$limit); export_method!(@one $doc,$single,f32,$method,$result,$convert,$limit); };
+    (@one $doc:literal,$name:ident,$t:ty,$method:path,$result:ident,$convert:ident,$limit:ident) => {
+        #[doc=$doc] #[doc="# Safety\nNon-null options must be aligned and readable; out must be aligned and writable. Detail is null or aligned and writable for one detail struct, disjoint from every other argument (not checked); use one struct per call in progress. The callback must accept x and ctx, keep these objects valid, and never unwind. Null ctx is passed unchanged; a null callback, options, or out is rejected."]
+        #[unsafe(no_mangle)] pub unsafe extern "C" fn $name(f:RmOptimsmallFn1<$t>,ctx:*mut c_void,a:$t,b:$t,options:*const RmOptimsmallOptions<$t>,out:*mut $result<$t>,detail:*mut RmOptimsmallErrorDetail)->i32 {
+            finish(run(f,ctx,(a,b),options,out,|f,a,b,o| $method(f,a,b,o).map(|s| $convert(&s)),$limit),detail)
         }
     };
 }
 macro_rules! method_1d {
     ($doc:literal,$d:ident,$s:ident,$method:path) => {
-        export_method!($doc, $d, $s, $method, RmOptimsmallScalar, scalar_of);
+        export_method!($doc, $d, $s, $method, RmOptimsmallScalar, scalar_of, scalar_limit);
     };
 }
 macro_rules! bracket {
     ($doc:literal,$d:ident,$s:ident,$method:path) => {
-        export_method!($doc, $d, $s, $method, RmOptimsmallBracket, bracket_of);
+        export_method!($doc, $d, $s, $method, RmOptimsmallBracket, bracket_of, bracket_limit);
     };
 }
 options_default! { "Writes the default options.",rm_optimsmall_options_default, rm_optimsmall_options_default_f32, ricemath_optim_small::Options::default }
