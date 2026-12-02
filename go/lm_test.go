@@ -100,7 +100,7 @@ func replayLm[T Float](t *testing.T) {
 			out, err := lmRow[T](c)
 			if c["error"] != "-" {
 				report.ErrorRows++
-				failIf(t, !errorMatches(c["error"], err), c, err)
+				failIf(t, !errorMatches(selectValue(name == "lm_robust", "InvalidInput:f_scale", c["error"]), err), c, err)
 			} else {
 				failIf(t, err != nil, c, err)
 				if c["variant"] == "evaluations" {

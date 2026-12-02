@@ -19,10 +19,7 @@ const (
 
 // String returns the unitless loss name, or Unknown for an invalid value; no errors.
 func (l Loss) String() string {
-	if l < LossLinear || l > LossArctan {
-		return "Unknown"
-	}
-	return [...]string{"Linear", "SoftL1", "Huber", "Cauchy", "Arctan"}[l]
+	return [...]string{"Unknown", "Linear", "SoftL1", "Huber", "Cauchy", "Arctan", "Unknown"}[min(max(l, -1), 5)+1]
 }
 
 // LmWorkLen returns m*n+2*m+2*n*n+3*n scalar entries, saturating at maximum int; no errors.
@@ -296,11 +293,10 @@ func LevenbergMarquardtRobust[T Float](residual func([]T, []T), jacobian func([]
 		residual(x, r)
 		fit.Evaluations += result.Evaluations + 1
 		fit.Value = lmRobustCost(r, weights, loss, fScale)
-		change := T(0)
 		for i, a := range x {
-			change = fmax(change, abs(a-previous[i]))
+			previous[i] = a - previous[i]
 		}
-		if !exhausted && change <= T(o.XtolRel*(1+lmNorm(x))) && abs(fit.Value-oldCost) <= T(o.FtolRel*(1+abs(fit.Value))) {
+		if !exhausted && lmNorm(previous) <= T(o.XtolRel*(1+lmNorm(x))) && abs(fit.Value-oldCost) <= T(o.FtolRel*(1+abs(fit.Value))) {
 			return fit, nil
 		}
 		if exhausted {
