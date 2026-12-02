@@ -358,28 +358,12 @@ macro_rules! export_method {
 }
 macro_rules! method_1d {
     ($doc:literal,$d:ident,$s:ident,$method:path) => {
-        export_method!(
-            $doc,
-            $d,
-            $s,
-            $method,
-            RmOptimsmallScalar,
-            scalar_of,
-            scalar_limit
-        );
+        export_method! { $doc, $d, $s, $method, RmOptimsmallScalar, scalar_of, scalar_limit }
     };
 }
 macro_rules! bracket {
     ($doc:literal,$d:ident,$s:ident,$method:path) => {
-        export_method!(
-            $doc,
-            $d,
-            $s,
-            $method,
-            RmOptimsmallBracket,
-            bracket_of,
-            bracket_limit
-        );
+        export_method! { $doc, $d, $s, $method, RmOptimsmallBracket, bracket_of, bracket_limit }
     };
 }
 options_default! { "Writes the default options.",rm_optimsmall_options_default, rm_optimsmall_options_default_f32, ricemath_optim_small::Options::default }
