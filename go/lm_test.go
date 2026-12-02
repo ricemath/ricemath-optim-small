@@ -41,13 +41,15 @@ func weightedCallbacks[T Float](name string) (func([]T, []T), func([]T, []T)) {
 
 func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
 	robust, weighted := c["function"] == "levenberg_marquardt_robust", c["function"] == "levenberg_marquardt_weighted"
-	x, m, o := caseList[T](c["x0"]), matrixInt(c["extra"]), caseOptions[T](c)
+	x, m, o := []T(nil), matrixInt(c["extra"]), defaultOptions[T]()
 	if robust {
 		x = map[string][]T{"exp_fit": {1, -.1}, "quad_fit": {1, .5, .25}, "circle": {0, 0, 1}}[c["problem"]]
 		m = selectValue(c["problem"] == "exp_fit", 8, 6)
 		o.XtolRel = T(selectValue(is32[T](), 1e-4, 1e-9))
 		o.XtolAbs, o.FtolRel = o.XtolRel, o.XtolRel
 		c["index"], c["unit"] = c["i"], "abs"
+	} else {
+		x, o = caseList[T](c["x0"]), caseOptions[T](c)
 	}
 	x = x[:selectValue(c["variant"] == "empty_x", 0, len(x))]
 	size := selectValue(robust, LmRobustWorkLen(m, len(x)), LmWorkLen(m, len(x))) - selectValue(c["variant"] == "short_work", 1, 0)
