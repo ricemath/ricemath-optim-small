@@ -267,30 +267,10 @@ macro_rules! bracket {
         export_method!($doc, $d, $s, $method, RmOptimsmallBracket, bracket_of);
     };
 }
-options_default!(
-    "Writes the default options.",
-    rm_optimsmall_options_default,
-    rm_optimsmall_options_default_f32,
-    ricemath_optim_small::Options::default
-);
-method_1d!(
-    "Minimizes by golden-section search.",
-    rm_optimsmall_golden,
-    rm_optimsmall_golden_f32,
-    ricemath_optim_small::golden::golden
-);
-method_1d!(
-    "Minimizes by Brent's method.",
-    rm_optimsmall_brent_min,
-    rm_optimsmall_brent_min_f32,
-    ricemath_optim_small::brent::brent_min
-);
-bracket!(
-    "Finds a downhill bracket.",
-    rm_optimsmall_bracket_min,
-    rm_optimsmall_bracket_min_f32,
-    ricemath_optim_small::bracket::bracket_min
-);
+options_default! { "Writes the default options.",rm_optimsmall_options_default, rm_optimsmall_options_default_f32, ricemath_optim_small::Options::default }
+method_1d! { "Minimizes by golden-section search.",rm_optimsmall_golden, rm_optimsmall_golden_f32, ricemath_optim_small::golden::golden }
+method_1d! { "Minimizes by Brent's method.",rm_optimsmall_brent_min, rm_optimsmall_brent_min_f32, ricemath_optim_small::brent::brent_min }
+bracket! { "Finds a downhill bracket.",rm_optimsmall_bracket_min, rm_optimsmall_bracket_min_f32, ricemath_optim_small::bracket::bracket_min }
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,22 +377,8 @@ mod tests {
             }
         }};
     }
-    precision!(
-        double,
-        f64,
-        rm_optimsmall_options_default,
-        rm_optimsmall_golden,
-        rm_optimsmall_brent_min,
-        rm_optimsmall_bracket_min
-    );
-    precision!(
-        single,
-        f32,
-        rm_optimsmall_options_default_f32,
-        rm_optimsmall_golden_f32,
-        rm_optimsmall_brent_min_f32,
-        rm_optimsmall_bracket_min_f32
-    );
+    precision! { double,f64, rm_optimsmall_options_default, rm_optimsmall_golden, rm_optimsmall_brent_min, rm_optimsmall_bracket_min }
+    precision! { single,f32, rm_optimsmall_options_default_f32, rm_optimsmall_golden_f32, rm_optimsmall_brent_min_f32, rm_optimsmall_bracket_min_f32 }
     #[test]
     fn names_and_stops() {
         for (s, c) in [
