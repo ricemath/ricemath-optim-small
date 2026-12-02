@@ -14,10 +14,10 @@ func epsilon[T Float]() T {
 	return 0x1p-52
 }
 func fromF64[T Float](v float64) T { return T(v) }
-func fromU32[T Float](v uint32) T { return T(v) }
-func fromLen[T Float](n int) T { return T(fmin(float64(n), float64(math.MaxUint32))) }
-func toF64[T Float](v T) float64 { return float64(v) }
-func isNaN[T Float](v T) bool { return math.IsNaN(float64(v)) }
+func fromU32[T Float](v uint32) T  { return T(v) }
+func fromLen[T Float](n int) T     { return T(fmin(float64(n), float64(math.MaxUint32))) }
+func toF64[T Float](v T) float64   { return float64(v) }
+func isNaN[T Float](v T) bool      { return math.IsNaN(float64(v)) }
 func abs[T Float](x T) T           { return T(math.Abs(float64(x))) }
 func sqrt[T Float](x T) T          { return T(math.Sqrt(float64(x))) }
 func cbrt[T Float](x T) T          { return T(math.Cbrt(float64(x))) }
