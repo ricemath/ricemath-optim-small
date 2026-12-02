@@ -8,20 +8,14 @@ func CholeskyFactor[T Float](a []T, n int) error {
 		return err
 	}
 	for j := 0; j < n; j++ {
-		s := a[j*n+j]
-		for k := 0; k < j; k++ {
-			s -= T(a[j*n+k] * a[j*n+k])
-		}
+		s := subtractProducts(a[j*n+j], a[j*n:j*n+j], a[j*n:j*n+j])
 		if s <= 0 || isNaN(s) {
 			return &NotPositiveDefiniteError{Column: j}
 		}
 		d := sqrt(s)
 		a[j*n+j] = d
 		for i := j + 1; i < n; i++ {
-			s := a[i*n+j]
-			for k := 0; k < j; k++ {
-				s -= T(a[i*n+k] * a[j*n+k])
-			}
+			s := subtractProducts(a[i*n+j], a[i*n:i*n+j], a[j*n:j*n+j])
 			a[i*n+j] = s / d
 		}
 	}
@@ -37,10 +31,7 @@ func CholeskySolve[T Float](l []T, n int, b []T) error {
 		return &InvalidInputError{Name: "b", Reason: "must have at least n elements"}
 	}
 	for i := 0; i < n; i++ {
-		s := b[i]
-		for k := 0; k < i; k++ {
-			s -= T(l[i*n+k] * b[k])
-		}
+		s := subtractProducts(b[i], l[i*n:i*n+i], b[:i])
 		b[i] = s / l[i*n+i]
 	}
 	for i := n - 1; i >= 0; i-- {
@@ -94,13 +85,12 @@ func CholeskyRank1Update[T Float](l []T, n int, v []T) error {
 	if err := checkFactor(l, n); err != nil {
 		return err
 	}
-	if len(v) < n {
-		return &InvalidInputError{Name: "v", Reason: "must have n finite elements"}
+	bad := len(v) < n
+	for _, x := range v[:min(n, len(v))] {
+		bad = bad || !isFinite(x)
 	}
-	for _, x := range v[:n] {
-		if !isFinite(x) {
-			return &InvalidInputError{Name: "v", Reason: "must have n finite elements"}
-		}
+	if bad {
+		return &InvalidInputError{Name: "v", Reason: "must have n finite elements"}
 	}
 	for k := 0; k < n; k++ {
 		if v[k] == 0 {
@@ -119,13 +109,12 @@ func CholeskyRank1Update[T Float](l []T, n int, v []T) error {
 }
 
 func checkMatrix(length, n int, name string) error {
-	if n <= 0 {
+	switch {
+	case n <= 0:
 		return &InvalidInputError{Name: "n", Reason: "must be positive"}
-	}
-	if n > int(^uint(0)>>1)/n {
+	case n > int(^uint(0)>>1)/n:
 		return &InvalidInputError{Name: name, Reason: "matrix size overflow"}
-	}
-	if length < n*n {
+	case length < n*n:
 		return &InvalidInputError{Name: name, Reason: "must have at least n * n elements"}
 	}
 	return nil
@@ -141,4 +130,11 @@ func checkFactor[T Float](l []T, n int) error {
 		}
 	}
 	return nil
+}
+
+func subtractProducts[T Float](s T, a, b []T) T {
+	for i, v := range a {
+		s -= T(v * b[i])
+	}
+	return s
 }
