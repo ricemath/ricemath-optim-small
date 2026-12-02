@@ -7,8 +7,7 @@ import sys
 
 import numpy as np
 
-mp = importlib.import_module("mpmath")
-scipy = importlib.import_module("scipy")
+mp, scipy = importlib.import_module("mpmath"), importlib.import_module("scipy")
 least_squares = importlib.import_module("scipy.optimize").least_squares
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
