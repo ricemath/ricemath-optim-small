@@ -5,3 +5,4 @@ Validate with the focused C API tests and tools/gate.sh; document the C rules in
 Added layout, numeric-presence, UTF-8, panic and concurrent-call tests first; focused compilation fails because the new shared detail type and helpers do not exist yet. Next replace the boundary error path and update precision tests.
 Implemented the fixed-layout detail, Fault conversion, UTF-8 copying, limit outputs, and final write helper. Updated both precision test suites for details and null-detail calls; running the focused tests now.
 Focused compilation rejected trivial function-pointer casts in tests; replaced them with a typed array. Added the required C error-detail rules to AGENTS.md, and started focused tests plus workspace clippy.
+All 21 C API tests pass and workspace clippy is clean. Started the full gate; reviewing the 400-line bound and consolidating shared test coverage before final validation.
