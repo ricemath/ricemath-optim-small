@@ -100,7 +100,7 @@ func nmMinimize[T Float](f func([]T) T, x []T, options *Options[T], work, lower,
 	if err := s.initialize(f, x); err != nil {
 		return Minimum[T]{}, err
 	}
-	evaluations, iterations := uint32(min(n+1, math.MaxUint32)), uint32(0)
+	evaluations, iterations := uint32(min(uint64(n+1), uint64(math.MaxUint32))), uint32(0)
 	for {
 		b, w, second := s.rank()
 		fb := s.values[b]
