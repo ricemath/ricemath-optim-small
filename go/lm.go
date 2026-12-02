@@ -53,17 +53,15 @@ func checkLm[T Float](x []T, m int, options *Options[T], work int) (Options[T], 
 	if options != nil {
 		o = *options
 	}
-	if err := checkDiffX(x); err != nil {
-		return o, err
-	}
-	if m < len(x) {
-		return o, &InvalidInputError{Name: "m", Reason: "must be at least x.len()"}
-	}
-	if err := o.Validate(); err != nil {
-		return o, err
-	}
 	size := LmWorkLen(m, len(x))
-	if size == int(^uint(0)>>1) || work < size {
+	switch err := checkDiffX(x); {
+	case err != nil:
+		return o, err
+	case m < len(x):
+		return o, &InvalidInputError{Name: "m", Reason: "must be at least x.len()"}
+	case o.Validate() != nil:
+		return o, o.Validate()
+	case size == int(^uint(0)>>1) || work < size:
 		return o, &InvalidInputError{Name: "work", Reason: "must hold lm_work_len(m, n) entries"}
 	}
 	return o, nil
@@ -81,18 +79,14 @@ func LevenbergMarquardtWeighted[T Float](residual func([]T, []T), jacobian func(
 	if bad {
 		return Minimum[T]{}, &InvalidInputError{Name: "weights", Reason: "must have m finite nonnegative entries"}
 	}
-	r := func(x, r []T) {
-		residual(x, r)
-		for k, w := range weights {
-			r[k] *= sqrt(w)
+	scale := func(callback func([]T, []T), x, out []T, stride int) {
+		callback(x, out)
+		for i := range out {
+			out[i] *= sqrt(weights[i/stride])
 		}
 	}
-	j := func(x, j []T) {
-		jacobian(x, j)
-		for i := range j {
-			j[i] *= sqrt(weights[i/len(x)])
-		}
-	}
+	r := func(x, r []T) { scale(residual, x, r, 1) }
+	j := func(x, j []T) { scale(jacobian, x, j, len(x)) }
 	return LevenbergMarquardt(r, j, x, m, options, work)
 }
 
@@ -241,33 +235,27 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 	}
 }
 
-func lmLossTerms[T Float](loss Loss, z T) (T, T) {
-	switch loss {
-	case LossSoftL1:
-		s := sqrt(1 + z)
-		return 2 * (z / (s + 1)), 1 / s
-	case LossHuber:
-		if z > 1 {
-			s := sqrt(z)
-			return T(2*s) - 1, 1 / s
-		}
-		return z, 1
-	case LossCauchy:
-		return T(math.Log1p(float64(z))), 1 / (1 + z)
-	case LossArctan:
-		return T(math.Atan(float64(z))), 1 / (1 + T(z*z))
-	case LossLinear:
-		return z, 1
-	default:
-		return z, 1
-	}
-}
-
 func lmRobustCost[T Float](r, weights []T, loss Loss, scale T) T {
 	sum := T(0)
 	for k, v := range r {
 		q := v / scale
-		rho, w := lmLossTerms(loss, q*q)
+		z := T(q * q)
+		rho, w := z, T(1)
+		switch loss {
+		case LossSoftL1:
+			s := sqrt(1 + z)
+			rho, w = 2*(z/(s+1)), 1/s
+		case LossHuber:
+			if z > 1 {
+				s := sqrt(z)
+				rho, w = T(2*s)-1, 1/s
+			}
+		case LossCauchy:
+			rho, w = T(math.Log1p(float64(z))), 1/(1+z)
+		case LossArctan:
+			rho, w = T(math.Atan(float64(z))), 1/(1+T(z*z))
+		case LossLinear:
+		}
 		weights[k] = w
 		sum += T(T(T(T(.5)*scale)*scale) * rho)
 	}

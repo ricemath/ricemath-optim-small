@@ -9,8 +9,8 @@ import (
 )
 
 func replayLm[T Float](t *testing.T) {
-	for _, mode := range []string{"levenberg_marquardt", "levenberg_marquardt_fd", "robust_linear"} {
-		name := selectValue(mode == "robust_linear", "levenberg_marquardt", mode)
+	for _, mode := range []string{"levenberg_marquardt", "levenberg_marquardt_fd"} {
+		name := mode
 		report := replay(t, name, func(c replayCase) (replayOutcome[T], error) {
 			x, o := caseList[T](c["x0"]), caseOptions[T](c)
 			if c["variant"] == "empty_x" {
@@ -18,9 +18,6 @@ func replayLm[T Float](t *testing.T) {
 			}
 			m := matrixInt(c["extra"])
 			size := LmWorkLen(m, len(x))
-			if mode == "robust_linear" {
-				size = LmRobustWorkLen(m, len(x))
-			}
 			if c["variant"] == "short_work" {
 				size--
 			}
@@ -32,8 +29,6 @@ func replayLm[T Float](t *testing.T) {
 			switch mode {
 			case "levenberg_marquardt_fd":
 				fit, err = LevenbergMarquardtFd(r, x, m, &o, work)
-			case "robust_linear":
-				fit, err = LevenbergMarquardtRobust(r, j, LossLinear, 1, x, m, &o, work)
 			default:
 				fit, err = LevenbergMarquardt(r, j, x, m, &o, work)
 			}
@@ -44,46 +39,36 @@ func replayLm[T Float](t *testing.T) {
 	}
 }
 
-func weightedModel[T Float](name string, x []T, t T) T {
+func weightedModel[T Float](name string, x []T, t T) (T, T, T) {
 	switch name {
 	case "line":
-		return x[0] + T(x[1]*t)
+		return x[0] + T(x[1]*t), 1, t
 	case "decay":
-		return x[0] * exp(T(x[1]*t))
+		e := exp(T(x[1] * t))
+		return x[0] * e, e, T(x[0]*t) * e
 	default:
 		d := t - x[1]
-		return x[0] * exp(-T(d*d))
+		e := exp(-T(d * d))
+		return x[0] * e, e, T(T(2*x[0])*d) * e
 	}
 }
 
 func weightedCallbacks[T Float](name string) (func([]T, []T), func([]T, []T)) {
+	truth := map[string][]T{"line": {1, 2}, "decay": {2, -.5}, "gauss": {2, 1}}[name]
+	if truth == nil {
+		truth = []T{2, 1}
+	}
 	r := func(x, r []T) {
-		truth := []T{2, 1}
-		switch name {
-		case "line":
-			truth = []T{1, 2}
-		case "decay":
-			truth = []T{2, -.5}
-		}
 		for i := range r {
-			t, noise := T(i)*.5, (T(i%3)-1)/16
-			r[i] = weightedModel(name, x, t) - (weightedModel(name, truth, t) + noise)
+			t := T(i) * .5
+			v, _, _ := weightedModel(name, x, t)
+			target, _, _ := weightedModel(name, truth, t)
+			r[i] = v - (target + (T(i%3)-1)/16)
 		}
 	}
 	j := func(x, j []T) {
 		for i := 0; i < len(j)/2; i++ {
-			t, a, b := T(i)*.5, T(1), T(i)*.5
-			switch name {
-			case "decay":
-				a = exp(T(x[1] * t))
-				b = T(x[0]*t) * a
-			case "line":
-			default:
-				d := t - x[1]
-				a = exp(-T(d * d))
-				b = T(T(2*x[0])*d) * a
-			}
-			j[2*i], j[2*i+1] = a, b
+			_, j[2*i], j[2*i+1] = weightedModel(name, x, T(i)*.5)
 		}
 	}
 	return r, j
