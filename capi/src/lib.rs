@@ -527,53 +527,15 @@ macro_rules! lm_fd {
 macro_rules! pair {
     ($shape:ident,$double:ident,$single:ident $(,$method:path)?) => { $shape!($double,f64 $(,$method)?); $shape!($single,f32 $(,$method)?); };
 }
-pair!(
-    factor,
-    rm_optimsmall_cholesky_factor,
-    rm_optimsmall_cholesky_factor_f32
-);
-pair!(
-    solve,
-    rm_optimsmall_cholesky_solve,
-    rm_optimsmall_cholesky_solve_f32
-);
-pair!(
-    covariance,
-    rm_optimsmall_covariance,
-    rm_optimsmall_covariance_f32
-);
-pair!(
-    gradient,
-    rm_optimsmall_gradient_fd,
-    rm_optimsmall_gradient_fd_f32
-);
-pair!(
-    jacobian,
-    rm_optimsmall_jacobian_fd,
-    rm_optimsmall_jacobian_fd_f32
-);
-pair!(
-    minimize,
-    rm_optimsmall_nelder_mead,
-    rm_optimsmall_nelder_mead_f32,
-    ricemath_optim_small::nelder_mead
-);
-pair!(
-    minimize,
-    rm_optimsmall_powell,
-    rm_optimsmall_powell_f32,
-    ricemath_optim_small::powell
-);
-pair!(
-    lm,
-    rm_optimsmall_levenberg_marquardt,
-    rm_optimsmall_levenberg_marquardt_f32
-);
-pair!(
-    lm_fd,
-    rm_optimsmall_levenberg_marquardt_fd,
-    rm_optimsmall_levenberg_marquardt_fd_f32
-);
+pair! { factor,rm_optimsmall_cholesky_factor,rm_optimsmall_cholesky_factor_f32 }
+pair! { solve,rm_optimsmall_cholesky_solve,rm_optimsmall_cholesky_solve_f32 }
+pair! { covariance,rm_optimsmall_covariance,rm_optimsmall_covariance_f32 }
+pair! { gradient,rm_optimsmall_gradient_fd,rm_optimsmall_gradient_fd_f32 }
+pair! { jacobian,rm_optimsmall_jacobian_fd,rm_optimsmall_jacobian_fd_f32 }
+pair! { minimize,rm_optimsmall_nelder_mead,rm_optimsmall_nelder_mead_f32,ricemath_optim_small::nelder_mead }
+pair! { minimize,rm_optimsmall_powell,rm_optimsmall_powell_f32,ricemath_optim_small::powell }
+pair! { lm,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_f32 }
+pair! { lm_fd,rm_optimsmall_levenberg_marquardt_fd,rm_optimsmall_levenberg_marquardt_fd_f32 }
 /// Returns the core simplex workspace length for n coordinates.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_nelder_mead_work_len(n: usize) -> usize {
