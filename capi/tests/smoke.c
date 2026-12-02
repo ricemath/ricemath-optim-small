@@ -68,7 +68,22 @@ static void detail_layout(void) {
     OFFSET(rm_optimsmall_error_detail,index,24); OFFSET(rm_optimsmall_error_detail,expected_value,32); OFFSET(rm_optimsmall_error_detail,found_value,40); OFFSET(rm_optimsmall_error_detail,field,48);
     OFFSET(rm_optimsmall_error_detail,reason,80);
 }
+static void detail_reuse_checks(void) {
+    rm_optimsmall_options options = {0};
+    rm_optimsmall_scalar out = {0};
+    rm_optimsmall_error_detail detail = {0};
+    CHECK(rm_optimsmall_options_default(&options, NULL)==0);
+    options.xtol_abs = -1;
+    CHECK(rm_optimsmall_golden(rm_optimsmall_parabola,NULL,0,5,&options,&out,&detail)==1281);
+    CHECK(detail.code==1281 && detail.set==0);
+    CHECK(strcmp(detail.field,"xtol_abs")==0 && detail.reason[0]!='\0');
+    CHECK(rm_optimsmall_golden(rm_optimsmall_parabola,NULL,0,5,&options,&out,NULL)==1281);
+    options.xtol_abs = 0;
+    CHECK(rm_optimsmall_golden(rm_optimsmall_parabola,NULL,0,5,&options,&out,&detail)==0);
+    CHECK(detail_is_zero(&detail));
+}
 int main(void) {
+    detail_reuse_checks();
     static const char *const names[]={"ok","invalid_input","non_finite_value","iteration_limit",
         "not_positive_definite","null_pointer","panic","unknown_error"};
     rm_optimsmall_layout(); rm_optimsmall_layout_f32(); detail_layout(); if (!failed) {
