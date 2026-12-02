@@ -46,9 +46,8 @@ func replayPowell[T Float](t *testing.T, want int, inactive bool) {
 func TestPowellReplay(t *testing.T) {
 	t.Run("f64", func(t *testing.T) { replayPowell[float64](t, 54, false) })
 	t.Run("f32", func(t *testing.T) { replayPowell[float32](t, 30, false) })
+	t.Run("PowellBoundedInactiveBoxMatches", func(t *testing.T) { replayPowell[float64](t, 54, true) })
 }
-
-func TestPowellBoundedInactiveBoxMatches(t *testing.T) { replayPowell[float64](t, 54, true) }
 
 func TestPowellWorkLen(t *testing.T) {
 	for _, c := range [][2]int{{0, 0}, {1, 4}, {2, 10}, {4, 28}} {

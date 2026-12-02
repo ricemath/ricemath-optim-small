@@ -5,13 +5,11 @@ import (
 	"slices"
 )
 
-// PowellWorkLen returns n*n+3*n workspace entries for n coordinates.
-// Counts are dimensionless. No error is returned; arithmetic must fit int.
+// PowellWorkLen returns n*n+3*n entries (dimensionless); no errors, n must fit int.
 func PowellWorkLen(n int) int { return n*n + 3*n }
 
 // Powell minimizes f until 2*(fs-fx) <= FtolRel*(abs(fs)+abs(fx))+FtolAbs.
-// Coordinates, objective values and absolute tolerances use caller units;
-// relative tolerances are dimensionless. Nil options select defaults.
+// Absolute quantities use caller units; relative tolerances are dimensionless; nil options select defaults.
 // Work needs PowellWorkLen(len(x)) entries. InvalidInputError checks x,
 // options, then work. NonFiniteValueError reports a nonfinite start;
 // IterationLimitError leaves the best point in x on limits or line failure.
@@ -21,8 +19,8 @@ func Powell[T Float](f func([]T) T, x []T, options *Options[T], work []T) (Minim
 
 // PowellBounded uses Powell's stopping formula within finite inclusive bounds.
 // Units, defaults, work length and runtime errors are as in Powell.
-// InvalidInputError checks lower, upper, ordering (lower), membership (x),
-// then Powell inputs. Bounds use coordinate units; the best point stays in x.
+// InvalidInputError checks lower, upper, ordering (lower), membership (x), then Powell inputs.
+// Bounds use coordinate units; the best point stays in x.
 func PowellBounded[T Float](f func([]T) T, x, lower, upper []T, options *Options[T], work []T) (Minimum[T], error) {
 	for i, bound := range [][]T{lower, upper} {
 		name := "lower"
@@ -54,27 +52,19 @@ type powellSearch[T Float] struct {
 	lineOptions                         Options[T]
 }
 
-func powellOptions[T Float](x []T, options *Options[T], work []T) (Options[T], error) {
+func powellMinimize[T Float](f func([]T) T, x []T, options *Options[T], work, lower, upper []T) (Minimum[T], error) {
 	o := defaultOptions[T]()
 	if len(x) == 0 || slices.ContainsFunc(x, func(v T) bool { return !isFinite(v) }) {
-		return o, &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
+		return Minimum[T]{}, &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
 	}
 	if options != nil {
 		o = *options
 	}
 	if err := o.Validate(); err != nil {
-		return o, err
+		return Minimum[T]{}, err
 	}
 	if len(work) < PowellWorkLen(len(x)) {
-		return o, &InvalidInputError{Name: "work", Reason: "must hold the directions and trial points"}
-	}
-	return o, nil
-}
-
-func powellMinimize[T Float](f func([]T) T, x []T, options *Options[T], work, lower, upper []T) (Minimum[T], error) {
-	o, err := powellOptions(x, options, work)
-	if err != nil {
-		return Minimum[T]{}, err
+		return Minimum[T]{}, &InvalidInputError{Name: "work", Reason: "must hold the directions and trial points"}
 	}
 	n := len(x)
 	dirs, rest := work[:n*n], work[n*n:]
