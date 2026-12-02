@@ -92,20 +92,6 @@ fn replay_both_precisions() {
 
 #[test]
 fn inactive_box_matches() {
-    let (mut a, mut b) = ([0.0_f64; 2], [0.0_f64; 2]);
-    let mut w = [0.0; 10];
-    let o = Options::default();
-    powell(|x| problem("booth", x), &mut a, &o, &mut w).unwrap();
-    powell_bounded(
-        |x| problem("booth", x),
-        &mut b,
-        &[-8.0; 2],
-        &[8.0; 2],
-        &o,
-        &mut w,
-    )
-    .unwrap();
-    assert!(a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5));
     let r = common::replay::<f64, _>("powell", |c| {
         let mut x = c.x0::<f64>();
         if c.variant == "empty_x" {
@@ -115,8 +101,19 @@ fn inactive_box_matches() {
         if c.variant == "short_work" {
             w.pop();
         }
+        let mut bounded = x.clone();
         let p = c.problem().unwrap();
         let m = powell(|v| p.f(v), &mut x, &c.options(), &mut w)?;
+        let (lower, upper) = (vec![-10000.0; x.len()], vec![10000.0; x.len()]);
+        let bm = powell_bounded(
+            |v| p.f(v),
+            &mut bounded,
+            &lower,
+            &upper,
+            &c.options(),
+            &mut w,
+        )?;
+        assert!((m.value - bm.value).abs() < 1e-4);
         x.push(m.value);
         Ok(common::Outcome {
             values: x,
