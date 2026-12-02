@@ -99,31 +99,31 @@ int32_t rm_optimsmall_brent_min_f32(rm_optimsmall_fn1_f32 f, void * ctx, float a
 /* Finds a downhill bracket. */
 int32_t rm_optimsmall_bracket_min(rm_optimsmall_fn1 f, void * ctx, double a, double b, const rm_optimsmall_options * options, rm_optimsmall_bracket * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_bracket_min_f32(rm_optimsmall_fn1_f32 f, void * ctx, float a, float b, const rm_optimsmall_options_f32 * options, rm_optimsmall_bracket_f32 * out, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_cholesky_factor(double * a, size_t a_len, size_t n, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_cholesky_factor_f32(float * a, size_t a_len, size_t n, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_cholesky_solve(const double * l, size_t l_len, size_t n, double * b, size_t b_len, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_cholesky_solve_f32(const float * l, size_t l_len, size_t n, float * b, size_t b_len, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_covariance(const double * jac, size_t jac_len, size_t m, size_t n, double cost, double * cov, size_t cov_len, double * work, size_t work_len, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_covariance_f32(const float * jac, size_t jac_len, size_t m, size_t n, float cost, float * cov, size_t cov_len, float * work, size_t work_len, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_gradient_fd(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, double * g, size_t g_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_gradient_fd_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, float * g, size_t g_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_jacobian_fd(rm_optimsmall_fn_vec f, void * ctx, double * x, size_t x_len, const double * r0, size_t r0_len, double * jac, size_t jac_len, double * work, size_t work_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_jacobian_fd_f32(rm_optimsmall_fn_vec_f32 f, void * ctx, float * x, size_t x_len, const float * r0, size_t r0_len, float * jac, size_t jac_len, float * work, size_t work_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_nelder_mead(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_nelder_mead_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_powell(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_powell_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_levenberg_marquardt(rm_optimsmall_fn_vec residual, rm_optimsmall_fn_vec jacobian, void * ctx, double * x, size_t x_len, size_t m, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_levenberg_marquardt_f32(rm_optimsmall_fn_vec_f32 residual, rm_optimsmall_fn_vec_f32 jacobian, void * ctx, float * x, size_t x_len, size_t m, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
-/* Calls the corresponding core method. */
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_levenberg_marquardt_fd(rm_optimsmall_fn_vec residual, void * ctx, double * x, size_t x_len, size_t m, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_levenberg_marquardt_fd_f32(rm_optimsmall_fn_vec_f32 residual, void * ctx, float * x, size_t x_len, size_t m, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
 size_t rm_optimsmall_nelder_mead_work_len(size_t n);

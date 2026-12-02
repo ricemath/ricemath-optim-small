@@ -66,12 +66,14 @@ def arguments(text: str, suffix: str) -> str:
 def records(source: str) -> list[str]:
     """Read generic record invocations and the shared repr(C) detail."""
     output = []
-    pattern = r"^record!\((\w+), \"([^\"]*)\", (.*?)\);|pub struct (\w+) \{(.*?)\n\}"
+    pattern = r"^record!\((\w+), \"([^\"]*)\", ([^\n]*)\);|pub struct (\w+) \{(.*?)\n\}"
     for match in re.finditer(pattern, source, re.MULTILINE | re.DOTALL):
         name, doc, body, shared, fields = match.groups()
         if shared and shared != "RmOptimsmallErrorDetail":
             continue
         entries = re.findall(r"(\w+)\s*:\s*([^,]+?)\s*=>\s*\"[^\"]*\"", body or "")
+        if body and not re.fullmatch(r'(\w+:\s*\w+\s*=>\s*"[^"]*",?\s*)+', body):
+            fail(source, match.start(), "unsupported record fields")
         if shared:
             entries = re.findall(r"pub (\w+): ([^,]+),", fields)
         for suffix in ([""] if shared else ["", "_f32"]):
@@ -86,10 +88,12 @@ def declarations(source: str) -> list[str]:
     """Expand the supported export macros using their Rust signatures."""
     macros = dict(re.findall(r"macro_rules! (\w+) \{\n(.*?)^\}", source, re.MULTILINE | re.DOTALL))
     output = []
+    parsed = set()
     pattern = (r'pub (?:unsafe )?extern "C" fn (rm_optimsmall_\w+)\(([^)]*)\)\s*->\s*([^{}\n]+)'
                r'|^(options_default|method_1d|bracket)! \{ "([^"]*)",([^}]+)\}'
                r'|^pair! \{ (\w+),([^}]+)\}')
     for match in re.finditer(pattern, source, re.MULTILINE):
+        parsed.add(match.start())
         name, args, ret, shape, doc, pair, slice_shape, slice_pair = match.groups()
         try:
             if name:
@@ -118,12 +122,31 @@ def declarations(source: str) -> list[str]:
                                             else "RmOptimsmallScalar")
             if not args.endswith("detail:*mut RmOptimsmallErrorDetail"):
                 fail(source, match.start(), "export requires last argument detail")
-            output.append(f"/* {doc or 'Calls the corresponding core method.'} */")
+            doc = doc or re.search(r"/// (Calls the corresponding core method[^\n]*)",
+                                   macros["slice_export"])[1]
+            output.append(f"/* {doc} */")
             for export, suffix in zip(names, ["", "_f32"], strict=True):
                 output.append(f"int32_t {export.strip()}({arguments(args, suffix)});")
         except (ValueError, KeyError) as error:
             fail(source, match.start(), str(error))
+    for match in re.finditer(r"^\w+![^\n]*rm_optimsmall_", source, re.MULTILINE):
+        if match.start() not in parsed:
+            fail(source, match.start(), "unsupported export invocation")
+    validate_exports(source)
     return output
+
+
+def validate_exports(source: str) -> None:
+    """Reject unknown export shapes, including missing shared detail arguments."""
+    pattern = r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)'
+    for match in re.finditer(pattern, source):
+        signature = match[1]
+        if signature.startswith("rm_optimsmall_"):
+            if not re.fullmatch(r"\w+\([^)]*\)\s*->\s*[^{}]+", signature):
+                fail(source, match.start(), "unsupported export signature")
+        elif not (signature.startswith("$name(") and re.search(
+                r"(?:detail|\$detail):\*mut RmOptimsmallErrorDetail\)->i32", signature)):
+            fail(source, match.start(), "export requires last argument detail")
 
 
 def generate(source: str) -> str:
@@ -140,6 +163,9 @@ def generate(source: str) -> str:
             doc = match[3] or ("Numeric field presence bit." if "DETAIL_" in match[1]
                                else source.splitlines()[line_number - 1].removeprefix("/// "))
             output.extend([f"/* {doc} */", f"#define {match[1]} {match[2]}"])
+        elif re.match(r"\s*(?:pub const )?RM_OPTIMSMALL_\w+\s*(?::|=)", line):
+            fail(source, sum(len(s) + 1 for s in source.splitlines()[:line_number]),
+                 "unsupported constant")
     output.extend(records(source))
     callback = r'pub type (\w+)<T> =\s*Option<\s*unsafe extern "C" fn\((.*?)\)(?: -> (T))?,?\s*>;'
     for match in re.finditer(callback, source, re.DOTALL):
