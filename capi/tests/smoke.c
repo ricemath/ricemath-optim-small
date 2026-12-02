@@ -10,6 +10,13 @@ static void check(int passed, const char *name) {
     ++checks;
     if (!passed) { printf("FAIL: %s\n", name); failed = 1; }
 }
+static int detail_is_zero(const rm_optimsmall_error_detail *d) {
+    int zero = d->code==0 && d->set==0 && d->expected==0 && d->found==0 && d->index==0
+        && d->expected_value==0 && d->found_value==0;
+    for (size_t k=0;k<sizeof(d->field);++k) { zero = zero && d->field[k]==0; }
+    for (size_t k=0;k<sizeof(d->reason);++k) { zero = zero && d->reason[k]==0; }
+    return zero;
+}
 #define CHECK(test) check((test), #test)
 #define OFFSET(type, field, offset) CHECK(offsetof(type, field) == (offset))
 #define ABI(type, bytes) CHECK(sizeof(type) == (bytes))
@@ -23,11 +30,11 @@ static T API(parabola, S)(T x, void *ctx) { \
 static T API(bowl, S)(const T *x, size_t n, void *ctx) { \
     (void)n; (void)ctx; return (x[0]-(T)1)*(x[0]-(T)1)+(x[1]+(T)2)*(x[1]+(T)2); \
 } \
-static void API(residual, S)(const T *x, size_t n, T *out, size_t len, void *ctx) { \
+static void API(residual, S)(const T *x, size_t n, T out[], size_t len, void *ctx) { \
     (void)n; (void)len; (void)ctx; \
     out[0]=x[0]-(T)1; out[1]=x[1]+(T)2; out[2]=x[0]+x[1]+(T)1; \
 } \
-static void API(jac, S)(const T *x, size_t n, T *out, size_t len, void *ctx) { \
+static void API(jac, S)(const T *x, size_t n, T out[], size_t len, void *ctx) { \
     (void)x; (void)n; (void)len; (void)ctx; \
     out[0]=1; out[1]=0; out[2]=0; out[3]=1; out[4]=1; out[5]=1; \
 } \
@@ -54,14 +61,14 @@ static void API(layout, S)(void) { \
 } \
 static void API(scalar_checks, S)(void) { \
     RECORD(options,S) o = {0}; RECORD(scalar,S) out = {0}; RECORD(bracket,S) b = {0}; \
-    rm_optimsmall_error_detail d; const rm_optimsmall_error_detail zero = {0}; unsigned count=0; \
+    rm_optimsmall_error_detail d; unsigned count=0; \
     memset(&d, 1, sizeof(d)); \
     CHECK(API(options_default,S)(&o,&d)==0); CHECK(o.max_iter==10000); \
-    CHECK(memcmp(&d,&zero,sizeof(d))==0); \
+    CHECK(detail_is_zero(&d)); \
     CHECK(API(golden,S)(API(parabola,S),&count,0,5,&o,&out,&d)==0); \
-    CHECK(fabs((double)out.x-2.0)<tol); CHECK(count==out.evaluations); \
+    CHECK(fabs((double)out.x-2.0)<(tol)); CHECK(count==out.evaluations); \
     CHECK(API(brent_min,S)(API(parabola,S),NULL,0,5,&o,&out,NULL)==0); \
-    CHECK(fabs((double)out.x-2.0)<tol); \
+    CHECK(fabs((double)out.x-2.0)<(tol)); \
     CHECK(API(bracket_min,S)(API(parabola,S),NULL,0,1,&o,&b,&d)==0); \
     CHECK(b.fb<=b.fa && b.fb<=b.fc); \
     o.xtol_abs=-1; out.x=-9; \
@@ -74,17 +81,17 @@ static void API(scalar_checks, S)(void) { \
     CHECK(out.evaluations!=0 && d.found!=0); CHECK((d.set&RM_OPTIMSMALL_DETAIL_FOUND)!=0); \
     CHECK(API(golden,S)(NULL,NULL,0,5,&o,&out,&d)==261); \
     CHECK(strcmp(d.field,"f")==0); CHECK(strcmp(d.reason,"the pointer is null")==0); \
-    CHECK(API(options_default,S)(&o,&d)==0); CHECK(memcmp(&d,&zero,sizeof(d))==0); \
+    CHECK(API(options_default,S)(&o,&d)==0); CHECK(detail_is_zero(&d)); \
 } \
 static void API(matrix_checks, S)(void) { \
-    T a[4]={4,2,2,3}, b[2]={1,2}, bad[4]={1,2,2,1}, x[2]={(T)0.5,(T)0.5}; \
-    T g[2]={0}, r[3]={0}, j[6]={0}, w[6]={0}, cov[4]={0}; uint32_t count=0; \
+    T a[4]={4,2,2,3}; T b[2]={1,2}; T bad[4]={1,2,2,1}; T x[2]={(T)0.5,(T)0.5}; \
+    T g[2]={0}; T r[3]={0}; T j[6]={0}; T w[6]={0}; T cov[4]={0}; uint32_t count=0; \
     rm_optimsmall_error_detail d = {0}; \
     CHECK(API(cholesky_factor,S)(a,4,2,&d)==0); \
-    CHECK(a[0]==2 && a[1]==2 && a[2]==1); CHECK(fabs((double)a[3]-sqrt(2.0))<=4*ulp); \
+    CHECK(a[0]==2 && a[1]==2 && a[2]==1); CHECK(fabs((double)a[3]-sqrt(2.0))<=4*(ulp)); \
     CHECK(API(cholesky_solve,S)(a,4,2,b,2,NULL)==0); \
-    CHECK(fabs((double)b[0]+0.125)<=4*ulp*0.125); \
-    CHECK(fabs((double)b[1]-0.75)<=4*ulp*0.5); \
+    CHECK(fabs((double)b[0]+0.125)<=4*(ulp)*0.125); \
+    CHECK(fabs((double)b[1]-0.75)<=4*(ulp)*0.5); \
     CHECK(API(cholesky_factor,S)(bad,4,2,&d)==4); CHECK(d.index==1); \
     CHECK((d.set&RM_OPTIMSMALL_DETAIL_INDEX)!=0); \
     CHECK(API(gradient_fd,S)(API(bowl,S),NULL,x,2,g,2,&count,&d)==0); \
@@ -99,7 +106,7 @@ static void API(minimum_checks, S)(void) { \
     RECORD(options,S) o = {0}; RECORD(minimum,S) out = {0}; \
     CHECK(API(options_default,S)(&o,NULL)==0); \
     for (unsigned method=0;method<4;++method) { \
-        T x[2]={0}, w[46]={0}; int32_t status=0; \
+        T x[2]={0}; T w[46]={0}; int32_t status=0; \
         switch (method) { \
         case 0: status=API(nelder_mead,S)(API(bowl,S),NULL,x,2,&o,w, \
             rm_optimsmall_nelder_mead_work_len(2),&out,NULL); break; \
@@ -110,8 +117,8 @@ static void API(minimum_checks, S)(void) { \
         default: status=API(levenberg_marquardt_fd,S)(API(residual,S),NULL,x,2,3, \
             &o,w,rm_optimsmall_lm_work_len(3,2),&out,NULL); break; \
         } \
-        CHECK(status==0); CHECK(fabs((double)x[0]-1.0)<tol); \
-        CHECK(fabs((double)x[1]+2.0)<tol); \
+        CHECK(status==0); CHECK(fabs((double)x[0]-1.0)<(tol)); \
+        CHECK(fabs((double)x[1]+2.0)<(tol)); \
     } \
 }
 PRECISION(double, , 1e-6, 0x1p-52, 48, 48, 56, 24)
