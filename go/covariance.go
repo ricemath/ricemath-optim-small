@@ -1,8 +1,6 @@
 package optimsmall
 
-// Covariance writes s^2 (J^T J)^-1, s^2=2 cost/(m-n), in parameter-product units.
-// InvalidInputError checks n, m>n, jac, finite nonnegative cost, cov, work in order;
-// NotPositiveDefiniteError identifies a failed normal matrix pivot. Work needs n*n+n entries.
+// Covariance writes s^2 (J^T J)^-1, s^2=2 cost/(m-n), in parameter-product units. InvalidInputError checks n, m>n, jac, finite nonnegative cost, cov, work in order; NotPositiveDefiniteError identifies a failed normal matrix pivot. Work needs n*n+n entries.
 func Covariance[T Float](jac []T, m, n int, cost T, cov, work []T) error {
 	if err := checkCovariance(jac, m, n, &cost, cov, work); err != nil {
 		return err
@@ -10,8 +8,7 @@ func Covariance[T Float](jac []T, m, n int, cost T, cov, work []T) error {
 	return scaledCovariance(jac, m, n, (cost+cost)/fromLen[T](m-n), cov, work)
 }
 
-// CovarianceUnscaled writes (J^T J)^-1 in parameter-product units, requiring m>=n.
-// InvalidInputError checks n, m, jac, cov, work; NotPositiveDefiniteError reports a failed pivot.
+// CovarianceUnscaled writes (J^T J)^-1 in parameter-product units, requiring m>=n. InvalidInputError checks n, m, jac, cov, work; NotPositiveDefiniteError reports a failed pivot.
 func CovarianceUnscaled[T Float](jac []T, m, n int, cov, work []T) error {
 	if err := checkCovariance(jac, m, n, nil, cov, work); err != nil {
 		return err
@@ -19,14 +16,12 @@ func CovarianceUnscaled[T Float](jac []T, m, n int, cov, work []T) error {
 	return scaledCovariance(jac, m, n, T(1), cov, work)
 }
 
-// StandardErrors writes sqrt(cov_ii) in parameter units. InvalidInputError checks
-// n, cov size, se size, then finite nonnegative diagonals before mutation.
+// StandardErrors writes sqrt(cov_ii) in parameter units. InvalidInputError checks n, cov size, se size, then finite nonnegative diagonals before mutation.
 func StandardErrors[T Float](cov []T, n int, se []T) error {
 	return covarianceSummary(cov, n, se, false)
 }
 
-// Correlation writes unitless cov_ij/sqrt(cov_ii cov_jj), with diagonal 1.
-// InvalidInputError checks n, cov size, corr size, then finite positive diagonals.
+// Correlation writes unitless cov_ij/sqrt(cov_ii cov_jj), with diagonal 1. InvalidInputError checks n, cov size, corr size, then finite positive diagonals.
 func Correlation[T Float](cov []T, n int, corr []T) error {
 	return covarianceSummary(cov, n, corr, true)
 }
@@ -35,10 +30,9 @@ func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error
 	if err := checkMatrix(len(cov), n, "cov"); err != nil {
 		return err
 	}
-	size, name, reason := n, "se", "must have at least n elements"
-	if correlation {
-		size, name, reason = n*n, "corr", "must have at least n * n elements"
-	}
+	size := selectValue(correlation, n*n, n)
+	name := selectValue(correlation, "corr", "se")
+	reason := selectValue(correlation, "must have at least n * n elements", "must have at least n elements")
 	if len(out) < size {
 		return &InvalidInputError{Name: name, Reason: reason}
 	}
@@ -63,19 +57,16 @@ func covarianceSummary[T Float](cov []T, n int, out []T, correlation bool) error
 }
 
 func checkCovariance[T Float](jac []T, m, n int, cost *T, cov, work []T) error {
-	if n <= 0 {
+	switch {
+	case n <= 0:
 		return &InvalidInputError{Name: "n", Reason: "must be positive"}
-	}
-	if m < n || (cost != nil && m == n) {
+	case m < n || (cost != nil && m == n):
 		return &InvalidInputError{Name: "m", Reason: "must exceed n"}
-	}
-	if m > int(^uint(0)>>1)/n {
+	case m > int(^uint(0)>>1)/n:
 		return &InvalidInputError{Name: "jac", Reason: "matrix size overflow"}
-	}
-	if len(jac) < m*n {
+	case len(jac) < m*n:
 		return &InvalidInputError{Name: "jac", Reason: "must have at least m * n elements"}
-	}
-	if cost != nil && (!isFinite(*cost) || *cost < 0) {
+	case cost != nil && (!isFinite(*cost) || *cost < 0):
 		return &InvalidInputError{Name: "cost", Reason: "must be finite and nonnegative"}
 	}
 	if err := checkMatrix(len(cov), n, "cov"); err != nil {
