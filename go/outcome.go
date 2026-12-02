@@ -21,8 +21,7 @@ func (s Stop) String() string {
 	return [...]string{"Tolerance", "Gradient", "SmallStep", "NoProgress"}[s]
 }
 
-// Scalar holds a minimizer X in Bracket and its objective Value, dimensionless
-// iteration/evaluation counts and Stop. Solver errors are returned separately.
+// Scalar holds a minimizer X in Bracket and its objective Value, dimensionless iteration/evaluation counts and Stop. Solver errors are returned separately.
 type Scalar[T Float] struct {
 	X, Value                T
 	Bracket                 [2]T
@@ -30,15 +29,13 @@ type Scalar[T Float] struct {
 	Stop                    Stop
 }
 
-// Bracket holds coordinates A,B,C and objective values Fa,Fb,Fc with Fb <= Fa,Fc;
-// B lies between A and C. Evaluations counts calls; errors are returned separately.
+// Bracket holds coordinates A,B,C and objective values Fa,Fb,Fc with Fb <= Fa,Fc; B lies between A and C. Evaluations counts calls; errors are returned separately.
 type Bracket[T Float] struct {
 	A, B, C, Fa, Fb, Fc T
 	Evaluations         uint32
 }
 
-// Minimum holds the best objective Value (least squares: sum(r*r)/2), counts and
-// Stop. Coordinates remain in the caller's slice; errors are returned separately.
+// Minimum holds the best objective Value (least squares: sum(r*r)/2), counts and Stop. Coordinates remain in the caller's slice; errors are returned separately.
 type Minimum[T Float] struct {
 	Value                              T
 	Iterations, Evaluations, Jacobians uint32

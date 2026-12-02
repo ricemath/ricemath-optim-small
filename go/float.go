@@ -2,8 +2,7 @@ package optimsmall
 
 import "math"
 
-// Abs and conversions are exact; sqrt is correctly rounded for both types.
-// Cbrt/exp/cos use Go math rather than libm, rounding float64 to float32 within fixture bounds.
+// Abs and conversions are exact; sqrt is correctly rounded for both types. Cbrt/exp/cos use Go math rather than libm, rounding float64 to float32 within fixture bounds.
 func is32[T Float]() bool { return T(1)+T(0x1p-24) == T(1) }
 
 func epsilon[T Float]() T {

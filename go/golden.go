@@ -1,11 +1,6 @@
 package optimsmall
 
-// Golden minimizes unimodal f between a and b, in either order. Coordinates and
-// XtolAbs share units; Value has f's units. Nil options select defaults. It stops
-// when hi-lo <= 2*XTolerance(best), or no new inner point exists. Each iteration
-// costs one evaluation. Trial non-finite values count as positive infinity.
-// Errors are InvalidInputError (a,b, then options), NonFiniteValueError when both
-// initial trials are non-finite, or IterationLimitError carrying the best point.
+// Golden minimizes unimodal f between a and b, in either order. Coordinates and XtolAbs share units; Value has f's units. Nil options select defaults. It stops when hi-lo <= 2*XTolerance(best), or no new inner point exists. Each iteration costs one evaluation. Trial non-finite values count as positive infinity. Errors are InvalidInputError (a,b, then options), NonFiniteValueError when both initial trials are non-finite, or IterationLimitError carrying the best point.
 func Golden[T Float](f func(T) T, a, b T, options *Options[T]) (Scalar[T], error) {
 	var zero Scalar[T]
 	if err := checkFinite("a", a); err != nil {
