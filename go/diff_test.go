@@ -2,10 +2,11 @@ package optimsmall
 
 import (
 	"errors"
-	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 	"math"
 	"reflect"
 	"testing"
+
+	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
 func TestGradientFdReplay(t *testing.T) { replayDiff[float64](t); replayDiff[float32](t) }
@@ -51,6 +52,7 @@ func TestGradientRichardsonHessianFdOracleTables(t *testing.T) {
 	oracleDiff[float64](t)
 	oracleDiff[float32](t)
 }
+
 func oracleDiff[T Float](t *testing.T) {
 	for _, name := range []string{"gradient_richardson", "hessian_fd"} {
 		suffix := ""
@@ -140,6 +142,7 @@ func oracleDiff[T Float](t *testing.T) {
 		}
 	}
 }
+
 func richProblem[T Float](name string, x []T) T {
 	if name == "sphere3" {
 		s := T(0)
@@ -157,6 +160,7 @@ func richProblem[T Float](name string, x []T) T {
 	r := T(2.625) - a + T(T(T(a*b)*b)*b)
 	return T(T(p*p)+T(q*q)) + T(r*r)
 }
+
 func diffBits[T Float](x []T) []uint64 {
 	b := make([]uint64, len(x))
 	for i, v := range x {
@@ -164,6 +168,7 @@ func diffBits[T Float](x []T) []uint64 {
 	}
 	return b
 }
+
 func diffError[T Float](t *testing.T, method, name string) {
 	x := []T{T(math.Copysign(0, -1)), 1}
 	if method == "gradient_richardson" {
@@ -228,6 +233,7 @@ func diffError[T Float](t *testing.T, method, name string) {
 		}
 	}
 }
+
 func TestDerivativeRichardsonGradientProperties(t *testing.T) {
 	x, g := []float64{0, 2}, make([]float64, 3)
 	g[2] = 99
@@ -266,10 +272,12 @@ func TestGradientFdJacobianFdProperties(t *testing.T) {
 		t.Fatal(jac, e, err)
 	}
 }
+
 func TestGradientFdGradientRichardsonJacobianFdRestoration(t *testing.T) {
 	restorationDiff[float64](t)
 	restorationDiff[float32](t)
 }
+
 func restorationDiff[T Float](t *testing.T) {
 	for method, limit := range []int{6, 12, 3} {
 		for fail := 0; fail <= limit; fail++ {

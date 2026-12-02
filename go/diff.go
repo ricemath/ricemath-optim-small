@@ -21,6 +21,7 @@ func diffStep[T Float](x, h0 T) T {
 	}
 	return h
 }
+
 func addEvaluations(n, step uint32) uint32 {
 	if n > math.MaxUint32-step {
 		return math.MaxUint32
