@@ -99,6 +99,10 @@ pub fn covariance<T: Float>(
 /// `n * n + n` work entries. Inputs are checked in that order. The steps are
 /// those of [`covariance`] with `s^2 = 1`; no allocation occurs.
 ///
+/// # Usage
+///
+/// Use when the residual standard deviations are known, so `s^2` is 1; supply a row-major `m` by `n` Jacobian, `m >= n`, with `cov.len() >= n * n` and `work.len() >= n * n + n`. A zero Jacobian column makes `J^T J` singular.
+///
 /// # Errors
 ///
 /// Returns `InvalidInput` for an invalid dimension or short slice before
@@ -115,6 +119,10 @@ pub fn covariance<T: Float>(
 /// assert!((cov[0] - 0.25).abs() < 1e-15);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`covariance`] scales the same matrix by `s^2`; [`standard_errors`] and [`correlation`] summarise the result.
 pub fn covariance_unscaled<T: Float>(
     jac: &[T],
     m: usize,
@@ -129,6 +137,10 @@ pub fn covariance_unscaled<T: Float>(
 /// Computes the standard errors `se_i = sqrt(cov_ii)` of a covariance matrix.
 ///
 /// `cov` is the row-major `n` by `n` matrix and `se` receives `n` values.
+///
+/// # Usage
+///
+/// Use after [`covariance_unscaled`] or [`covariance`]; supply the row-major `n` by `n` matrix and `n` output slots. Units are those of each parameter.
 ///
 /// # Errors
 ///
@@ -145,6 +157,10 @@ pub fn covariance_unscaled<T: Float>(
 /// assert_eq!(se, [2.0, 3.0]);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`correlation`] gives the correlation matrix; [`covariance`] gives the matrix.
 pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<(), Error<T>> {
     square_size(cov.len(), n)?;
     if se.len() < n {
@@ -167,6 +183,10 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 ///
 /// `cov` is the row-major `n` by `n` matrix and `corr` receives `n * n` values.
 ///
+/// # Usage
+///
+/// Use after [`covariance_unscaled`] or [`covariance`]; supply the row-major `n` by `n` matrix and `n * n` output slots. The result is unitless.
+///
 /// # Errors
 ///
 /// Returns `InvalidInput` with name `"cov"` for a short `cov` or a diagonal
@@ -182,6 +202,10 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 /// assert_eq!(corr, [1.0, 0.5, 0.5, 1.0]);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # See also
+///
+/// [`standard_errors`] gives the square roots of the diagonal; [`covariance`] gives the matrix.
 pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), Error<T>> {
     let size = square_size(cov.len(), n)?;
     if corr.len() < size {
@@ -193,8 +217,14 @@ pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), 
             return Err(invalid("cov", "diagonal must be finite and positive"));
         }
     }
-    for (i, (cov_row, corr_row)) in cov.chunks_exact(n).zip(corr.chunks_exact_mut(n)).enumerate() {
-        let di = *cov_row.get(i).ok_or_else(|| invalid("cov", "missing column"))?;
+    for (i, (cov_row, corr_row)) in cov
+        .chunks_exact(n)
+        .zip(corr.chunks_exact_mut(n))
+        .enumerate()
+    {
+        let di = *cov_row
+            .get(i)
+            .ok_or_else(|| invalid("cov", "missing column"))?;
         for (j, (&c, out)) in cov_row.iter().zip(corr_row.iter_mut()).enumerate() {
             let dj = cov
                 .chunks_exact(n)
