@@ -25,11 +25,7 @@ codes! {
     RM_OPTIMSMALL_NULL_POINTER = 5, "A required pointer is null.";
     RM_OPTIMSMALL_PANIC = 6, "The Rust call panicked.";
     RM_OPTIMSMALL_UNKNOWN_ERROR = 7, "An unrecognized core error.";
-    RM_OPTIMSMALL_STOP_TOLERANCE = 0, "The method tolerance was met.";
-    RM_OPTIMSMALL_STOP_GRADIENT = 1, "The gradient tolerance was met.";
-    RM_OPTIMSMALL_STOP_SMALL_STEP = 2, "The step was small.";
-    RM_OPTIMSMALL_STOP_NO_PROGRESS = 3, "No new point could be made.";
-    RM_OPTIMSMALL_STOP_UNKNOWN = 4, "An unrecognized stop reason.";
+
 }
 macro_rules! record {
     ($name:ident, $doc:literal, $($field:ident: $ty:ty => $text:literal),+ $(,)?) => {
@@ -84,16 +80,20 @@ convert!("Copies C option fields into core defaults; the solver validates them."
 convert!("Copies core options into the C layout.",options_values,o:Options,RmOptimsmallOptions; xtol_abs=o.xtol_abs,xtol_rel=o.xtol_rel,ftol_abs=o.ftol_abs,ftol_rel=o.ftol_rel,gtol=o.gtol,max_iter=o.max_iter,max_evals=o.max_evals);
 convert!("Copies scalar result fields without changing float bits.",scalar_of,s:Scalar,RmOptimsmallScalar; x=s.x,value=s.value,lo=s.bracket.0,hi=s.bracket.1,iterations=s.iterations,evaluations=s.evaluations,stop=stop_code(s.stop));
 convert!("Copies bracket result fields without changing float bits.",bracket_of,b:Bracket,RmOptimsmallBracket; a=b.a,b=b.b,c=b.c,fa=b.fa,fb=b.fb,fc=b.fc,evaluations=b.evaluations);
-/// Converts a core stop reason to its C code.
-#[must_use]
-pub fn stop_code(s: Stop) -> i32 {
-    match s {
-        Stop::Tolerance => RM_OPTIMSMALL_STOP_TOLERANCE,
-        Stop::Gradient => RM_OPTIMSMALL_STOP_GRADIENT,
-        Stop::SmallStep => RM_OPTIMSMALL_STOP_SMALL_STEP,
-        Stop::NoProgress => RM_OPTIMSMALL_STOP_NO_PROGRESS,
-        _ => RM_OPTIMSMALL_STOP_UNKNOWN,
-    }
+macro_rules! stops {
+    ($($variant:ident => $code:ident = $value:expr, $doc:literal;)*) => {
+        $(#[doc=$doc] pub const $code:i32 = $value;)*
+        /// Converts a core stop reason to its C code.
+        #[must_use] pub fn stop_code(s:Stop)->i32 { match s { $(Stop::$variant => $code,)* _ => RM_OPTIMSMALL_STOP_UNKNOWN } }
+    };
+}
+/// An unrecognized stop reason.
+pub const RM_OPTIMSMALL_STOP_UNKNOWN: i32 = 4;
+stops! {
+    Tolerance => RM_OPTIMSMALL_STOP_TOLERANCE = 0, "The method tolerance was met.";
+    Gradient => RM_OPTIMSMALL_STOP_GRADIENT = 1, "The gradient tolerance was met.";
+    SmallStep => RM_OPTIMSMALL_STOP_SMALL_STEP = 2, "The step was small.";
+    NoProgress => RM_OPTIMSMALL_STOP_NO_PROGRESS = 3, "No new point could be made.";
 }
 macro_rules! copy_detail {
     ($e:expr,$d:ident; $($variant:ident { $($field:ident),+ }),+) => {
@@ -146,32 +146,28 @@ pub extern "C" fn rm_optimsmall_version() -> *const c_char {
     };
     VERSION.as_ptr().cast()
 }
-struct Call<T, R> {
+fn run<T: Float, R>(
     f: RmOptimsmallFn1<T>,
     ctx: *mut c_void,
-    a: T,
-    b: T,
+    interval: (T, T),
     options: *const RmOptimsmallOptions<T>,
     out: *mut R,
-    detail: *mut RmOptimsmallDetail<T>,
-}
-fn run<T: Float, R>(
-    c: &Call<T, R>,
+    detail_out: *mut RmOptimsmallDetail<T>,
     method: impl FnOnce(&mut dyn FnMut(T) -> T, T, T, &Options<T>) -> Result<R, Error<T>>,
 ) -> i32 {
     let mut detail = detail_of(None);
-    let status = match c.f {
+    let status = match f {
         None => RM_OPTIMSMALL_NULL_POINTER + 256,
-        Some(_) if c.options.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 5,
-        Some(_) if c.out.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 6,
+        Some(_) if options.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 5,
+        Some(_) if out.is_null() => RM_OPTIMSMALL_NULL_POINTER + 256 * 6,
         Some(f) => {
             // SAFETY: the export contract requires readable aligned options; null was rejected.
-            let options = unsafe { *c.options };
+            let options = unsafe { *options };
             let mut callback = |x| {
                 // SAFETY: the export contract requires a callable non-unwinding function and valid ctx.
-                unsafe { f(x, c.ctx) }
+                unsafe { f(x, ctx) }
             };
-            let invoke = || method(&mut callback, c.a, c.b, &options_of(&options));
+            let invoke = || method(&mut callback, interval.0, interval.1, &options_of(&options));
             #[cfg(feature = "std")]
             let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(invoke));
             #[cfg(not(feature = "std"))]
@@ -180,7 +176,7 @@ fn run<T: Float, R>(
                 Ok(Ok(value)) => {
                     // SAFETY: the export contract requires a writable aligned output; null was rejected.
                     unsafe {
-                        c.out.write(value);
+                        out.write(value);
                     }
                     RM_OPTIMSMALL_OK
                 }
@@ -192,10 +188,10 @@ fn run<T: Float, R>(
             }
         }
     };
-    if !c.detail.is_null() {
+    if !detail_out.is_null() {
         // SAFETY: the export contract requires a writable aligned detail when non-null.
         unsafe {
-            c.detail.write(detail);
+            detail_out.write(detail);
         }
     }
     status
@@ -222,7 +218,7 @@ macro_rules! export_method {
     (@one $doc:literal,$name:ident,$t:ty,$method:path,$result:ident,$convert:ident) => {
         #[doc=$doc] #[doc="# Safety\nNon-null options must be aligned and readable; out and optional detail must be aligned, writable, and disjoint. The callback must accept x and ctx, keep these objects valid, and never unwind. Null ctx is passed unchanged; a null callback, options, or out is rejected."]
         #[unsafe(no_mangle)] pub unsafe extern "C" fn $name(f:RmOptimsmallFn1<$t>,ctx:*mut c_void,a:$t,b:$t,options:*const RmOptimsmallOptions<$t>,out:*mut $result<$t>,detail:*mut RmOptimsmallDetail<$t>)->i32 {
-            run(&Call { f,ctx,a,b,options,out,detail },|f,a,b,o| $method(f,a,b,o).map(|s| $convert(&s)))
+            run(f,ctx,(a,b),options,out,detail,|f,a,b,o| $method(f,a,b,o).map(|s| $convert(&s)))
         }
     };
 }
@@ -293,9 +289,7 @@ mod tests {
             fn scalar_results()->Result<(),Error<$t>> {
                 let o = options_values(&Options::<$t>::default());
                 for (export,solver) in METHODS {
-                    let mut out = marker();
-                    let mut d = detail_of(None);
-                    let mut count = 0_u32;
+                    let (mut out,mut d,mut count) = (marker(),detail_of(None),0_u32);
                     let expected = scalar_of(&solver(parabola,0.0,5.0,&options_of(&o))?);
                     assert_eq!(call!(export; Some(counted),(&raw mut count).cast(),0.0,5.0,&raw const o,&raw mut out,&raw mut d),0);
                     bits!(out,expected; x,value,lo,hi);
@@ -310,8 +304,7 @@ mod tests {
             fn errors() {
                 let o = options_values(&Options::<$t>::default());
                 for (export,solver) in METHODS {
-                    let mut out = marker();
-                    let mut d = detail_of(None);
+                    let (mut out,mut d) = (marker(),detail_of(None));
                     for (a,b,negative,status) in [(<$t>::NAN,5.0,false,769),(1.0,1.0,false,1025),(0.0,5.0,true,1281),(0.0,5.0,false,3)] {
                         let mut bad = o;
                         if negative { bad.xtol_abs = -1.0; } else if status == 3 { bad.max_evals = 3; }
@@ -328,8 +321,7 @@ mod tests {
                         check_detail(d,None);
                     }
                 }
-                let mut out = marker();
-                let mut d = detail_of(None);
+                let (mut out,mut d) = (marker(),detail_of(None));
                 let error = ricemath_optim_small::golden::golden(|_: $t| <$t>::NAN,0.0,5.0,&options_of(&o)).err();
                 assert_eq!(call!($golden; Some(nan_fn),ptr::null_mut(),0.0,5.0,&raw const o,&raw mut out,&raw mut d),2);
                 assert_eq!(out,marker());
@@ -344,9 +336,7 @@ mod tests {
                 assert_eq!(options_values(&options_of(&o)),o);
                 assert_eq!(call!($default; ptr::null_mut()),261);
                 let expected = bracket_of(&ricemath_optim_small::bracket::bracket_min(parabola,0.0,1.0,&options_of(&o))?);
-                let mut out = expected;
-                let mut d = detail_of(None);
-                let mut count = 0_u32;
+                let (mut out,mut d,mut count) = (expected,detail_of(None),0_u32);
                 assert_eq!(call!($bracket; Some(counted),(&raw mut count).cast(),0.0,1.0,&raw const o,&raw mut out,&raw mut d),0);
                 bits!(out,expected; a,b,c,fa,fb,fc);
                 same!(out,expected; evaluations);
