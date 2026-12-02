@@ -63,9 +63,15 @@ fn replay<T: Float>(data: &str) {
             continue;
         }
         if fields[0] == "evaluations" {
-            let mut x = fields[2].split(',').map(|v| T::from_f64(v.parse().unwrap())).collect::<Vec<_>>();
+            let mut x = fields[2]
+                .split(',')
+                .map(|v| T::from_f64(v.parse().unwrap()))
+                .collect::<Vec<_>>();
             let mut g = vec![T::ZERO; x.len()];
-            assert_eq!(gradient_richardson(|v| problem(fields[1], v), &mut x, &mut g).unwrap(), 4 * x.len() as u32);
+            assert_eq!(
+                gradient_richardson(|v| problem(fields[1], v), &mut x, &mut g).unwrap(),
+                4 * x.len() as u32
+            );
             continue;
         }
         let point: Vec<T> = fields[2]
@@ -106,14 +112,29 @@ fn replay<T: Float>(data: &str) {
 }
 
 fn error_row<T: Float>(name: &str) {
-    let mut x = match name { "empty_x" => vec![], "nan_x" => vec![T::NAN], "inf_x" => vec![T::INFINITY], _ => vec![T::ONE] };
+    let mut x = match name {
+        "empty_x" => vec![],
+        "nan_x" => vec![T::NAN],
+        "inf_x" => vec![T::INFINITY],
+        _ => vec![T::ONE],
+    };
     let before = bits(&x);
     let mut g = vec![T::ZERO; if name == "short_g" { 0 } else { x.len() }];
     let mut calls = 0;
-    let result = gradient_richardson(|_| { calls += 1; if name == "inf_f" { T::INFINITY } else { T::NAN } }, &mut x, &mut g);
+    let result = gradient_richardson(
+        |_| {
+            calls += 1;
+            if name == "inf_f" { T::INFINITY } else { T::NAN }
+        },
+        &mut x,
+        &mut g,
+    );
     assert_eq!(bits(&x), before);
     match result.unwrap_err() {
-        Error::InvalidInput { name: arg, .. } => { assert_eq!(arg, if name == "short_g" { "g" } else { "x" }); assert_eq!(calls, 0); }
+        Error::InvalidInput { name: arg, .. } => {
+            assert_eq!(arg, if name == "short_g" { "g" } else { "x" });
+            assert_eq!(calls, 0);
+        }
         Error::NonFiniteValue { evaluations } => assert_eq!((evaluations, calls), (1, 1)),
         other => panic!("unexpected error {other}"),
     }
