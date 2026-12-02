@@ -102,19 +102,6 @@ func lmNorm[T Float](x []T) T {
 	return norm
 }
 
-func lmNormal[T Float](jac, r, a, g []T) {
-	n := len(g)
-	for i := range g {
-		g[i] = -subtractProducts(T(0), jac[i:], r, n)
-	}
-	for p := range a {
-		a[p] = 0
-		for k := range r {
-			a[p] += T(jac[k*n+p/n] * jac[k*n+p%n])
-		}
-	}
-}
-
 type lmMemory[T Float] struct{ jac, r, rn, a, l, g, dx, xn []T }
 
 func lmSplit[T Float](work []T, m, n int) lmMemory[T] {
@@ -137,8 +124,8 @@ func (s lmMemory[T]) step(mu T) error {
 	return CholeskySolve(s.l, n, s.dx)
 }
 
-func lmLimit[T Float](fit Minimum[T]) error {
-	return &IterationLimitError[T]{X: T(math.NaN()), Value: fit.Value, Iterations: fit.Iterations, Evaluations: fit.Evaluations}
+func lmLimit[T Float](f Minimum[T]) error {
+	return &IterationLimitError[T]{T(math.NaN()), f.Value, f.Iterations, f.Evaluations}
 }
 
 func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Minimum[T]) error {
@@ -154,19 +141,27 @@ func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Mini
 	}
 	fit.Evaluations += ev
 	fit.Jacobians++
-	lmNormal(s.jac, s.r, s.a, s.g)
+	n := len(s.g)
+	for i := range s.g {
+		s.g[i] = -subtractProducts(T(0), s.jac[i:], s.r, n)
+	}
+	for p := range s.a {
+		s.a[p] = 0
+		for k := range s.r {
+			s.a[p] += T(s.jac[k*n+p/n] * s.jac[k*n+p%n])
+		}
+	}
 	return nil
 }
 
 func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu, cost T) (T, T) {
+	pred := T(0)
 	for i, xi := range x {
 		s.xn[i] = xi + s.dx[i]
+		pred += T(s.dx[i] * (T(mu*s.dx[i]) - s.g[i]))
 	}
 	residual(s.xn, s.rn)
-	next, pred := lmCost(s.rn), T(0)
-	for i, d := range s.dx {
-		pred += T(d * (T(mu*d) - s.g[i]))
-	}
+	next := lmCost(s.rn)
 	pred *= .5
 	return next, (cost - next) / pred
 }
