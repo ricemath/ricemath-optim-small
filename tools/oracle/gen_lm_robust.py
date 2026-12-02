@@ -85,8 +85,8 @@ def rows(dtype: object) -> list:
                 m = fo.Num(None, dtype)
                 res, jac = callbacks(name, outliers, m)
                 s, n = m.c(scale), len(x)
-                def gradient(*x: tuple, res: object = res, jac: object = jac,
-                             n: int = n, loss: str = loss, s: object = s, m: object = m) -> tuple:
+                def gradient(*x: tuple, context: tuple = (res, jac, n, loss, s, m)) -> tuple:
+                    res, jac, n, loss, s, m = context
                     r, j = res(list(x)), jac(list(x))
                     return tuple(sum(j[k*n+i] * v * terms(loss, (v/s)**2, m)[1]
                                      for k, v in enumerate(r)) for i in range(n))
