@@ -61,7 +61,8 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
             msg = f"numpy inverse disagrees: {name}"
             raise ValueError(msg)
         _, pcov = curve_fit(
-            lambda xd, *q: xd @ np.array(q), x, np.zeros(m), p0=np.ones(n), sigma=np.ones(m), absolute_sigma=True, jac=lambda xd, *_q: xd,
+            lambda xd, *q: xd @ np.array(q), x, np.zeros(m), p0=np.ones(n),
+            sigma=np.ones(m), absolute_sigma=True, jac=lambda xd, *_q: xd,
         )
         if not np.allclose(pcov, exact, rtol=1e-6 * float(np.linalg.cond(x.T @ x)), atol=0):
             msg = f"curve_fit pcov disagrees: {name}"
