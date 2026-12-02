@@ -16,9 +16,11 @@ func matrixInt(s string) int {
 }
 
 // Given the generated matrices, when factored and solved, then every O/X/error row passes.
-func TestCholeskyFactorSolveReplay(t *testing.T) {
+func TestCholeskyFactorCovarianceUnscaledCorrelationReplay(t *testing.T) {
 	replayCholesky[float64](t)
 	replayCholesky[float32](t)
+	replayCovariance[float64](t)
+	replayCovariance[float32](t)
 }
 
 func replayCholesky[T Float](t *testing.T) {
