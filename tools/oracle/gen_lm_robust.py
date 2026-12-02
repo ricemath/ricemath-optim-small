@@ -1,13 +1,13 @@
 """Generate robust LM roots, scipy cross-checks and independently mirrored bounds."""
-from __future__ import annotations
 import argparse
 import csv
 import importlib
 import math
 import pathlib
 import sys
-import typing
+
 import numpy as np
+
 mp = importlib.import_module("mpmath")
 scipy = importlib.import_module("scipy")
 least_squares = importlib.import_module("scipy.optimize").least_squares
@@ -17,7 +17,7 @@ mi = importlib.import_module("mirror")
 LOSSES = ("linear", "soft_l1", "huber", "cauchy", "arctan")
 def terms(loss: str, z: object, num: object) -> tuple:
     """Return rho and its derivative without using the library under test."""
-    m = typing.cast("typing.Any", num)
+    m = num
     one, two = m.c(1.), m.c(2.)
     if loss == "linear" or (loss == "huber" and z <= one):
         return z, one
@@ -31,7 +31,7 @@ def terms(loss: str, z: object, num: object) -> tuple:
     return (mp.atan(z) if m.mp else m.c(np.arctan(float(z)))), one / (one + z * z)
 def callbacks(name: str, outliers: int, num: object) -> tuple:
     """Use existing problem definitions, subtracting two fixed contaminations."""
-    m = typing.cast("typing.Any", num)
+    m = num
     def residual(x: list) -> list:
         r = fo.residual(name, x, m)
         if outliers:

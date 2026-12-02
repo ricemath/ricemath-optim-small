@@ -426,7 +426,7 @@ pub enum Loss {
 }
 /// Robust LM scratch: weighted LM scratch plus 2 m + n; saturates on overflow.
 /// # Usage
-/// Allocate this many elements for [`levenberg_marquardt_robust`].
+/// Allocate scratch for [`levenberg_marquardt_robust`].
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_optim_small::lm::lm_robust_work_len(8, 2), 64);
@@ -463,8 +463,8 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
     })
 }
 /// Minimizes `sum f_scale^2 rho((r / f_scale)^2) / 2` by reweighted LM.
-/// Stops when x and cost changes meet relative tolerances scaled by 1 + their new norms.
-/// `iterations` counts outer passes; evaluations and Jacobians include all inner calls.
+/// IRLS freezes rho' weights; x and cost changes must meet relative tolerances times 1 + norm.
+/// Counts cover outer passes, total residual calls, and total Jacobian calls.
 /// # Usage
 /// Supply callbacks and [`lm_robust_work_len`] scratch. Linear delegates to LM;
 /// `max_iter` bounds passes and inner steps; `max_evals` bounds total residual calls.
@@ -474,10 +474,10 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 /// # Examples
 /// ```
 /// use ricemath_optim_small::{lm::*, Options};
-/// let (mut x, mut work) = ([0.0_f64], [0.0; 11]);
-/// let fit = levenberg_marquardt_robust(|x, r| r[0] = x[0] - 2.0,
-///     |_, j| j[0] = 1.0, Loss::Huber, 1.0, &mut x, 1,
-///     &Options::default(), &mut work).unwrap();
+/// let (mut x, mut w) = ([0.0_f64], [0.0; 11]);
+/// let r = |x: &[f64], r: &mut [f64]| r[0] = x[0] - 2.0;
+/// let fit = levenberg_marquardt_robust(r, |_, j| j[0] = 1.0, Loss::Huber, 1.0,
+///     &mut x, 1, &Options::default(), &mut w).unwrap();
 /// assert!(fit.value < 1e-12);
 /// ```
 /// # See also
@@ -530,18 +530,13 @@ where
         inner.max_evals = options.max_evals - fit.evaluations - 1;
         let result = levenberg_marquardt_weighted(&mut rf, &mut jf, weights, x, m, &inner, scratch);
         fit.iterations += 1;
-        let exhausted = match result {
-            Ok(v) => {
-                fit.evaluations += v.evaluations;
-                fit.jacobians += v.jacobians;
-                false
-            }
-            Err(Error::IterationLimit { evaluations, .. }) => {
-                fit.evaluations += evaluations;
-                true
-            }
+        let (ev, nj, exhausted) = match result {
+            Ok(v) => (v.evaluations, v.jacobians, false),
+            Err(Error::IterationLimit { evaluations, .. }) => (evaluations, 0, true),
             Err(e) => return Err(e),
         };
+        fit.evaluations += ev;
+        fit.jacobians += nj;
         rf(x, r);
         fit.evaluations += 1;
         fit.value = robust_cost(r, weights, loss, f_scale);
