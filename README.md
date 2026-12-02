@@ -103,6 +103,12 @@ Route X supplies scipy/numpy float64 comparisons where available: 264 report row
 Route P checks invariants and evaluation counts: 616 report rows have count checks against the float mirror, alongside method-specific properties.
 `worst` is the largest route O ratio `|result - oracle| / (u × scale)`, compared with each fixture's factor `k`; it is not a global error bound. See [PLAN.md](PLAN.md) and [specs](spec/) for bounds and route details.
 
+## C library
+
+The C library `capi/` gives every function to C with the bits of the Rust result.
+It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
+It is not published; see [docs/c-api.md](docs/c-api.md).
+
 ## Citations and licence
 
 The [specs](spec/) record all method citations below as `read: none`, `locator: missing`.
