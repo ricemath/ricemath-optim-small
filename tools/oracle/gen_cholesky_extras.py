@@ -50,14 +50,12 @@ def generate(dtype: type, date: str) -> None:
                          for j in range(n)]).T
         upd = update(lm, vm, mp.mpf, mp.hypot)
         logdet = 2 * sum(mp.log(lm[i, i]) for i in range(n))
-        assert mp.norm(inv * am - mp.eye(n)) < mp.mpf("1e-50")
-        assert mp.norm(upd * upd.T - am - vm * vm.T) < mp.mpf("1e-50")
-        assert abs(logdet - mp.log(mp.det(am))) < mp.mpf("1e-50")
+        assert max(mp.norm(inv * am - mp.eye(n)), mp.norm(upd * upd.T - am - vm * vm.T),
+                   abs(logdet - mp.log(mp.det(am)))) < mp.mpf("1e-50")
         af, vf = np.array(am.tolist(), float), v.astype(float)
         cross = ([np.linalg.slogdet(af)[1]], np.linalg.inv(af).flatten(),
                  np.linalg.cholesky(af + np.outer(vf, vf)).flatten())
-        logs = (dtype(math.log(float(factor[i, i]))) for i in range(n))
-        mirror = ([dtype(2) * sum(logs, dtype(0))],
+        mirror = ([dtype(2) * sum(map(dtype, map(math.log, factor.diagonal())), dtype(0))],
                   np.linalg.inv(factor.astype(float) @ factor.astype(float).T).flatten(),
                   update(factor, v, dtype,
                          lambda x, y: dtype(math.hypot(float(x), float(y)))).flatten())
