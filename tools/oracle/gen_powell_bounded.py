@@ -5,13 +5,14 @@ import argparse
 import importlib
 import pathlib
 import sys
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import numpy as np
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from formulas import Num
     from gen_fixtures import Writer
     from mirror import Minimum, Opts
