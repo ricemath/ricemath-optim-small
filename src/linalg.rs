@@ -225,9 +225,7 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
     check_matrix::<T>(out.len(), n, "out")?;
     for (j, row) in out.chunks_exact_mut(n).take(n).enumerate() {
         row.fill(T::ZERO);
-        for value in row.iter_mut().skip(j).take(1) {
-            *value = T::ONE;
-        }
+        *row.get_mut(j).ok_or_else(|| invalid("out", "pivot"))? = T::ONE;
         cholesky_solve(l, n, row)?;
     }
     for i in 0..n {
