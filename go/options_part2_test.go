@@ -25,12 +25,17 @@ func TestOptionsValidate(t *testing.T) {
 		for _, bad := range []float64{-1, math.NaN(), math.Inf(1)} {
 			o := defaultOptions[float64]()
 			fields := []*float64{&o.XtolAbs, &o.XtolRel, &o.FtolAbs, &o.FtolRel, &o.Gtol}
-			if i < 5 {
-				*fields[i] = bad
-			} else if i == 5 {
+			switch i {
+			case 5:
 				o.MaxIter = 0
-			} else {
+			case 6:
 				o.MaxEvals = 0
+			default:
+				for j, field := range fields {
+					if i == j {
+						*field = bad
+					}
+				}
 			}
 			var e *InvalidInputError
 			reason := "must be finite and at least 0"
@@ -50,6 +55,21 @@ func TestOptionsValidate(t *testing.T) {
 	var e *InvalidInputError
 	if !errors.As(o.Validate(), &e) || e.Name != "xtol_abs" {
 		t.Fatal(e)
+	}
+}
+
+func TestReplayProblemsAndFloatHelpers(t *testing.T) {
+	t.Logf("problems f64: %+v", replayProblems[float64](t))
+	t.Logf("problems f32: %+v", replayProblems[float32](t))
+	type named32 float32
+	if !is32[named32]() || is32[float64]() || fromU32[float32](16777217) != 16777216 || toF64(float32(.5)) != .5 || fromLen[float64](7) != 7 {
+		t.Fatal("type/conversion helpers")
+	}
+	if abs(math.Copysign(0, -1)) != 0 || math.Signbit(abs(math.Copysign(0, -1))) || sqrt(float32(9)) != 3 || cbrt(float32(-8)) != -2 || exp(float32(0)) != 1 || cos(float32(0)) != 1 {
+		t.Fatal("math helpers")
+	}
+	if fmin(math.NaN(), 1) != 1 || fmax(math.NaN(), 1) != 1 || !isNaN(fmin(1, math.NaN())) || !isNaN(fmax(1, math.NaN())) {
+		t.Fatal("NaN comparison rule")
 	}
 }
 

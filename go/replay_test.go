@@ -66,6 +66,126 @@ func scalarProblem[T Float](name string, x T) T {
 	}
 }
 
+// Fixture problem constants, not reference outputs, copied from common/problems.rs.
+var (
+	expY         = [...]float64{2.05, 1.18, .75, .43, .29, .15, .10, .06}
+	quadY        = [...]float64{1.1, 1.9, 3.2, 4.8, 7.1, 9.9}
+	circlePoints = [...][2]float64{{4, 2.1}, {3.1, 4.2}, {1, 5}, {-1.9, 2.9}, {-2.1, .8}, {1.2, -1}}
+)
+
+func vectorProblem[T Float](name string, x []T) T {
+	c := fromF64[T]
+	sq := func(v T) T { return v * v }
+	switch name {
+	case "sphere3":
+		return T(sq(x[0]-c(1))+sq(x[1]+c(2))) + sq(x[2]-c(.5))
+	case "rosenbrock":
+		return T(c(100)*sq(x[1]-T(x[0]*x[0]))) + sq(c(1)-x[0])
+	case "beale":
+		y := x[1]
+		a, b, d := c(1.5)-x[0]+T(x[0]*y), c(2.25)-x[0]+T(x[0]*T(y*y)), c(2.625)-x[0]+T(x[0]*T(T(y*y)*y))
+		return T(sq(a)+sq(b)) + sq(d)
+	case "booth":
+		return T(sq(x[0]+T(c(2)*x[1])-c(7))) + sq(T(c(2)*x[0])+x[1]-c(5))
+	case "ellipse4":
+		s := T(0)
+		for i, w := range [...]float64{1, 10, 100, 1000} {
+			s += T(c(w) * sq(x[i]-c([...]float64{1, -1, 2, .5}[i])))
+		}
+		return s
+	case "far2":
+		return T(sq(x[0]-c(100.5))) + T(c(2)*sq(x[1]+c(50.25)))
+	case "offset2":
+		return c(100) + T(sq(x[0]-c(.5))+sq(x[1]-c(.25)))
+	default:
+		return T(math.NaN())
+	}
+}
+
+func residualProblem[T Float](name string, x, r []T) {
+	c := fromF64[T]
+	for k := range r {
+		t := fromLen[T](k)
+		switch name {
+		case "rosen_ls":
+			if k == 0 {
+				r[k] = c(10) * (x[1] - T(x[0]*x[0]))
+			} else {
+				r[k] = c(1) - x[0]
+			}
+		case "exp_fit":
+			r[k] = T(x[0]*exp(T(x[1]*t))) - c(expY[k])
+		case "quad_fit":
+			r[k] = x[0] + T(t*(x[1]+T(t*x[2]))) - c(quadY[k])
+		case "circle":
+			dx, dy := c(circlePoints[k][0])-x[0], c(circlePoints[k][1])-x[1]
+			r[k] = sqrt(T(dx*dx)+T(dy*dy)) - x[2]
+		default:
+			r[k] = T(math.NaN())
+		}
+	}
+}
+
+func jacobianProblem[T Float](name string, x, j []T) {
+	c := fromF64[T]
+	for k := 0; k < len(j)/len(x); k++ {
+		row, t := j[k*len(x):(k+1)*len(x)], fromLen[T](k)
+		switch name {
+		case "rosen_ls":
+			if k == 0 {
+				copy(row, []T{-c(20) * x[0], c(10)})
+			} else {
+				copy(row, []T{-c(1), 0})
+			}
+		case "exp_fit":
+			e := exp(T(x[1] * t))
+			copy(row, []T{e, T(x[0]*t) * e})
+		case "quad_fit":
+			copy(row, []T{c(1), t, t * t})
+		case "circle":
+			dx, dy := c(circlePoints[k][0])-x[0], c(circlePoints[k][1])-x[1]
+			d := sqrt(T(dx*dx) + T(dy*dy))
+			copy(row, []T{-dx / d, -dy / d, -c(1)})
+		default:
+			for i := range row {
+				row[i] = T(math.NaN())
+			}
+		}
+	}
+}
+
+func caseList[T Float](text string) []T {
+	fields, err := fixture.Floats(text, ",")
+	if err != nil {
+		panic(err)
+	}
+	result := make([]T, len(fields))
+	for i, v := range fields {
+		result[i] = fromF64[T](v)
+	}
+	return result
+}
+
+func replayProblems[T Float](t replayLogger) replayReport {
+	return replay(t, "problem", func(c replayCase) (replayOutcome[T], error) {
+		x := caseList[T](c["x0"])
+		y := []T{scalarProblem(c["problem"], x[0])}
+		if c["variant"] == "r" || c["variant"] == "j" {
+			m := map[string]int{"rosen_ls": 2, "exp_fit": 8, "quad_fit": 6, "circle": 6}[c["problem"]]
+			if c["variant"] == "j" {
+				y = make([]T, m*len(x))
+				jacobianProblem(c["problem"], x, y)
+			} else {
+				y = make([]T, m)
+				residualProblem(c["problem"], x, y)
+			}
+		} else if math.IsNaN(float64(y[0])) {
+			y[0] = vectorProblem(c["problem"], x)
+		}
+		return replayOutcome[T]{Values: y}, nil
+	})
+}
+
 func errorMatches(want string, err error) bool {
 	var invalid *InvalidInputError
 	if strings.HasPrefix(want, "InvalidInput:") {
@@ -134,7 +254,7 @@ func replayScalar[T Float](t replayLogger, name string, fn func(func(T) T, T, T,
 	return replay(t, name, func(c replayCase) (replayOutcome[T], error) {
 		o := caseOptions[T](c)
 		s, err := fn(func(x T) T { return scalarProblem(c["problem"], x) }, T(c.num("a")), T(c.num("b")), &o)
-		if err == nil && !(s.Bracket[0] <= s.X && s.X <= s.Bracket[1]) {
+		if err == nil && (isNaN(s.X) || isNaN(s.Bracket[0]) || isNaN(s.Bracket[1]) || s.Bracket[0] > s.X || s.X > s.Bracket[1]) {
 			return replayOutcome[T]{}, fmt.Errorf("point outside bracket")
 		}
 		return replayOutcome[T]{[]T{s.X, s.Value}, &s.Evaluations}, err
