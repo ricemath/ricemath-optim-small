@@ -25,38 +25,27 @@ func (l Loss) String() string {
 	return [...]string{"Linear", "SoftL1", "Huber", "Cauchy", "Arctan"}[l]
 }
 
-func lmAdd(a, b int) int {
-	top := int(^uint(0) >> 1)
-	if a < 0 || b < 0 || a > top-b {
-		return top
+// LmWorkLen returns m*n+2*m+2*n*n+3*n scalar entries, saturating at maximum int; no errors.
+func LmWorkLen(m, n int) int { return lmSize(m, n, false) }
+
+// LmRobustWorkLen returns LmWorkLen(m,n)+2*m+n scalar entries, saturating at maximum int; no errors.
+func LmRobustWorkLen(m, n int) int { return lmSize(m, n, true) }
+
+func lmSize(m, n int, robust bool) int {
+	top, size := int(^uint(0)>>1), 0
+	for _, pair := range [...][2]int{{m, n}, {m, 2}, {n, n}, {n, n}, {n, 3}, {m, selectValue(robust, 2, 0)}, {n, selectValue(robust, 1, 0)}} {
+		a, b := pair[0], pair[1]
+		if a < 0 || b < 0 || (b != 0 && a > (top-size)/b) {
+			return top
+		}
+		size += a * b
 	}
-	return a + b
-}
-
-func lmMul(a, b int) int {
-	top := int(^uint(0) >> 1)
-	if a < 0 || b < 0 || (b != 0 && a > top/b) {
-		return top
-	}
-	return a * b
-}
-
-// LmWorkLen returns m*n+2*m+2*n*n+3*n scalar entries, saturating at maximum int; no errors or dimension validation.
-func LmWorkLen(m, n int) int {
-	return lmAdd(lmAdd(lmMul(m, n), lmMul(2, m)), lmAdd(lmMul(2, lmMul(n, n)), lmMul(3, n)))
-}
-
-// LmRobustWorkLen returns LmWorkLen(m,n)+2*m+n scalar entries, saturating at maximum int; no errors or dimension validation.
-func LmRobustWorkLen(m, n int) int { return lmAdd(LmWorkLen(m, n), lmAdd(lmAdd(m, m), n)) }
-
-// LevenbergMarquardt minimizes sum(r*r)/2 with (J^T J+mu I) dx=-J^T r. Cost has squared residual units; x retains the best parameters. Errors: InvalidInputError (x, m, options, work in order), NonFiniteValueError at start, IterationLimitError with best cost. Nil options use defaults.
-func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
-	return runLm(residual, jacobian, x, m, options, work)
+	return size
 }
 
 // LevenbergMarquardtFd minimizes sum(r*r)/2 using forward differences with sqrt(eps) relative steps. Cost has squared residual units; x retains the best parameters. Errors and checks match LevenbergMarquardt; NonFiniteValueError also reports difference samples. Each Jacobian counts n residual calls.
 func LevenbergMarquardtFd[T Float](residual func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
-	return runLm(residual, nil, x, m, options, work)
+	return LevenbergMarquardt(residual, nil, x, m, options, work)
 }
 
 func checkLm[T Float](x []T, m int, options *Options[T], work int) (Options[T], error) {
@@ -108,14 +97,10 @@ func LevenbergMarquardtWeighted[T Float](residual func([]T, []T), jacobian func(
 }
 
 func lmCost[T Float](r []T) T {
-	sum := T(0)
-	for _, v := range r {
-		if !isFinite(v) {
-			return T(math.Inf(1))
-		}
-		sum += T(v * v)
+	if checkDiffX(r) != nil {
+		return T(math.Inf(1))
 	}
-	return .5 * sum
+	return -.5 * subtractProducts(T(0), r, r, 1)
 }
 
 func lmNorm[T Float](x []T) T {
@@ -129,16 +114,12 @@ func lmNorm[T Float](x []T) T {
 func lmNormal[T Float](jac, r, a, g []T) {
 	n := len(g)
 	for i := range g {
-		g[i] = 0
-		for k, rk := range r {
-			g[i] += T(jac[k*n+i] * rk)
-		}
-		for j := range g {
-			sum := T(0)
-			for k := range r {
-				sum += T(jac[k*n+i] * jac[k*n+j])
-			}
-			a[i*n+j] = sum
+		g[i] = -subtractProducts(T(0), jac[i:], r, n)
+	}
+	for p := range a {
+		a[p] = 0
+		for k := range r {
+			a[p] += T(jac[k*n+p/n] * jac[k*n+p%n])
 		}
 	}
 }
@@ -200,7 +181,8 @@ func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu, cost T) (T, T) {
 	return next, (cost - next) / pred
 }
 
-func runLm[T Float](residual func([]T, []T), jacobian func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
+// LevenbergMarquardt minimizes sum(r*r)/2 with (J^T J+mu I) dx=-J^T r. Cost has squared residual units; x retains the best parameters. Errors: InvalidInputError (x, m, options, work in order), NonFiniteValueError at start, IterationLimitError with best cost. Nil options use defaults.
+func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T), x []T, m int, options *Options[T], work []T) (Minimum[T], error) {
 	o, err := checkLm(x, m, options, len(work))
 	if err != nil {
 		return Minimum[T]{}, err
@@ -324,13 +306,12 @@ func LevenbergMarquardtRobust[T Float](residual func([]T, []T), jacobian func([]
 		if err != nil && !exhausted {
 			return Minimum[T]{}, err
 		}
-		ev, nj := result.Evaluations, result.Jacobians
 		if exhausted {
-			ev, nj = limit.Evaluations, 0
+			result.Evaluations = limit.Evaluations
 		}
-		fit.Jacobians += nj
+		fit.Jacobians += result.Jacobians
 		residual(x, r)
-		fit.Evaluations += ev + 1
+		fit.Evaluations += result.Evaluations + 1
 		fit.Value = lmRobustCost(r, weights, loss, fScale)
 		change := T(0)
 		for i, a := range x {
