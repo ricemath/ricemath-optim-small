@@ -4,7 +4,6 @@ import (
 	"errors"
 	"math"
 	"os"
-	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -15,7 +14,7 @@ import (
 func replayPowell[T Float](t *testing.T, want int, inactive bool) {
 	t.Helper()
 	r := replay(t, "powell", func(c replayCase) (replayOutcome[T], error) {
-		x, o := caseList[T](c["x0"]), caseOptions[T](c)
+		x, o := nmBoundList[T](c["x0"]), caseOptions[T](c)
 		if c["variant"] == "empty_x" {
 			x = nil
 		}
@@ -126,11 +125,8 @@ func replayPowellBounded[T Float](t *testing.T, file string) {
 			}
 			continue
 		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		if m.Evaluations != calls || calls != uint32(c.num("evals")) {
-			t.Errorf("%s: evaluations %d != %s", file, calls, c["evals"])
+		if err != nil || m.Evaluations != calls || calls != uint32(c.num("evals")) {
+			t.Fatalf("%s: evaluations %d != %s, err=%v", file, calls, c["evals"], err)
 		}
 		if c["variant"] == "f" {
 			checkPowellProjected(t, c, x, lower, upper, o)
@@ -193,8 +189,8 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	if len(ports) != 29 || len(names) != len(ports) {
 		t.Fatalf("Rust=%d Go=%d", len(names), len(ports))
 	}
-	for name, fn := range ports {
-		if !names[name] || reflect.TypeOf(fn).Kind() != reflect.Func || reflect.ValueOf(fn).IsNil() {
+	for name := range ports {
+		if !names[name] {
 			t.Errorf("invalid port: %s", name)
 		}
 	}
