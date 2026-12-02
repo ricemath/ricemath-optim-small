@@ -87,12 +87,7 @@ func LevenbergMarquardtWeighted[T Float](residual func([]T, []T), jacobian func(
 	return LevenbergMarquardt(r, j, x, m, options, work)
 }
 
-func lmCost[T Float](r []T) T {
-	if checkDiffX(r) != nil {
-		return T(math.Inf(1))
-	}
-	return -.5 * subtractProducts(T(0), r, r, 1)
-}
+func lmCost[T Float](r []T) T { return value(.5 * abs(subtractProducts(T(0), r, r, 1))) }
 
 func lmNorm[T Float](x []T) T {
 	norm := T(0)
@@ -103,11 +98,6 @@ func lmNorm[T Float](x []T) T {
 }
 
 type lmMemory[T Float] struct{ jac, r, rn, a, l, g, dx, xn []T }
-
-func lmSplit[T Float](work []T, m, n int) lmMemory[T] {
-	take := func(size int) []T { head := work[:size]; work = work[size:]; return head }
-	return lmMemory[T]{take(m * n), take(m), take(m), take(n * n), take(n * n), take(n), take(n), take(n)}
-}
 
 func (s lmMemory[T]) step(mu T) error {
 	n := len(s.g)
@@ -122,10 +112,6 @@ func (s lmMemory[T]) step(mu T) error {
 		s.dx[i] = -gi
 	}
 	return CholeskySolve(s.l, n, s.dx)
-}
-
-func lmLimit[T Float](f Minimum[T]) error {
-	return &IterationLimitError[T]{T(math.NaN()), f.Value, f.Iterations, f.Evaluations}
 }
 
 func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Minimum[T]) error {
@@ -172,7 +158,9 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 	if err != nil {
 		return Minimum[T]{}, err
 	}
-	s := lmSplit(work, m, len(x))
+	n := len(x)
+	take := func(size int) []T { head := work[:size]; work = work[size:]; return head }
+	s := lmMemory[T]{take(m * n), take(m), take(m), take(n * n), take(n * n), take(n), take(n), take(n)}
 	residual(x, s.r)
 	if checkDiffX(s.r) != nil {
 		return Minimum[T]{}, &NonFiniteValueError{Evaluations: 1}
@@ -191,7 +179,7 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 			return fit, nil
 		}
 		if fit.Iterations >= o.MaxIter || fit.Evaluations >= o.MaxEvals {
-			return Minimum[T]{}, lmLimit(fit)
+			return Minimum[T]{}, &IterationLimitError[T]{T(math.NaN()), fit.Value, fit.Iterations, fit.Evaluations}
 		}
 		fit.Iterations++
 		if err := s.step(mu); err != nil {
@@ -233,10 +221,7 @@ func lmRobustCost[T Float](r, weights []T, loss Loss, scale T) T {
 			s := sqrt(1 + z)
 			rho, w = 2*(z/(s+1)), 1/s
 		case LossHuber:
-			if z > 1 {
-				s := sqrt(z)
-				rho, w = T(2*s)-1, 1/s
-			}
+			rho, w = selectValue(z > 1, T(2*sqrt(z))-1, z), 1/sqrt(fmax(1, z))
 		case LossCauchy:
 			rho, w = T(math.Log1p(float64(z))), 1/(1+z)
 		case LossArctan:
@@ -298,5 +283,5 @@ func LevenbergMarquardtRobust[T Float](residual func([]T, []T), jacobian func([]
 			break
 		}
 	}
-	return Minimum[T]{}, lmLimit(fit)
+	return Minimum[T]{}, &IterationLimitError[T]{T(math.NaN()), fit.Value, fit.Iterations, fit.Evaluations}
 }
