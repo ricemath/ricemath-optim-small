@@ -1,0 +1,22 @@
+name: cholesky_extras
+summary: Cholesky log determinant, inverse and rank-one update
+module: linalg
+status: implemented
+row: OPTIM-CHOLESKY-LOGDET-INVERSE-UPDATE
+items: [cholesky_logdet, cholesky_inverse, cholesky_rank1_update]
+signatures: "pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>>; pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<(), Error<T>>; pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Result<(), Error<T>>"
+fixture: ../data/cholesky_extras.tsv cholesky_logdet
+formula: "2 sum ln(l_ii); column j solves L L^T x = e_j; hypot recurrence factors L L^T + v v^T"
+range_note: "n positive; matrix lengths at least n*n; positive pivots; out length at least n*n; v length at least n and finite; trailing and upper factor entries unchanged"
+citations:
+  - source: Task method (no source text read)
+    locator: missing
+    read: none
+validation:
+  - route: O
+    test: tests/cholesky_extras.rs
+  - route: X
+    test: tests/cholesky_extras.rs
+  - route: P
+    test: tests/cholesky_extras.rs
+types: [f32, f64]

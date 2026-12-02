@@ -185,3 +185,104 @@ fn check_matrix<T>(len: usize, n: usize, name: &'static str) -> Result<(), Error
     }
     Ok(())
 }
+
+/// Returns `2 * sum ln(l_ii)` in increasing diagonal order.
+/// # Usage
+/// Pass a row-major lower Cholesky factor with positive pivots; the result is dimensionless.
+/// # Errors
+/// Returns `InvalidInput` for zero `n`, short `l`, size overflow or a nonpositive/NaN pivot.
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_optim_small::linalg::cholesky_logdet(&[1.0_f64], 1)?, 0.0);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+/// # See also
+/// [`cholesky_factor`], [`cholesky_inverse`].
+pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
+    check_factor(l, n)?;
+    let mut sum = T::ZERO;
+    for (i, row) in l.chunks_exact(n).take(n).enumerate() {
+        let d = row.get(i).ok_or_else(|| invalid("l", "missing pivot"))?;
+        sum = sum + T::from_f64(libm::log(d.to_f64()));
+    }
+    Ok(T::TWO * sum)
+}
+/// Writes the row-major inverse of `L L^T` to the first `n * n` entries of `out`.
+/// # Usage
+/// Supply a lower Cholesky factor and output space; column j solves against unit vector j.
+/// # Errors
+/// Returns `InvalidInput` for invalid dimensions, pivots or short `out`, before writing output.
+/// # Examples
+/// ```
+/// let mut out = [0.0_f64];
+/// ricemath_optim_small::linalg::cholesky_inverse(&[2.0], 1, &mut out)?;
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+/// # See also
+/// [`cholesky_solve`], [`cholesky_logdet`].
+pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<(), Error<T>> {
+    check_factor(l, n)?;
+    check_matrix::<T>(out.len(), n, "out")?;
+    for (j, row) in out.chunks_exact_mut(n).take(n).enumerate() {
+        row.fill(T::ZERO);
+        *row.get_mut(j).ok_or_else(|| invalid("out", "pivot"))? = T::ONE;
+        cholesky_solve(l, n, row)?;
+    }
+    for i in 0..n {
+        for j in 0..i {
+            out.swap(i * n + j, j * n + i);
+        }
+    }
+    Ok(())
+}
+/// Updates the lower factor in place to factor `L L^T + v v^T`, overwriting `v`.
+/// # Usage
+/// Supply a lower Cholesky factor and finite vector in factor units; upper entries stay unchanged.
+/// # Errors
+/// Returns `InvalidInput` for invalid dimensions or pivots, or short/nonfinite `v`, before mutation.
+/// # Examples
+/// ```
+/// let mut l = [3.0_f64];
+/// ricemath_optim_small::linalg::cholesky_rank1_update(&mut l, 1, &mut [4.0])?;
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+/// # See also
+/// [`cholesky_factor`], [`cholesky_inverse`].
+pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Result<(), Error<T>> {
+    check_factor(l, n)?;
+    if v.len() < n || v.iter().take(n).any(|x| !x.is_finite()) {
+        return Err(invalid("v", "must have n finite elements"));
+    }
+    for k in 0..n {
+        let vk = *v.get(k).ok_or_else(|| invalid("v", "missing value"))?;
+        if vk == T::ZERO {
+            continue;
+        }
+        let pivot = l.get_mut(k * n + k).ok_or_else(|| invalid("l", "pivot"))?;
+        let r = T::from_f64(libm::hypot(pivot.to_f64(), vk.to_f64()));
+        let c = r / *pivot;
+        let s = vk / *pivot;
+        *pivot = r;
+        for (row, vi) in l
+            .chunks_exact_mut(n)
+            .take(n)
+            .skip(k + 1)
+            .zip(v.iter_mut().skip(k + 1))
+        {
+            let value = row.get_mut(k).ok_or_else(|| invalid("l", "column"))?;
+            *value = (*value + s * *vi) / c;
+            *vi = c * *vi - s * *value;
+        }
+    }
+    Ok(())
+}
+fn check_factor<T: Float>(l: &[T], n: usize) -> Result<(), Error<T>> {
+    check_matrix::<T>(l.len(), n, "l")?;
+    if l.chunks_exact(n).take(n).enumerate().any(|(i, row)| {
+        row.get(i)
+            .is_none_or(|d| d.partial_cmp(&T::ZERO) != Some(Ordering::Greater))
+    }) {
+        return Err(invalid("l", "pivots must be positive"));
+    }
+    Ok(())
+}
