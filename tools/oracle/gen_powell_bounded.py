@@ -1,11 +1,20 @@
 """Generate bounded Powell data; run with oracle Python and --date YYYY-MM-DD."""
+from __future__ import annotations
+
 import argparse
 import importlib
 import pathlib
 import sys
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from formulas import Num
+    from gen_fixtures import Writer
+    from mirror import Minimum, Opts
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
@@ -19,7 +28,8 @@ PROBLEMS = [
     ("booth", [0, 0], [-8]*2, [8]*2, [1, 3]),
     ("sphere3", [0, 0, 0], [0, -4, -4], [0, 4, 4], [0, -2, 0.5]),
 ]
-def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: object) -> tuple:
+def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple,
+                 evaluate: Callable[[list], object]) -> tuple:
     """Search the feasible line with numpy arithmetic and Brent's method."""
     x, fx = point
     w, opts = oracle
@@ -42,15 +52,15 @@ def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: 
     if result.value < fx:
         x, fx = clip([a + result.x*d for a, d in zip(x, u, strict=True)]), result.value
     return x, fx, result.evaluations
-def bounded_mirror(problem: tuple, w: object, opts: object) -> object:
+def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     """Reuse the independent Powell loop with feasible lines and clipped extrapolation."""
     name, start, lower, upper, _ = problem
     def evaluate(v: list) -> object:
         for j, (lo, hi) in enumerate(zip(lower, upper, strict=True)):
             v[j] = min(max(v[j], w.dtype(lo)), w.dtype(hi))
         return fo.fn(name, v, w.m)
-    def line(*args: object) -> tuple:
-        f, x, fx, u, options, _ = args
+    def line(f: Callable[[list], object], x: list, fx: object, u: list,
+             options: Opts, _m: Num) -> tuple:
         return bounded_line((x, fx), u, (lower, upper), (w, options), f)
     lower, upper = ([w.dtype(v) for v in seq] for seq in (lower, upper))
     with patch.object(mi, "_line", line):
