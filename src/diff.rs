@@ -51,6 +51,73 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
     }
 }
 
+/// Computes a fourth-order central-difference gradient by one Richardson step.
+/// Returns `4 * x.len()` evaluations and restores the original bits of `x`.
+/// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
+pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
+    mut f: F,
+    x: &mut [T],
+    g: &mut [T],
+) -> Result<u32, Error<T>> {
+    check_x(x)?;
+    if g.len() < x.len() {
+        return Err(invalid("g", "must hold at least x.len() entries"));
+    }
+    let h0 = T::EPSILON.cbrt().sqrt();
+    let mut evaluations = 0_u32;
+    for (j, gj) in g.iter_mut().take(x.len()).enumerate() {
+        let Some(&xj) = x.get(j) else { continue };
+        let mut h = h0 * xj.abs();
+        if h == T::ZERO { h = h0; }
+        let mut differences = [T::ZERO; 4];
+        for (i, divisor) in [T::ONE, T::ONE, T::TWO, T::TWO].iter().enumerate() {
+            let step = h / *divisor;
+            let xp = xj + step;
+            let xm = xj - step;
+            set(x, j, xp);
+            let fp = f(x);
+            set(x, j, xm);
+            let fm = f(x);
+            set(x, j, xj);
+            evaluations = evaluations.saturating_add(2);
+            if !fp.is_finite() || !fm.is_finite() {
+                return Err(Error::NonFiniteValue { evaluations });
+            }
+            if let Some(slot) = differences.get_mut(i) {
+                *slot = (fp - fm) / (xp - xm);
+            }
+        }
+        let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(2)) else { continue };
+        *gj = d2 + (d2 - d1) / T::from_f64(3.0);
+    }
+    Ok(evaluations)
+}
+
+/// Computes a fourth-order scalar derivative by one Richardson step.
+/// Returns the derivative and the four function evaluations.
+pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(mut f: F, x: T) -> Result<(T, u32), Error<T>> {
+    if !x.is_finite() { return Err(invalid("x", "must be finite")); }
+    let h0 = T::EPSILON.cbrt().sqrt();
+    let mut h = h0 * x.abs();
+    if h == T::ZERO { h = h0; }
+    let mut differences = [T::ZERO; 2];
+    let mut evaluations = 0_u32;
+    for (i, divisor) in [T::ONE, T::TWO].iter().enumerate() {
+        let step = h / *divisor;
+        let xp = x + step;
+        let xm = x - step;
+        let fp = f(xp);
+        let fm = f(xm);
+        evaluations = evaluations.saturating_add(2);
+        if !fp.is_finite() || !fm.is_finite() {
+            return Err(Error::NonFiniteValue { evaluations });
+        }
+        if let Some(slot) = differences.get_mut(i) { *slot = (fp - fm) / (xp - xm); }
+    }
+    let (Some(&d1), Some(&d2)) = (differences.first(), differences.get(1)) else { return Err(invalid("x", "invalid step")); };
+    Ok((d2 + (d2 - d1) / T::from_f64(3.0), evaluations))
+}
+
 /// Computes a central-difference gradient with step `cbrt(EPSILON) * abs(x[j])`,
 /// using `cbrt(EPSILON)` when the step is zero. Returns `2 * x.len()` evaluations.
 /// The original bits of `x` are restored before returning, including on errors.
