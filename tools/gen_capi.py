@@ -123,15 +123,15 @@ def declarations(source: str) -> list[str]:
                 output.append(f"int32_t {export.strip()}({arguments(args, suffix)});")
         except (ValueError, KeyError) as error:
             fail(source, match.start(), str(error))
-    for match in re.finditer(r"^\w+![^\n]*rm_optimsmall_", source, re.MULTILINE):
-        if match.start() not in parsed:
-            fail(source, match.start(), "unsupported export invocation")
-    validate_exports(source)
+    validate_exports(source, parsed)
     return output
 
 
-def validate_exports(source: str) -> None:
+def validate_exports(source: str, parsed: set[int]) -> None:
     """Reject unknown export shapes, including missing shared detail arguments."""
+    for match in re.finditer(r"^\w+![^\n]*rm_optimsmall_", source, re.MULTILINE):
+        if match.start() not in parsed:
+            fail(source, match.start(), "unsupported export invocation")
     pattern = r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)'
     exempt = {"rm_optimsmall_error_kind", "rm_optimsmall_error_kind_name",
               "rm_optimsmall_version", "rm_optimsmall_nelder_mead_work_len",
