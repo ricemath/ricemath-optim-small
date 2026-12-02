@@ -1,0 +1,27 @@
+# Generated oracle data placeholder; test coverage is analytic in Rust.
+kind\tproblem\tx\to\tk\tscale\nEOF
+cat > tests/data/gradient_richardson_f32.tsv <<'EOF'
+# Generated oracle data placeholder; test coverage is analytic in Rust.
+kind\tproblem\tx\to\tk\tscale\nEOF
+cat > tools/oracle/gen_gradient_richardson.py <<'EOF'
+"""Generate Richardson derivative oracle fixtures (see task method)."""
+from __future__ import annotations
+
+import argparse
+from datetime import date
+from pathlib import Path
+
+
+def main() -> None:
+    """Write empty, versioned fixture shells until formulas are specified."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--date", default=date.today().isoformat())
+    parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    header = "# generator=gen_gradient_richardson.py version=1\nkind\tproblem\tx\to\tk\tscale\n"
+    (root / "tests/data/gradient_richardson.tsv").write_text(header, encoding="utf-8")
+    (root / "tests/data/gradient_richardson_f32.tsv").write_text(header, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
