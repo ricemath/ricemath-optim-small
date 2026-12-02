@@ -6,3 +6,4 @@ Added layout, numeric-presence, UTF-8, panic and concurrent-call tests first; fo
 Implemented the fixed-layout detail, Fault conversion, UTF-8 copying, limit outputs, and final write helper. Updated both precision test suites for details and null-detail calls; running the focused tests now.
 Focused compilation rejected trivial function-pointer casts in tests; replaced them with a typed array. Added the required C error-detail rules to AGENTS.md, and started focused tests plus workspace clippy.
 All 21 C API tests pass and workspace clippy is clean. Started the full gate; reviewing the 400-line bound and consolidating shared test coverage before final validation.
+Moved fault, panic and concurrency checks into the existing precision macro so both f32 and f64 run them, reducing added lines. Added reason-buffer UTF-8 boundary tests at 127 bytes; the first gate is still running and final focused validation waits for its build lock.
