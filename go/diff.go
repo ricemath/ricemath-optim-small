@@ -1,0 +1,142 @@
+package optimsmall
+
+func checkDiffX[T Float](x []T) error {
+	bad := len(x) == 0
+	for _, v := range x {
+		bad = bad || !isFinite(v)
+	}
+	if bad {
+		return &InvalidInputError{Name: "x", Reason: "must be nonempty and finite"}
+	}
+	return nil
+}
+
+func diffStep[T Float](x, h0 T) T {
+	h := h0 * abs(x)
+	return selectValue(h == 0, h0, h)
+}
+
+func addEvaluations(n, step uint32) uint32 {
+	return uint32(min(uint64(n)+uint64(step), uint64(1<<32-1)))
+}
+
+// GradientRichardson computes d2+(d2-d1)/3 from central differences at h and h/2, h=sqrt(cbrt(eps))*abs(x[j]) (use sqrt(cbrt(eps)) at zero). Entries have objective/coordinate units. It restores x and returns 4*len(x) calls. Errors are InvalidInputError (x, g) or NonFiniteValueError with counts.
+func GradientRichardson[T Float](f func([]T) T, x, g []T) (uint32, error) {
+	return centralGradient(f, x, g, true)
+}
+
+// GradientFd computes (f(x+h)-f(x-h))/(xp-xm), h=cbrt(eps)*abs(x[j]), using cbrt(eps) at zero. Entries have objective/coordinate units. It restores x and returns 2*len(x) calls. Errors are InvalidInputError (x, g) or NonFiniteValueError with the number of calls through the failing pair.
+func GradientFd[T Float](f func([]T) T, x, g []T) (uint32, error) {
+	return centralGradient(f, x, g, false)
+}
+
+func centralGradient[T Float](f func([]T) T, x, g []T, richardson bool) (uint32, error) {
+	if err := checkDiffX(x); err != nil {
+		return 0, err
+	}
+	if len(g) < len(x) {
+		return 0, &InvalidInputError{Name: "g", Reason: "must hold at least x.len() entries"}
+	}
+	h0, steps := selectValue(richardson, sqrt(cbrt(epsilon[T]())), cbrt(epsilon[T]())), selectValue(richardson, 2, 1)
+	evaluations := uint32(0)
+	for j, xj := range x {
+		h, d := diffStep(xj, h0), [2]T{}
+		for i := 0; i < steps; i++ {
+			xp, xm := xj+h/T(i+1), xj-h/T(i+1)
+			fp := diffSample(f, x, j, xp, j, xp, &evaluations)
+			fm := diffSample(f, x, j, xm, j, xm, &evaluations)
+			if !isFinite(fp) || !isFinite(fm) {
+				return 0, &NonFiniteValueError{Evaluations: evaluations}
+			}
+			d[i] = (fp - fm) / (xp - xm)
+		}
+		g[j] = selectValue(richardson, d[1]+(d[1]-d[0])/3, d[0])
+	}
+	return evaluations, nil
+}
+
+// DerivativeRichardson computes d2+(d2-d1)/3 from central steps h and h/2, h=sqrt(cbrt(eps))*abs(x), using sqrt(cbrt(eps)) at zero. The derivative has objective/coordinate units. It returns four calls; errors are InvalidInputError for non-finite x or NonFiniteValueError with calls through the failing pair.
+func DerivativeRichardson[T Float](f func(T) T, x T) (T, uint32, error) {
+	if err := checkFinite("x", x); err != nil {
+		return 0, 0, err
+	}
+	point, g := []T{x}, []T{0}
+	n, err := GradientRichardson(func(v []T) T { return f(v[0]) }, point, g)
+	return g[0], n, err
+}
+
+// JacobianFd writes row-major (r(x+h)-r0)/h with h=sqrt(eps)*abs(x[j]), using sqrt(eps) at zero and the represented displacement. Entries have residual/coordinate units. It restores x and returns len(x) calls. Errors are InvalidInputError (x, r0, jac, work in order) or NonFiniteValueError.
+func JacobianFd[T Float](f func([]T, []T), x, r0, jac, work []T) (uint32, error) {
+	if err := checkDiffX(x); err != nil {
+		return 0, err
+	}
+	n, m := len(x), len(r0)
+	if m == 0 {
+		return 0, &InvalidInputError{Name: "r0", Reason: "must be nonempty"}
+	}
+	if len(jac)/m < n {
+		return 0, &InvalidInputError{Name: "jac", Reason: "must hold r0.len() * x.len() entries"}
+	}
+	if len(work) < m {
+		return 0, &InvalidInputError{Name: "work", Reason: "must hold at least r0.len() entries"}
+	}
+	work = work[:m]
+	evaluations := uint32(0)
+	for j, xj := range x {
+		xp := xj + diffStep(xj, sqrt(epsilon[T]()))
+		x[j] = xp
+		h := xp - xj
+		f(x, work)
+		x[j] = xj
+		evaluations = addEvaluations(evaluations, 1)
+		if checkDiffX(work) != nil {
+			return 0, &NonFiniteValueError{Evaluations: evaluations}
+		}
+		for k, r := range work {
+			jac[k*n+j] = (r - r0[k]) / h
+		}
+	}
+	return evaluations, nil
+}
+
+// HessianFd computes diagonal (fp-2*f0+fm)/(h*h) and mixed four-point differences divided by 4*hi*hj, with h=sqrt(sqrt(eps))*abs(x[j]) (at zero, sqrt(sqrt(eps))) adjusted to the represented displacement. Entries have objective/coordinate-squared units. It restores x and uses 1+2*len(x)^2 calls. Errors are InvalidInputError (x, hess) or NonFiniteValueError.
+func HessianFd[T Float](f func([]T) T, x, hess []T) (uint32, error) {
+	if err := checkDiffX(x); err != nil {
+		return 0, err
+	}
+	n := len(x)
+	if len(hess)/n < n {
+		return 0, &InvalidInputError{Name: "hess", Reason: "must hold x.len() * x.len() entries"}
+	}
+	evaluations, f0 := uint32(1), f(x)
+	if !isFinite(f0) {
+		return 0, &NonFiniteValueError{Evaluations: evaluations}
+	}
+	h0 := sqrt(sqrt(epsilon[T]()))
+	for i, xi := range x {
+		hi := T(xi+diffStep(xi, h0)) - xi
+		for j := i; j < n; j++ {
+			xj, hj := x[j], T(x[j]+diffStep(x[j], h0))-x[j]
+			signs := selectValue(i == j, [][2]T{{1, 1}, {-1, -1}}, [][2]T{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}})
+			var v [4]T
+			for k, sign := range signs {
+				v[k] = diffSample(f, x, i, xi+T(sign[0]*hi), j, xj+T(sign[1]*hj), &evaluations)
+				if !isFinite(v[k]) {
+					return 0, &NonFiniteValueError{Evaluations: evaluations}
+				}
+			}
+			entry := selectValue(i == j, (v[0]-T(2*f0)+v[1])/(hi*hi), (v[0]-v[1]-v[2]+v[3])/(T(4*hi)*hj))
+			hess[i*n+j], hess[j*n+i] = entry, entry
+		}
+	}
+	return evaluations, nil
+}
+
+func diffSample[T Float](f func([]T) T, x []T, i int, vi T, j int, vj T, evaluations *uint32) T {
+	xi, xj := x[i], x[j]
+	x[i], x[j] = vi, vj
+	v := f(x)
+	x[i], x[j] = xi, xj
+	*evaluations = addEvaluations(*evaluations, 1)
+	return v
+}
