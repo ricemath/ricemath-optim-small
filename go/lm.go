@@ -136,16 +136,17 @@ func (s lmMemory[T]) refresh(residual, jacobian func([]T, []T), x []T, fit *Mini
 	return nil
 }
 
-func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu, cost T) (T, T) {
+func (s lmMemory[T]) trial(residual func([]T, []T), x []T, mu T, fit *Minimum[T]) (T, T) {
 	pred := T(0)
 	for i, xi := range x {
 		s.xn[i] = xi + s.dx[i]
 		pred += T(s.dx[i] * (T(mu*s.dx[i]) - s.g[i]))
 	}
 	residual(s.xn, s.rn)
+	fit.Evaluations++
 	next := lmCost(s.rn)
 	pred *= .5
-	return next, (cost - next) / pred
+	return next, (fit.Value - next) / pred
 }
 
 // LevenbergMarquardt minimizes sum(r*r)/2 with (J^T J+mu I) dx=-J^T r. Cost has squared residual units; x retains the best parameters. Errors: InvalidInputError (x, m, options, work in order), NonFiniteValueError at start, IterationLimitError with best cost. Nil options use defaults.
@@ -154,7 +155,7 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 	if err != nil {
 		return Minimum[T]{}, err
 	}
-	n := len(x)
+	n, mu, nu := len(x), T(0), T(2)
 	take := func(size int) []T { head := work[:size]; work = work[size:]; return head }
 	s := lmMemory[T]{take(m * n), take(m), take(m), take(n * n), take(n * n), take(n), take(n), take(n)}
 	residual(x, s.r)
@@ -165,7 +166,6 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 	if err := s.refresh(residual, jacobian, x, &fit); err != nil {
 		return Minimum[T]{}, err
 	}
-	mu, nu := T(0), T(2)
 	for i := range x {
 		mu = fmax(mu, s.a[i*len(x)+i])
 	}
@@ -187,18 +187,16 @@ func LevenbergMarquardt[T Float](residual func([]T, []T), jacobian func([]T, []T
 			fit.Stop = StopSmallStep
 			return fit, nil
 		}
-		next, rho := s.trial(residual, x, mu, fit.Value)
-		fit.Evaluations++
+		next, rho := s.trial(residual, x, mu, &fit)
 		if isFinite(next) && rho > 0 {
 			copy(x, s.xn)
 			copy(s.r, s.rn)
-			fit.Value = next
+			fit.Value, nu = next, 2
 			if err := s.refresh(residual, jacobian, x, &fit); err != nil {
 				return Minimum[T]{}, err
 			}
 			t := T(2*rho) - 1
 			mu *= fmax(T(1)/T(3), 1-T(T(t*t)*t))
-			nu = 2
 		} else {
 			mu *= nu
 			nu *= 2
