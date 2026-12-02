@@ -2,9 +2,7 @@ package optimsmall
 
 import "math"
 
-// CholeskyFactor replaces the lower triangle of row-major A with L, A = L L^T.
-// L has square-root matrix units. InvalidInputError reports n or a;
-// NotPositiveDefiniteError gives the first failed pivot (including NaN).
+// CholeskyFactor replaces the lower triangle of row-major A with L, A = L L^T. L has square-root matrix units. InvalidInputError reports n or a; NotPositiveDefiniteError gives the first failed pivot (including NaN).
 func CholeskyFactor[T Float](a []T, n int) error {
 	if err := checkMatrix(len(a), n, "a"); err != nil {
 		return err
@@ -30,9 +28,7 @@ func CholeskyFactor[T Float](a []T, n int) error {
 	return nil
 }
 
-// CholeskySolve replaces b with x solving L L^T x = b, in right-hand-side/matrix
-// units. Pivots are assumed valid.
-// InvalidInputError checks n, l, then b before mutation.
+// CholeskySolve replaces b with x solving L L^T x = b, in right-hand-side/matrix units. Pivots are assumed valid. InvalidInputError checks n, l, then b before mutation.
 func CholeskySolve[T Float](l []T, n int, b []T) error {
 	if err := checkMatrix(len(l), n, "l"); err != nil {
 		return err
@@ -57,8 +53,7 @@ func CholeskySolve[T Float](l []T, n int, b []T) error {
 	return nil
 }
 
-// CholeskyLogdet returns the dimensionless 2 sum log(L_ii), in diagonal order.
-// InvalidInputError reports invalid n, short l, size overflow or nonpositive/NaN pivots.
+// CholeskyLogdet returns the dimensionless 2 sum log(L_ii), in diagonal order. InvalidInputError reports invalid n, short l, size overflow or nonpositive/NaN pivots.
 func CholeskyLogdet[T Float](l []T, n int) (T, error) {
 	if err := checkFactor(l, n); err != nil {
 		return 0, err
@@ -70,8 +65,7 @@ func CholeskyLogdet[T Float](l []T, n int) (T, error) {
 	return 2 * sum, nil
 }
 
-// CholeskyInverse writes (L L^T)^-1 to the first n*n row-major out entries,
-// in inverse matrix units. InvalidInputError checks n, l and its pivots, then out.
+// CholeskyInverse writes (L L^T)^-1 to the first n*n row-major out entries, in inverse matrix units. InvalidInputError checks n, l and its pivots, then out.
 func CholeskyInverse[T Float](l []T, n int, out []T) error {
 	if err := checkFactor(l, n); err != nil {
 		return err
@@ -95,9 +89,7 @@ func CholeskyInverse[T Float](l []T, n int, out []T) error {
 	return nil
 }
 
-// CholeskyRank1Update replaces the lower factor with that of L L^T + v v^T,
-// overwriting v (in factor units); upper and trailing entries stay intact.
-// InvalidInputError checks n, l and its pivots, then n finite v entries before mutation.
+// CholeskyRank1Update replaces the lower factor with that of L L^T + v v^T, overwriting v (in factor units); upper and trailing entries stay intact. InvalidInputError checks n, l and its pivots, then n finite v entries before mutation.
 func CholeskyRank1Update[T Float](l []T, n int, v []T) error {
 	if err := checkFactor(l, n); err != nil {
 		return err

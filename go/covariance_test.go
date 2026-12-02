@@ -2,6 +2,7 @@ package optimsmall
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -49,7 +50,7 @@ func covarianceErrorRow[T Float](t *testing.T, name string) {
 	failIf(t, !ok, name)
 	err := item.call()
 	failIf(t, !errorMatches(selectValue(item.want == "npd", "NotPositiveDefinite", "InvalidInput:"+item.want), err), name, err)
-	failIf(t, !sameMatrix(out, []T{7, 7, 7, 7}) || (item.want != "npd" && !sameMatrix(work, []T{9, 9, 9, 9, 9, 9})), name)
+	failIf(t, !slices.Equal(out, []T{7, 7, 7, 7}) || (item.want != "npd" && !slices.Equal(work, []T{9, 9, 9, 9, 9, 9})), name)
 }
 
 func covarianceExtraRow[T Float](t *testing.T, row []string) []T {

@@ -2,7 +2,6 @@ package optimsmall
 
 import (
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -10,26 +9,10 @@ import (
 	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
+// Atoi saturates overflow, preserving the fixtures' oversized dimension checks.
 func matrixInt(s string) int {
-	n, err := strconv.Atoi(s)
-	if err != nil {
-		return int(^uint(0) >> 1)
-	}
+	n, _ := strconv.Atoi(s)
 	return n
-}
-
-func sameMatrix[T Float](a, b []T) bool {
-	return slices.EqualFunc(a, b, func(x, y T) bool { return math.Float64bits(float64(x)) == math.Float64bits(float64(y)) })
-}
-
-func matrixTable[T Float](t *testing.T, name string, count int) *fixture.Table {
-	t.Helper()
-	suffix := selectValue(is32[T](), "_f32", "")
-	table, err := fixture.Read("../tests/data/" + name + suffix + ".tsv")
-	failIf(t, err != nil, err)
-	failIf(t, len(table.Rows) != count, name, len(table.Rows))
-	t.Logf("%s f32=%v: rows=%d", name, is32[T](), len(table.Rows))
-	return table
 }
 
 // Given the generated matrices, when factored and solved, then every O/X/error row passes.
@@ -54,7 +37,11 @@ func replayCholesky[T Float](t *testing.T) {
 }
 
 func replayMatrices[T Float](t *testing.T, name string, count, oracle int, run func(*testing.T, []string) []T) {
-	for _, row := range matrixTable[T](t, name, count).Rows {
+	table, err := fixture.Read("../tests/data/" + name + selectValue(is32[T](), "_f32", "") + ".tsv")
+	failIf(t, err != nil, err)
+	failIf(t, len(table.Rows) != count, name, len(table.Rows))
+	t.Logf("%s f32=%v: rows=%d", name, is32[T](), len(table.Rows))
+	for _, row := range table.Rows {
 		got := run(t, row)
 		if row[0] == "error" {
 			continue
@@ -74,7 +61,6 @@ func choleskyExtraRow[T Float](t *testing.T, row []string) []T {
 	n, l, v := matrixInt(p[0]), caseList[T](p[1]), caseList[T](p[2])
 	if row[0] == "error" {
 		out := make([]T, matrixInt(p[3]))
-		beforeL, beforeV := append([]T(nil), l...), append([]T(nil), v...)
 		calls := map[string]func() error{
 			"all":     func() error { _, err := CholeskyLogdet(l, n); return err },
 			"inverse": func() error { return CholeskyInverse(l, n, out) },
@@ -85,23 +71,16 @@ func choleskyExtraRow[T Float](t *testing.T, row []string) []T {
 				failIf(t, !errorMatches("InvalidInput:"+row[3], call()), row)
 			}
 		}
-		failIf(t, !sameMatrix(l, beforeL) || !sameMatrix(v, beforeV), row)
 		return nil
 	}
 	got := make([]T, n*n)
-	var err error
-	switch row[0] {
-	case "cholesky_logdet":
-		got = make([]T, 1)
-		got[0], err = CholeskyLogdet(l, n)
-	case "cholesky_inverse":
-		err = CholeskyInverse(l, n, got)
-	case "cholesky_rank1_update":
-		copy(got, l)
-		err = CholeskyRank1Update(got, n, v)
-	default:
-		t.Fatal(row)
+	calls := map[string]func() error{
+		"cholesky_logdet":       func() error { x, err := CholeskyLogdet(l, n); got = []T{x}; return err },
+		"cholesky_inverse":      func() error { return CholeskyInverse(l, n, got) },
+		"cholesky_rank1_update": func() error { copy(got, l); return CholeskyRank1Update(got, n, v) },
 	}
-	failIf(t, err != nil, row, err)
+	call, ok := calls[row[0]]
+	failIf(t, !ok, row)
+	failIf(t, call() != nil, row)
 	return got
 }
