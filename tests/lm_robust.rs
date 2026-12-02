@@ -72,9 +72,6 @@ fn replay<T: Float>(data: &str) {
         }
     }
     assert_eq!(counts, (184, 4));
-    resistance(&fits);
-}
-fn resistance(fits: &std::collections::BTreeMap<(&str, &str, &str, &str, usize), f64>) {
     for name in ["exp_fit", "quad_fit"] {
         let distance = |loss| {
             (0..if name == "exp_fit" { 2 } else { 3 })
@@ -90,12 +87,9 @@ fn resistance(fits: &std::collections::BTreeMap<(&str, &str, &str, &str, usize),
     }
 }
 #[test]
-fn oracle_rows() {
+fn shared_replay() {
     replay::<f64>(include_str!("data/lm_robust.tsv"));
     replay::<f32>(include_str!("data/lm_robust_f32.tsv"));
-}
-#[test]
-fn shared_replay() {
     common::replay::<f64, _>("levenberg_marquardt", |c| {
         let p = c.problem().unwrap();
         let mut x = c.x0::<f64>();

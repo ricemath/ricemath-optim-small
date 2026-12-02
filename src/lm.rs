@@ -346,7 +346,7 @@ where
             *v = xi + di;
         }
         residual(xn, rn);
-        fit.evaluations += ev + 1;
+        fit.evaluations += 1;
         let next = cost(rn);
         let pred = T::HALF
             * dx.iter()
