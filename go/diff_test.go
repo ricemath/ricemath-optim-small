@@ -25,6 +25,7 @@ func replayDiff[T Float](t *testing.T) {
 		return replayOutcome[T]{g, &e}, err
 	})
 	t.Logf("GradientFd: %+v", r)
+	failIf(t, r.Rows != 38 || r.ErrorRows != 4, r)
 	r = replay(t, "jacobian_fd", func(c replayCase) (replayOutcome[T], error) {
 		x := caseList[T](c["x0"])
 		n := len(x)
@@ -46,6 +47,7 @@ func replayDiff[T Float](t *testing.T) {
 		return replayOutcome[T]{jac, &e}, err
 	})
 	t.Logf("JacobianFd: %+v", r)
+	failIf(t, r.Rows != 60 || r.ErrorRows != 4, r)
 }
 
 func TestGradientRichardsonHessianFdOracleTables(t *testing.T) {
@@ -111,6 +113,7 @@ func oracleDiffRow[T Float](t *testing.T, name string, row []string) int {
 		want := 4 * lenCount(n)
 		if name == "hessian_fd" {
 			want = 1 + 2*lenCount(n)*lenCount(n)
+			failIf(t, float64(e) != float64(caseList[float64](row[5])[0]), e, row)
 		}
 		failIf(t, e != want, e, want)
 		return 0
@@ -214,6 +217,9 @@ func diffError[T Float](t *testing.T, method, name string) {
 			_, err = GradientRichardson(f, x, make([]T, size))
 		}
 		checkDiffError(t, name, err, calls)
+		if name == "trial_nan" {
+			failIf(t, int(calls) != fail, calls, fail)
+		}
 		failIf(t, !reflect.DeepEqual(before, diffBits(x)), "input not restored", name)
 	}
 }
