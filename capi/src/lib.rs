@@ -266,14 +266,14 @@ mod tests {
             type Solver = fn(fn($t)->$t,$t,$t,&Options<$t>)->Result<Scalar<$t>,Error<$t>>;
             const METHODS: [(Export,Solver);2] = [($golden,ricemath_optim_small::golden::golden),($brent,ricemath_optim_small::brent::brent_min)];
             fn parabola(x:$t)->$t { (x-2.0)*(x-2.0)+1.0 }
-            unsafe extern "C" fn callback(x:$t,_:*mut c_void)->$t { parabola(x) }
+            pub(super) unsafe extern "C" fn callback(x:$t,_:*mut c_void)->$t { parabola(x) }
             unsafe extern "C" fn nan_fn(_:$t,_:*mut c_void)->$t { <$t>::NAN }
             unsafe extern "C" fn counted(x:$t,ctx:*mut c_void)->$t {
                 // SAFETY: tests supply a unique live u32 counter.
                 unsafe { *ctx.cast::<u32>() += 1; }
                 parabola(x)
             }
-            fn marker()->RmOptimsmallScalar<$t> { RmOptimsmallScalar { x:-9.0,value:-8.0,lo:-7.0,hi:-6.0,iterations:9,evaluations:8,stop:-1 } }
+            pub(super) fn marker()->RmOptimsmallScalar<$t> { RmOptimsmallScalar { x:-9.0,value:-8.0,lo:-7.0,hi:-6.0,iterations:9,evaluations:8,stop:-1 } }
             fn check_detail(d:RmOptimsmallDetail<$t>,e:Option<&Error<$t>>) {
                 let expected = detail_of(e);
                 bits!(d,expected; x,value);
@@ -356,6 +356,75 @@ mod tests {
     layout!(scalar32,RmOptimsmallScalar<f32>,28,iterations:16,evaluations:20,stop:24);
     layout!(bracket64,RmOptimsmallBracket<f64>,56,evaluations:48);
     layout!(bracket32,RmOptimsmallBracket<f32>,28,evaluations:24);
-    layout!(detail64,RmOptimsmallDetail<f64>,32,iterations:16,evaluations:20,column:24);
-    layout!(detail32,RmOptimsmallDetail<f32>,24,iterations:8,evaluations:12,column:16);
+    layout!(error_detail,RmOptimsmallErrorDetail,208,code:0,set:4,expected:8,found:16,index:24,expected_value:32,found_value:40,field:48,reason:80);
+    fn text<const N: usize>(bytes: &[c_char; N], expected: &str) {
+        let bytes = bytes.map(|b| b.to_ne_bytes()[0]);
+        let end = bytes.iter().position(|&b| b == 0).unwrap();
+        assert_eq!(core::str::from_utf8(&bytes[..end]).unwrap(), expected);
+        assert!(bytes[end..].iter().all(|&b| b == 0));
+    }
+    fn used_detail() -> RmOptimsmallErrorDetail {
+        RmOptimsmallErrorDetail { code: 99, set: 31, expected: 9, found: 8, index: 7,
+            expected_value: 6.0, found_value: 5.0, field: [1;32], reason: [1;128] }
+    }
+    #[test]
+    fn fault_numbers_and_limits() {
+        for column in [0,1] {
+            let e = Error::<f64>::NotPositiveDefinite { column };
+            let d = fault_of(&e,&[]).detail();
+            assert_eq!((d.code,d.set,d.index),(4,4,u64::try_from(column).unwrap()));
+            assert_eq!(limit_of(&e),None);
+        }
+        let e = Error::<f32>::NonFiniteValue { evaluations:0 };
+        let d = fault_of(&e,&[]).detail();
+        assert_eq!((d.code,d.set,d.found),(2,2,0));
+        assert_eq!(limit_of(&e),None);
+        let e = Error::IterationLimit { x:2.0,value:1.0,iterations:7,evaluations:9 };
+        assert_eq!(limit_of(&e),Some((2.0,1.0,7,9)));
+        let d = fault_of(&e,&[]).detail();
+        assert_eq!((d.code,d.set,d.found),(3,2,7));
+        text(&d.field, ""); text(&d.reason, "");
+        let e = Error::<f64>::InvalidInput { name:"a",reason:"bad" };
+        assert_eq!(limit_of(&e),None);
+    }
+    #[test]
+    fn utf8_text_boundaries() {
+        for (input,expected) in [("1234567890123456789012345678901","1234567890123456789012345678901"),
+            ("12345678901234567890123456789012","1234567890123456789012345678901"),
+            ("1234567890123456789012345678901234567890","1234567890123456789012345678901"),
+            ("12345678901234567890123456789é","12345678901234567890123456789é"),
+            ("123456789012345678901234567890é","123456789012345678901234567890")] {
+            let d = fault_of(&Error::<f64>::InvalidInput { name:input,reason:input },&[]).detail();
+            text(&d.field,expected); text(&d.reason,input);
+        }
+    }
+    #[cfg(feature="std")]
+    #[test]
+    fn panic_detail() {
+        let o = options_values(&Options::<f64>::default());
+        let mut out = 0;
+        let result = run(Some(double::callback),ptr::null_mut(),(0.0,5.0),&raw const o,&raw mut out,
+            |_,_,_,_| -> Result<i32,Error<f64>> { panic!("test panic") }, |_| None);
+        let mut d = used_detail();
+        assert_eq!(finish(result,&raw mut d),6);
+        assert_eq!(out,0); assert_eq!(d.code,6); assert_eq!(d.set,0);
+        text(&d.field,""); text(&d.reason,"the library had an internal error");
+    }
+    #[cfg(feature="std")]
+    #[test]
+    fn independent_calls() {
+        std::thread::scope(|scope| {
+            for (a,b,negative,code,field) in [(f64::NAN,5.0,false,769,"a"),(1.0,1.0,false,1025,"b"),
+                (0.0,5.0,true,1281,"xtol_abs"),(0.0,5.0,false,1541,"out")] {
+                scope.spawn(move || {
+                    let mut o = options_values(&Options::<f64>::default());
+                    if negative { o.xtol_abs = -1.0; }
+                    let mut out = double::marker(); let mut d = used_detail();
+                    let output = if code == 1541 { ptr::null_mut() } else { &raw mut out };
+                    assert_eq!(call!(rm_optimsmall_golden; Some(double::callback),ptr::null_mut(),a,b,&raw const o,output,&raw mut d),code);
+                    assert_eq!(d.code,code); text(&d.field,field);
+                });
+            }
+        });
+    }
 }
