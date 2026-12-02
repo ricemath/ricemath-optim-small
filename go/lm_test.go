@@ -21,7 +21,7 @@ func weightedModel[T Float](name string, x []T, t T) (T, T, T) {
 	}
 }
 
-func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
+func lmRow[T Float](c replayCase) (out replayOutcome[T], err error) {
 	robust, weighted := c["function"] == "levenberg_marquardt_robust", c["function"] == "levenberg_marquardt_weighted"
 	x, m, o := []T(nil), matrixInt(c["extra"]), defaultOptions[T]()
 	if robust {
@@ -38,13 +38,11 @@ func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
 	r := func(x, r []T) {
 		residualProblem(c["problem"], x, r)
 		if c["outliers"] == "2" {
-			r[1] -= 2
-			r[len(r)-2] += 2
+			r[1], r[len(r)-2] = r[1]-2, r[len(r)-2]+2
 		}
 	}
 	j := func(x, j []T) { jacobianProblem(c["problem"], x, j) }
 	var fit Minimum[T]
-	var err error
 	switch {
 	case robust:
 		loss := map[string]Loss{"linear": LossLinear, "soft_l1": LossSoftL1, "huber": LossHuber, "cauchy": LossCauchy, "arctan": LossArctan}[c["loss"]]
@@ -65,7 +63,6 @@ func lmRow[T Float](c replayCase) (replayOutcome[T], error) {
 				_, j[2*i], j[2*i+1] = weightedModel(name, x, T(i)*.5)
 			}
 		}
-
 		fit, err = LevenbergMarquardtWeighted(r, j, caseList[T](c["weights"]), x, m, &o, work)
 	case c["function"] == "levenberg_marquardt_fd":
 		fit, err = LevenbergMarquardtFd(r, x, m, &o, work)
