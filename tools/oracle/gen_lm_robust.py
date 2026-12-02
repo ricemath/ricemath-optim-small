@@ -51,7 +51,7 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> 
     tol = 1e-9 if dtype is np.float64 else 1e-4
     o = mi.Opts(tol, tol, tol, tol, 0., 10000, 100000)
     res, jac = callbacks(name, outliers, m)
-    x = [c(v) for v in fo.PLS[name][1]]
+    x = [c(v) for v in ([1., .5, .25] if name == "quad_fit" else fo.PLS[name][1])]
     def cost(x: list) -> object:
         return sum((c(.5) * s * s * terms(loss, (r / s) * (r / s), m)[0]
                     for r in res(x)), c(0.))
