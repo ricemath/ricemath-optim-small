@@ -1,13 +1,28 @@
 """Generate Cholesky extras using 60-digit methods and independent S/X checks."""
 import argparse
+import importlib
 import math
 import pathlib
 import sys
 from collections.abc import Callable, Iterable
+from typing import Any, Protocol, Self, TypeVar
 
-import mpmath as mp
 import numpy as np
-import scipy
+
+mp = importlib.import_module("mpmath")
+scipy = importlib.import_module("scipy")
+
+
+class Matrix(Protocol):
+    """Mutable matrix operations shared by mpmath and numpy arrays."""
+
+    def copy(self) -> Self: ...
+    def __len__(self) -> int: ...
+    def __getitem__(self, key: Any, /) -> Any: ...
+    def __setitem__(self, key: Any, value: Any, /) -> None: ...
+
+
+M = TypeVar("M", bound=Matrix)
 
 
 def text(values: Iterable) -> str:
@@ -15,7 +30,7 @@ def text(values: Iterable) -> str:
     return ",".join(repr(float(v)) for v in values)
 
 
-def update(factor: object, v: object, cast: Callable, hypot: Callable) -> object:
+def update(factor: M, v: Matrix, cast: Callable, hypot: Callable) -> M:
     """Mirror the stated recurrence in the selected arithmetic."""
     factor, v = factor.copy(), v.copy()
     for k in range(len(v)):
