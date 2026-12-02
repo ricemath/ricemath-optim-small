@@ -6,78 +6,47 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* Status 0 is success; otherwise kind = code & 255 and position is encoded as
- * 256 * (position + 1), counting arguments from zero. Option fields identify options.
- * Kinds: 0 ok, 1 invalid_input, 2 non_finite_value, 3 iteration_limit,
- * 4 not_positive_definite, 5 null_pointer, 6 panic, 7 unknown_error.
- * Stop codes are the RM_OPTIMSMALL_STOP_* constants below.
- * Status 0 writes outputs and out_evaluations. Status 3 writes the best point,
- * value and counts to *out; other errors leave outputs unchanged. Slices retain
- * whatever the core left in them. Unknown bounds are NaN and stop is UNKNOWN;
- * minimum jacobians is UINT32_MAX on status 3.
- * detail may be NULL; otherwise it is written on every call, all zero on status 0.
- * set contains RM_OPTIMSMALL_DETAIL_* presence bits for the numeric fields.
- * field is the core name (including option names); code identifies the C argument.
- * Required NULL pointers give kind 5 with their position. ctx and detail may be
- * NULL; slice pointers must be non-NULL even at length zero. Storage must be
- * aligned, valid for the stated lengths, and disjoint when writable.
- * Callbacks run on the calling thread, receive ctx unchanged and must not unwind.
- * No shared state: calls are independent. Returned strings are static, never freed.
- */
-/* Success. */
-#define RM_OPTIMSMALL_OK 0
-/* An input is invalid. */
-#define RM_OPTIMSMALL_INVALID_INPUT 1
-/* A starting function value is not finite. */
-#define RM_OPTIMSMALL_NON_FINITE_VALUE 2
-/* An iteration or evaluation limit was reached. */
-#define RM_OPTIMSMALL_ITERATION_LIMIT 3
-/* A matrix pivot is not positive. */
-#define RM_OPTIMSMALL_NOT_POSITIVE_DEFINITE 4
-/* A required pointer is null. */
-#define RM_OPTIMSMALL_NULL_POINTER 5
-/* The Rust call panicked. */
-#define RM_OPTIMSMALL_PANIC 6
-/* An unrecognized core error. */
-#define RM_OPTIMSMALL_UNKNOWN_ERROR 7
-/* Numeric field presence bit. */
-#define RM_OPTIMSMALL_DETAIL_EXPECTED 1
-/* Numeric field presence bit. */
-#define RM_OPTIMSMALL_DETAIL_FOUND 2
-/* Numeric field presence bit. */
-#define RM_OPTIMSMALL_DETAIL_INDEX 4
-/* Numeric field presence bit. */
-#define RM_OPTIMSMALL_DETAIL_EXPECTED_VALUE 8
-/* Numeric field presence bit. */
-#define RM_OPTIMSMALL_DETAIL_FOUND_VALUE 16
-/* An unrecognized stop reason. */
-#define RM_OPTIMSMALL_STOP_UNKNOWN 4
-/* The method tolerance was met. */
-#define RM_OPTIMSMALL_STOP_TOLERANCE 0
-/* The gradient tolerance was met. */
-#define RM_OPTIMSMALL_STOP_GRADIENT 1
-/* The step was small. */
-#define RM_OPTIMSMALL_STOP_SMALL_STEP 2
-/* No new point could be made. */
-#define RM_OPTIMSMALL_STOP_NO_PROGRESS 3
-/* C tolerances and limits. */
-typedef struct rm_optimsmall_options { double xtol_abs; double xtol_rel; double ftol_abs; double ftol_rel; double gtol; uint32_t max_iter; uint32_t max_evals; } rm_optimsmall_options;
-/* C tolerances and limits. */
-typedef struct rm_optimsmall_options_f32 { float xtol_abs; float xtol_rel; float ftol_abs; float ftol_rel; float gtol; uint32_t max_iter; uint32_t max_evals; } rm_optimsmall_options_f32;
-/* C scalar result. Status 3 writes the best point, value and counts, NaN bounds and unknown stop; other errors leave it unchanged. */
-typedef struct rm_optimsmall_scalar { double x; double value; double lo; double hi; uint32_t iterations; uint32_t evaluations; int32_t stop; } rm_optimsmall_scalar;
-/* C scalar result. Status 3 writes the best point, value and counts, NaN bounds and unknown stop; other errors leave it unchanged. */
-typedef struct rm_optimsmall_scalar_f32 { float x; float value; float lo; float hi; uint32_t iterations; uint32_t evaluations; int32_t stop; } rm_optimsmall_scalar_f32;
-/* C downhill bracket. Status 3 writes b, fb and evaluations, with other coordinates and values NaN; other errors leave it unchanged. */
-typedef struct rm_optimsmall_bracket { double a; double b; double c; double fa; double fb; double fc; uint32_t evaluations; } rm_optimsmall_bracket;
-/* C downhill bracket. Status 3 writes b, fb and evaluations, with other coordinates and values NaN; other errors leave it unchanged. */
-typedef struct rm_optimsmall_bracket_f32 { float a; float b; float c; float fa; float fb; float fc; uint32_t evaluations; } rm_optimsmall_bracket_f32;
-/* Shared caller-owned error data. */
-typedef struct rm_optimsmall_error_detail { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } rm_optimsmall_error_detail;
-/* C minimum. Status 3 writes the best value and counts, `u32::MAX` jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged. */
-typedef struct rm_optimsmall_minimum { double value; uint32_t iterations; uint32_t evaluations; uint32_t jacobians; int32_t stop; } rm_optimsmall_minimum;
-/* C minimum. Status 3 writes the best value and counts, `u32::MAX` jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged. */
-typedef struct rm_optimsmall_minimum_f32 { float value; uint32_t iterations; uint32_t evaluations; uint32_t jacobians; int32_t stop; } rm_optimsmall_minimum_f32;
+/* Status 0: success. Otherwise kind = code & 255, plus 256 * (position + 1).
+ * Positions start at zero; option fields identify options. Kinds: 0 ok, 1 invalid_input,
+ * 2 non_finite_value, 3 iteration_limit, 4 not_positive_definite, 5 null_pointer,
+ * 6 panic, 7 unknown_error. Stop codes: RM_OPTIMSMALL_STOP_* below.
+ * Status 0 writes outputs and out_evaluations; status 3 writes best point, value and
+ * counts to *out (NaN bounds, UNKNOWN stop, UINT32_MAX minimum jacobians).
+ * Other errors leave outputs unchanged. Slices retain what the core left in them.
+ * detail may be NULL; otherwise written on every call, all zero on status 0.
+ * set: RM_OPTIMSMALL_DETAIL_* numeric presence bits. field: core name, including
+ * option names; code identifies the C argument. Required NULL pointers give kind 5
+ * with position; ctx and detail may be NULL, slice pointers never (even length 0).
+ * Storage must be aligned, valid for stated lengths and disjoint when writable.
+ * Callbacks run on calling thread, receive ctx unchanged and must not unwind.
+ * No shared state. Returned strings are static, never freed. */
+#define RM_OPTIMSMALL_OK 0 /* Success. */
+#define RM_OPTIMSMALL_INVALID_INPUT 1 /* An input is invalid. */
+#define RM_OPTIMSMALL_NON_FINITE_VALUE 2 /* A starting function value is not finite. */
+#define RM_OPTIMSMALL_ITERATION_LIMIT 3 /* An iteration or evaluation limit was reached. */
+#define RM_OPTIMSMALL_NOT_POSITIVE_DEFINITE 4 /* A matrix pivot is not positive. */
+#define RM_OPTIMSMALL_NULL_POINTER 5 /* A required pointer is null. */
+#define RM_OPTIMSMALL_PANIC 6 /* The Rust call panicked. */
+#define RM_OPTIMSMALL_UNKNOWN_ERROR 7 /* An unrecognized core error. */
+#define RM_OPTIMSMALL_DETAIL_EXPECTED 1 /* Numeric field presence bit. */
+#define RM_OPTIMSMALL_DETAIL_FOUND 2 /* Numeric field presence bit. */
+#define RM_OPTIMSMALL_DETAIL_INDEX 4 /* Numeric field presence bit. */
+#define RM_OPTIMSMALL_DETAIL_EXPECTED_VALUE 8 /* Numeric field presence bit. */
+#define RM_OPTIMSMALL_DETAIL_FOUND_VALUE 16 /* Numeric field presence bit. */
+#define RM_OPTIMSMALL_STOP_UNKNOWN 4 /* An unrecognized stop reason. */
+#define RM_OPTIMSMALL_STOP_TOLERANCE 0 /* The method tolerance was met. */
+#define RM_OPTIMSMALL_STOP_GRADIENT 1 /* The gradient tolerance was met. */
+#define RM_OPTIMSMALL_STOP_SMALL_STEP 2 /* The step was small. */
+#define RM_OPTIMSMALL_STOP_NO_PROGRESS 3 /* No new point could be made. */
+typedef struct rm_optimsmall_options { double xtol_abs; double xtol_rel; double ftol_abs; double ftol_rel; double gtol; uint32_t max_iter; uint32_t max_evals; } rm_optimsmall_options; /* C tolerances and limits. */
+typedef struct rm_optimsmall_options_f32 { float xtol_abs; float xtol_rel; float ftol_abs; float ftol_rel; float gtol; uint32_t max_iter; uint32_t max_evals; } rm_optimsmall_options_f32; /* C tolerances and limits. */
+typedef struct rm_optimsmall_scalar { double x; double value; double lo; double hi; uint32_t iterations; uint32_t evaluations; int32_t stop; } rm_optimsmall_scalar; /* C scalar result. Status 3 writes the best point, value and counts, NaN bounds and unknown stop; other errors leave it unchanged. */
+typedef struct rm_optimsmall_scalar_f32 { float x; float value; float lo; float hi; uint32_t iterations; uint32_t evaluations; int32_t stop; } rm_optimsmall_scalar_f32; /* C scalar result. Status 3 writes the best point, value and counts, NaN bounds and unknown stop; other errors leave it unchanged. */
+typedef struct rm_optimsmall_bracket { double a; double b; double c; double fa; double fb; double fc; uint32_t evaluations; } rm_optimsmall_bracket; /* C downhill bracket. Status 3 writes b, fb and evaluations, with other coordinates and values NaN; other errors leave it unchanged. */
+typedef struct rm_optimsmall_bracket_f32 { float a; float b; float c; float fa; float fb; float fc; uint32_t evaluations; } rm_optimsmall_bracket_f32; /* C downhill bracket. Status 3 writes b, fb and evaluations, with other coordinates and values NaN; other errors leave it unchanged. */
+typedef struct rm_optimsmall_error_detail { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } rm_optimsmall_error_detail; /* Shared caller-owned error data. */
+typedef struct rm_optimsmall_minimum { double value; uint32_t iterations; uint32_t evaluations; uint32_t jacobians; int32_t stop; } rm_optimsmall_minimum; /* C minimum. Status 3 writes the best value and counts, `u32::MAX` jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged. */
+typedef struct rm_optimsmall_minimum_f32 { float value; uint32_t iterations; uint32_t evaluations; uint32_t jacobians; int32_t stop; } rm_optimsmall_minimum_f32; /* C minimum. Status 3 writes the best value and counts, `u32::MAX` jacobians and unknown stop; x retains the best point. Other errors leave this output unchanged. */
 typedef double (*rm_optimsmall_fn1)(double x, void * ctx);
 typedef float (*rm_optimsmall_fn1_f32)(float x, void * ctx);
 typedef double (*rm_optimsmall_fn_n)(const double * x, size_t n, void * ctx);

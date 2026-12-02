@@ -9,24 +9,20 @@ from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = Path("capi/include/ricemath_optimsmall.h")
-RULES = """/* Status 0 is success; otherwise kind = code & 255 and position is encoded as
- * 256 * (position + 1), counting arguments from zero. Option fields identify options.
- * Kinds: 0 ok, 1 invalid_input, 2 non_finite_value, 3 iteration_limit,
- * 4 not_positive_definite, 5 null_pointer, 6 panic, 7 unknown_error.
- * Stop codes are the RM_OPTIMSMALL_STOP_* constants below.
- * Status 0 writes outputs and out_evaluations. Status 3 writes the best point,
- * value and counts to *out; other errors leave outputs unchanged. Slices retain
- * whatever the core left in them. Unknown bounds are NaN and stop is UNKNOWN;
- * minimum jacobians is UINT32_MAX on status 3.
- * detail may be NULL; otherwise it is written on every call, all zero on status 0.
- * set contains RM_OPTIMSMALL_DETAIL_* presence bits for the numeric fields.
- * field is the core name (including option names); code identifies the C argument.
- * Required NULL pointers give kind 5 with their position. ctx and detail may be
- * NULL; slice pointers must be non-NULL even at length zero. Storage must be
- * aligned, valid for the stated lengths, and disjoint when writable.
- * Callbacks run on the calling thread, receive ctx unchanged and must not unwind.
- * No shared state: calls are independent. Returned strings are static, never freed.
- */"""
+RULES = """/* Status 0: success. Otherwise kind = code & 255, plus 256 * (position + 1).
+ * Positions start at zero; option fields identify options. Kinds: 0 ok, 1 invalid_input,
+ * 2 non_finite_value, 3 iteration_limit, 4 not_positive_definite, 5 null_pointer,
+ * 6 panic, 7 unknown_error. Stop codes: RM_OPTIMSMALL_STOP_* below.
+ * Status 0 writes outputs and out_evaluations; status 3 writes best point, value and
+ * counts to *out (NaN bounds, UNKNOWN stop, UINT32_MAX minimum jacobians).
+ * Other errors leave outputs unchanged. Slices retain what the core left in them.
+ * detail may be NULL; otherwise written on every call, all zero on status 0.
+ * set: RM_OPTIMSMALL_DETAIL_* numeric presence bits. field: core name, including
+ * option names; code identifies the C argument. Required NULL pointers give kind 5
+ * with position; ctx and detail may be NULL, slice pointers never (even length 0).
+ * Storage must be aligned, valid for stated lengths and disjoint when writable.
+ * Callbacks run on calling thread, receive ctx unchanged and must not unwind.
+ * No shared state. Returned strings are static, never freed. */"""
 
 
 def fail(source: str, offset: int, message: str) -> NoReturn:
@@ -95,8 +91,8 @@ def records(source: str) -> list[str]:
             cname = ctype(shared or name + "<T>", suffix)
             members = checked_arguments(source, match.start(),
                                         ",".join(f"{key}:{ty}" for key, ty in entries), suffix)
-            output.append(f"/* {doc or 'Shared caller-owned error data.'} */")
-            output.append(f"typedef struct {cname} {{ {members.replace(', ', '; ')}; }} {cname};")
+            output.append(f"typedef struct {cname} {{ {members.replace(', ', '; ')}; }} {cname};"
+                          f" /* {doc or 'Shared caller-owned error data.'} */")
     for match in re.finditer(r"^record!", source, re.MULTILINE):
         if match.start() not in parsed:
             fail(source, match.start(), "unsupported record invocation")
@@ -135,8 +131,11 @@ def declarations(source: str) -> list[str]:
                                             else "RmOptimsmallScalar")
             if not args.endswith("detail:*mut RmOptimsmallErrorDetail"):
                 fail(source, match.start(), "export requires last argument detail")
-            doc = doc or re.search(r"/// (Calls the corresponding core method[^\n]*)",
-                                   macros["slice_export"])[1]
+            doc_match = re.search(r"/// (Calls the corresponding core method[^\n]*)",
+                                  macros["slice_export"])
+            if not doc and doc_match is None:
+                fail(source, match.start(), "missing slice export documentation")
+            doc = doc or (doc_match[1] if doc_match else "")
             output.append(f"/* {doc} */")
             for export, suffix in zip(names, ["", "_f32"], strict=True):
                 output.append(f"int32_t {export.strip()}({arguments(args, suffix)});")
@@ -181,7 +180,7 @@ def generate(source: str) -> str:
         if match:
             doc = match[3] or ("Numeric field presence bit." if "DETAIL_" in match[1]
                                else source.splitlines()[line_number - 1].removeprefix("/// "))
-            output.extend([f"/* {doc} */", f"#define {match[1]} {match[2]}"])
+            output.append(f"#define {match[1]} {match[2]} /* {doc} */")
         elif re.match(r"\s*(?:pub const )?RM_OPTIMSMALL_\w+\s*(?::|=)", line):
             fail(source, sum(len(s) + 1 for s in source.splitlines()[:line_number]),
                  "unsupported constant")
@@ -190,7 +189,7 @@ def generate(source: str) -> str:
     parsed_callbacks = set()
     for match in re.finditer(callback, source, re.DOTALL):
         parsed_callbacks.add(match.start())
-        for suffix in ["", "_f32"]:
+        for suffix in ("", "_f32"):
             name = ctype(match[1] + "<T>", suffix)
             args = checked_arguments(source, match.start(), match[2], suffix)
             output.append(f"typedef {ctype(match[3] or '()', suffix)} (*{name})({args});")
