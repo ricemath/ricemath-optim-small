@@ -3,10 +3,8 @@
 //! Output is written only on success. Optional detail is reset on every call and
 //! carries core error data. Returned strings are static and must not be freed.
 #![cfg_attr(not(feature = "std"), no_std)]
-
 use core::ffi::{c_char, c_void};
 use ricemath_optim_small::{Bracket, Error, Float, Options, Scalar, Stop};
-
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler.
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -15,7 +13,6 @@ fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
         core::hint::spin_loop();
     }
 }
-
 macro_rules! codes {
     ($($name:ident = $value:expr, $doc:literal;)*) => { $(#[doc = $doc] pub const $name: i32 = $value;)* };
 }
@@ -44,10 +41,8 @@ record!(RmOptimsmallOptions, "C tolerances and limits.", xtol_abs:T => "Absolute
 record!(RmOptimsmallScalar, "C scalar result.", x:T => "Best point.", value:T => "Value at x.", lo:T => "Lower bracket end.", hi:T => "Upper bracket end.", iterations:u32 => "Iterations made.", evaluations:u32 => "Evaluations made.", stop:i32 => "Stop code.");
 record!(RmOptimsmallBracket, "C downhill bracket.", a:T => "First end.", b:T => "Middle point.", c:T => "Other end.", fa:T => "Value at a.", fb:T => "Value at b.", fc:T => "Value at c.", evaluations:u32 => "Evaluations made.");
 record!(RmOptimsmallDetail, "Optional error data.", x:T => "Best point, otherwise NaN.", value:T => "Best value, otherwise NaN.", iterations:u32 => "Iterations made, otherwise zero.", evaluations:u32 => "Evaluations made, otherwise zero.", column:u64 => "Failed pivot column, otherwise `u64::MAX`.");
-
 /// Function value at `x`; `ctx` is passed unchanged. The callback must not unwind.
 pub type RmOptimsmallFn1<T> = Option<unsafe extern "C" fn(x: T, ctx: *mut c_void) -> T>;
-
 fn position(kind: i32, name: &str, inputs: &[&str]) -> i32 {
     inputs
         .iter()
@@ -75,23 +70,17 @@ pub fn error_code<T>(e: &Error<T>, inputs: &[&str]) -> i32 {
         _ => RM_OPTIMSMALL_UNKNOWN_ERROR,
     }
 }
-/// Copies C option fields into core defaults; the solver validates them.
-pub fn options_of<T: Float>(o: &RmOptimsmallOptions<T>) -> Options<T> {
-    let mut result = Options::default();
-    result.xtol_abs = o.xtol_abs;
-    result.xtol_rel = o.xtol_rel;
-    result.ftol_abs = o.ftol_abs;
-    result.ftol_rel = o.ftol_rel;
-    result.gtol = o.gtol;
-    result.max_iter = o.max_iter;
-    result.max_evals = o.max_evals;
-    result
-}
 macro_rules! convert {
     ($doc:literal,$name:ident,$s:ident:$from:ident,$to:ident; $($field:ident=$value:expr),+) => {
         #[doc=$doc] pub fn $name<T:Float>($s:&$from<T>)->$to<T> { $to { $($field:$value,)+ } }
     };
+    ($doc:literal,$name:ident; $($field:ident),+) => {
+        #[doc=$doc] pub fn $name<T:Float>(o:&RmOptimsmallOptions<T>)->Options<T> {
+            let mut result = Options::default(); $(result.$field = o.$field;)+ result
+        }
+    };
 }
+convert!("Copies C option fields into core defaults; the solver validates them.",options_of; xtol_abs,xtol_rel,ftol_abs,ftol_rel,gtol,max_iter,max_evals);
 convert!("Copies core options into the C layout.",options_values,o:Options,RmOptimsmallOptions; xtol_abs=o.xtol_abs,xtol_rel=o.xtol_rel,ftol_abs=o.ftol_abs,ftol_rel=o.ftol_rel,gtol=o.gtol,max_iter=o.max_iter,max_evals=o.max_evals);
 convert!("Copies scalar result fields without changing float bits.",scalar_of,s:Scalar,RmOptimsmallScalar; x=s.x,value=s.value,lo=s.bracket.0,hi=s.bracket.1,iterations=s.iterations,evaluations=s.evaluations,stop=stop_code(s.stop));
 convert!("Copies bracket result fields without changing float bits.",bracket_of,b:Bracket,RmOptimsmallBracket; a=b.a,b=b.b,c=b.c,fa=b.fa,fb=b.fb,fc=b.fc,evaluations=b.evaluations);
@@ -173,7 +162,6 @@ pub extern "C" fn rm_optimsmall_version() -> *const c_char {
     };
     VERSION.as_ptr().cast()
 }
-
 struct Call<T, R> {
     f: RmOptimsmallFn1<T>,
     ctx: *mut c_void,
@@ -290,6 +278,19 @@ mod tests {
     macro_rules! precision {
         ($test:ident,$t:ty,$default:ident,$golden:ident,$brent:ident,$bracket:ident) => { mod $test {
             use super::*;
+            #[test]
+            fn names_and_stops() {
+                for (s,c) in [(Stop::Tolerance,0),(Stop::Gradient,1),(Stop::SmallStep,2),(Stop::NoProgress,3)] { assert_eq!(stop_code(s),c); }
+                assert_eq!(rm_optimsmall_error_kind(1281),1);
+                for (code,name) in [(0,c"ok"),(1,c"invalid_input"),(2,c"non_finite_value"),(3,c"iteration_limit"),(4,c"not_positive_definite"),(5,c"null_pointer"),(6,c"panic"),(7,c"unknown_error"),(99,c"unknown")] {
+                    // SAFETY: the function returns a static terminated string.
+                    let actual = unsafe { CStr::from_ptr(rm_optimsmall_error_kind_name(code)) };
+                    assert_eq!(actual,name);
+                }
+                // SAFETY: the function returns a static terminated version string.
+                let version = unsafe { CStr::from_ptr(rm_optimsmall_version()) };
+                assert_eq!(version.to_bytes(),ricemath_optim_small::VERSION.as_bytes());
+            }
             type Export = unsafe extern "C" fn(RmOptimsmallFn1<$t>,*mut c_void,$t,$t,*const RmOptimsmallOptions<$t>,*mut RmOptimsmallScalar<$t>,*mut RmOptimsmallDetail<$t>)->i32;
             type Solver = fn(fn($t)->$t,$t,$t,&Options<$t>)->Result<Scalar<$t>,Error<$t>>;
             const METHODS: [(Export,Solver);2] = [($golden,ricemath_optim_small::golden::golden),($brent,ricemath_optim_small::brent::brent_min)];
@@ -379,36 +380,6 @@ mod tests {
     }
     precision! { double,f64, rm_optimsmall_options_default, rm_optimsmall_golden, rm_optimsmall_brent_min, rm_optimsmall_bracket_min }
     precision! { single,f32, rm_optimsmall_options_default_f32, rm_optimsmall_golden_f32, rm_optimsmall_brent_min_f32, rm_optimsmall_bracket_min_f32 }
-    #[test]
-    fn names_and_stops() {
-        for (s, c) in [
-            (Stop::Tolerance, 0),
-            (Stop::Gradient, 1),
-            (Stop::SmallStep, 2),
-            (Stop::NoProgress, 3),
-        ] {
-            assert_eq!(stop_code(s), c);
-        }
-        assert_eq!(rm_optimsmall_error_kind(1281), 1);
-        for (code, name) in [
-            (0, c"ok"),
-            (1, c"invalid_input"),
-            (2, c"non_finite_value"),
-            (3, c"iteration_limit"),
-            (4, c"not_positive_definite"),
-            (5, c"null_pointer"),
-            (6, c"panic"),
-            (7, c"unknown_error"),
-            (99, c"unknown"),
-        ] {
-            // SAFETY: the function returns a static terminated string.
-            let actual = unsafe { CStr::from_ptr(rm_optimsmall_error_kind_name(code)) };
-            assert_eq!(actual, name);
-        }
-        // SAFETY: the function returns a static terminated version string.
-        let version = unsafe { CStr::from_ptr(rm_optimsmall_version()) };
-        assert_eq!(version.to_bytes(), ricemath_optim_small::VERSION.as_bytes());
-    }
     macro_rules! layout {
         ($test:ident,$s:ty,$size:expr,$($f:ident:$offset:expr),+) => {
             #[test] fn $test() { assert_eq!(size_of::<$s>(),$size); $(assert_eq!(offset_of!($s,$f),$offset);)+ }
