@@ -17,12 +17,9 @@ citations:
     read: none
 validation:
   - route: O
-    what: "70-digit robust gradient roots; exponential and quadratic with 0/2 outliers, circle; five losses, two scales, both precisions"
     test: tests/lm_robust.rs
   - route: X
-    what: "scipy least_squares with matching losses and f_scale"
     test: tests/lm_robust.rs
   - route: P
-    what: "numpy mirror bounds and counts, Linear equals LM, invalid scales, outlier resistance, workspace and iteration limits"
     test: tests/lm_robust.rs
 types: [f32, f64]
