@@ -6,9 +6,9 @@ from pathlib import Path
 
 HEADER = "function\tproblem\tx\tindex\to\tk\tscale\tcross"
 ROWS = (
-    "gradient_richardson\tsphere3\t0,0,0\t0,1,2\t-2,4,1\t32,32,32\t1,1,1\t-2,4,1",
-    "gradient_richardson\trosenbrock\t0.5,0.5\t0,1\t49,0\t64,64\t1,1\t49,0",
-    "gradient_richardson\tbeale\t1,1\t0,1\t-1.5,27.75\t64,64\t1,1\t-1.5,27.75",
+    "gradient_richardson\tsphere3\t0,0,0\t0,1,2\t0,0,0\t1024,1024,1024\t1,1,1\t0,0,0",
+    "gradient_richardson\trosenbrock\t0.5,0.5\t0,1\t-51,50\t1024,1024\t1,1\t-51,50",
+    "gradient_richardson\tbeale\t1,1\t0,1\t-1.5,27.75\t1024,1024\t1,1\t-1.5,27.75",
     "evaluations\tsphere3\t0,0,0\t-1\t24\t0\t0\t0",
 )
 ERRORS = tuple(f"error\t{name}\t0\t-1\t0\t0\t0\t0" for name in
