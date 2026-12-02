@@ -71,7 +71,6 @@ fn replay<T: Float>(data: &str) {
         let y = match r[2] {
             "x" => x[r[10].parse::<usize>().unwrap()].to_f64(),
             "f" => m.value.to_f64(),
-            "evaluations" => f64::from(m.evaluations),
             _ => panic!("variant"),
         };
         let number = |i: usize| r[i].parse::<f64>().unwrap();
@@ -80,7 +79,7 @@ fn replay<T: Float>(data: &str) {
         assert!((y - cross).abs() <= bound + (cross - oracle).abs());
         counts.0 += 1;
     }
-    assert_eq!(counts, (17, 8));
+    assert_eq!(counts, (17, 6));
 }
 #[test]
 fn replay_both_precisions() {

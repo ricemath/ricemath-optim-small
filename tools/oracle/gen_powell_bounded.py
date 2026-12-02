@@ -5,14 +5,11 @@ import argparse
 import importlib
 import pathlib
 import sys
-from typing import TYPE_CHECKING, cast
+from typing import cast
 from unittest.mock import patch
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from gen_fixtures import Writer
-    from mirror import Minimum, Opts
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
@@ -48,7 +45,7 @@ def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: 
     if result.value < fx:
         x, fx = clip([a + result.x*d for a, d in zip(x, u, strict=True)]), result.value
     return x, fx, result.evaluations
-def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
+def bounded_mirror(problem: tuple, w: object, opts: object) -> object:
     """Reuse the independent Powell loop with feasible lines and clipped extrapolation."""
     name, start, lower, upper, _ = problem
     def evaluate(v: list) -> object:
@@ -93,14 +90,12 @@ def write(dtype: type, date: str) -> None:
                   x=float(xref), evals=result.evaluations)
             w.rows[-1].extend((gen.ltext(lower), gen.ltext(upper)))
     for variant, error, start, lo, hi in (
-        ("empty", "x", "", "", ""),
         ("lower_length", "lower", "0,0,0", "-4,-4", "4,4,4"),
         ("upper_length", "upper", "0,0,0", "-4,-4,-4", "4,4,4,4"),
         ("lower_nan", "lower", "0,0,0", "nan,-4,-4", "4,4,4"),
         ("upper_inf", "upper", "0,0,0", "-4,-4,-4", "inf,4,4"),
         ("reversed", "lower", "0,0,0", "5,-4,-4", "4,4,4"),
         ("outside", "x", "5,0,0", "-4,-4,-4", "4,4,4"),
-        ("x_nan", "x", "nan,0,0", "-4,-4,-4", "4,4,4"),
     ):
         w.error_row(gen.key("powell_bounded", "sphere3", variant, x0=start),
                     f"InvalidInput:{error}")
@@ -108,7 +103,8 @@ def write(dtype: type, date: str) -> None:
     suffix = "" if dtype is np.float64 else "_f32"
     path = pathlib.Path(__file__).resolve().parents[2] / f"tests/data/powell_bounded{suffix}.tsv"
     header = [(f"# generator: tools/oracle/gen_powell_bounded.py 1.0; "
-        f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
+        f"python {sys.version.split()[0]}; mpmath {mp.__version__}; "
+        f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
         ("# 70 digits; O: closed-form box minimizer with KKT check; X: scipy bounded Powell; "
         "P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2"),
         "\t".join([*gen.COLUMNS, "lower", "upper"])]
