@@ -59,5 +59,5 @@ func Example_errors() {
 
 	// Output:
 	// true true
-	// name = a, text = TEXT
+	// name = a, text = invalid input a: must be finite
 }
