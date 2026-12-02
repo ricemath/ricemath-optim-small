@@ -5,3 +5,4 @@ Initial focused test started; existing implementation is present but required ed
 - 2026-12-02T18:37:39Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-d52c6b14f7824c5f9f74ae86ac4a7cc4.md.
 Added required options, outcome, Golden edge and documentation tests first; compiling them now to expose replay interface gaps.
 New tests first failed to compile because replayScalar required *testing.T; generalized its diagnostic sink and tightened bracket/negative-index checks.
+Focused race tests pass: 49 float64 and 35 float32 Golden rows. Both value mutations (1+2^-40 and 1+1e-6) fail route O as required; real Golden is unchanged.
