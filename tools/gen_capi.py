@@ -61,12 +61,13 @@ def arguments(text: str, suffix: str) -> str:
     return ", ".join(result) or "void"
 
 
-def checked_arguments(source: str, offset: int, text: str, suffix: str) -> str:
-    """Attach the originating source line to a type-conversion error."""
-    try:
-        return arguments(text, suffix)
-    except ValueError as error:
-        fail(source, offset, str(error))
+def required(pattern: str, text: str) -> re.Match[str]:
+    """Match required syntax, raising a diagnostic for the caller's source line."""
+    match = re.search(pattern, text, re.MULTILINE | re.DOTALL)
+    if match is None:
+        message = f"unsupported syntax: {pattern}"
+        raise ValueError(message)
+    return match
 
 
 def records(source: str) -> list[str]:
@@ -89,8 +90,7 @@ def records(source: str) -> list[str]:
                 fail(source, match.start(), "unsupported shared record fields")
         for suffix in ([""] if shared else ["", "_f32"]):
             cname = ctype(shared or name + "<T>", suffix)
-            members = checked_arguments(source, match.start(),
-                                        ",".join(f"{key}:{ty}" for key, ty in entries), suffix)
+            members = arguments(",".join(f"{key}:{ty}" for key, ty in entries), suffix)
             output.append(f"typedef struct {cname} {{ {members.replace(', ', '; ')}; }} {cname};"
                           f" /* {doc or 'Shared caller-owned error data.'} */")
     for match in re.finditer(r"^record!", source, re.MULTILINE):
@@ -117,25 +117,17 @@ def declarations(source: str) -> list[str]:
             shape = slice_shape or shape
             names = (slice_pair or pair).split(",")[:2]
             if slice_shape:
-                signature = re.search(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[shape])
-                if signature is None:
-                    fail(source, match.start(), "unsupported slice export")
+                signature = required(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[shape])
                 args = signature[1] + f",{signature[2]}:*mut RmOptimsmallErrorDetail"
             else:
                 template_name = "options_default" if shape == "options_default" else "export_method"
-                template = macros[template_name]
-                signature = re.search(r"fn \$name\((.*?)\)->i32", template)
-                if signature is None:
-                    fail(source, match.start(), "unsupported scalar export")
+                signature = required(r"fn \$name\((.*?)\)->i32", macros[template_name])
                 args = signature[1].replace("$result", "RmOptimsmallBracket" if shape == "bracket"
                                             else "RmOptimsmallScalar")
             if not args.endswith("detail:*mut RmOptimsmallErrorDetail"):
                 fail(source, match.start(), "export requires last argument detail")
-            doc_match = re.search(r"/// (Calls the corresponding core method[^\n]*)",
-                                  macros["slice_export"])
-            if not doc and doc_match is None:
-                fail(source, match.start(), "missing slice export documentation")
-            doc = doc or (doc_match[1] if doc_match else "")
+            doc = doc or required(r"/// (Calls the corresponding core method[^\n]*)",
+                                  macros["slice_export"])[1]
             output.append(f"/* {doc} */")
             for export, suffix in zip(names, ["", "_f32"], strict=True):
                 output.append(f"int32_t {export.strip()}({arguments(args, suffix)});")
@@ -155,16 +147,11 @@ def validate_exports(source: str, parsed: set[int]) -> None:
               "rm_optimsmall_version", "rm_optimsmall_nelder_mead_work_len",
               "rm_optimsmall_powell_work_len", "rm_optimsmall_lm_work_len"}
     for match in re.finditer(pattern, source):
-        signature = match[1]
-        if signature.startswith("rm_optimsmall_"):
-            if not re.fullmatch(r"\w+\([^)]*\)\s*->\s*[^{}]+", signature):
-                fail(source, match.start(), "unsupported export signature")
-            if signature.split("(")[0] not in exempt and not re.search(
-                    r"detail\s*:\s*\*mut RmOptimsmallErrorDetail\s*\)", signature):
-                fail(source, match.start(), "export requires last argument detail")
-        elif not (signature.startswith("$name(") and re.search(
-                r"(?:detail|\$detail):\*mut RmOptimsmallErrorDetail\)->i32", signature)):
+        signature = required(r"^(\w+|\$name)\((.*)\)\s*->\s*[^{}]+$", match[1])
+        if signature[1] not in exempt and not re.search(
+                r"(?:detail|\$detail):\s*\*mut RmOptimsmallErrorDetail$", signature[2]):
             fail(source, match.start(), "export requires last argument detail")
+
 
 
 def generate(source: str) -> str:
@@ -191,7 +178,7 @@ def generate(source: str) -> str:
         parsed_callbacks.add(match.start())
         for suffix in ("", "_f32"):
             name = ctype(match[1] + "<T>", suffix)
-            args = checked_arguments(source, match.start(), match[2], suffix)
+            args = arguments(match[2], suffix)
             output.append(f"typedef {ctype(match[3] or '()', suffix)} (*{name})({args});")
     for match in re.finditer(r"pub type RmOptimsmall", source):
         if match.start() not in parsed_callbacks:
@@ -204,10 +191,7 @@ def generate(source: str) -> str:
 def main() -> int:
     """Write the header or check it without modifying any file."""
     source = (ROOT / "capi/src/lib.rs").read_text(encoding="utf-8")
-    try:
-        text = generate(source)
-    except ValueError as error:
-        fail(source, 0, str(error))
+    text = generate(source)
     target = ROOT / HEADER
     if sys.argv[1:] == ["--check"]:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
