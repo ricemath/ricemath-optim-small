@@ -1,0 +1,28 @@
+name: lm_robust
+module: lm
+status: implemented
+row: OPTIM-ROBUST-LOSS-LEAST-SQUARES
+items: [lm_robust_work_len, levenberg_marquardt_robust]
+signatures: |
+  pub enum Loss { Linear, SoftL1, Huber, Cauchy, Arctan }
+  pub const fn lm_robust_work_len(m: usize, n: usize) -> usize
+  pub fn levenberg_marquardt_robust<T, R, J>(residual: R, jacobian: J, loss: Loss, f_scale: T, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+summary: "Robust nonlinear least squares by reweighted LM"
+fixture: ../data/lm_robust.tsv levenberg_marquardt_robust
+formula: "Cost = sum f_scale^2 rho((r/f_scale)^2)/2; weights = rho'; rho = z, 2(sqrt(1+z)-1), Huber, ln(1+z), atan(z)"
+range_note: "LM inputs, robust workspace, finite positive f_scale; relative x and cost convergence; max_iter passes and total max_evals; Linear delegates to LM"
+citations:
+  - source: "Levenberg (1944); Marquardt (1963)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "70-digit robust gradient roots; exponential and quadratic with 0/2 outliers, circle; five losses, two scales, both precisions"
+    test: tests/lm_robust.rs
+  - route: X
+    what: "scipy least_squares with matching losses and f_scale"
+    test: tests/lm_robust.rs
+  - route: P
+    what: "numpy mirror bounds and counts, Linear equals LM, invalid scales, outlier resistance, workspace and iteration limits"
+    test: tests/lm_robust.rs
+types: [f32, f64]

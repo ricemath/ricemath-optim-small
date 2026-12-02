@@ -438,7 +438,9 @@ pub enum Loss {
 /// [`lm_work_len`].
 #[must_use]
 pub const fn lm_robust_work_len(m: usize, n: usize) -> usize {
-    lm_work_len(m, n).saturating_add(m.saturating_mul(2)).saturating_add(n)
+    lm_work_len(m, n)
+        .saturating_add(m.saturating_mul(2))
+        .saturating_add(n)
 }
 
 fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
@@ -451,7 +453,10 @@ fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
         Loss::Huber if z > T::ONE => (T::TWO * z.sqrt() - T::ONE, T::ONE / z.sqrt()),
         Loss::Huber => (z, T::ONE),
         Loss::Cauchy => (T::from_f64(libm::log1p(z.to_f64())), T::ONE / (T::ONE + z)),
-        Loss::Arctan => (T::from_f64(libm::atan(z.to_f64())), T::ONE / (T::ONE + z * z)),
+        Loss::Arctan => (
+            T::from_f64(libm::atan(z.to_f64())),
+            T::ONE / (T::ONE + z * z),
+        ),
     }
 }
 
@@ -490,10 +495,19 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 /// # See also
 /// [`Loss`], [`levenberg_marquardt_weighted`].
 pub fn levenberg_marquardt_robust<T, R, J>(
-    mut residual: R, mut jacobian: J, loss: Loss, f_scale: T, x: &mut [T],
-    m: usize, options: &Options<T>, work: &mut [T],
+    mut residual: R,
+    mut jacobian: J,
+    loss: Loss,
+    f_scale: T,
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
 ) -> Result<Minimum<T>, Error<T>>
-where T: Float, R: FnMut(&[T], &mut [T]), J: FnMut(&[T], &mut [T]),
+where
+    T: Float,
+    R: FnMut(&[T], &mut [T]),
+    J: FnMut(&[T], &mut [T]),
 {
     check_inputs(x, m, options, work.len())?;
     if work.len() < lm_robust_work_len(m, x.len()) {
@@ -512,34 +526,61 @@ where T: Float, R: FnMut(&[T], &mut [T]), J: FnMut(&[T], &mut [T]),
     if r.iter().any(|v| !v.is_finite()) {
         return Err(Error::NonFiniteValue { evaluations: 1 });
     }
-    let mut fit = Minimum { value: robust_cost(r, weights, loss, f_scale),
-        iterations: 0, evaluations: 1, jacobians: 0, stop: Stop::Tolerance };
+    let mut fit = Minimum {
+        value: robust_cost(r, weights, loss, f_scale),
+        iterations: 0,
+        evaluations: 1,
+        jacobians: 0,
+        stop: Stop::Tolerance,
+    };
     while fit.iterations < options.max_iter && fit.evaluations + 1 < options.max_evals {
         previous.copy_from_slice(x);
         let old_cost = fit.value;
         let mut inner = *options;
         inner.max_evals = options.max_evals - fit.evaluations - 1;
-        let result = levenberg_marquardt_weighted(&mut residual, &mut jacobian, weights,
-            x, m, &inner, scratch);
+        let result = levenberg_marquardt_weighted(
+            &mut residual,
+            &mut jacobian,
+            weights,
+            x,
+            m,
+            &inner,
+            scratch,
+        );
         fit.iterations += 1;
         let exhausted = match result {
-            Ok(v) => { fit.evaluations += v.evaluations; fit.jacobians += v.jacobians; false }
+            Ok(v) => {
+                fit.evaluations += v.evaluations;
+                fit.jacobians += v.jacobians;
+                false
+            }
             Err(Error::IterationLimit { evaluations, .. }) => {
-                fit.evaluations += evaluations; true
+                fit.evaluations += evaluations;
+                true
             }
             Err(e) => return Err(e),
         };
         residual(x, r);
         fit.evaluations += 1;
         fit.value = robust_cost(r, weights, loss, f_scale);
-        let change = x.iter().zip(previous.iter()).fold(T::ZERO,
-            |v, (&a, &b)| v.max((a - b).abs()));
-        if !exhausted && change <= options.xtol_rel * (T::ONE + norm(x))
-            && (fit.value - old_cost).abs() <= options.ftol_rel * (T::ONE + fit.value.abs()) {
+        let change = x
+            .iter()
+            .zip(previous.iter())
+            .fold(T::ZERO, |v, (&a, &b)| v.max((a - b).abs()));
+        if !exhausted
+            && change <= options.xtol_rel * (T::ONE + norm(x))
+            && (fit.value - old_cost).abs() <= options.ftol_rel * (T::ONE + fit.value.abs())
+        {
             return Ok(fit);
         }
-        if exhausted { break; }
+        if exhausted {
+            break;
+        }
     }
-    Err(Error::IterationLimit { x: T::NAN, value: fit.value,
-        iterations: fit.iterations, evaluations: fit.evaluations })
+    Err(Error::IterationLimit {
+        x: T::NAN,
+        value: fit.value,
+        iterations: fit.iterations,
+        evaluations: fit.evaluations,
+    })
 }
