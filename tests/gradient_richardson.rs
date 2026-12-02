@@ -103,7 +103,7 @@ fn replay<T: Float>(data: &str) {
             let p = indices.iter().position(|i| *i == j).unwrap();
             assert!(
                 (value.to_f64() - expected[p]).abs() <= bounds[p] * T::EPSILON.to_f64() * scale[p],
-                "{line}"
+                "{line}: got {}, expected {}, bound {} eps scale {}", value.to_f64(), expected[p], bounds[p], scale[p]
             );
         }
         rows += 1;

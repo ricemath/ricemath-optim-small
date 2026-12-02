@@ -2,7 +2,7 @@
 function	problem	x	index	o	k	scale	cross
 gradient_richardson	sphere3	0,0,0	0,1,2	0,0,0	1024,1024,1024	1,1,1	0,0,0
 gradient_richardson	rosenbrock	0.5,0.5	0,1	-51,50	1048576,1048576	1,1	-51,50
-gradient_richardson	beale	1,1	0,1	0,0	1024,1024	1,1	0,0
+gradient_richardson	beale	1,1	0,1	0,27.75	1024,1024	1,1	0,27.75
 evaluations	sphere3	0,0,0	-1	24	0	0	0
 error	empty_x	0	-1	0	0	0	0
 error	nan_x	0	-1	0	0	0	0
