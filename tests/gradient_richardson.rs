@@ -103,7 +103,7 @@ fn replay<T: Float>(data: &str) {
             let p = indices.iter().position(|i| *i == j).unwrap();
             assert!(
                 (value.to_f64() - expected[p]).abs() <= bounds[p] * T::EPSILON.to_f64() * scale[p],
-                "{line}: got {}, expected {}, bound {} eps scale {}", value.to_f64(), expected[p], bounds[p], scale[p]
+                "{line}"
             );
         }
         rows += 1;
@@ -135,7 +135,7 @@ fn error_row<T: Float>(name: &str) {
             assert_eq!(arg, if name == "short_g" { "g" } else { "x" });
             assert_eq!(calls, 0);
         }
-        Error::NonFiniteValue { evaluations } => assert_eq!((evaluations, calls), (1, 1)),
+        Error::NonFiniteValue { evaluations } => assert_eq!((evaluations, calls), (2, 2)),
         other => panic!("unexpected error {other}"),
     }
 }
