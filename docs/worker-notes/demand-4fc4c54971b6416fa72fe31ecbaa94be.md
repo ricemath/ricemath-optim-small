@@ -11,3 +11,4 @@ Both precisions now pass 25 focused tests, including panic and four-thread isola
 The gate has passed workspace tests and root no_std tests so far. Final source formatting is unchanged by rustfmt; final gate rerun is queued behind the current cargo lock, with no source changes planned.
 Final gate passes Rust tests, lint and documentation so far. Extra capi no-default test command hit the existing host staticlib panic-handler constraint; retrying --lib to test the no_std unit harness without standalone C artifacts.
 C API no_std unit harness passes all 21 tests. Both gate runs reached Go staticcheck but could not write its cache outside the sandbox; rerunning the unchanged gate with cache directories under /tmp.
+Writable-cache gate rerun again passes fixture integrity, lint, workspace tests and root no_std tests. No implementation issues remain; waiting for the Go checks to complete.
