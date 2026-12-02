@@ -261,6 +261,35 @@ func replayScalar[T Float](t replayLogger, name string, fn func(func(T) T, T, T,
 	})
 }
 
+func replayBracket[T Float](t replayLogger, fn func(func(T) T, T, T, *Options[T]) (Bracket[T], error)) replayReport {
+	return replay(t, "bracket_min", func(c replayCase) (replayOutcome[T], error) {
+		o := caseOptions[T](c)
+		s, err := fn(func(x T) T { return scalarProblem(c["problem"], x) }, T(c.num("a")), T(c.num("b")), &o)
+		if err == nil && !(s.Fb <= s.Fa && s.Fb <= s.Fc && fmin(s.A, s.C) <= s.B && s.B <= fmax(s.A, s.C)) {
+			return replayOutcome[T]{}, fmt.Errorf("invalid bracket")
+		}
+		return replayOutcome[T]{[]T{s.A, s.B, s.C, s.Fa, s.Fb, s.Fc}, &s.Evaluations}, err
+	})
+}
+
+// replayMinimum adapts slice minimizers; each solver supplies its workspace length.
+func replayMinimum[T Float](t replayLogger, name string, workLen func(int) int, fn func(func([]T) T, []T, []T, *Options[T]) (Minimum[T], error)) replayReport {
+	return replay(t, name, func(c replayCase) (replayOutcome[T], error) {
+		x, o := caseList[T](c["x0"]), caseOptions[T](c)
+		s, err := fn(func(x []T) T { return vectorProblem(c["problem"], x) }, x, make([]T, workLen(len(x))), &o)
+		return replayOutcome[T]{append(x, s.Value), &s.Evaluations}, err
+	})
+}
+
+// replaySlice adapts derivative, matrix and least-squares argument shapes through
+// a typed argument builder; the function value itself remains independent of replay.
+func replaySlice[T Float, A any](t replayLogger, name string, args func(replayCase) A, fn func(A) ([]T, error)) replayReport {
+	return replay(t, name, func(c replayCase) (replayOutcome[T], error) {
+		y, err := fn(args(c))
+		return replayOutcome[T]{Values: y}, err
+	})
+}
+
 func checkOutcome[T Float](c replayCase, out replayOutcome[T], r *replayReport) []string {
 	failures := make([]string, 0)
 	index := int(c.num("index"))
