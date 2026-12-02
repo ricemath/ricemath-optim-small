@@ -107,4 +107,24 @@ if have_go "cross builds and big-endian vet"; then
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+step "C library: header is generated"
+python3 -I tools/gen_capi.py --check
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-optim-small-capi
+mkdir -p target/capi
+step "C library: C99 smoke test"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_optim_small_capi.a -ldl -lpthread -lm -o target/capi/smoke
+  target/capi/smoke
+else
+  echo "SKIPPED: cc is not installed; C library smoke test"
+fi
+step "C library: no_std static library for thumbv7em-none-eabihf"
+if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+  cargo rustc --offline --locked $J --release -p ricemath-optim-small-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
+  test -s target/thumbv7em-none-eabihf/release/libricemath_optim_small_capi.a
+else
+  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host; no_std C static library"
+fi
+
 printf '\nGATE GREEN\n'
