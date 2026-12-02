@@ -7,3 +7,4 @@ Added required options, outcome, Golden edge and documentation tests first; comp
 New tests first failed to compile because replayScalar required *testing.T; generalized its diagnostic sink and tightened bracket/negative-index checks.
 Focused race tests pass: 49 float64 and 35 float32 Golden rows. Both value mutations (1+2^-40 and 1+1e-6) fail route O as required; real Golden is unchanged.
 Extended replay to all scalar, vector, residual and Jacobian test problems with Rust operation order. First gate reached Go formatting; formatting fixed, focused race tests and strict lint running.
+All 204 problem fixture checks and both Golden replays pass under race detection; strict Go lint passed before adding adapters for later rows. Full gate rerun in progress.
