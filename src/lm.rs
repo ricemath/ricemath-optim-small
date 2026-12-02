@@ -408,3 +408,138 @@ fn step<T: Float>(a: &[T], l: &mut [T], g: &[T], dx: &mut [T], mu: T) -> Result<
     cholesky_solve(l, n, dx)?;
     Ok(true)
 }
+
+/// Residual loss rho(z), with z = (residual / f_scale)^2.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Loss {
+    /// Squared residuals: rho(z) = z.
+    Linear,
+    /// Smooth absolute loss: rho(z) = 2 (sqrt(1 + z) - 1).
+    SoftL1,
+    /// Quadratic below z = 1, otherwise 2 sqrt(z) - 1.
+    Huber,
+    /// Cauchy loss: rho(z) = ln(1 + z).
+    Cauchy,
+    /// Bounded loss: rho(z) = atan(z).
+    Arctan,
+}
+
+/// Workspace length for robust LM: weighted LM scratch plus 2 m + n; saturates on overflow.
+/// # Usage
+/// Allocate this many elements for [`levenberg_marquardt_robust`].
+/// # Errors
+/// None; dimensions are checked by the solver.
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_optim_small::lm::lm_robust_work_len(8, 2), 64);
+/// ```
+/// # See also
+/// [`lm_work_len`].
+#[must_use]
+pub const fn lm_robust_work_len(m: usize, n: usize) -> usize {
+    lm_work_len(m, n).saturating_add(m.saturating_mul(2)).saturating_add(n)
+}
+
+fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
+    match loss {
+        Loss::Linear => (z, T::ONE),
+        Loss::SoftL1 => {
+            let s = (T::ONE + z).sqrt();
+            (T::TWO * (z / (s + T::ONE)), T::ONE / s)
+        }
+        Loss::Huber if z > T::ONE => (T::TWO * z.sqrt() - T::ONE, T::ONE / z.sqrt()),
+        Loss::Huber => (z, T::ONE),
+        Loss::Cauchy => (T::from_f64(libm::log1p(z.to_f64())), T::ONE / (T::ONE + z)),
+        Loss::Arctan => (T::from_f64(libm::atan(z.to_f64())), T::ONE / (T::ONE + z * z)),
+    }
+}
+
+fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T {
+    r.iter().zip(weights).fold(T::ZERO, |sum, (&r, w)| {
+        let q = r / scale;
+        let (rho, weight) = loss_terms(loss, q * q);
+        *w = weight;
+        sum + T::HALF * scale * scale * rho
+    })
+}
+
+/// Minimizes half the sum of f_scale^2 rho((r / f_scale)^2) by reweighted LM.
+/// Each pass freezes rho' as the weights of [`levenberg_marquardt_weighted`].
+/// Stops when both maximum parameter change and cost change meet relative tolerances,
+/// scaled by 1 + the new parameter norm and 1 + the new cost respectively.
+/// `iterations` counts outer passes; evaluations and Jacobians include all inner calls.
+/// # Usage
+/// Supply residual and row-major Jacobian callbacks and [`lm_robust_work_len`] scratch.
+/// Linear loss delegates to ordinary LM. Other losses use at most max_iter outer passes;
+/// each inner solve also has max_iter steps, and max_evals limits total residual calls.
+/// # Errors
+/// Ordinary LM input errors, short robust workspace, or nonpositive/nonfinite `f_scale`.
+/// Nonfinite starting residuals give `NonFiniteValue`; exhausted budgets give
+/// `IterationLimit` with the robust cost and the current best point in `x`.
+/// # Examples
+/// ```
+/// use ricemath_optim_small::{lm::*, Options};
+/// let mut x = [0.0_f64];
+/// let mut work = [0.0; 10];
+/// let fit = levenberg_marquardt_robust(|x, r| r[0] = x[0] - 2.0,
+///     |_, j| j[0] = 1.0, Loss::Huber, 1.0, &mut x, 1,
+///     &Options::default(), &mut work).unwrap();
+/// assert!(fit.value < 1e-12);
+/// ```
+/// # See also
+/// [`Loss`], [`levenberg_marquardt_weighted`].
+pub fn levenberg_marquardt_robust<T, R, J>(
+    mut residual: R, mut jacobian: J, loss: Loss, f_scale: T, x: &mut [T],
+    m: usize, options: &Options<T>, work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+where T: Float, R: FnMut(&[T], &mut [T]), J: FnMut(&[T], &mut [T]),
+{
+    check_inputs(x, m, options, work.len())?;
+    if work.len() < lm_robust_work_len(m, x.len()) {
+        return Err(invalid("work", "too short for robust LM"));
+    }
+    if !f_scale.is_finite() || f_scale <= T::ZERO {
+        return Err(invalid("f_scale", "must be finite and positive"));
+    }
+    if loss == Loss::Linear {
+        return levenberg_marquardt(residual, jacobian, x, m, options, work);
+    }
+    let (r, rest) = work.split_at_mut(m);
+    let (weights, rest) = rest.split_at_mut(m);
+    let (previous, scratch) = rest.split_at_mut(x.len());
+    residual(x, r);
+    if r.iter().any(|v| !v.is_finite()) {
+        return Err(Error::NonFiniteValue { evaluations: 1 });
+    }
+    let mut fit = Minimum { value: robust_cost(r, weights, loss, f_scale),
+        iterations: 0, evaluations: 1, jacobians: 0, stop: Stop::Tolerance };
+    while fit.iterations < options.max_iter && fit.evaluations + 1 < options.max_evals {
+        previous.copy_from_slice(x);
+        let old_cost = fit.value;
+        let mut inner = *options;
+        inner.max_evals = options.max_evals - fit.evaluations - 1;
+        let result = levenberg_marquardt_weighted(&mut residual, &mut jacobian, weights,
+            x, m, &inner, scratch);
+        fit.iterations += 1;
+        let exhausted = match result {
+            Ok(v) => { fit.evaluations += v.evaluations; fit.jacobians += v.jacobians; false }
+            Err(Error::IterationLimit { evaluations, .. }) => {
+                fit.evaluations += evaluations; true
+            }
+            Err(e) => return Err(e),
+        };
+        residual(x, r);
+        fit.evaluations += 1;
+        fit.value = robust_cost(r, weights, loss, f_scale);
+        let change = x.iter().zip(previous.iter()).fold(T::ZERO,
+            |v, (&a, &b)| v.max((a - b).abs()));
+        if !exhausted && change <= options.xtol_rel * (T::ONE + norm(x))
+            && (fit.value - old_cost).abs() <= options.ftol_rel * (T::ONE + fit.value.abs()) {
+            return Ok(fit);
+        }
+        if exhausted { break; }
+    }
+    Err(Error::IterationLimit { x: T::NAN, value: fit.value,
+        iterations: fit.iterations, evaluations: fit.evaluations })
+}
