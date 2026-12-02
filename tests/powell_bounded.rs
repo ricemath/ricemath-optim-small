@@ -133,3 +133,45 @@ fn inactive_box_matches() {
     });
     assert_eq!((r.rows, r.error_rows), (54, 6));
 }
+
+#[test]
+fn fixed_box_and_input_order() {
+    let mut x = [0.0_f64];
+    let mut w = [0.0; 4];
+    let mut o = Options::default();
+    let m = powell_bounded(|_| 3.0, &mut x, &[0.0], &[0.0], &o, &mut w).unwrap();
+    assert_eq!(m.evaluations, 1);
+    o.max_iter = 0;
+    let e = powell_bounded(
+        |_| panic!("invalid input evaluated"),
+        &mut x,
+        &[0.0],
+        &[0.0],
+        &o,
+        &mut [],
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        Error::InvalidInput {
+            name: "max_iter",
+            ..
+        }
+    ));
+    o.max_iter = 1;
+    let e = powell_bounded(
+        |_| panic!("short work evaluated"),
+        &mut x,
+        &[0.0],
+        &[0.0],
+        &o,
+        &mut [],
+    )
+    .unwrap_err();
+    assert!(matches!(e, Error::InvalidInput { name: "work", .. }));
+    let e = powell_bounded(|_| f64::NAN, &mut x, &[0.0], &[0.0], &o, &mut w).unwrap_err();
+    assert!(matches!(e, Error::NonFiniteValue { evaluations: 1 }));
+    o.max_evals = 1;
+    let e = powell_bounded(|_| 3.0, &mut x, &[0.0], &[0.0], &o, &mut w).unwrap_err();
+    assert!(matches!(e, Error::IterationLimit { evaluations: 1, .. }));
+}

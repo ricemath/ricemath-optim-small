@@ -29,7 +29,7 @@ PROBLEMS = [
 
 
 def bounded_line(x: list, fx: object, u: list, bounds: tuple,
-                 w: Writer, opts: Opts, evaluate: object) -> tuple:
+                 w: Writer, *, opts: Opts, evaluate: object) -> tuple:
     """Search the feasible line with numpy arithmetic and Brent's method."""
     lower, upper = bounds
     c, m = w.dtype, w.m
@@ -74,7 +74,7 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         xs, fs, big, ib = list(x), fx, c(0), 0
         for i, u in enumerate(dirs):
             fp = fx
-            x, fx, used = bounded_line(x, fx, u, (lower, upper), w, opts, evaluate)
+            x, fx, used = bounded_line(x, fx, u, (lower, upper), w, opts=opts, evaluate=evaluate)
             ev += used
             if fp - fx > big:
                 big, ib = fp - fx, i
@@ -85,7 +85,7 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
         ev += 1
         a, b = fs - fx - big, fs - ft
         if ft < fs and c(2)*(fs - c(2)*fx + ft)*(a*a) - big*(b*b) < c(0):
-            x, fx, used = bounded_line(x, fx, d, (lower, upper), w, opts, evaluate)
+            x, fx, used = bounded_line(x, fx, d, (lower, upper), w, opts=opts, evaluate=evaluate)
             ev += used
             dirs[ib], dirs[-1] = dirs[-1], d
     message = "bounded mirror limit"
@@ -101,8 +101,9 @@ def write(dtype: type, date: str) -> None:
         result = bounded_mirror(problem, w, mi.Opts(xtol, xtol, ftol, ftol))
         xo = [w.o.c(v) for v in optimum]
         fs = fo.fn(name, xo, w.o)
-        gradient = [mp.diff(lambda z, j=j, name=name, xo=xo: fo.fn(name, [*xo[:j], z, *xo[j+1:]], w.o), v)
-                    for j, v in enumerate(xo)]
+        gradient = [mp.diff(
+            lambda z, j=j, name=name, xo=xo: fo.fn(name, [*xo[:j], z, *xo[j+1:]], w.o), v)
+            for j, v in enumerate(xo)]
         for v, lo, h, g in zip(xo, lower, upper, gradient, strict=True):
             assert (lo == h or (v == w.o.c(lo) and g >= -mp.mpf("1e-60")) or
                     (v == w.o.c(h) and g <= mp.mpf("1e-60")) or abs(g) < mp.mpf("1e-60"))
