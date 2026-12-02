@@ -584,11 +584,109 @@ mod tests {
     }
     precision! { double,f64, rm_optimsmall_options_default, rm_optimsmall_golden, rm_optimsmall_brent_min, rm_optimsmall_bracket_min }
     precision! { single,f32, rm_optimsmall_options_default_f32, rm_optimsmall_golden_f32, rm_optimsmall_brent_min_f32, rm_optimsmall_bracket_min_f32 }
+    macro_rules! slices_precision {
+        ($test:ident,$t:ty,$factor:ident,$solve:ident,$cov:ident,$grad:ident,$jac:ident,$nm:ident,$pow:ident,$lm:ident,$lmfd:ident) => { mod $test {
+            use super::*;
+            use ricemath_optim_small as core_api;
+            fn bowl(x:&[$t])->$t { (x[0]-1.0)*(x[0]-1.0)+(x[1]+2.0)*(x[1]+2.0) }
+            fn res3(x:&[$t],r:&mut [$t]) { r.copy_from_slice(&[x[0]-1.0,x[1]+2.0,x[0]+x[1]+1.0]); }
+            fn jac3(_:&[$t],j:&mut [$t]) { j.copy_from_slice(&[1.0,0.0,0.0,1.0,1.0,1.0]); }
+            unsafe extern "C" fn cb(x:*const $t,n:usize,_:*mut c_void)->$t {
+                // SAFETY: the library supplies a live callback input slice.
+                bowl(unsafe { core::slice::from_raw_parts(x,n) })
+            }
+            macro_rules! vector_cb { ($name:ident,$fun:ident) => {
+                unsafe extern "C" fn $name(x:*const $t,n:usize,out:*mut $t,len:usize,_:*mut c_void) {
+                    // SAFETY: the library supplies readable callback input.
+                    let x = unsafe { core::slice::from_raw_parts(x,n) };
+                    // SAFETY: the library supplies disjoint writable callback output.
+                    let out = unsafe { core::slice::from_raw_parts_mut(out,len) };
+                    $fun(x,out);
+                }
+            }; }
+            vector_cb!(res_cb,res3); vector_cb!(jac_cb,jac3);
+            fn marker()->RmOptimsmallMinimum<$t> { RmOptimsmallMinimum { value:-9.0,iterations:8,evaluations:7,jacobians:6,stop:-1 } }
+            fn slices(a:&[$t],b:&[$t]) { assert_eq!(a.len(),b.len()); for (a,b) in a.iter().zip(b) { assert_eq!(a.to_bits(),b.to_bits()); } }
+            #[test]
+            fn matrix_and_differences()->Result<(),Error<$t>> {
+                let (mut a,mut b) = ([4.0,2.0,2.0,3.0],[1.0,2.0]); let (mut ac,mut bc) = (a,b);
+                core_api::cholesky_factor(&mut ac,2)?;
+                assert_eq!(call!($factor; a.as_mut_ptr(),a.len(),2,ptr::null_mut()),0); slices(&a,&ac);
+                core_api::cholesky_solve(&ac,2,&mut bc)?;
+                assert_eq!(call!($solve; a.as_ptr(),a.len(),2,b.as_mut_ptr(),b.len(),ptr::null_mut()),0); slices(&b,&bc);
+                let mut j = [0.0;6]; jac3(&[],&mut j);
+                let (mut cov,mut covc,mut w,mut wc) = ([0.0;4],[0.0;4],[0.0;6],[0.0;6]);
+                core_api::covariance(&j,3,2,0.5,&mut covc,&mut wc)?;
+                assert_eq!(call!($cov; j.as_ptr(),6,3,2,0.5,cov.as_mut_ptr(),4,w.as_mut_ptr(),6,ptr::null_mut()),0); slices(&cov,&covc);
+                let (mut x,mut xc,mut g,mut gc) = ([0.5,0.5],[0.5,0.5],[0.0;2],[0.0;2]); let mut count = 99;
+                let expected = core_api::gradient_fd(bowl,&mut xc,&mut gc)?;
+                assert_eq!(call!($grad; Some(cb),ptr::null_mut(),x.as_mut_ptr(),2,g.as_mut_ptr(),2,&raw mut count,ptr::null_mut()),0);
+                assert_eq!(count,expected); slices(&g,&gc); slices(&x,&xc);
+                let (mut r,mut jc,mut w,mut wc) = ([0.0;3],[0.0;6],[0.0;3],[0.0;3]); res3(&x,&mut r);
+                let expected = core_api::jacobian_fd(res3,&mut xc,&r,&mut jc,&mut wc)?;
+                assert_eq!(call!($jac; Some(res_cb),ptr::null_mut(),x.as_mut_ptr(),2,r.as_ptr(),3,j.as_mut_ptr(),6,w.as_mut_ptr(),3,&raw mut count,ptr::null_mut()),0);
+                assert_eq!(count,expected); slices(&j,&jc); slices(&x,&xc); Ok(())
+            }
+            #[test]
+            fn minima()->Result<(),Error<$t>> {
+                let o = options_values(&Options::<$t>::default());
+                for method in 0..4 {
+                    let len = match method { 0=>rm_optimsmall_nelder_mead_work_len(2),1=>rm_optimsmall_powell_work_len(2),_=>rm_optimsmall_lm_work_len(3,2) };
+                    let (mut x,mut xc,mut w,mut wc,mut out,mut d) = ([0.0;2],[0.0;2],[0.0;30],[0.0;30],marker(),used_detail());
+                    let expected = match method {
+                        0=>core_api::nelder_mead(bowl,&mut xc,&options_of(&o),&mut wc[..len]),
+                        1=>core_api::powell(bowl,&mut xc,&options_of(&o),&mut wc[..len]),
+                        2=>core_api::levenberg_marquardt(res3,jac3,&mut xc,3,&options_of(&o),&mut wc[..len]),
+                        _=>core_api::levenberg_marquardt_fd(res3,&mut xc,3,&options_of(&o),&mut wc[..len]),
+                    }?;
+                    let status = match method {
+                        0=>call!($nm; Some(cb),ptr::null_mut(),x.as_mut_ptr(),2,&raw const o,w.as_mut_ptr(),len,&raw mut out,&raw mut d),
+                        1=>call!($pow; Some(cb),ptr::null_mut(),x.as_mut_ptr(),2,&raw const o,w.as_mut_ptr(),len,&raw mut out,&raw mut d),
+                        2=>call!($lm; Some(res_cb),Some(jac_cb),ptr::null_mut(),x.as_mut_ptr(),2,3,&raw const o,w.as_mut_ptr(),len,&raw mut out,&raw mut d),
+                        _=>call!($lmfd; Some(res_cb),ptr::null_mut(),x.as_mut_ptr(),2,3,&raw const o,w.as_mut_ptr(),len,&raw mut out,&raw mut d),
+                    };
+                    assert_eq!(status,0); assert_eq!(d,EMPTY_DETAIL); slices(&x,&xc);
+                    bits!(out,expected; value); same!(out,expected; iterations,evaluations,jacobians); assert_eq!(out.stop,stop_code(expected.stop));
+                } Ok(())
+            }
+            #[test]
+            fn boundary_errors() {
+                let mut o = options_values(&Options::<$t>::default()); let len = rm_optimsmall_nelder_mead_work_len(2);
+                for with_detail in [true,false] {
+                    for (xlen,wlen,limit,null,status,field,reason) in [(2,len-1,false,false,1537,"work","must hold the simplex and trial points"),(0,len,false,false,769,"x","must be nonempty"),(2,len,true,false,3,"",""),(2,len,false,true,773,"x","the pointer is null")] {
+                        o.max_evals = if limit { 5 } else { 100_000 };
+                        let (mut x,mut xc,mut w,mut wc,mut out,mut d) = ([0.0;2],[0.0;2],[0.0;15],[0.0;15],marker(),used_detail());
+                        let expected = core_api::nelder_mead(bowl,&mut xc[..xlen],&options_of(&o),&mut wc[..wlen]);
+                        let xp = if null { ptr::null_mut() } else { x.as_mut_ptr() };
+                        let dp = if with_detail { &raw mut d } else { ptr::null_mut() };
+                        assert_eq!(call!($nm; Some(cb),ptr::null_mut(),xp,xlen,&raw const o,w.as_mut_ptr(),wlen,&raw mut out,dp),status);
+                        if limit { let e = expected.unwrap_err(); let (_,v,it,ev) = limit_of(&e).unwrap(); assert_eq!(out.value.to_bits(),v.to_bits()); assert_eq!((out.iterations,out.evaluations,out.jacobians,out.stop),(it,ev,u32::MAX,4)); slices(&x,&xc);
+                            if with_detail { assert_eq!(d,fault_of(&e,&["f","ctx","x","x_len","options","work","work_len","out","detail"]).detail()); }
+                        } else { assert_eq!(out,marker()); }
+                        if with_detail { assert_eq!(d.code,status); text(&d.field,field); text(&d.reason,reason); }
+                    }
+                    let (mut a,mut d) = ([1.0,2.0,2.0,1.0],used_detail()); let dp = if with_detail { &raw mut d } else { ptr::null_mut() };
+                    assert_eq!(call!($factor; a.as_mut_ptr(),4,2,dp),4); if with_detail { assert_eq!((d.index,d.set),(1,4)); }
+                    let (mut x,mut w,mut out) = ([0.0;2],[0.0;30],marker());
+                    for (r,j,status) in [(None,Some(jac_cb as unsafe extern "C" fn(*const $t,usize,*mut $t,usize,*mut c_void)),261),(Some(res_cb),None,517)] {
+                        assert_eq!(call!($lm; r,j,ptr::null_mut(),x.as_mut_ptr(),2,3,&raw const o,w.as_mut_ptr(),30,&raw mut out,dp),status); assert_eq!(out,marker());
+                    }
+                }
+                assert_eq!(rm_optimsmall_lm_work_len(8,2),46);
+                assert_eq!(rm_optimsmall_nelder_mead_work_len(2),core_api::nelder_mead_work_len(2));
+                assert_eq!(rm_optimsmall_powell_work_len(2),core_api::powell_work_len(2));
+            }
+        }};
+    }
+    slices_precision!(slices64,f64,rm_optimsmall_cholesky_factor,rm_optimsmall_cholesky_solve,rm_optimsmall_covariance,rm_optimsmall_gradient_fd,rm_optimsmall_jacobian_fd,rm_optimsmall_nelder_mead,rm_optimsmall_powell,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_fd);
+    slices_precision!(slices32,f32,rm_optimsmall_cholesky_factor_f32,rm_optimsmall_cholesky_solve_f32,rm_optimsmall_covariance_f32,rm_optimsmall_gradient_fd_f32,rm_optimsmall_jacobian_fd_f32,rm_optimsmall_nelder_mead_f32,rm_optimsmall_powell_f32,rm_optimsmall_levenberg_marquardt_f32,rm_optimsmall_levenberg_marquardt_fd_f32);
     macro_rules! layout {
         ($test:ident,$s:ty,$size:expr,$($f:ident:$offset:expr),+) => {
             #[test] fn $test() { assert_eq!(mem::size_of::<$s>(),$size); $(assert_eq!(mem::offset_of!($s,$f),$offset);)+ }
         };
     }
+    layout!(minimum64,RmOptimsmallMinimum<f64>,24,iterations:8,evaluations:12,jacobians:16,stop:20);
+    layout!(minimum32,RmOptimsmallMinimum<f32>,20,iterations:4,stop:16);
     layout!(options64,RmOptimsmallOptions<f64>,48,max_iter:40,max_evals:44);
     layout!(options32,RmOptimsmallOptions<f32>,28,max_iter:20,max_evals:24);
     layout!(scalar64,RmOptimsmallScalar<f64>,48,iterations:32,evaluations:36,stop:40);
