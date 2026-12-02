@@ -14,8 +14,7 @@ least_squares = importlib.import_module("scipy.optimize").least_squares
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
-gen = importlib.import_module("gen_fixtures")
-Num = fo.Num
+gen, Num = importlib.import_module("gen_fixtures"), fo.Num
 Scalar = np.float32 | np.float64 | mp.mpf
 Precision = type[np.float32] | type[np.float64]
 def terms(loss: str, z: Scalar, m: Num) -> tuple:

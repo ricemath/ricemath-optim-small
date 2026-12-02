@@ -8,7 +8,7 @@ use ricemath_optim_small::{Error, Float, Options};
 fn replay<T: Float>(data: &str) {
     let num = |s: &str| s.parse::<f64>().unwrap();
     let mut fits = std::collections::BTreeMap::new();
-    let mut counts = (0, 0);
+    let mut errors = 0;
     for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let c: Vec<_> = line.split('\t').collect();
         assert_eq!(c.len(), 12);
@@ -39,19 +39,17 @@ fn replay<T: Float>(data: &str) {
         let j = |x: &[T], j: &mut [T]| p.jacobian(x, j);
         let mut o = Options::default();
         o.xtol_rel = T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e-9 } else { 1e-4 });
-        o.xtol_abs = o.xtol_rel;
-        o.ftol_rel = o.xtol_rel;
+        (o.xtol_abs, o.ftol_rel) = (o.xtol_rel, o.xtol_rel);
         let mut work = vec![T::ZERO; lm_robust_work_len(p.m(), x.len())];
         let scale = T::from_f64(num(c[4]));
         let result = robust(r, j, loss, scale, &mut x, p.m(), &o, &mut work);
-        counts.0 += 1;
         if c[11] != "-" {
             match result.unwrap_err() {
                 Error::InvalidInput { name, .. } => assert_eq!(name, "f_scale"),
                 e => panic!("{line}: {e:?}"),
             }
             assert_eq!(x, start);
-            counts.1 += 1;
+            errors += 1;
             continue;
         }
         let fit = result.unwrap_or_else(|e| panic!("{line}: {e:?}"));
@@ -71,7 +69,7 @@ fn replay<T: Float>(data: &str) {
             assert_eq!((x, fit), (plain, v));
         }
     }
-    assert_eq!(counts, (184, 4));
+    assert_eq!((fits.len(), errors), (180, 4));
     for name in ["exp_fit", "quad_fit"] {
         let distance = |loss| {
             (0..if name == "exp_fit" { 2 } else { 3 })
