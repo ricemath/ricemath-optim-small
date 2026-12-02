@@ -58,9 +58,9 @@ def mirror(name: str, outliers: int, loss: str, scale: float, dtype: object) -> 
     value, ev = cost(x), 1
     for _ in range(o.max_iter):
         w = [m.sqrt(terms(loss, (r / s) * (r / s), m)[1]) for r in res(x)]
-        def weighted(x: list) -> list:
+        def weighted(x: list, w: list = w) -> list:
             return [r * v for r, v in zip(res(x), w, strict=True)]
-        def weighted_jac(x: list) -> list:
+        def weighted_jac(x: list, w: list = w) -> list:
             return [v * w[i // len(x)] for i, v in enumerate(jac(x))]
         fit = mi.levenberg_marquardt(weighted, weighted_jac, x, o, m)
         next_cost = cost(fit.x)
@@ -85,7 +85,8 @@ def rows(dtype: object) -> list:
                 m = fo.Num(None, dtype)
                 res, jac = callbacks(name, outliers, m)
                 s, n = m.c(scale), len(x)
-                def gradient(*x: tuple) -> tuple:
+                def gradient(*x: tuple, res: object = res, jac: object = jac,
+                             n: int = n, loss: str = loss, s: object = s, m: object = m) -> tuple:
                     r, j = res(list(x)), jac(list(x))
                     return tuple(sum(j[k*n+i] * v * terms(loss, (v/s)**2, m)[1]
                                      for k, v in enumerate(r)) for i in range(n))
@@ -97,12 +98,13 @@ def rows(dtype: object) -> list:
                 for i, (oracle, actual, check) in enumerate(zip(
                         [*root, optimum], [*x, value], [*cross.x, cross.cost], strict=True)):
                     bound = (1e-8 if dtype is np.float64 else 1e-3) * (1 + abs(float(oracle)))
-                    k = max(2., 2.**math.ceil(math.log2(max(1., 4*abs(float(actual)-float(oracle))/bound))))
+                    ratio = 4 * abs(float(actual) - float(oracle)) / bound
+                    k = max(2., 2.**math.ceil(math.log2(max(1., ratio))))
                     result.append(["levenberg_marquardt_robust", loss, name, outliers, scale,
                                    i, float(oracle), k, bound, check, ev, "-"])
-    for scale in (0., -1., float("nan"), float("inf")):
-        result.append(["levenberg_marquardt_robust", "huber", "exp_fit", 0, scale,
-                       0, "nan", "nan", "nan", "nan", 0, "f_scale"])
+    result.extend(["levenberg_marquardt_robust", "huber", "exp_fit", 0, scale,
+                   0, "nan", "nan", "nan", "nan", 0, "f_scale"]
+                  for scale in (0., -1., float("nan"), float("inf")))
     return result
 
 if __name__ == "__main__":
@@ -117,7 +119,8 @@ if __name__ == "__main__":
             stream.write(f"# generator: gen_lm_robust.py 1.0; date {args.date}; precision 70\n"
                          f"# python {sys.version.split()[0]}; mpmath {mp.__version__}; "
                          f"numpy {np.__version__}; scipy {scipy.__version__}\n"
-                         "# abs(actual-o) <= k*scale; k = max(2, pow2ceil(4*mirror_error/scale)).\n")
+                         "# abs(actual-o) <= k*scale; k=max(2,pow2ceil(4*mirror_error/scale)).\n")
             writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-            writer.writerow("function loss problem outliers f_scale i o k scale x evals error".split())
+            writer.writerow(["function", "loss", "problem", "outliers", "f_scale",
+                             "i", "o", "k", "scale", "x", "evals", "error"])
             writer.writerows(rows(dtype))

@@ -409,7 +409,7 @@ fn step<T: Float>(a: &[T], l: &mut [T], g: &[T], dx: &mut [T], mu: T) -> Result<
     Ok(true)
 }
 
-/// Residual loss rho(z), with z = (residual / f_scale)^2.
+/// Residual loss `rho(z)`, with `z = (residual / f_scale)^2`.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Loss {
@@ -445,13 +445,12 @@ pub const fn lm_robust_work_len(m: usize, n: usize) -> usize {
 
 fn loss_terms<T: Float>(loss: Loss, z: T) -> (T, T) {
     match loss {
-        Loss::Linear => (z, T::ONE),
         Loss::SoftL1 => {
             let s = (T::ONE + z).sqrt();
             (T::TWO * (z / (s + T::ONE)), T::ONE / s)
         }
         Loss::Huber if z > T::ONE => (T::TWO * z.sqrt() - T::ONE, T::ONE / z.sqrt()),
-        Loss::Huber => (z, T::ONE),
+        Loss::Linear | Loss::Huber => (z, T::ONE),
         Loss::Cauchy => (T::from_f64(libm::log1p(z.to_f64())), T::ONE / (T::ONE + z)),
         Loss::Arctan => (
             T::from_f64(libm::atan(z.to_f64())),
@@ -469,15 +468,15 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
     })
 }
 
-/// Minimizes half the sum of f_scale^2 rho((r / f_scale)^2) by reweighted LM.
+/// Minimizes `sum f_scale^2 rho((r / f_scale)^2) / 2` by reweighted LM.
 /// Each pass freezes rho' as the weights of [`levenberg_marquardt_weighted`].
 /// Stops when both maximum parameter change and cost change meet relative tolerances,
 /// scaled by 1 + the new parameter norm and 1 + the new cost respectively.
 /// `iterations` counts outer passes; evaluations and Jacobians include all inner calls.
 /// # Usage
 /// Supply residual and row-major Jacobian callbacks and [`lm_robust_work_len`] scratch.
-/// Linear loss delegates to ordinary LM. Other losses use at most max_iter outer passes;
-/// each inner solve also has max_iter steps, and max_evals limits total residual calls.
+/// Linear loss delegates to ordinary LM. Other losses use at most `max_iter` outer passes;
+/// each inner solve also has `max_iter` steps, and `max_evals` limits total residual calls.
 /// # Errors
 /// Ordinary LM input errors, short robust workspace, or nonpositive/nonfinite `f_scale`.
 /// Nonfinite starting residuals give `NonFiniteValue`; exhausted budgets give

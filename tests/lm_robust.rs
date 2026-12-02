@@ -82,7 +82,7 @@ fn replay<T: Float>(data: &str) {
             assert_eq!((x, fit), (plain, v));
         }
     }
-    assert_eq!(counts, (194, 4));
+    assert_eq!(counts, (184, 4));
 }
 #[test]
 fn oracle_f64() {
@@ -97,7 +97,15 @@ fn shared_replay() {
     common::replay::<f64, _>("levenberg_marquardt", |c| {
         let p = c.problem().unwrap();
         let mut x = c.x0::<f64>();
-        let mut w = vec![0.; lm_robust_work_len(c.m(), x.len())];
+        if c.variant == "empty_x" {
+            x.clear();
+        }
+        let len = if c.variant == "short_work" {
+            0
+        } else {
+            lm_robust_work_len(c.m(), x.len())
+        };
+        let mut w = vec![0.; len];
         let fit = levenberg_marquardt_robust(
             |x, r| p.residual(x, r),
             |x, j| p.jacobian(x, j),
