@@ -91,7 +91,7 @@ func replayNMBounded[T Float](t *testing.T, file string) {
 		for i, key := range table.Columns {
 			c[key] = row[i]
 		}
-		x, lower, upper := caseList[T](c["x0"]), caseList[T](c["lower"]), caseList[T](c["upper"])
+		x, lower, upper := caseList[T](c["x0"]), nmBoundList[T](c["lower"]), nmBoundList[T](c["upper"])
 		o, calls := caseOptions[T](c), uint32(0)
 		m, err := NelderMeadBounded(func(v []T) T {
 			calls++
@@ -175,4 +175,12 @@ func checkNMInactiveBox[T Float](t *testing.T) {
 func TestNelderMeadBoundedInactiveBoxMatches(t *testing.T) {
 	t.Run("f64", checkNMInactiveBox[float64])
 	t.Run("f32", checkNMInactiveBox[float32])
+}
+
+// nmBoundList accepts the empty bounds used by invalid-input fixture rows.
+func nmBoundList[T Float](text string) []T {
+	if text == "" {
+		return nil
+	}
+	return caseList[T](text)
 }
