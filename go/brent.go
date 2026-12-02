@@ -1,11 +1,6 @@
 package optimsmall
 
-// BrentMin minimizes f between a and b using golden and parabolic steps.
-// It stops at abs(x-mid) <= 2*XTolerance(x)-(hi-lo)/2. Coordinates and
-// objective values have caller units; nil options use defaults. Errors are
-// InvalidInputError (a, b, options), NonFiniteValueError at the first trial,
-// or IterationLimitError carrying the best result. Later non-finite trials
-// count as positive infinity.
+// BrentMin minimizes f between a and b using golden and parabolic steps. It stops at abs(x-mid) <= 2*XTolerance(x)-(hi-lo)/2. Coordinates and objective values have caller units; nil options use defaults. Errors are InvalidInputError (a, b, options), NonFiniteValueError at the first trial, or IterationLimitError carrying the best result. Later non-finite trials count as positive infinity.
 func BrentMin[T Float](f func(T) T, a, b T, options *Options[T]) (Scalar[T], error) {
 	var zero Scalar[T]
 	o, err := searchOptions(a, b, options)
@@ -81,23 +76,20 @@ func (s *brentSearch[T]) trial(mid, t1, t2 T) T {
 }
 
 func (s *brentSearch[T]) update(u, fu T) {
+	point := u
 	if fu <= s.fx {
-		if u < s.x {
-			s.hi = s.x
-		} else {
-			s.lo = s.x
-		}
-		s.v, s.fv, s.w, s.fw, s.x, s.fx = s.w, s.fw, s.x, s.fx, u, fu
+		point = s.x
+	}
+	if (u < s.x) == (fu <= s.fx) {
+		s.hi = point
 	} else {
-		if u < s.x {
-			s.lo = u
-		} else {
-			s.hi = u
-		}
-		if fu <= s.fw || s.w == s.x {
-			s.v, s.fv, s.w, s.fw = s.w, s.fw, u, fu
-		} else if fu <= s.fv || s.v == s.x || s.v == s.w {
-			s.v, s.fv = u, fu
-		}
+		s.lo = point
+	}
+	if fu <= s.fx {
+		s.v, s.fv, s.w, s.fw, s.x, s.fx = s.w, s.fw, s.x, s.fx, u, fu
+	} else if fu <= s.fw || s.w == s.x {
+		s.v, s.fv, s.w, s.fw = s.w, s.fw, u, fu
+	} else if fu <= s.fv || s.v == s.x || s.v == s.w {
+		s.v, s.fv = u, fu
 	}
 }

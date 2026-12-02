@@ -1,9 +1,6 @@
 package optimsmall
 
-// BracketMin grows c = b + phi*(b-a) downhill until Fb <= Fa,Fc.
-// Coordinates and objective values have caller units. Nil options use defaults.
-// Errors are InvalidInputError (a, b, options), NonFiniteValueError at the
-// first point, or IterationLimitError with the best point and evaluation count.
+// BracketMin grows c = b + phi*(b-a) downhill until Fb <= Fa,Fc. Coordinates and objective values have caller units. Nil options use defaults. Errors are InvalidInputError (a, b, options), NonFiniteValueError at the first point, or IterationLimitError with the best point and evaluation count.
 func BracketMin[T Float](f func(T) T, a, b T, options *Options[T]) (Bracket[T], error) {
 	var zero Bracket[T]
 	o, err := searchOptions(a, b, options)
