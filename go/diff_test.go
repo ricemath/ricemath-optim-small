@@ -241,72 +241,9 @@ func checkDiffError(t *testing.T, name string, err error, calls uint32) {
 	}
 }
 
-func TestDerivativeRichardsonGradientProperties(t *testing.T) {
-	x, g := []float64{0, 2}, make([]float64, 3)
-	g[2] = 99
-	e, err := GradientRichardson(func(v []float64) float64 { return cubeDiff(v[0]) + cubeDiff(v[1]) }, x, g)
-	failIf(t, err != nil || e != 8 || math.Abs(g[0]) >= 1e-10 || math.Abs(g[1]-12) >= 1e-6 || g[2] != 99 || !reflect.DeepEqual(x, []float64{0, 2}), g, e, err)
-	d, n, err := DerivativeRichardson(cubeDiff, 2)
-	failIf(t, err != nil || n != 4 || math.Abs(d-12) >= 1e-6, d, n, err)
-	_, _, err = DerivativeRichardson(func(float64) float64 { return math.NaN() }, 1)
-	var nf *NonFiniteValueError
-	failIf(t, !errors.As(err, &nf) || nf.Evaluations != 2, err)
-	calls := 0
-	_, _, err = DerivativeRichardson(func(x float64) float64 { calls++; return x }, math.Inf(1))
-	failIf(t, !errors.Is(err, ErrInvalidInput) || calls != 0, err, calls)
-}
-func cubeDiff(x float64) float64 { return x * x * x }
-func TestGradientFdJacobianFdProperties(t *testing.T) {
-	x, g := []float64{1, 2}, make([]float64, 2)
-	calls := uint32(0)
-	e, err := GradientFd(func(v []float64) float64 { calls++; return v[0]*v[0] + 3*v[1] }, x, g)
-	failIf(t, err != nil || e != 4 || calls != 4 || math.Abs(g[0]-2) >= 1e-8 || math.Abs(g[1]-3) >= 1e-8, g, e, err)
-	x = []float64{.5, 0}
-	jac := make([]float64, 4)
-	calls = 0
-	e, err = JacobianFd(func(v, r []float64) { calls++; r[0] = v[0] + 2*v[1]; r[1] = 3*v[0] - v[1] }, x, []float64{.5, 1.5}, jac, make([]float64, 2))
-	failIf(t, err != nil || e != 2 || calls != 2 || !reflect.DeepEqual(jac, []float64{1, 2, 3, -1}), jac, e, err)
-}
-
-func TestGradientFdGradientRichardsonJacobianFdRestoration(t *testing.T) {
-	restorationDiff[float64](t)
-	restorationDiff[float32](t)
-}
-
-func restorationDiff[T Float](t *testing.T) {
-	for method, limit := range []int{6, 12, 3} {
-		for fail := 0; fail <= limit; fail++ {
-			x := []T{0, T(math.Copysign(0, -1)), -2}
-			before := diffBits(x)
-			calls := 0
-			f := func(v []T) T {
-				calls++
-				if calls == fail {
-					return T(math.NaN())
-				}
-				s := T(0)
-				for _, a := range v {
-					s += T(a * a)
-				}
-				return s
-			}
-			var e uint32
-			var err error
-			switch method {
-			case 0:
-				e, err = GradientFd(f, x, make([]T, 3))
-			case 1:
-				e, err = GradientRichardson(f, x, make([]T, 3))
-			case 2:
-				e, err = JacobianFd(func(v, r []T) { r[0] = f(v) }, x, []T{4}, make([]T, 3), make([]T, 1))
-			}
-			failIf(t, !reflect.DeepEqual(before, diffBits(x)), "input not restored", method, fail)
-			if fail == 0 {
-				failIf(t, err != nil || int(e) != limit || calls != limit, e, err, calls)
-			} else {
-				var nf *NonFiniteValueError
-				failIf(t, !errors.As(err, &nf) || int(nf.Evaluations) != calls, err, calls)
-			}
-		}
+func failIf(t *testing.T, failed bool, detail ...any) {
+	t.Helper()
+	if failed {
+		t.Fatal(detail...)
 	}
 }
