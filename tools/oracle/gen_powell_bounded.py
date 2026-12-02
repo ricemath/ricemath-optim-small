@@ -1,5 +1,4 @@
 """Generate bounded Powell data; run with oracle Python and --date YYYY-MM-DD."""
-
 from __future__ import annotations
 
 import argparse
@@ -14,7 +13,6 @@ import numpy as np
 if TYPE_CHECKING:
     from gen_fixtures import Writer
     from mirror import Minimum, Opts
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 fo = importlib.import_module("formulas")
 mi = importlib.import_module("mirror")
@@ -27,8 +25,6 @@ PROBLEMS = [
     ("booth", [0, 0], [-8]*2, [8]*2, [1, 3]),
     ("sphere3", [0, 0, 0], [0, -4, -4], [0, 4, 4], [0, -2, 0.5]),
 ]
-
-
 def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: object) -> tuple:
     """Search the feasible line with numpy arithmetic and Brent's method."""
     x, fx = point
@@ -52,8 +48,6 @@ def bounded_line(point: tuple, u: list, bounds: tuple, oracle: tuple, evaluate: 
     if result.value < fx:
         x, fx = clip([a + result.x*d for a, d in zip(x, u, strict=True)]), result.value
     return x, fx, result.evaluations
-
-
 def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     """Reuse the independent Powell loop with feasible lines and clipped extrapolation."""
     name, start, lower, upper, _ = problem
@@ -64,12 +58,9 @@ def bounded_mirror(problem: tuple, w: Writer, opts: Opts) -> Minimum:
     def line(*args: object) -> tuple:
         f, x, fx, u, options, _ = args
         return bounded_line((x, fx), u, (lower, upper), (w, options), f)
-    bounds = ([w.dtype(v) for v in seq] for seq in (lower, upper))
-    lower, upper = bounds
+    lower, upper = ([w.dtype(v) for v in seq] for seq in (lower, upper))
     with patch.object(mi, "_line", line):
         return mi.powell(evaluate, [w.dtype(v) for v in start], opts, w.m)
-
-
 def write(dtype: type, date: str) -> None:
     """Write independent oracle, cross-check, mirror and invalid-input rows."""
     w = gen.Writer(dtype)
@@ -92,9 +83,9 @@ def write(dtype: type, date: str) -> None:
             method="Powell", bounds=list(zip(lower, upper, strict=True)),
             options={"xtol": xtol, "ftol": ftol, "maxiter": 10000})
         for index, (variant, oracle, actual, scale, xref) in enumerate(zip(
-            ["x"]*len(xo) + ["f", "evaluations"], [*xo, fs, result.evaluations],
-            [*result.x, result.value, result.evaluations], [*sx, sf, 1],
-            [*cross.x, cross.fun, result.evaluations], strict=True
+            ["x"]*len(xo) + ["f"], [*xo, fs],
+            [*result.x, result.value], [*sx, sf],
+            [*cross.x, cross.fun], strict=True
         )):
             key = gen.key("powell_bounded", name, variant, x0=gen.ltext(start),
                           xtol=xtol, ftol=ftol, index=index)
@@ -115,18 +106,13 @@ def write(dtype: type, date: str) -> None:
                     f"InvalidInput:{error}")
         w.rows[-1].extend((lo, hi))
     suffix = "" if dtype is np.float64 else "_f32"
-    folder = pathlib.Path(__file__).resolve().parents[2] / "tests/data"
-    path = folder / f"powell_bounded{suffix}.tsv"
-    path.parent.mkdir(exist_ok=True)
+    path = pathlib.Path(__file__).resolve().parents[2] / f"tests/data/powell_bounded{suffix}.tsv"
     header = [(f"# generator: tools/oracle/gen_powell_bounded.py 1.0; "
-        f"python {sys.version.split()[0]}; "
-        f"mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
+        f"python {sys.version.split()[0]}; mpmath {mp.__version__}; numpy {np.__version__}; scipy {scipy.__version__}; date {date}"),
         ("# 70 digits; O: closed-form box minimizer with KKT check; X: scipy bounded Powell; "
         "P: exact mirror evaluations; bound: cases.tsv scale, power-of-two k >= 4 errors, >= 2"),
         "\t".join([*gen.COLUMNS, "lower", "upper"])]
     path.write_text("\n".join([*header, *("\t".join(r) for r in w.rows)]) + "\n")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
@@ -134,4 +120,3 @@ if __name__ == "__main__":
     with mp.workdps(70):
         for dtype in (np.float64, np.float32):
             write(dtype, args.date)
-

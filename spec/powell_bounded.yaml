@@ -10,17 +10,9 @@ items: [powell_bounded]
 fixture: ../data/powell_bounded.tsv powell_bounded
 range_note: "nonempty finite x within finite matching bounds, lower <= upper; valid options; work powell_work_len(n); fixed coordinates permitted"
 citations:
-  - source: "Powell (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives"
-    locator: missing
-    read: none
+  - {source: "Powell (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives", locator: missing, read: none}
 validation:
-  - route: O
-    what: "70-digit closed-form box minimizers; cases.tsv scale, mirror k >= 2; replay_both_precisions"
-    test: tests/powell_bounded.rs
-  - route: X
-    what: "scipy bounded Powell; triangle bound against O"
-    test: tests/powell_bounded.rs
-  - route: P
-    what: "exact mirror evaluations; all calls inside box; inactive_box_matches; active bounds; Beale starts on a bound; invalid bounds and starts"
-    test: tests/powell_bounded.rs
+  - {route: O, what: "70-digit box minimizers, KKT checked; replay_both_precisions", test: tests/powell_bounded.rs}
+  - {route: X, what: "scipy bounded Powell; triangle bound against O", test: tests/powell_bounded.rs}
+  - {route: P, what: "exact mirror counts, all evaluations inside box, projected gradient, inactive_box_matches, invalid inputs", test: tests/powell_bounded.rs}
 types: [f32, f64]
