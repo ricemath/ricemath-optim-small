@@ -54,6 +54,31 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// Computes a fourth-order central-difference gradient by one Richardson step.
 /// Returns `4 * x.len()` evaluations and restores the original bits of `x`.
 /// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
+///
+/// # Usage
+///
+/// Use for scalar objectives when a more accurate finite-difference estimate is useful.
+/// The callback must be finite at the four perturbed points for each coordinate.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] when `x` is empty or non-finite, or when `g` is too short.
+/// Returns [`Error::NonFiniteValue`] when a sampled function value is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::diff::gradient_richardson;
+/// let mut x = [2.0_f64];
+/// let mut g = [0.0];
+/// assert_eq!(gradient_richardson(|v| v[0] * v[0], &mut x, &mut g)?, 4);
+/// assert!((g[0] - 4.0).abs() < 1e-8);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`gradient_fd`] uses one central-difference step without extrapolation.
 pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -95,6 +120,30 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 
 /// Computes a fourth-order scalar derivative by one Richardson step.
 /// Returns the derivative and the four function evaluations.
+///
+/// # Usage
+///
+/// Use for a scalar function that is smooth near `x`; the callback must be finite at
+/// both perturbed points for each step size.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] when `x` is non-finite.
+/// Returns [`Error::NonFiniteValue`] when a sampled function value is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::diff::derivative_richardson;
+/// let (d, evaluations) = derivative_richardson(|x: f64| x * x, 2.0)?;
+/// assert_eq!(evaluations, 4);
+/// assert!((d - 4.0).abs() < 1e-8);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`gradient_richardson`] applies Richardson extrapolation to each coordinate of a slice.
 pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(mut f: F, x: T) -> Result<(T, u32), Error<T>> {
     if !x.is_finite() { return Err(invalid("x", "must be finite")); }
     let h0 = T::EPSILON.cbrt().sqrt();
