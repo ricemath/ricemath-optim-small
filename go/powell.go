@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// PowellWorkLen returns n*n+3*n entries (dimensionless); no errors, n must fit int.
+// PowellWorkLen returns n*n+3*n entries (dimensionless); no errors, arithmetic must fit int.
 func PowellWorkLen(n int) int { return n*n + 3*n }
 
 // Powell minimizes f until 2*(fs-fx) <= FtolRel*(abs(fs)+abs(fx))+FtolAbs.
