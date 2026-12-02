@@ -3,7 +3,6 @@ import argparse
 import importlib
 import math
 import pathlib
-import random
 import sys
 
 import numpy as np
@@ -26,11 +25,11 @@ def jacobians() -> list[tuple[str, list[list[float]]]]:
         a = 0.9 * i
         circle.append([-math.cos(a), -math.sin(a), -1.0])
     out.append(("circle", circle))
-    rng = random.Random(7)
+    rng = np.random.default_rng(7)
     for idx in range(6):
         n = 1 + idx % 4
         m = n + 1 + (idx * 3) % (8 - n)
-        out.append((f"random{idx}", [[rng.uniform(-2, 2) for _ in range(n)] for _ in range(m)]))
+        out.append((f"random{idx}", [[float(v) for v in rng.uniform(-2, 2, n)] for _ in range(m)]))
     out.append(("collinear", [[t, t + 0.05 * (-1) ** i] for i, t in enumerate(ts[1:])]))
     return out
 
@@ -46,7 +45,9 @@ def row_text(vals: list) -> str:
     return gen.ltext(vals)
 
 
-def bound_k(a: np.ndarray, dtype: type, exact: np.ndarray, mirror: np.ndarray) -> tuple[float, float]:
+def bound_k(
+    a: np.ndarray, dtype: type, exact: np.ndarray, mirror: np.ndarray
+) -> tuple[float, float]:
     """Return k and scale: k is a power of two above 16 n cond(J^T J) and 4x the mirror error."""
     scale = float(np.max(np.abs(exact)))
     cond = float(np.linalg.cond(a.astype(np.float64)))
@@ -71,14 +72,16 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
         x = jr.astype(np.float64)
         mat = np.linalg.inv(x.T @ x)
         if not np.allclose(mat, exact, rtol=1e-6 * float(np.linalg.cond(x.T @ x)), atol=0):
-            raise ValueError(f"numpy inverse disagrees: {name}")
+            msg = f"numpy inverse disagrees: {name}"
+            raise ValueError(msg)
         xs = np.arange(m, dtype=np.float64)
         _, pcov = curve_fit(
-            lambda t, *p: x[t.astype(int)] @ np.array(p), xs, np.zeros(m), p0=np.ones(n),
-            sigma=np.ones(m), absolute_sigma=True, jac=lambda t, *p: x[t.astype(int)],
+            lambda t, *q: x[t.astype(int)] @ np.array(q), xs, np.zeros(m), p0=np.ones(n),
+            sigma=np.ones(m), absolute_sigma=True, jac=lambda t, *_q: x[t.astype(int)],
         )
         if not np.allclose(pcov, exact, rtol=1e-6 * float(np.linalg.cond(x.T @ x)), atol=0):
-            raise ValueError(f"curve_fit pcov disagrees: {name}")
+            msg = f"curve_fit pcov disagrees: {name}"
+            raise ValueError(msg)
     flat = [v for r in jr.astype(np.float64).tolist() for v in r]
     entries = [str(i) for i in range(n * n)]
     row = "\t".join([
@@ -90,7 +93,7 @@ def covariance_rows(name: str, jac: list[list[float]], dtype: type) -> tuple[lis
     return [row], [sym.astype(dtype)]
 
 
-def derived_rows(name: str, cov: np.ndarray, dtype: type) -> list[str]:
+def derived_rows(name: str, cov: np.ndarray) -> list[str]:
     """Return standard_errors and correlation rows for a covariance matrix rounded to dtype."""
     n = cov.shape[0]
     cm = mp.matrix([[mp.mpf(float(v)) for v in r] for r in cov])
@@ -100,7 +103,8 @@ def derived_rows(name: str, cov: np.ndarray, dtype: type) -> list[str]:
     c64 = cov.astype(np.float64)
     cross = c64 / np.sqrt(np.outer(np.diag(c64), np.diag(c64)))
     if not np.allclose(cross.flatten(), [float(v) for v in corr], rtol=1e-12, atol=1e-14):
-        raise ValueError(f"numpy correlation disagrees: {name}")
+        msg = f"numpy correlation disagrees: {name}"
+        raise ValueError(msg)
     se_o = [float(v) for v in se]
     return [
         "\t".join(["standard_errors", name, text, ",".join(str(i) for i in range(n)),
@@ -129,7 +133,7 @@ def generate(dtype: type, date: str) -> None:
                 continue
             raise
         rows.extend(cov_rows)
-        rows.extend(derived_rows(name, covs[0], dtype))
+        rows.extend(derived_rows(name, covs[0]))
     errors = ("unscaled_n0", "unscaled_m_lt_n", "unscaled_short_jac", "unscaled_short_cov",
               "unscaled_short_work", "unscaled_singular", "se_negative", "se_nan", "se_short_cov",
               "se_short_se", "corr_zero_diag", "corr_short_corr")
