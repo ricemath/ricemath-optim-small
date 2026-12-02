@@ -330,7 +330,7 @@ mod tests {
                 assert_eq!(options_values(&options_of(&o)),o);
                 assert_eq!(call!($default; ptr::null_mut()),261);
                 let expected = bracket_of(&ricemath_optim_small::bracket::bracket_min(parabola,0.0,1.0,&options_of(&o))?);
-                let (mut out,mut d,mut count) = (expected,detail_of(Some(&Error::NotPositiveDefinite { column:1 })),0_u32);
+                let (mut out,mut d,mut count) = (RmOptimsmallBracket { a:-9.0,b:-8.0,c:-7.0,fa:-6.0,fb:-5.0,fc:-4.0,evaluations:99 },detail_of(Some(&Error::NotPositiveDefinite { column:1 })),0_u32);
                 assert_eq!(call!($bracket; Some(counted),(&raw mut count).cast(),0.0,1.0,&raw const o,&raw mut out,&raw mut d),0);
                 bits!(out,expected; a,b,c,fa,fb,fc);
                 same!(out,expected; evaluations);
