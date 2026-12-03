@@ -228,27 +228,19 @@ fn build(head: &[&str], row: &[&'static str], single: bool) -> Option<Call> {
         error,
     })
 }
-fn row_options<'a, T: Float>(get: &impl Fn(&str) -> &'a str) -> [f64; 7] {
+fn row_options<'a, T: Float>(get: &impl Fn(&str) -> &'a str) -> Vec<f64> {
     let o = Options::<T>::default();
-    let mut values = [
-        o.xtol_abs.to_f64(),
-        o.xtol_rel.to_f64(),
-        o.ftol_abs.to_f64(),
-        o.ftol_rel.to_f64(),
-        o.gtol.to_f64(),
-        f64::from(o.max_iter),
-        f64::from(o.max_evals),
-    ];
-    for (value, field) in
-        values
-            .iter_mut()
-            .zip(["xtol", "xtol", "ftol", "ftol", "-", "-", "max_evals"])
-    {
-        if get(field) != "-" {
-            *value = num(get(field));
-        }
-    }
-    values
+    let defaults = [o.xtol_abs, o.xtol_rel, o.ftol_abs, o.ftol_rel, o.gtol];
+    defaults
+        .into_iter()
+        .map(|v| v.to_f64())
+        .chain([f64::from(o.max_iter), f64::from(o.max_evals)])
+        .zip(["xtol", "xtol", "ftol", "ftol", "-", "-", "max_evals"])
+        .map(|(value, field)| match get(field) {
+            "-" => value,
+            text => num(text),
+        })
+        .collect()
 }
 fn invoke(single: bool, func: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     precision!(single, call(func, args, out))
@@ -258,13 +250,9 @@ fn matrix_arguments<'a>(
     name: &mut &str,
     single: bool,
 ) -> Option<Vec<f64>> {
-    let parts: Vec<&str> = if get("extra") == "-" {
-        get("input")
-    } else {
-        get("extra")
-    }
-    .split(';')
-    .collect();
+    let extra = get("extra");
+    let input = if extra == "-" { get("input") } else { extra };
+    let parts: Vec<_> = input.split(';').collect();
     let p = |i: usize| parts.get(i).copied().unwrap_or("-");
     Some(match *name {
         "covariance" => cat!([num(p(0)), num(p(1)), num(p(3))], list(p(2))),
@@ -314,18 +302,17 @@ const FILES: [(&str, &str); 3] = fixtures! {
     "data/covariance_extras";
 };
 fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
-    FILES.into_iter().flat_map(|(text64, text32)| {
-        [(false, text64), (true, text32)]
-            .into_iter()
-            .flat_map(move |(single, text)| {
-                let mut lines = text.lines().filter(|l| !l.starts_with('#'));
-                let head: Vec<_> = lines.next().unwrap_or("").split('\t').collect();
-                lines.filter_map(move |line| {
-                    build(&head, &line.split('\t').collect::<Vec<_>>(), single)
-                        .map(|c| (single, line, c))
-                })
+    FILES
+        .into_iter()
+        .flat_map(|(a, b)| [(false, a), (true, b)])
+        .flat_map(|(single, text)| {
+            let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+            let head: Vec<_> = lines.next().unwrap_or("").split('\t').collect();
+            lines.filter_map(move |line| {
+                build(&head, &line.split('\t').collect::<Vec<_>>(), single)
+                    .map(|c| (single, line, c))
             })
-    })
+        })
 }
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
@@ -352,11 +339,10 @@ fn run() -> Result<(), String> {
         };
         let field = if field.is_empty() { "-".into() } else { field };
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
+        let (args, values) = (hex(&c.args), hex(&buf));
         writeln!(
             out,
-            "R\t{ty}\t{id}\t{problem}\t{}\t{}\t{status}\t{field}",
-            hex(&c.args),
-            hex(&buf)
+            "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}"
         )
         .map_err(|e| e.to_string())?;
         count += 1;
