@@ -311,7 +311,9 @@ fn arguments<'a>(
     x0: Vec<f64>,
     start: Vec<f64>,
 ) -> Option<Vec<f64>> {
-    let m = rows_of(problem);
+    let m = get("extra")
+        .parse::<usize>()
+        .unwrap_or_else(|_| rows_of(problem));
     let cat = |v: Vec<Vec<f64>>| v.concat();
     let args = match *name {
         "golden" | "brent_min" | "bracket_min" => {
@@ -548,5 +550,41 @@ fn main() -> std::process::ExitCode {
             let _ = writeln!(std::io::stderr(), "fixture_results: {e}");
             std::process::ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_residual_dimensions_reach_the_core_in_both_precisions() {
+        let mut checked = 0;
+        for (_, text64, text32) in FILES.iter().take(1) {
+            for (single, text) in [(false, text64), (true, text32)] {
+                let mut lines = text.lines().filter(|line| !line.starts_with('#'));
+                let head: Vec<_> = lines.next().unwrap().split('\t').collect();
+                for line in lines {
+                    let row: Vec<_> = line.split('\t').collect();
+                    if !row.iter().any(|v| matches!(*v, "empty_r0" | "small_m")) {
+                        continue;
+                    }
+                    let c = build("cases", &head, &row, single).unwrap();
+                    let mut out = Vec::new();
+                    let result = if single {
+                        call::<f32>(c.func, &c.args, &mut out)
+                    } else {
+                        call::<f64>(c.func, &c.args, &mut out)
+                    };
+                    let Err(Fault::Core(fault)) = result else {
+                        panic!("expected core input error for {line}: {result:?}");
+                    };
+                    assert_eq!(fault.detail().code & 255, 1);
+                    assert!(out.is_empty());
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, 6);
     }
 }
