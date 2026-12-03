@@ -86,8 +86,10 @@ class Writer:
         self.os_rows += 1
 
     def add(self, key: dict, o: object, unit: str, scale: float, mirror: float,
-            x: float | None = None, evals: int | None = None) -> None:
-        """Add a value row; k from the mirror error."""
+            **point: float | None) -> None:
+        """Add a value row; k from the mirror error. `point` may hold `x` and `evals`."""
+        x = point.get("x")
+        evals = point.get("evals")
         of = float(o)
         err = abs(float(mirror) - of)
         if not math.isfinite(err) or scale <= 0:
@@ -106,20 +108,20 @@ class Writer:
                 xs = text(x)
             else:
                 self.x_dropped += 1
-        self.row(key, text(of), mp.nstr(o, 30, min_fixed=-mp.inf, max_fixed=mp.inf),
-                 unit, text(scale), text(k), xs, "-" if evals is None else str(evals))
+        self.row(key, {"o": text(of),
+                       "o_dec": mp.nstr(o, 30, min_fixed=-mp.inf, max_fixed=mp.inf),
+                       "unit": unit, "scale": text(scale), "k": text(k), "x": xs,
+                       "evals": "-" if evals is None else str(int(evals))})
 
     def error_row(self, key: dict, error: str) -> None:
         """Add a row that must give an error."""
         k = dict(key)
         k["error"] = error
-        self.row(k, "nan", "-", "-", "-", "nan", "-", "-")
+        self.row(k, {"o": "nan", "o_dec": "-", "unit": "-", "scale": "-", "k": "nan",
+                     "x": "-", "evals": "-"})
 
-    def row(self, key: dict, o: str, od: str, unit: str, scale: str, k: str, x: str,
-            evals: str) -> None:
-        """Append one row in the column order."""
-        vals = {"o": o, "o_dec": od, "unit": unit, "scale": scale, "k": k, "x": x,
-                "evals": evals}
+    def row(self, key: dict, vals: dict[str, str]) -> None:
+        """Append one row in the column order; `vals` holds the non-key columns."""
         out = []
         for c in COLUMNS:
             v = vals.get(c, key.get(c, "-"))
