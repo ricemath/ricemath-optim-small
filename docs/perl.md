@@ -16,7 +16,7 @@ See [the C API](c-api.md) for the numerical contracts.
 Build the shared C library, then run the example from the checkout root:
 
 ```sh
-cargo build --offline --locked --release -p ricemath-optim-small-capi
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-optim-small-capi
 perl -I perl/lib perl/examples/example.pl
 ```
 
@@ -86,6 +86,7 @@ The tests `perl/t/20-docs.t` and `perl/t/21-dist.t` check this document and the 
 use 5.020;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Math::RiceMath::OptimSmall
     qw(golden brent_min cholesky_factor cholesky_logdet nelder_mead nelder_mead_work_len);
 
@@ -110,6 +111,9 @@ my $done = eval {
 };
 if ( !$done && ref $@ && $@->isa('Math::RiceMath::OptimSmall::Error::InvalidInput') ) {
     printf "error: %s in %s\n", $@->kind_name, $@->field;
+}
+elsif ( !$done ) {
+    croak $@;
 }
 ```
 

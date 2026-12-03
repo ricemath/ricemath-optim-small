@@ -40,8 +40,8 @@ my $output = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> }
     // q{};
 close $pipe;    ## no critic (InputOutput::RequireCheckedClose) -- status is read from CHILD_ERROR
 is $CHILD_ERROR, 0, 'example exits with status 0';
-my @want = split /\n/xms, $expected // q{};
-my @got  = split /\n/xms, $output;
+my @want = split /\n/xms, $expected // q{}, -1;
+my @got  = split /\n/xms, $output, -1;
 for my $index ( 0 .. ( @want > @got ? $#want : $#got ) ) {
     is $got[$index], $want[$index], 'output line ' . ( $index + 1 );
 }
