@@ -26,7 +26,7 @@ def test_example_output() -> None:
     expected = output_block(document, "python/examples/example.py")
     native = output_block((ROOT / "docs/c-api.md").read_text(), "capi/examples/example.c")
     result = subprocess.run(
-        [sys.executable, str(ROOT / "python/examples/example.py")],
+        ["/usr/bin/env", sys.executable, str(ROOT / "python/examples/example.py")],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -45,7 +45,10 @@ def test_documented_api() -> None:
     for heading in headings:
         _, rest = rest.split(f"## {heading}", 1)
     api = document.split("## API\n", 1)[1].split("## Threads\n", 1)[0]
-    table_names = set(re.findall(r"`([^`]+)`", "\n".join(
-        line.split("|")[1] for line in api.splitlines() if line.startswith("| ")
-    )))
+    table_names = set(
+        re.findall(
+            r"`([^`]+)`",
+            "\n".join(line.split("|")[1] for line in api.splitlines() if line.startswith("| ")),
+        )
+    )
     assert set(optim.__all__) <= table_names

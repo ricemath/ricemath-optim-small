@@ -1,5 +1,7 @@
 """Compare independent concurrent fixture calls with their serial results."""
 
+from __future__ import annotations
+
 import functools
 import threading
 import time
