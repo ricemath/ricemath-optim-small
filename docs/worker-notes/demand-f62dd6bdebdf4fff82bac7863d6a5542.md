@@ -11,3 +11,4 @@ All 89 focused tests pass in under one second; package lint and formatting pass.
 First gate failed only at the stale wasm C export count/order assertion. Updated that assertion for the six appended pairs, preserving the original and appended order checks. C smoke passes all 229 checks; rerunning the full gate.
 The stale wasm export assertion now covers 21 total C functions and matches the appended export names. Python tests, ruff check, and formatting pass; the second full gate is in progress.
 Final implementation is ready: all 89 Python checks pass, C smoke passes, and full-gate verification is continuing after the permitted wasm assertion fix.
+Workspace tests and doctests pass, including wasm export order. Full gate has advanced into no_std tests and the remaining binding checks.
