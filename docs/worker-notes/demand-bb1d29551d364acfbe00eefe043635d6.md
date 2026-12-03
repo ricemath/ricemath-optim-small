@@ -4,3 +4,4 @@ Keep changes limited to the replay test and this required progress note unless a
 Verify focused pytest and lint, then run the configured full gate.
 
 Read reference writer and package wrappers; CodeGraph has zero indexed files and the named JavaScript replay file is absent. Next: implement shared decoding and bitwise call comparison.
+- 2026-12-03T15:01:37Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-bb1d29551d364acfbe00eefe043635d6.md.
