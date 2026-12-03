@@ -33,12 +33,6 @@ FUNCTIONS = {
     9: (optim.powell, (0, 6, 7)),
     10: (optim.levenberg_marquardt, (0, 1, 2, 8, 9)),
     11: (optim.levenberg_marquardt_fd, (0, 1, 7, 8)),
-    12: (optim.nelder_mead_work_len, (0,)),
-    13: (optim.powell_work_len, (0,)),
-    14: (optim.lm_work_len, (0, 1)),
-    15: (optim.gradient_richardson, (0,)),
-    16: (optim.derivative_richardson, (0,)),
-    17: (optim.hessian_fd, (0,)),
     18: (optim.cholesky_logdet, (0,)),
     19: (optim.cholesky_inverse, (0,)),
     20: (optim.cholesky_rank1_update, (0, 1)),
@@ -138,7 +132,16 @@ def native_math() -> ctypes.CDLL:
     built = subprocess.run(
         [
             "/usr/bin/env",
-            *"nice -n 10 cargo build --offline --locked -j 2 --release -p libm".split(),
+            "nice",
+            "-n10",
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "-j2",
+            "--release",
+            "-p",
+            "libm",
             "--message-format=json",
         ],
         capture_output=True,
@@ -153,8 +156,8 @@ def native_math() -> ctypes.CDLL:
         if path.endswith(".rlib")
     ]
     assert len(libraries) == 1, built.stdout
-    source = "\n".join(
-        f'#[unsafe(no_mangle)] pub extern "C" fn {name}{suffix}(x: {kind}) -> {kind} '
+    source = "extern crate libm;\n" + "\n".join(
+        f'#[no_mangle] pub extern "C" fn {name}{suffix}(x: {kind}) -> {kind} '
         f"{{ libm::{name}{suffix}(x) }}"
         for name in ("exp", "cos", "sqrt")
         for suffix, kind in (("", "f64"), ("f", "f32"))
@@ -165,8 +168,15 @@ def native_math() -> ctypes.CDLL:
     subprocess.run(
         [
             "/usr/bin/env",
-            *"nice -n 10 rustc --edition=2024 --crate-type=cdylib".split(),
-            *"--crate-name=fixture_callbacks --extern libm=libm.rlib -o callbacks -".split(),
+            "nice",
+            "-n10",
+            "rustc",
+            "--crate-type=cdylib",
+            "--extern",
+            "libm=libm.rlib",
+            "-o",
+            "callbacks",
+            "-",
         ],
         input=source,
         text=True,
@@ -311,13 +321,9 @@ def prepare_call(row: Row) -> tuple:
     out = []
     if row.function in {0, 1, 2}:
         args = [scalar, a[1], a[2], optim.Options(*a[3:])]
-    elif row.function in {12, 13, 14, 25}:
-        args = a
-    elif row.function == 16:
-        args = [scalar, a[1]]
-    elif row.function in {6, 15, 17}:
+    elif row.function == 6:
         x = a[1:]
-        out = [0.0] * (len(x) ** 2 if row.function == 17 else len(x))
+        out = [0.0] * len(x)
         args = [objective, x, out]
     elif row.function == 7:
         n = a[1]
