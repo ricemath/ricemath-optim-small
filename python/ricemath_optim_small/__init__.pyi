@@ -47,6 +47,39 @@ __all__ = [
     "jacobian_fd_f32",
     "options_default",
     "options_default_f32",
+    "Minimum",
+    "covariance",
+    "covariance_f32",
+    "covariance_unscaled",
+    "covariance_unscaled_f32",
+    "standard_errors",
+    "standard_errors_f32",
+    "correlation",
+    "correlation_f32",
+    "lm_work_len",
+    "lm_work_len_f32",
+    "levenberg_marquardt",
+    "levenberg_marquardt_f32",
+    "levenberg_marquardt_weighted",
+    "levenberg_marquardt_weighted_f32",
+    "levenberg_marquardt_fd",
+    "levenberg_marquardt_fd_f32",
+    "lm_robust_work_len",
+    "lm_robust_work_len_f32",
+    "levenberg_marquardt_robust",
+    "levenberg_marquardt_robust_f32",
+    "nelder_mead_work_len",
+    "nelder_mead_work_len_f32",
+    "nelder_mead",
+    "nelder_mead_f32",
+    "nelder_mead_bounded",
+    "nelder_mead_bounded_f32",
+    "powell_work_len",
+    "powell_work_len_f32",
+    "powell",
+    "powell_f32",
+    "powell_bounded",
+    "powell_bounded_f32",
 ]
 __version__: str
 
@@ -108,6 +141,14 @@ class Bracket:
     fb: float
     fc: float
     evaluations: int
+
+@dataclass(frozen=True)
+class Minimum:
+    value: float
+    iterations: int
+    evaluations: int
+    jacobians: int
+    stop: Stop
 
 @dataclass(frozen=True)
 class Derivative:
