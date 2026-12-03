@@ -104,7 +104,10 @@ my @work  = (0) x nelder_mead_work_len(2);
 nelder_mead( sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 }, \@point, undef, \@work );
 printf "nelder_mead x = %.2f %.2f\n", @point;
 
-my $done = eval { golden( sub { $_[0] }, 1, 1 ); 1 };
+my $done = eval {
+    golden( sub { $_[0] }, 1, 1 );
+    1;
+};
 if ( !$done && ref $@ && $@->isa('Math::RiceMath::OptimSmall::Error::InvalidInput') ) {
     printf "error: %s in %s\n", $@->kind_name, $@->field;
 }
