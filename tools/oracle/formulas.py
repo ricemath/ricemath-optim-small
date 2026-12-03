@@ -124,44 +124,72 @@ ELL_W = (1.0, 10.0, 100.0, 1000.0)
 ELL_C = (1.0, -1.0, 2.0, 0.5)
 
 
+def _fn_sphere3(x: list, m: Num) -> object:
+    c = m.c
+    a, b, d = x[0] - c(1.0), x[1] + c(2.0), x[2] - c(0.5)
+    return a * a + b * b + d * d
+
+
+def _fn_rosenbrock(x: list, m: Num) -> object:
+    c = m.c
+    a = x[1] - x[0] * x[0]
+    b = c(1.0) - x[0]
+    return c(100.0) * (a * a) + b * b
+
+
+def _fn_beale(x: list, m: Num) -> object:
+    c = m.c
+    y = x[1]
+    a = c(1.5) - x[0] + x[0] * y
+    b = c(2.25) - x[0] + x[0] * (y * y)
+    d = c(2.625) - x[0] + x[0] * (y * y * y)
+    return a * a + b * b + d * d
+
+
+def _fn_booth(x: list, m: Num) -> object:
+    c = m.c
+    a = x[0] + c(2.0) * x[1] - c(7.0)
+    b = c(2.0) * x[0] + x[1] - c(5.0)
+    return a * a + b * b
+
+
+def _fn_ellipse4(x: list, m: Num) -> object:
+    c = m.c
+    s = c(0.0)
+    for xi, w, ci in zip(x, ELL_W, ELL_C, strict=True):
+        d = xi - c(ci)
+        s = s + c(w) * (d * d)
+    return s
+
+
+def _fn_far2(x: list, m: Num) -> object:
+    c = m.c
+    a, b = x[0] - c(100.5), x[1] + c(50.25)
+    return a * a + c(2.0) * (b * b)
+
+
+def _fn_offset2(x: list, m: Num) -> object:
+    c = m.c
+    a, b = x[0] - c(0.5), x[1] - c(0.25)
+    return c(100.0) + (a * a + b * b)
+
+
+def _fn_nan(_x: list, m: Num) -> object:
+    return mp.nan if m.mp else m.dtype(np.nan)
+
+
+FN_TABLE = {
+    "sphere3": _fn_sphere3, "rosenbrock": _fn_rosenbrock, "beale": _fn_beale,
+    "booth": _fn_booth, "ellipse4": _fn_ellipse4, "far2": _fn_far2,
+    "offset2": _fn_offset2, "nan_fn": _fn_nan,
+}
+
+
 def fn(name: str, x: list, m: Num) -> object:
     """Return the n-D problem `name` at x (the order of operations of problems.rs)."""
-    c = m.c
-    value = None
-    if name == "sphere3":
-        a, b, d = x[0] - c(1.0), x[1] + c(2.0), x[2] - c(0.5)
-        value = a * a + b * b + d * d
-    elif name == "rosenbrock":
-        a = x[1] - x[0] * x[0]
-        b = c(1.0) - x[0]
-        value = c(100.0) * (a * a) + b * b
-    elif name == "beale":
-        y = x[1]
-        a = c(1.5) - x[0] + x[0] * y
-        b = c(2.25) - x[0] + x[0] * (y * y)
-        d = c(2.625) - x[0] + x[0] * (y * y * y)
-        value = a * a + b * b + d * d
-    elif name == "booth":
-        a = x[0] + c(2.0) * x[1] - c(7.0)
-        b = c(2.0) * x[0] + x[1] - c(5.0)
-        value = a * a + b * b
-    elif name == "ellipse4":
-        s = c(0.0)
-        for xi, w, ci in zip(x, ELL_W, ELL_C, strict=True):
-            d = xi - c(ci)
-            s = s + c(w) * (d * d)
-        value = s
-    elif name == "far2":
-        a, b = x[0] - c(100.5), x[1] + c(50.25)
-        value = a * a + c(2.0) * (b * b)
-    elif name == "offset2":
-        a, b = x[0] - c(0.5), x[1] - c(0.25)
-        value = c(100.0) + (a * a + b * b)
-    elif name == "nan_fn":
-        value = mp.nan if m.mp else m.dtype(np.nan)
-    else:
+    if name not in FN_TABLE:
         raise ValueError(name)
-    return value
+    return FN_TABLE[name](x, m)
 
 
 # name -> (start point, closed-form minimizer: float64 literals or exact decimal texts)
