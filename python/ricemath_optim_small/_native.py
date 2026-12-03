@@ -21,7 +21,8 @@ class LibraryNotFoundError(OSError):
 
 def _default_path() -> Path:
     suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
-    return ROOT / "target" / "release" / f"libricemath_optim_small_capi{suffix}"
+    prefix = "" if sys.platform == "win32" else "lib"
+    return ROOT / "target" / "release" / f"{prefix}ricemath_optim_small_capi{suffix}"
 
 
 def _record(name: str, fields: list[tuple[str, type]]) -> type[c.Structure]:
