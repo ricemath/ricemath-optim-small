@@ -12,17 +12,13 @@ my %schemas = (
         'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason',
 );
 
-sub typed_field {
-    my ( $type, $field ) = @_;
-    my ( $t, $key ) = split /:/xms, $field;
-    return ( $t eq 't' ? $type : $t, $key );
-}
-
 sub layout {
     my $class = (caller)[0];
     my $type  = $class =~ s/F32\z//xms ? 'float' : 'double';
     $class =~ s/.*:://xms;
-    return map { typed_field( $type, $_ ) } split /\s+/xms, $schemas{$class};
+    my $schema = $schemas{$class};
+    $schema =~ s/\bt:/$type:/gxms;
+    return split /[:\s]+/xms, $schema;
 }
 
 package Math::RiceMath::OptimSmall::FFI::Options;
@@ -75,8 +71,7 @@ sub library {
         if !-f $path;
     my $loaded = FFI::Platypus->new( api => 2 );
     $loaded->lib($path);
-    $ffi = $loaded;
-    return $ffi;
+    return $ffi = $loaded;
 }
 
 sub record_class {
@@ -99,10 +94,9 @@ sub callback {
                         ? $ptr
                         : $native->cast( 'opaque', "$t\[$n\]", $ptr );
                     $answer = $token eq '3' ? $function->( $input, $r ) : $function->($input);
-                    if ( $token eq '3' ) {
-                        @{$r} = map { defined $r->[$_] ? 0 + $r->[$_] : 0 + 'NaN' } 0 .. $len - 1;
-                    }
-                    else { $answer = 0 + $answer; }
+                    @{$r} = map { defined $r->[$_] ? 0 + $r->[$_] : 0 + 'NaN' }
+                        0 .. ( $len // 0 ) - 1;
+                    $answer = 0 + $answer if $token ne '3';
                     1;
                 };
                 if ( !$ok ) { $state->{exception} = $EVAL_ERROR; $state->{failed} = 1; }

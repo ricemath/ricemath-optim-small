@@ -43,13 +43,11 @@ Math::RiceMath::OptimSmall - Small, dense numerical optimization through the C l
     use Math::RiceMath::OptimSmall qw(golden);
     my $minimum = golden(sub { ($_[0] - 2)**2 }, 0, 4);
 
-=head1 DESCRIPTION
-
-Optional exports; _f32 uses float arithmetic. Arrays are references; matrices
-are row-major. Mutable arrays preserve C mutations even on errors. Options
-are optional hash references; omitted fields use the C precision's defaults.
-Scalar callbacks take a number; array callbacks take an input array reference.
-Jacobian callbacks also take an output array reference to fill synchronously.
+Arrays are references; matrices are row-major; mutations survive errors.
+Options are optional hash references with C defaults for omitted fields.
+Scalar callbacks take a number, array callbacks an input array reference;
+Jacobian callbacks also receive an output array reference to fill.
+The _f32 functions use float arithmetic.
 
 =head1 FUNCTIONS
 
