@@ -7,23 +7,21 @@ use Symbol   qw(qualify_to_ref);
 use Math::RiceMath::OptimSmall::FFI;
 our $VERSION = '0.1.0';
 our @EXPORT_OK;
-my @table = (
-    [ 'golden',                'f a b options', '1 ctx a b options res',   'Scalar' ],
-    [ 'bracket_min',           'f a b options', '1 ctx a b options res',   'Bracket' ],
-    [ 'brent_min',             'f a b options', '1 ctx a b options res',   'Scalar' ],
-    [ 'gradient_richardson',   'f x g',         '2 ctx +x #x +g #g evals', 'count' ],
-    [ 'derivative_richardson', 'f x',           '1 ctx x val evals',       'derivative' ],
-    [ 'gradient_fd',           'f x g',         '2 ctx +x #x +g #g evals', 'count' ],
-    [   'jacobian_fd', 'f x r0 jac work', '3 ctx +x #x +r0 #r0 +jac #jac +work #work evals',
-        'count'
-    ],
-    [ 'hessian_fd',            'f x hess', '2 ctx +x #x +hess #hess evals', 'count' ],
-    [ 'cholesky_factor',       'a n',      '+a #a n',                       'none' ],
-    [ 'cholesky_solve',        'l n b',    '+l #l n +b #b',                 'none' ],
-    [ 'cholesky_logdet',       'l n',      '+l #l n val',                   'value' ],
-    [ 'cholesky_inverse',      'l n out',  '+l #l n +out #out',             'none' ],
-    [ 'cholesky_rank1_update', 'l n v',    '+l #l n +v #v',                 'none' ],
-);
+my @table = map { [ split /[|]/xms, $_ ] } split /\n/xms, <<'TABLE';
+golden|f a b options|1 ctx a b options res|Scalar
+bracket_min|f a b options|1 ctx a b options res|Bracket
+brent_min|f a b options|1 ctx a b options res|Scalar
+gradient_richardson|f x g|2 ctx +x #x +g #g evals|count
+derivative_richardson|f x|1 ctx x val evals|derivative
+gradient_fd|f x g|2 ctx +x #x +g #g evals|count
+jacobian_fd|f x r0 jac work|3 ctx +x #x +r0 #r0 +jac #jac +work #work evals|count
+hessian_fd|f x hess|2 ctx +x #x +hess #hess evals|count
+cholesky_factor|a n|+a #a n|none
+cholesky_solve|l n b|+l #l n +b #b|none
+cholesky_logdet|l n|+l #l n val|value
+cholesky_inverse|l n out|+l #l n +out #out|none
+cholesky_rank1_update|l n v|+l #l n +v #v|none
+TABLE
 
 for my $row (@table) {
     for my $single ( 0, 1 ) {
@@ -55,35 +53,19 @@ Jacobian callbacks also take an output array reference to fill synchronously.
 
 =head1 FUNCTIONS
 
-=over 4
-
-=item golden(f, a, b, options), golden_f32
-
-=item bracket_min(f, a, b, options), bracket_min_f32
-
-=item brent_min(f, a, b, options), brent_min_f32
-
-=item gradient_richardson(f, x, g), gradient_richardson_f32
-
-=item derivative_richardson(f, x), derivative_richardson_f32
-
-=item gradient_fd(f, x, g), gradient_fd_f32
-
-=item jacobian_fd(f, x, r0, jac, work), jacobian_fd_f32
-
-=item hessian_fd(f, x, hess), hessian_fd_f32
-
-=item cholesky_factor(a, n), cholesky_factor_f32
-
-=item cholesky_solve(l, n, b), cholesky_solve_f32
-
-=item cholesky_logdet(l, n), cholesky_logdet_f32
-
-=item cholesky_inverse(l, n, out), cholesky_inverse_f32
-
-=item cholesky_rank1_update(l, n, v), cholesky_rank1_update_f32
-
-=back
+C<golden(f,a,b,options)>, C<golden_f32>.
+C<bracket_min(f,a,b,options)>, C<bracket_min_f32>.
+C<brent_min(f,a,b,options)>, C<brent_min_f32>.
+C<gradient_richardson(f,x,g)>, C<gradient_richardson_f32>.
+C<derivative_richardson(f,x)>, C<derivative_richardson_f32>.
+C<gradient_fd(f,x,g)>, C<gradient_fd_f32>.
+C<jacobian_fd(f,x,r0,jac,work)>, C<jacobian_fd_f32>.
+C<hessian_fd(f,x,hess)>, C<hessian_fd_f32>.
+C<cholesky_factor(a,n)>, C<cholesky_factor_f32>.
+C<cholesky_solve(l,n,b)>, C<cholesky_solve_f32>.
+C<cholesky_logdet(l,n)>, C<cholesky_logdet_f32>.
+C<cholesky_inverse(l,n,out)>, C<cholesky_inverse_f32>.
+C<cholesky_rank1_update(l,n,v)>, C<cholesky_rank1_update_f32>.
 
 Minimizers return hash references: x, value, lo, hi, iterations, evaluations,
 stop. Brackets return a, b, c, fa, fb, fc, evaluations. Derivative Richardson
