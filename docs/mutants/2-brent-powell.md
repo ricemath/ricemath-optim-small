@@ -1,4 +1,4 @@
-40 previously uncaught; killed: verification pending; equivalent: 7.
+40 previously uncaught; killed: 33; equivalent: 7.
 
 Locations below use the packet's original lines; Hessian lines 248/249/267 are now 379/380/398.
 Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit tests.
@@ -38,3 +38,6 @@ The unrestricted 668-case sweep was started with cargo-mutants 27.1.0 and two wo
 (the repository CPU limit); it was stopped after 66 cases because its projected
 runtime exceeded this session. Verification targets the exact 40 listed mutations with `-F`.
 No production implementation or generated reference value was changed.
+
+The focused sweep caught 31 of 40 mutations; reruns caught the corrected Brent update
+and expansion-tie cases, giving 33 caught and the seven equivalent cases above.
