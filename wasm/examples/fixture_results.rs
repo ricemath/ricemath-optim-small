@@ -5,27 +5,6 @@ use ricemath_optim_small::{Float, Options};
 use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::Write;
 
-const PROBLEMS: [&str; 19] = [
-    "parabola",
-    "cosine",
-    "exp_lin",
-    "recip",
-    "offset",
-    "far",
-    "edge",
-    "nan_fn",
-    "sphere3",
-    "rosenbrock",
-    "beale",
-    "booth",
-    "ellipse4",
-    "far2",
-    "offset2",
-    "rosen_ls",
-    "exp_fit",
-    "quad_fit",
-    "circle",
-];
 const EXP_Y: [f64; 8] = [2.05, 1.18, 0.75, 0.43, 0.29, 0.15, 0.10, 0.06];
 const QUAD_Y: [f64; 6] = [1.1, 1.9, 3.2, 4.8, 7.1, 9.9];
 const CIRCLE: [(f64, f64); 6] = [
@@ -172,6 +151,9 @@ extern "C" fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64 {
     }
 }
 
+fn count(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(0))
+}
 fn num(s: &str) -> f64 {
     s.parse().unwrap_or(f64::NAN)
 }
@@ -194,20 +176,19 @@ fn defaults<T: Float>() -> [f64; 7] {
         f64::from(o.max_evals),
     ]
 }
-struct Call {
+struct Call<'a> {
     func: u32,
     args: Vec<f64>,
-    problem: &'static str,
+    problem: &'a str,
     error: Option<String>,
 }
+macro_rules! cat { ($($v:expr),+ $(,)?) => {{
+    let mut result = Vec::new(); $(result.extend($v);)+ result
+}}; }
 fn lens(v: &[f64]) -> Vec<f64> {
-    [
-        vec![f64::from(u32::try_from(v.len()).unwrap_or(0))],
-        v.to_vec(),
-    ]
-    .concat()
+    cat!([f64::from(u32::try_from(v.len()).unwrap_or(0))], v)
 }
-fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> {
+fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Option<Call<'static>> {
     let get = |n: &str| {
         head.iter()
             .position(|h| *h == n)
@@ -225,15 +206,7 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
             "gradient_richardson"
         };
     }
-    let problem = PROBLEMS
-        .iter()
-        .copied()
-        .find(|p| *p == get("problem"))
-        .unwrap_or(if get("function") == "error" {
-            "sphere3"
-        } else {
-            ""
-        });
+    let problem = get("problem");
     let o = row_options(&get, name, single);
     let x0 = list(
         if get("x") != "-" && file.contains("rich") || file.contains("hessian") {
@@ -314,13 +287,12 @@ fn arguments<'a>(
     let m = get("extra")
         .parse::<usize>()
         .unwrap_or_else(|_| rows_of(problem));
-    let cat = |v: Vec<Vec<f64>>| v.concat();
     let args = match *name {
         "golden" | "brent_min" | "bracket_min" => {
-            cat(vec![vec![0.0, num(get("a")), num(get("b"))], o.to_vec()])
+            cat!([0.0, num(get("a")), num(get("b"))], o)
         }
-        "nelder_mead" | "powell" => cat(vec![vec![0.0], o.to_vec(), x0]),
-        "gradient_fd" | "gradient_richardson" | "hessian_fd" => cat(vec![vec![0.0], x0]),
+        "nelder_mead" | "powell" => cat!([0.0], o, x0),
+        "gradient_fd" | "gradient_richardson" | "hessian_fd" => cat!([0.0], x0),
         "jacobian_fd" => {
             let mut r0 = vec![0.0; m];
             if single {
@@ -334,47 +306,32 @@ fn arguments<'a>(
             if get("variant") == "empty_r0" {
                 r0.clear();
             }
-            cat(vec![vec![0.0], lens(&x0), r0])
+            cat!([0.0], lens(&x0), r0)
         }
-        "levenberg_marquardt" => cat(vec![
-            vec![0.0, 1.0, f64::from(u32::try_from(m).unwrap_or(0))],
-            o.to_vec(),
-            x0,
-        ]),
-        "levenberg_marquardt_fd" => cat(vec![
-            vec![0.0, f64::from(u32::try_from(m).unwrap_or(0))],
-            o.to_vec(),
-            x0,
-        ]),
+        "levenberg_marquardt" => cat!([0.0, 1.0, count(m)], o, x0),
+        "levenberg_marquardt_fd" => cat!([0.0, count(m)], o, x0),
         "levenberg_marquardt_robust" => {
             let loss = ["linear", "soft_l1", "huber", "cauchy", "arctan"]
                 .iter()
                 .position(|l| *l == get("loss"))?;
-            cat(vec![
-                vec![
-                    0.0,
-                    1.0,
-                    f64::from(u32::try_from(m).unwrap_or(0)),
-                    f64::from(u32::try_from(loss).unwrap_or(0)),
-                    num(get("f_scale")),
-                ],
-                o.to_vec(),
-                start,
-            ])
+            cat!(
+                [0.0, 1.0, count(m), count(loss), num(get("f_scale"))],
+                o,
+                start
+            )
         }
-        "levenberg_marquardt_weighted" if m > 0 => cat(vec![
-            vec![0.0, 1.0, f64::from(u32::try_from(m).unwrap_or(0))],
-            lens(&list(get("weights"))),
-            o.to_vec(),
-            x0,
-        ]),
-        "nelder_mead_bounded" | "powell_bounded" => cat(vec![
-            vec![0.0],
-            o.to_vec(),
-            lens(&x0),
-            lens(&list(get("lower"))),
-            list(get("upper")),
-        ]),
+        "levenberg_marquardt_weighted" if m > 0 => {
+            cat!([0.0, 1.0, count(m)], lens(&list(get("weights"))), o, x0)
+        }
+        "nelder_mead_bounded" | "powell_bounded" => {
+            cat!(
+                [0.0],
+                o,
+                lens(&x0),
+                lens(&list(get("lower"))),
+                list(get("upper"))
+            )
+        }
         _ => return matrix_arguments(get, name, single),
     };
     Some(args)
@@ -392,12 +349,11 @@ fn matrix_arguments<'a>(
     .split(';')
     .collect();
     let p = |i: usize| parts.get(i).copied().unwrap_or("-");
-    let cat = |v: Vec<Vec<f64>>| v.concat();
     Some(match *name {
-        "covariance" => cat(vec![vec![num(p(0)), num(p(1)), num(p(3))], list(p(2))]),
+        "covariance" => cat!([num(p(0)), num(p(1)), num(p(3))], list(p(2))),
         "cholesky_solve" => {
             let mut l = Vec::new();
-            let a = cat(vec![vec![num(p(0))], list(p(1))]);
+            let a = cat!([num(p(0))], list(p(1)));
             let r = if single {
                 call::<f32>(3, &a, &mut l)
             } else {
@@ -407,14 +363,14 @@ fn matrix_arguments<'a>(
                 *name = "cholesky_factor";
                 a
             } else {
-                cat(vec![vec![num(p(0))], lens(&l), list(p(2))])
+                cat!([num(p(0))], lens(&l), list(p(2)))
             }
         }
         "cholesky_logdet" | "cholesky_inverse" | "standard_errors" | "correlation" => {
-            cat(vec![vec![num(p(0))], list(p(1))])
+            cat!([num(p(0))], list(p(1)))
         }
-        "cholesky_rank1_update" => cat(vec![vec![num(p(0))], lens(&list(p(1))), list(p(2))]),
-        "covariance_unscaled" => cat(vec![vec![num(p(0)), num(p(1))], list(p(2))]),
+        "cholesky_rank1_update" => cat!([num(p(0))], lens(&list(p(1))), list(p(2))),
+        "covariance_unscaled" => cat!([num(p(0)), num(p(1))], list(p(2))),
         _ => return None,
     })
 }
@@ -479,18 +435,10 @@ fn run() -> Result<(), String> {
                     (Err(Fault::Core(f)), Some(e))
                         if f.detail().code & 255 >= 1 && !e.is_empty() =>
                     {
-                        (
-                            f.detail().code,
-                            String::from_utf8_lossy(
-                                &f.detail()
-                                    .field
-                                    .iter()
-                                    .map(|b| b.to_ne_bytes().first().copied().unwrap_or(0))
-                                    .take_while(|b| *b != 0)
-                                    .collect::<Vec<_>>(),
-                            )
-                            .into_owned(),
-                        )
+                        let detail = f.detail();
+                        // SAFETY: detail.field is a live, nul-terminated C character array.
+                        let field = unsafe { core::ffi::CStr::from_ptr(detail.field.as_ptr()) };
+                        (detail.code, field.to_string_lossy().into_owned())
                     }
                     (r, e) => return Err(format!("{file} {line}: got {r:?}, row error {e:?}")),
                 };
