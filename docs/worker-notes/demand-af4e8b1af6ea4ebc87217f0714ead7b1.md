@@ -15,3 +15,4 @@ Gate rerun with workspace Go caches has passed Rust, no_std, documentation and m
 - 2026-12-03T17:53:09Z launcher: no commit for 60 s; 430 s elapsed. Files changed so far: docs/worker-notes/demand-af4e8b1af6ea4ebc87217f0714ead7b1.md, perl/t/20-docs.t, perl/t/21-dist.t.
 Go lint reports 0 issues; the full gate is now running Go race tests and benchmarks with workspace caches and temporary builds.
 Go race tests and benchmarks passed; cross-platform Go builds are rebuilding against the new cache. No new code or lint failures have appeared.
+Gate passed Go cross builds, C smoke/example and WebAssembly builds/examples; Python replay failed because its temporary callback links libm built by an incompatible rustc. Inspecting compiler selection without editing protected files.
