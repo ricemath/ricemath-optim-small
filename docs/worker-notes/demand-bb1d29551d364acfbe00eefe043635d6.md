@@ -6,3 +6,4 @@ Ruff, pyright, and refurb passed; the first runtime check caught arithmetic wrap
 Focused validation passed: 195 Python tests in 1.94 seconds, replaying all 888 reference rows. Pyright, refurb, configured ruff check, and format check passed; replay has 12 non-dunder functions and 390 lines. Starting the full gate.
 Verified the unset-variable failure in a separate pytest subprocess: both replay tests fail and name RICEMATH_OPTIM_SMALL_RESULTS. The full gate is still running.
 The full gate passed Rust checks but stopped because staticcheck tried to write its cache outside the writable sandbox. Retrying with tool caches redirected to /tmp; no repository configuration change.
+- 2026-12-03T15:18:56Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-bb1d29551d364acfbe00eefe043635d6.md, python/tests/test_replay.py.
