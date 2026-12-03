@@ -435,7 +435,7 @@ mod tests {
         let used = simplex.step(
             &mut |_| {
                 calls += 1;
-                1.0
+                0.0
             },
             (0, 1, 0),
             &[0.0],
