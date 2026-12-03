@@ -275,9 +275,24 @@ def _result(result: str, outputs: dict[str, object]) -> object:
     }[result]()
 
 
+_WORK_LEN = {
+    "nelder_mead_work_len": "n",
+    "powell_work_len": "n",
+    "lm_work_len": "m n",
+    "lm_robust_work_len": "m n",
+}
+
+
 def _make(name: str, *, single: bool) -> Callable[..., object]:
     """Make one public function: its name, signature and documentation come from the table."""
-    names = _TABLE[name][0].split()
+    names = (_WORK_LEN[name] if name in _WORK_LEN else _TABLE[name][0]).split()
+    native = (
+        c.CFUNCTYPE(c.c_size_t, *([c.c_size_t] * len(names)))(
+            ("rm_optimsmall_" + name, _native.LIB)
+        )
+        if name in _WORK_LEN
+        else None
+    )
     signature = inspect.Signature(
         [
             inspect.Parameter(
@@ -292,6 +307,8 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
+        if native is not None:
+            return native(*bound.arguments.values())
         return _invoke(name, bound.arguments.copy(), single=single)
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
@@ -300,39 +317,8 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
     return function
 
 
-_WORK_LEN = {
-    "nelder_mead_work_len": "n",
-    "powell_work_len": "n",
-    "lm_work_len": "m n",
-    "lm_robust_work_len": "m n",
-}
-
-
-def _make_work_len(name: str, names: list[str]) -> Callable[..., int]:
-    """Make a workspace-length function; the C library has one export for both precisions."""
-    native = getattr(_native.LIB, "rm_optimsmall_" + name)
-    native.argtypes = [c.c_size_t] * len(names)
-    native.restype = c.c_size_t
-
-    signature = inspect.Signature(
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
-    )
-
-    def function(*args: int, **kwargs: int) -> int:
-        bound = signature.bind(*args, **kwargs)
-        return native(*bound.arguments.values())
-
-    function.__name__ = function.__qualname__ = name
-    function.__doc__ = f"Call `rm_optimsmall_{name}` (arguments: {', '.join(names)})."
-    function.__signature__ = signature  # type: ignore[attr-defined]
-    return function
-
-
 PUBLIC = {}
-for _name, _params in _WORK_LEN.items():
-    _function = _make_work_len(_name, _params.split())
-    PUBLIC[_name] = PUBLIC[_name + "_f32"] = _function
-for _name in _TABLE:
+for _name in _TABLE.keys() | _WORK_LEN.keys():
     for _single in (False, True):
         _function = _make(_name, single=_single)
         PUBLIC[_function.__name__] = _function
