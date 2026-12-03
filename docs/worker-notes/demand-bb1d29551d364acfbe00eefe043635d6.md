@@ -7,3 +7,4 @@ Focused validation passed: 195 Python tests in 1.94 seconds, replaying all 888 r
 Verified the unset-variable failure in a separate pytest subprocess: both replay tests fail and name RICEMATH_OPTIM_SMALL_RESULTS. The full gate is still running.
 The full gate passed Rust checks but stopped because staticcheck tried to write its cache outside the writable sandbox. Retrying with tool caches redirected to /tmp; no repository configuration change.
 - 2026-12-03T15:18:56Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-bb1d29551d364acfbe00eefe043635d6.md, python/tests/test_replay.py.
+Gate retry passed Rust, C, JavaScript, fixture, and lint checks and rebuilt the Go cache in /tmp. It is now running Go static analysis. No additional source changes are needed.
