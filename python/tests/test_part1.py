@@ -234,9 +234,11 @@ def test_core_bits(name: str, variant: int, expected: str, *, single: bool) -> N
         values = (*lower, *vector)
     else:
         values = output if result is None else [result]
-    assert [
-        struct.pack(">f" if single else ">d", value).hex() for value in values
-    ] == expected.split(",")
+    # Pack f32 directly rather than comparing its promoted Python float bits.
+    bits = [
+        int.from_bytes(struct.pack("<f" if single else "<d", value), "little") for value in values
+    ]
+    assert bits == [int(word, 16) for word in expected.split(",")]
     assert x == [z]
 
 
@@ -247,42 +249,16 @@ def test_core_bits(name: str, variant: int, expected: str, *, single: bool) -> N
 def test_error_detail(name: str, *, single: bool) -> None:
     """Given invalid inputs in each module, when called, then error metadata stays intact."""
     options = dataclasses.replace(optim.options_default(), xtol_abs=-1)
-    cases = {
-        "golden": (
-            [square, 0.0, 1.0, options],
-            1281,
-            "xtol_abs",
-            4,
-            "must be finite and at least 0",
-            optim.InvalidInputError,
-        ),
-        "brent_min": (
-            [square, 0.0, 1.0, options],
-            1281,
-            "xtol_abs",
-            4,
-            "must be finite and at least 0",
-            optim.InvalidInputError,
-        ),
-        "bracket_min": (
-            [square, 1.0, 1.0],
-            1025,
-            "b",
-            3,
-            "must differ from a",
-            optim.InvalidInputError,
-        ),
-        "gradient_fd": (
-            [identity, [], []],
-            769,
-            "x",
-            2,
-            "must be nonempty and finite",
-            optim.InvalidInputError,
-        ),
-        "cholesky_factor": ([[-1.0], 1], 4, "", None, "", optim.NotPositiveDefiniteError),
-    }
-    args, status, field, position, reason, error_type = cases[name]
+    if name in {"golden", "brent_min"}:
+        args = [square, 0.0, 1.0, options]
+        status, field, position, reason = 1281, "xtol_abs", 4, "must be finite and at least 0"
+    else:
+        args, status, field, position, reason = {
+            "bracket_min": ([square, 1.0, 1.0], 1025, "b", 3, "must differ from a"),
+            "gradient_fd": ([identity, [], []], 769, "x", 2, "must be nonempty and finite"),
+            "cholesky_factor": ([[-1.0], 1], 4, "", None, ""),
+        }[name]
+    error_type = optim.NotPositiveDefiniteError if status == 4 else optim.InvalidInputError
     with pytest.raises(error_type) as caught:
         getattr(optim, name + ("_f32" if single else ""))(*args)
     error = caught.value
