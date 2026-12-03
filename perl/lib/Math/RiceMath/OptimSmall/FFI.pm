@@ -232,16 +232,16 @@ sub invoke {
         push @types, $type;
         push @args,  $value;
     }
+    return $state->{native}->function( "rm_optimsmall_$name", \@types, 'size_t' )->call(@args)
+        if $result eq 'size';
     my $status = $state->{native}->function( 'rm_optimsmall_' . $name . ( $single ? '_f32' : q{} ),
         [ @types, 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
         ->call( @args, $state->{detail} );
     croak $state->{exception}                                             if $state->{failed};
     Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
     return {
-        map { $_ => $output->$_ }
-            $result eq 'Scalar'
-        ? qw(x value lo hi iterations evaluations stop)
-        : qw(a b c fa fb fc evaluations)
+        ( $result eq 'Minimum' ? ( x => $values{x} ) : () ),
+        map { $_ => $output->$_ } @{ $fields{$result} }
         }
         if $output;
     return { value => $state->{val}, evaluations => $state->{evals} } if $result eq 'derivative';
