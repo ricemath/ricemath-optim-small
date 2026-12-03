@@ -33,7 +33,7 @@ fn hessian_samples_both_sides_in_prescribed_order() {
 #[test]
 fn simplex_initial_vertex_may_land_exactly_on_upper_bound() {
     let mut seen = Vec::new();
-    let mut x = [0.0];
+    let mut x = [0.0_f64];
     let mut o = Options::default();
     o.max_evals = 2;
     let _ = nelder_mead_bounded(|v| { seen.push(v[0]); 1.0 }, &mut x, &[-1.0], &[0.05], &o, &mut [0.0; 7]);
@@ -45,7 +45,7 @@ fn powell_line_budget_is_independent_of_outer_iteration_limit() {
     let mut o = Options::default();
     o.max_iter = 1;
     o.max_evals = 2;
-    let mut x = [0.0];
+    let mut x = [0.0_f64];
     let mut calls = 0;
     let e = powell(|v| { calls += 1; (v[0] - 3.0).powi(2) }, &mut x, &o, &mut [0.0; 4]).unwrap_err();
     assert!(x[0] > 2.999 && x[0] < 3.001);
