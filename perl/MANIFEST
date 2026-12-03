@@ -4,3 +4,6 @@ MANIFEST
 Makefile.PL
 lib/Math/RiceMath/OptimSmall.pm
 t/00-dist.t
+lib/Math/RiceMath/OptimSmall/FFI.pm
+lib/Math/RiceMath/OptimSmall/Error.pm
+t/02-part2.t
