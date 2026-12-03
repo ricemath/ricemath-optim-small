@@ -4,24 +4,18 @@ export const STATUS: Readonly<{ OK: 0; INVALID_INPUT: 1; NON_FINITE_VALUE: 2; IT
 
 export class OptimSmallError extends Error {
   constructor(status: number, code: string, input: string, reason: string, values?: number[]);
-  /** Full status: the C code, or 100 for a malformed call. */
-  status: number;
-  /** Name of the error kind. */
-  code: string;
-  /** Detail field: the name of the failed input, empty if none. */
-  input: string;
+  status: number; // the C code, or 100 for a malformed call
+  code: string; // name of the error kind
+  input: string; // detail field: the failed input, empty if none
   reason: string;
-  /** Raw result list; the best point after an iteration limit. */
-  values: number[];
+  values: number[]; // raw result list
 }
 
 export interface Options { xtol_abs: number; xtol_rel: number; ftol_abs: number; ftol_rel: number; gtol: number; max_iter: number; max_evals: number }
 
 export type Loss = 'linear' | 'softL1' | 'huber' | 'cauchy' | 'arctan' | number;
 export type Numbers = ArrayLike<number>;
-/** A count above 2^53 is a bigint. */
-export type Count = number | bigint;
-/** Callback that fills `out` (the residuals or the Jacobian, row-major). */
+export type Count = number | bigint; // above 2^53 a bigint
 export type Fill = (x: number[], out: Float64Array) => void;
 
 export interface Scalar { readonly x: number; readonly value: number; readonly bracket: readonly [number, number]; readonly iterations: number; readonly evaluations: number; readonly stop: number }

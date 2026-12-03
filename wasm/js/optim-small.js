@@ -1,7 +1,6 @@
 // JavaScript wrapper of the optim-small WebAssembly module (ES module, Node 22 and browsers).
 // The wrapper computes nothing: every number comes from the module.
 
-/** @typedef {{name:string, kind:string}} Param */
 /** Status codes: the C error kinds and the wire status of a malformed call. */
 export const STATUS = Object.freeze({
   OK: 0,
@@ -70,7 +69,6 @@ const TABLE = [
   member,
   name,
   result,
-  /** @type {Param[]} */
   params: spec.split(' ').map((t) => ({ name: t.split(':')[0], kind: t.split(':')[1] ?? 'n' })),
 }));
 
@@ -92,18 +90,15 @@ function decode(result, out, flat) {
       return Object.freeze({ a: out[0], b: out[1], c: out[2], fa: out[3], fb: out[4], fc: out[5], evaluations: out[6] });
     case 'minimum':
       return Object.freeze({ value: out[0], iterations: out[1], evaluations: out[2], jacobians: out[3], stop: out[4], x: list(5) });
-    case 'derivative':
-      return Object.freeze({ derivative: out[0], evaluations: out[1] });
+    case 'derivative': return Object.freeze({ derivative: out[0], evaluations: out[1] });
     case 'gradient':
     case 'hessian':
     case 'jacobian':
       return Object.freeze({ evaluations: out[0], [result]: list(1) });
     case 'rank1':
       return Object.freeze({ factor: list(0, flat[0] * flat[0]), v: list(flat[0] * flat[0]) });
-    case 'count':
-      return count(out[0]);
-    case 'number':
-      return out[0];
+    case 'count': return count(out[0]);
+    case 'number': return out[0];
     default:
       return list(0);
   }
