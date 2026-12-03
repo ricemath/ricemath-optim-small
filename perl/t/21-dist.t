@@ -9,9 +9,9 @@ use File::Path qw(make_path);
 use File::Copy qw(copy);
 use File::Spec;
 use File::Basename qw(dirname);
-use FindBin qw($Bin);
-use Cwd     qw(abs_path getcwd);
-use Carp    qw(croak);
+use FindBin        qw($Bin);
+use Cwd            qw(abs_path getcwd);
+use Carp           qw(croak);
 
 my $dist = abs_path("$Bin/..");
 
@@ -22,7 +22,7 @@ my $temp = tempdir( CLEANUP => 1 );
 open my $manifest, q{<}, "$dist/MANIFEST" or croak "Cannot open MANIFEST: $OS_ERROR";
 my @lines = <$manifest>;
 chomp @lines;
-my @files = grep { length } @lines;
+my @files = grep {length} @lines;
 close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 for my $name (@files) {
     make_path( dirname("$temp/$name") );
@@ -36,7 +36,7 @@ my $perl = $EXECUTABLE_NAME;
 # Run a command (list form), return its merged output; status is left in $CHILD_ERROR.
 sub run {
     my (@command) = @_;
-    my $pid = open my $pipe, q{-|};
+    my $pid       = open my $pipe, q{-|};
     croak "Cannot fork: $OS_ERROR" if !defined $pid;
     if ( !$pid ) {
         open STDERR, q{>&}, \*STDOUT or croak "Cannot dup STDERR: $OS_ERROR";

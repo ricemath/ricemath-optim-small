@@ -36,7 +36,8 @@ if ( !$pid ) {
     exec $EXECUTABLE_NAME, '-I', "$root/perl/lib", "$root/perl/examples/example.pl"
         or croak "Cannot run example: $OS_ERROR";
 }
-my $output = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> } // q{};
+my $output = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> }
+    // q{};
 close $pipe;    ## no critic (InputOutput::RequireCheckedClose) -- status is read from CHILD_ERROR
 is $CHILD_ERROR, 0, 'example exits with status 0';
 my @want = split /\n/xms, $expected // q{};
