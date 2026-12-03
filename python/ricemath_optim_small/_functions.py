@@ -33,7 +33,7 @@ _RESULTS = {
         name,
         [
             (field, Stop if field == "stop" else float if kind == c.c_double else int)
-            for field, kind in _native.STRUCTS[False][key]._fields_
+            for field, kind, *_ in _native.STRUCTS[False][key]._fields_
         ],
         frozen=True,
         namespace={"__module__": __name__, "__doc__": f"Immutable {key} record."},
@@ -166,7 +166,7 @@ def _callback(
     return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
 
 
-def _options(options: Options | None, *, single: bool) -> object:
+def _options(options: object, *, single: bool) -> object:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
