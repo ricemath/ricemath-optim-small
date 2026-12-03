@@ -1,92 +1,53 @@
+package Math::RiceMath::OptimSmall::FFI;
 use 5.020;
 use strict;
 use warnings;
-
+## no critic (Modules::ProhibitMultiplePackages) -- C records need separate layout classes.
 package Math::RiceMath::OptimSmall::FFI::Options;
 use FFI::Platypus::Record;
-record_layout_1(
-    'double' => 'xtol_abs',
-    'double' => 'xtol_rel',
-    'double' => 'ftol_abs',
-    'double' => 'ftol_rel',
-    'double' => 'gtol',
-    'uint32' => 'max_iter',
-    'uint32' => 'max_evals'
-);
+record_layout_1( map { 'double' => $_ } qw(xtol_abs xtol_rel ftol_abs ftol_rel gtol),
+    map { 'uint32' => $_ } qw(max_iter max_evals) );
 
 package Math::RiceMath::OptimSmall::FFI::Scalar;
 use FFI::Platypus::Record;
 record_layout_1(
-    'double' => 'x',
-    'double' => 'value',
-    'double' => 'lo',
-    'double' => 'hi',
-    'uint32' => 'iterations',
-    'uint32' => 'evaluations',
-    'sint32' => 'stop'
+    map { 'double' => $_ } qw(x value lo hi),
+    map { 'uint32' => $_ } qw(iterations evaluations),
+    map { 'sint32' => $_ } qw(stop)
 );
 
 package Math::RiceMath::OptimSmall::FFI::Bracket;
 use FFI::Platypus::Record;
-record_layout_1(
-    'double' => 'a',
-    'double' => 'b',
-    'double' => 'c',
-    'double' => 'fa',
-    'double' => 'fb',
-    'double' => 'fc',
-    'uint32' => 'evaluations'
-);
-
-package Math::RiceMath::OptimSmall::FFI::OptionsF32;
-use FFI::Platypus::Record;
-record_layout_1(
-    'float'  => 'xtol_abs',
-    'float'  => 'xtol_rel',
-    'float'  => 'ftol_abs',
-    'float'  => 'ftol_rel',
-    'float'  => 'gtol',
-    'uint32' => 'max_iter',
-    'uint32' => 'max_evals'
-);
-
-package Math::RiceMath::OptimSmall::FFI::ScalarF32;
-use FFI::Platypus::Record;
-record_layout_1(
-    'float'  => 'x',
-    'float'  => 'value',
-    'float'  => 'lo',
-    'float'  => 'hi',
-    'uint32' => 'iterations',
-    'uint32' => 'evaluations',
-    'sint32' => 'stop'
-);
-
-package Math::RiceMath::OptimSmall::FFI::BracketF32;
-use FFI::Platypus::Record;
-record_layout_1(
-    'float'  => 'a',
-    'float'  => 'b',
-    'float'  => 'c',
-    'float'  => 'fa',
-    'float'  => 'fb',
-    'float'  => 'fc',
-    'uint32' => 'evaluations'
-);
+record_layout_1( map { 'double' => $_ } qw(a b c fa fb fc),
+    map { 'uint32' => $_ } qw(evaluations) );
 
 package Math::RiceMath::OptimSmall::FFI::Detail;
 use FFI::Platypus::Record;
 record_layout_1(
-    'sint32'      => 'code',
-    'uint32'      => 'set',
-    'uint64'      => 'expected',
-    'uint64'      => 'found',
-    'uint64'      => 'index',
-    'double'      => 'expected_value',
-    'double'      => 'found_value',
-    'string(32)'  => 'field',
-    'string(128)' => 'reason'
+    map { 'sint32'      => $_ } qw(code),
+    map { 'uint32'      => $_ } qw(set),
+    map { 'uint64'      => $_ } qw(expected found index),
+    map { 'double'      => $_ } qw(expected_value found_value),
+    map { 'string(32)'  => $_ } qw(field),
+    map { 'string(128)' => $_ } qw(reason)
 );
+
+package Math::RiceMath::OptimSmall::FFI::OptionsF32;
+use FFI::Platypus::Record;
+record_layout_1( map { 'float' => $_ } qw(xtol_abs xtol_rel ftol_abs ftol_rel gtol),
+    map { 'uint32' => $_ } qw(max_iter max_evals) );
+
+package Math::RiceMath::OptimSmall::FFI::ScalarF32;
+use FFI::Platypus::Record;
+record_layout_1(
+    map { 'float'  => $_ } qw(x value lo hi),
+    map { 'uint32' => $_ } qw(iterations evaluations),
+    map { 'sint32' => $_ } qw(stop)
+);
+
+package Math::RiceMath::OptimSmall::FFI::BracketF32;
+use FFI::Platypus::Record;
+record_layout_1( map { 'float' => $_ } qw(a b c fa fb fc), map { 'uint32' => $_ } qw(evaluations) );
 
 package Math::RiceMath::OptimSmall::FFI;
 use FFI::Platypus;
@@ -114,9 +75,95 @@ sub library {
     return $ffi;
 }
 
-sub record {
+sub record_class {
     my ( $name, $single ) = @_;
     return __PACKAGE__ . q{::} . $name . ( $single ? 'F32' : q{} );
+}
+
+sub callback {
+    my ( $native, $t, $pack, $token, $function, $state ) = @_;
+    return $native->closure(
+        sub {
+            my ( $ptr, $n, $out, $len ) = @_;
+            my $r      = [ ( 0 + 'NaN' ) x ( $len // 0 ) ];
+            my $answer = 0 + 'NaN';
+            if ( !$state->{failed} ) {
+                my $ok = eval {
+                    my $input
+                        = $token eq '1'
+                        ? $ptr
+                        : $native->cast( 'opaque', "$t\[$n\]", $ptr );
+                    $answer = $token eq '3' ? $function->( $input, $r ) : $function->($input);
+                    1;
+                };
+                if ( !$ok ) { $state->{exception} = $EVAL_ERROR; $state->{failed} = 1; }
+            }
+            if ( $token eq '3' ) {
+                $r = [ ( 0 + 'NaN' ) x $len ] if $state->{failed};
+                my $bytes = pack $pack, @{$r};
+                memcpy( $out, scalar_to_pointer($bytes), length $bytes );
+            }
+            return $state->{failed} ? 0 + 'NaN' : $answer;
+        }
+    );
+}
+
+sub argument {
+    my ( $token, $values, $buffers, $arrays, $keep, $state, $output, $single, $detail ) = @_;
+    my $native = library();
+    my $t      = $single ? 'float' : 'double';
+    my $pack   = $single ? 'f*'    : 'd*';
+    my ( $key, $type, $value ) = ( $token, 'opaque', undef );
+    if ( $token =~ /\A[123]\z/xms ) {
+        my %signature = (
+            1 => "($t,opaque)->$t",
+            2 => "(opaque,size_t,opaque)->$t",
+            3 => '(opaque,size_t,opaque,size_t,opaque)->void'
+        );
+        $type  = $signature{$token};
+        $value = callback( $native, $t, $pack, $token, $values->{f}, $state );
+        push @{$keep}, $value;
+        return ( $type, $value );
+    }
+    if ( $token eq 'options' ) {
+        my $class = record_class( 'Options', $single );
+        $value = $class->new;
+        $native->function( 'rm_optimsmall_options_default' . ( $single ? '_f32' : q{} ),
+            [ "record($class)*", 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
+            ->call( $value, $detail );
+        for my $field ( keys %{ $values->{options} // {} } ) {
+            $value->$field( $values->{options}{$field} );
+        }
+        $type = "record($class)*";
+        return ( $type, $value );
+    }
+    if ( $token eq 'res' ) {
+        $value = $output;
+        $type  = 'record(' . ref($output) . ')*';
+        return ( $type, $value );
+    }
+    if ( $token =~ /\A[+#]([a-z0-9_]+)\z/xms ) {
+        $key = $1;
+        if ( substr( $token, 0, 1 ) eq '#' ) { $type = 'size_t'; $value = @{ $values->{$key} }; }
+        else {
+            $buffers->{$key} = pack $pack, @{ $values->{$key} };
+            $buffers->{$key} .= pack $pack, 0 if !length $buffers->{$key};
+            $arrays->{$key} = $values->{$key};
+            $value = scalar_to_pointer( $buffers->{$key} );
+        }
+        return ( $type, $value );
+    }
+    if ( $token eq 'val' || $token eq 'evals' ) {
+        $buffers->{$key} = $token eq 'val' ? pack( $pack, 0 ) : pack( 'L', 0 );
+        $value = scalar_to_pointer( $buffers->{$key} );
+        return ( $type, $value );
+    }
+    if ( $token ne 'ctx' ) {
+        $value = $values->{$key};
+        $type  = $key eq 'n' ? 'size_t' : $t;
+    }
+
+    return ( $type, $value );
 }
 
 sub invoke {
@@ -131,81 +178,17 @@ sub invoke {
     my $t      = $single ? 'float' : 'double';
     my $pack   = $single ? 'f*'    : 'd*';
     my ( @args, @types, %buffers, %arrays, @keep );
-    my ( $exception, $failed );
+    my $state  = {};
     my $detail = Math::RiceMath::OptimSmall::FFI::Detail->new;
-    my $output = $result =~ /\A(?:Scalar|Bracket)\z/xms ? record( $result, $single )->new : undef;
+    my $output
+        = $result =~ /\A(?:Scalar|Bracket)\z/xms ? record_class( $result, $single )->new : undef;
 
     for my $token ( split /\s+/xms, $layout ) {
-        my ( $key, $type, $value ) = ( $token, 'opaque', undef );
-        if ( $token =~ /\A[123]\z/xms ) {
-            my %signature = (
-                1 => "($t,opaque)->$t",
-                2 => "(opaque,size_t,opaque)->$t",
-                3 => '(opaque,size_t,opaque,size_t,opaque)->void'
-            );
-            $type  = $signature{$token};
-            $value = $native->closure(
-                sub {
-                    my ( $ptr, $n, $out, $len ) = @_;
-                    my $r      = [ ( 0 + 'NaN' ) x ( $len // 0 ) ];
-                    my $answer = 0 + 'NaN';
-                    if ( !$failed ) {
-                        my $ok = eval {
-                            my $input
-                                = $token eq '1'
-                                ? $ptr
-                                : $native->cast( 'opaque', "$t\[$n\]", $ptr );
-                            $answer
-                                = $token eq '3' ? $values{f}->( $input, $r ) : $values{f}->($input);
-                            1;
-                        };
-                        if ( !$ok ) { $exception = $EVAL_ERROR; $failed = 1; }
-                    }
-                    if ( $token eq '3' ) {
-                        $r = [ ( 0 + 'NaN' ) x $len ] if $failed;
-                        my $bytes = pack $pack, @{$r};
-                        memcpy( $out, scalar_to_pointer($bytes), length $bytes );
-                    }
-                    return $failed ? 0 + 'NaN' : $answer;
-                }
-            );
-            push @keep, $value;
-        }
-        elsif ( $token eq 'options' ) {
-            my $class = record( 'Options', $single );
-            $value = $class->new;
-            $native->function( 'rm_optimsmall_options_default' . ( $single ? '_f32' : q{} ),
-                [ "record($class)*", 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ],
-                'sint32' )->call( $value, $detail );
-            for my $field ( keys %{ $values{options} // {} } ) {
-                $value->$field( $values{options}{$field} );
-            }
-            $type = "record($class)*";
-        }
-        elsif ( $token eq 'res' ) {
-            $value = $output;
-            $type  = 'record(' . ref($output) . ')*';
-        }
-        elsif ( $token =~ /\A[+#]([a-z0-9_]+)\z/xms ) {
-            $key = $1;
-            if ( substr( $token, 0, 1 ) eq '#' ) { $type = 'size_t'; $value = @{ $values{$key} }; }
-            else {
-                $buffers{$key} = pack $pack, @{ $values{$key} };
-                $buffers{$key} .= pack $pack, 0 if !length $buffers{$key};
-                $arrays{$key} = $values{$key};
-                $value = scalar_to_pointer( $buffers{$key} );
-            }
-        }
-        elsif ( $token eq 'val' || $token eq 'evals' ) {
-            $buffers{$key} = $token eq 'val' ? pack( $pack, 0 ) : pack( 'L', 0 );
-            $value = scalar_to_pointer( $buffers{$key} );
-        }
-        elsif ( $token ne 'ctx' ) {
-            $value = $values{$key};
-            $type  = $key eq 'n' ? 'size_t' : $t;
-        }
-        push @args,  $value;
+        my ( $type, $value )
+            = argument( $token, \%values, \%buffers, \%arrays, \@keep, $state, $output, $single,
+            $detail );
         push @types, $type;
+        push @args,  $value;
     }
     my $status = $native->function( 'rm_optimsmall_' . $name . ( $single ? '_f32' : q{} ),
         [ @types, 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
@@ -213,12 +196,14 @@ sub invoke {
     for my $key ( keys %arrays ) {
         @{ $arrays{$key} } = ( unpack $pack, $buffers{$key} )[ 0 .. $#{ $arrays{$key} } ];
     }
-    die $exception                                               if $failed;
+    croak $state->{exception}                                    if $state->{failed};
     Math::RiceMath::OptimSmall::Error->throw( $status, $detail ) if $status;
-    return { map { $_ => $output->$_ }
+    return {
+        map { $_ => $output->$_ }
             $result eq 'Scalar'
         ? qw(x value lo hi iterations evaluations stop)
-        : qw(a b c fa fb fc evaluations) }
+        : qw(a b c fa fb fc evaluations)
+        }
         if $output;
     my $value = unpack $pack, $buffers{val} // q{};
     my $count = unpack 'L', $buffers{evals} // q{};

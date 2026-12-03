@@ -71,15 +71,15 @@ ok !defined $pivot->found, 'absent numeric field';
 # Given a callback exception, when C returns, then the same object is rethrown.
 my $sentinel = bless {}, 'Local::CallbackError';
 is dies {
-    Math::RiceMath::OptimSmall::golden( sub { die $sentinel; }, -1, 1 );
+    Math::RiceMath::OptimSmall::golden( sub { croak $sentinel; }, -1, 1 );
 }, $sentinel, 'callback exception identity';
 
 # Given exported names, when POD is checked, then every name is documented.
 open my $pod, q{<}, 'perl/lib/Math/RiceMath/OptimSmall.pm' or croak $OS_ERROR;
-my $text = do { local $INPUT_RECORD_SEPARATOR; <$pod> };
+my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$pod> };
 close $pod or croak $OS_ERROR;
 for my $name (@Math::RiceMath::OptimSmall::EXPORT_OK) {
-    like $text, qr/\Q$name\E/xms, "$name has POD";
+    like $text, qr/\b\Q$name\E\b/xms, "$name has POD";
 }
 done_testing;
 __DATA__
