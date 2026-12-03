@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import ctypes as C
+import ctypes as c
 import dataclasses
 import enum
 import inspect
@@ -13,7 +13,7 @@ from . import _native
 from ._errors import check
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
 
 class Stop(enum.IntEnum):
@@ -96,17 +96,32 @@ _TABLE = {
 }
 
 
-def _guarded(state: list[Exception], call: Callable[[], float | None]) -> float:
+class _Capture:
+    """Keep a callback failure within the C boundary until the call returns."""
+
+    def __init__(self, state: list[BaseException]) -> None:
+        self.state = state
+
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, _kind: object, error: BaseException | None, _trace: object) -> bool:
+        if error is not None:
+            self.state.append(error)
+        return True
+
+
+def _guarded(state: list[BaseException], call: Callable[[], float | None]) -> float:
     """Run a Python callback; keep its exception and answer NaN."""
     if not state:
-        try:
+        with _Capture(state):
             return call() or 0.0
-        except Exception as error:
-            state.append(error)
     return math.nan
 
 
-def _callback(kind: str, single: bool, function: Callable[..., float | None], state: list) -> object:
+def _callback(
+    kind: str, function: Callable[..., float | None], state: list, *, single: bool
+) -> object:
     """Wrap a Python callable in the ctypes function type of the C callback."""
 
     def one(x: float, _ctx: object) -> float:
@@ -118,61 +133,67 @@ def _callback(kind: str, single: bool, function: Callable[..., float | None], st
     def vector(x: object, n: int, out: object, size: int, _ctx: object) -> None:
         values = [math.nan] * size
         _guarded(state, lambda: function(tuple(x[:n]), values))
-        out[:size] = values if not state else [math.nan] * size
+        for i, value in enumerate(values if not state else [math.nan] * size):
+            out[i] = value
 
-    return _native.argtype(kind, single)({"f1": one, "fn": many, "fv": vector}[kind])
+    return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
 
 
-def _options(options: Options | None, single: bool) -> object:
+def _options(options: Options | None, *, single: bool) -> object:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
         detail = _native.Detail()
-        check(_native.bind("options_default", single)(C.byref(struct), C.byref(detail)), detail)
+        check(_native.bind("options_default", single=single)(c.byref(struct), c.byref(detail)), detail)
         return struct
     for field in dataclasses.fields(Options):
         setattr(struct, field.name, getattr(options, field.name))
     return struct
 
 
-def _invoke(name: str, single: bool, values: dict[str, object]) -> object:  # noqa: C901
+def _invoke(name: str, values: dict[str, object], *, single: bool) -> object:
     """Call C function `name` with the marshalled values and convert the result."""
     _, layout, result = _TABLE[name]
-    t = C.c_float if single else C.c_double
+    t = c.c_float if single else c.c_double
     kinds = _native.PROTOTYPES[name].split()
-    state: list[Exception] = []
+    state: list[BaseException] = []
     keep: dict[str, object] = {}
     outputs: dict[str, object] = {
-        "res": _native.STRUCTS[single].get(result, C.c_int32)(),
+        "res": _native.STRUCTS[single].get(result, c.c_int32)(),
         "val": t(),
-        "evals": C.c_uint32(),
+        "evals": c.c_uint32(),
     }
     arguments: list[object] = []
-    for token, kind in zip(layout.split(), kinds, strict=True):
-        if token == "cb":
-            keep["f"] = _callback(kind, single, values["f"], state)
+    for part, kind in zip(layout.split(), kinds, strict=True):
+        if part == "cb":
+            keep["f"] = _callback(kind, values["f"], state, single=single)
             arguments.append(keep["f"])
-        elif token == "ctx":
+        elif part == "ctx":
             arguments.append(None)
-        elif token == "$options":
-            arguments.append(C.byref(_options(values["options"], single)))
-        elif token[0] == "$":
-            arguments.append(values[token[1:]])
-        elif token[0] == "@":
-            keep[token[1:]] = (t * len(values[token[1:]]))(*values[token[1:]])
-            arguments.append(keep[token[1:]])
-        elif token[0] == "#":
-            arguments.append(len(values[token[1:]]))
+        elif part == "$options":
+            arguments.append(c.byref(_options(values["options"], single=single)))
+        elif part[0] == "$":
+            arguments.append(values[part[1:]])
+        elif part[0] == "@":
+            keep[part[1:]] = (t * len(values[part[1:]]))(*values[part[1:]])
+            arguments.append(keep[part[1:]])
+        elif part[0] == "#":
+            arguments.append(len(values[part[1:]]))
         else:
-            arguments.append(C.byref(outputs[token]))
+            arguments.append(c.byref(outputs[part]))
     detail = _native.Detail()
-    code = _native.bind(name, single)(*arguments, C.byref(detail))
+    code = _native.bind(name, single=single)(*arguments, c.byref(detail))
     for written in _WRITTEN | {"l"} if name == "cholesky_rank1_update" else _WRITTEN:
         if isinstance(values.get(written), list):
             values[written][:] = list(keep[written])
     if state:
         raise state[0]
     check(code, detail)
+    return _result(result, outputs)
+
+
+def _result(result: str, outputs: dict[str, object]) -> object:
+    """Convert C outputs to immutable Python records or scalars."""
     if result in _RESULTS:
         struct = outputs["res"]
         fields = {f.name: getattr(struct, f.name) for f in dataclasses.fields(_RESULTS[result])}
@@ -187,7 +208,7 @@ def _invoke(name: str, single: bool, values: dict[str, object]) -> object:  # no
     }[result]()
 
 
-def _make(name: str, single: bool) -> Callable[..., object]:
+def _make(name: str, *, single: bool) -> Callable[..., object]:
     """Make one public function: its name, signature and documentation come from the table."""
     names = _TABLE[name][0].split()
     signature = inspect.Signature(
@@ -204,7 +225,7 @@ def _make(name: str, single: bool) -> Callable[..., object]:
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
-        return _invoke(name, single, dict(bound.arguments))
+        return _invoke(name, dict(bound.arguments), single=single)
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
     function.__doc__ = f"Call `rm_optimsmall_{function.__name__}` (arguments: {', '.join(names)})."
