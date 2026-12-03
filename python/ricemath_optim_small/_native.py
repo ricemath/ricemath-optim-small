@@ -101,7 +101,7 @@ FIXED = {
 }
 
 
-def _argtype(kind: str, single: bool) -> object:
+def argtype(kind: str, single: bool) -> object:
     t = C.c_float if single else C.c_double
     fixed = {
         "ctx": C.c_void_p,
@@ -127,7 +127,7 @@ def load() -> C.CDLL:
     lib = C.CDLL(str(path))
     for name, (kinds, restype) in FIXED.items():
         function = getattr(lib, name)
-        function.argtypes = [_argtype(k, False) for k in kinds]
+        function.argtypes = [argtype(k, False) for k in kinds]
         function.restype = restype
     return lib
 
@@ -140,7 +140,7 @@ def bind(name: str, single: bool) -> Callable[..., int]:
     function = getattr(LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
     kinds = [*PROTOTYPES[name].split(), "detail"]
     function.argtypes = [
-        C.POINTER(Detail) if k == "detail" else _argtype(k, single) for k in kinds
+        C.POINTER(Detail) if k == "detail" else argtype(k, single) for k in kinds
     ]
     function.restype = C.c_int32
     return function
