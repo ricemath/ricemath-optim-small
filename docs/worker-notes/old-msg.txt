@@ -1,0 +1,7 @@
+wasm part 2: shrink declarations to fit the line budget
+
+Put the Options, STATUS and result interfaces on one line each in
+wasm/js/optim-small.d.ts (136 to 81 lines). Functions still has one
+member per line. tools/gate.sh: GATE GREEN.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
