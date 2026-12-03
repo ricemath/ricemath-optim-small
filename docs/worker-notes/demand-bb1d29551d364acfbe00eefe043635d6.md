@@ -11,3 +11,5 @@ Added replay helpers and tests, including missing-environment failure. Running f
 First run found 72 differences; fixed scalar output and rank-update packing. Callback math needs Rust libm rather than system math; preparing a temporary test-only math bridge.
 
 Replay now passes every supplied row (3 tests in 0.65 s). The test-only Rust bridge uses existing libm without copying its source or changing package exports. Finishing lint and whole-package pytest before the gate.
+
+Whole Python suite passed: 196 tests in 1.52 s. Full gate is running; no production files changed. Compacting the test to satisfy the 400-line limit.
