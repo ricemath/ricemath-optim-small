@@ -21,3 +21,11 @@ version = "0.1.0"
 dependencies = [
  "ricemath-optim-small",
 ]
+
+[[package]]
+name = "ricemath-optim-small-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-optim-small",
+ "ricemath-optim-small-capi",
+]
