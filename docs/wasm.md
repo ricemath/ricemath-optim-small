@@ -83,3 +83,64 @@ The current C library has 15 scoped functions, although the task names 29. Numbe
 | 28 | powell_bounded | slot, O, [x], [lower], upper… | M |
 
 Loss numbers are Linear=0, SoftL1=1, Huber=2, Cauchy=3, Arctan=4. Unknown losses are bad calls.
+
+## JavaScript wrapper
+
+Files: `wasm/js/optim-small.js` (ES module, JSDoc types, no import, no network), `optim-small.d.ts` (hand-written declarations) and `package.json` (`@ricemath/optim-small`, private).
+The wrapper computes nothing: it writes the argument list, calls the module and decodes the result list.
+
+| Export | Purpose |
+|---|---|
+| `STATUS` | Frozen codes: the C kinds (`OK` 0 to `UNKNOWN_ERROR` 7) and `BAD_CALL: 100`. |
+| `OptimSmallError` | `extends Error`; `status` (full code), `code` (kind name), `input` (detail field), `reason`, `values` (raw result list, the best point after an iteration limit). |
+| `load(source)` | Async. `source` is an `ArrayBuffer`, a typed array or a `WebAssembly.Module`. Returns `version`, `exports`, `functionNames`, `f64`, `f32`. |
+
+A function number is found by its name in `functionNames`; the wrapper has no table of numbers.
+`f64` and `f32` each have `call(name, args, callbacks?)` and one member per function. `call` takes the flat list of this document and returns the raw result list;
+it re-reads the memory views after each export call, because the memory can grow. An unknown name, a bad argument or a missing option throws status 100 and makes no call.
+A non-zero status from the module throws `OptimSmallError`. A callback that throws is rethrown after the call returns.
+
+The members come from one table in the module (member, function name, argument names and kinds):
+
+| Member | Function | Arguments | Result |
+|---|---|---|---|
+| `golden`, `brentMin` | golden, brent_min | `f, a, b, options` | `Scalar` |
+| `bracketMin` | bracket_min | `f, a, b, options` | `Bracket` |
+| `choleskyFactor` | cholesky_factor | `n, a` | list |
+| `choleskySolve` | cholesky_solve | `n, l, b` | list |
+| `covariance` | covariance | `m, n, cost, jac` | list |
+| `gradientFd`, `gradientRichardson` | gradient_fd, gradient_richardson | `f, x` | `{evaluations, gradient}` |
+| `jacobianFd` | jacobian_fd | `f, x, r0` | `{evaluations, jacobian}` |
+| `nelderMead`, `powell` | nelder_mead, powell | `f, options, x` | `Minimum` |
+| `levenbergMarquardt` | levenberg_marquardt | `residual, jacobian, m, options, x` | `Minimum` |
+| `levenbergMarquardtFd` | levenberg_marquardt_fd | `residual, m, options, x` | `Minimum` |
+| `nelderMeadWorkLen`, `powellWorkLen` | nelder_mead_work_len, powell_work_len | `n` | count |
+| `lmWorkLen`, `lmRobustWorkLen` | lm_work_len, lm_robust_work_len | `m, n` | count |
+| `derivativeRichardson` | derivative_richardson | `f, x` | `{derivative, evaluations}` |
+| `hessianFd` | hessian_fd | `f, x` | `{evaluations, hessian}` |
+| `choleskyLogdet` | cholesky_logdet | `n, l` | number |
+| `choleskyInverse` | cholesky_inverse | `n, l` | list |
+| `choleskyRank1Update` | cholesky_rank1_update | `n, l, v` | `{factor, v}` |
+| `covarianceUnscaled` | covariance_unscaled | `m, n, jac` | list |
+| `standardErrors`, `correlation` | standard_errors, correlation | `n, cov` | list |
+| `levenbergMarquardtWeighted` | levenberg_marquardt_weighted | `residual, jacobian, m, weights, options, x` | `Minimum` |
+| `levenbergMarquardtRobust` | levenberg_marquardt_robust | `residual, jacobian, m, loss, fScale, options, x` | `Minimum` |
+| `nelderMeadBounded`, `powellBounded` | nelder_mead_bounded, powell_bounded | `f, options, x, lower, upper` | `Minimum` |
+
+`options` is an object with the seven fields of `O`, all required. `loss` is a name (`linear`, `softL1`, `huber`, `cauchy`, `arctan`) or a number.
+`f` of the scalar functions takes a number; other objective callbacks take an array. `residual` and `jacobian` are called as `fn(x, out)` and fill the `out` array.
+Result objects are frozen and use the field names of the Rust structs; counts above 2^53 are `bigint`.
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load, OptimSmallError } from './wasm/js/optim-small.js';
+
+const m = await load(await readFile('ricemath_optim_small_wasm.wasm'));
+const options = { xtol_abs: 1e-3, xtol_rel: 1e-3, ftol_abs: 1e-4, ftol_rel: 1e-4, gtol: 0, max_iter: 10000, max_evals: 100000 };
+console.log(m.f64.golden((x) => x * x, -1, 2, options).x);
+try {
+  m.f64.call('unknown', []);
+} catch (e) {
+  if (e instanceof OptimSmallError) console.log(e.status, e.code); // 100 bad_call
+}
+```
