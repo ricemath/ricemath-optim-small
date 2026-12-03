@@ -97,7 +97,7 @@ fn residual_values<T: Float>(p: &str, x: &[f64], m: usize) -> Vec<f64> {
     let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
     let mut r = vec![T::ZERO; m];
     resid(p, &x, &mut r);
-    r.iter().map(Float::to_f64).collect()
+    r.into_iter().map(Float::to_f64).collect()
 }
 fn jac<T: Float>(p: &str, x: &[T], j: &mut [T]) {
     let c = T::from_f64;
