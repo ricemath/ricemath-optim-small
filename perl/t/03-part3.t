@@ -51,96 +51,118 @@ sub arguments {
     }->{$name};
 }
 
-my $recorded = do { local $INPUT_RECORD_SEPARATOR = undef; <DATA> };
-my %want     = map { my @f = split /\s+/xms; ( "@f[0..2]" => $f[3] ) } split /\n/xms, $recorded;
-my @names    = qw(covariance covariance_unscaled standard_errors correlation lm_work_len
-    lm_robust_work_len nelder_mead_work_len powell_work_len levenberg_marquardt
-    levenberg_marquardt_weighted levenberg_marquardt_fd levenberg_marquardt_robust
-    nelder_mead nelder_mead_bounded powell powell_bounded);
-for my $case (
-    map {
-        my $n = $_;
-        map {
-            my $s = $_;
-            map {"$s $_ $n"} 1, 2
-        } 0, 1
-    } @names
-    )
-{
-    my ( $single, $z, $name ) = split /\s+/xms, $case;
-    my $expected = $want{$case};
-    my $args     = arguments( $name, $z, $single );
-    my $public   = $name . ( $single ? '_f32' : q{} );
-    my $result   = Math::RiceMath::OptimSmall->can($public)->( @{$args} );
-    my @values;
-    if ( $name =~ /\A(?:covariance|standard_errors|correlation)/xms ) {
-        my $index = $name eq 'covariance' ? 4 : $name eq 'covariance_unscaled' ? 3 : 2;
-        @values = @{ $args->[$index] };
+sub replay_bits {
+    my $recorded = do { local $INPUT_RECORD_SEPARATOR = undef; <DATA> };
+    my %want;
+    for my $line ( split /\n/xms, $recorded ) {
+        my ( $single, $z, $name, $bits ) = split /\s+/xms, $line;
+        $want{"$single $z $name"} = $bits;
     }
-    elsif ( ref $result eq 'HASH' ) {
-        @values
-            = ( @{ $result->{x} }, @{$result}{qw(value iterations evaluations jacobians stop)} );
+    my @names = qw(covariance covariance_unscaled standard_errors correlation lm_work_len
+        lm_robust_work_len nelder_mead_work_len powell_work_len levenberg_marquardt
+        levenberg_marquardt_weighted levenberg_marquardt_fd levenberg_marquardt_robust
+        nelder_mead nelder_mead_bounded powell powell_bounded);
+    my @cases;
+    for my $name (@names) {
+        for my $single ( 0, 1 ) {
+            push @cases, "$single 1 $name", "$single 2 $name";
+        }
     }
-    else { @values = ($result); }
-    my @hex = map { unpack $single ? 'H8' : 'H16', scalar reverse pack $single ? 'f<' : 'd<', $_ }
-        @values;
-    is join( q{,}, @hex ), $expected, "$public input $z core bits";
+    is scalar keys %want, 64, 'all Rust reference cases present';
+    for my $case (@cases) {
+        my ( $single, $z, $name ) = split /\s+/xms, $case;
+        my $expected = $want{$case};
+        my $args     = arguments( $name, $z, $single );
+        my $public   = $name . ( $single ? '_f32' : q{} );
+        my $result   = Math::RiceMath::OptimSmall->can($public)->( @{$args} );
+        my @values;
+        if ( $name =~ /\A(?:covariance|standard_errors|correlation)/xms ) {
+            my $index = $name eq 'covariance' ? 4 : $name eq 'covariance_unscaled' ? 3 : 2;
+            @values = @{ $args->[$index] };
+        }
+        elsif ( ref $result eq 'HASH' ) {
+            @values
+                = ( @{ $result->{x} },
+                @{$result}{qw(value iterations evaluations jacobians stop)} );
+        }
+        else { @values = ($result); }
+        my @hex
+            = map { unpack $single ? 'H8' : 'H16', scalar reverse pack $single ? 'f<' : 'd<', $_ }
+            @values;
+        is join( q{,}, @hex ), $expected, "$public input $z core bits";
+    }
+
 }
 
 # Given invalid inputs, when called, then each module throws its class with the C detail fields.
-my %bad = (
-    covariance          => [ [ 1, 1 ],          1,               2,  1, [ (0) x 4 ], [ (0) x 6 ] ],
-    levenberg_marquardt => [ sub { return; },   sub { return; }, [], 2, undef,       [0] ],
-    nelder_mead         => [ sub { return 0; }, [],              undef, [0] ],
-    powell              => [ sub { return 0; }, [],              undef, [0] ],
-);
-for my $name ( sort keys %bad ) {
-    for my $single ( 0, 1 ) {
-        my $public = $name . ( $single ? '_f32' : q{} );
-        my $error  = dies { Math::RiceMath::OptimSmall->can($public)->( @{ $bad{$name} } ); };
-        isa_ok $error, ['Math::RiceMath::OptimSmall::Error::InvalidInput'];
-        my $position = $name eq 'levenberg_marquardt' ? 3   : 2;
-        my $field    = $name eq 'covariance'          ? 'm' : 'x';
-        my $reason   = $field eq 'm' ? 'must exceed n'      : 'must be nonempty and finite';
-        is [map { $error->$_ }
-                qw(status kind kind_name field reason position
-                expected found index expected_value found_value)
-            ],
-            [
-            ( $position + 1 ) * 256 + 1, 1, 'invalid_input', $field,
-            $reason, $position, (undef) x 5
-            ],
-            "$public C details";
+sub check_errors {
+    my %bad = (
+        covariance          => [ [ 1, 1 ],          1, 2, 1, [ (0) x 4 ],             [ (0) x 6 ] ],
+        levenberg_marquardt => [ sub { return; },   sub { return; }, [],    2, undef, [0] ],
+        nelder_mead         => [ sub { return 0; }, [],              undef, [0] ],
+        powell              => [ sub { return 0; }, [],              undef, [0] ],
+    );
+    for my $name ( sort keys %bad ) {
+        for my $single ( 0, 1 ) {
+            my $public = $name . ( $single ? '_f32' : q{} );
+            my $error  = dies { Math::RiceMath::OptimSmall->can($public)->( @{ $bad{$name} } ); };
+            isa_ok $error, ['Math::RiceMath::OptimSmall::Error::InvalidInput'];
+            my $position = $name eq 'levenberg_marquardt' ? 3   : 2;
+            my $field    = $name eq 'covariance'          ? 'm' : 'x';
+            my $reason   = $field eq 'm' ? 'must exceed n'      : 'must be nonempty and finite';
+            is [map { $error->$_ }
+                    qw(status kind kind_name field reason position
+                    expected found index expected_value found_value)
+                ],
+                [
+                ( $position + 1 ) * 256 + 1, 1, 'invalid_input', $field,
+                $reason, $position, (undef) x 5
+                ],
+                "$public C details";
+        }
     }
+
 }
 
 # Given any callback that dies, when C returns, then the same exception survives.
-my @minimizers = grep { /\A(?:levenberg|nelder|powell)/xms && !/work_len/xms } @names;
-for my $name (@minimizers) {
-    for my $single ( 0, 1 ) {
-        my $public = $name . ( $single ? '_f32' : q{} );
-        for my $slot ( 0 .. ( $name =~ /\Alevenberg/xms && $name !~ /_fd\z/xms ? 1 : 0 ) ) {
-            for my $exception ( bless( {}, 'Local::CallbackError' ), "callback stopped\n" ) {
-                my $args = arguments( $name, 1, $single );
-                $args->[$slot] = sub { croak $exception; };
-                is dies { Math::RiceMath::OptimSmall->can($public)->( @{$args} ); },
-                    $exception, "$public callback $slot exception unchanged";
+sub check_callbacks {
+    my @minimizers = grep { /\A(?:levenberg|nelder|powell)/xms && !/(?:work_len|_f32)/xms }
+        @Math::RiceMath::OptimSmall::EXPORT_OK;
+    for my $name (@minimizers) {
+        for my $single ( 0, 1 ) {
+            my $public = $name . ( $single ? '_f32' : q{} );
+            for my $slot ( 0 .. ( $name =~ /\Alevenberg/xms && $name !~ /_fd\z/xms ? 1 : 0 ) ) {
+                for my $exception ( bless( {}, 'Local::CallbackError' ), "callback stopped\n" ) {
+                    my $args = arguments( $name, 1, $single );
+                    $args->[$slot] = sub {
+                        die $exception;    ## no critic (ErrorHandling::RequireCarping) -- Test exact callback exception propagation.
+                    };
+                    is dies { Math::RiceMath::OptimSmall->can($public)->( @{$args} ); },
+                        $exception, "$public callback $slot exception unchanged";
+                }
             }
+            my $args = arguments( $name, 1, $single );
+            ok lives { Math::RiceMath::OptimSmall->can($public)->( @{$args} ); },
+                "$public next call has fresh exception state";
         }
-        my $args = arguments( $name, 1, $single );
-        ok lives { Math::RiceMath::OptimSmall->can($public)->( @{$args} ); },
-            "$public next call has fresh exception state";
     }
+
 }
 
 # Given exported names, when POD is checked, then every name is documented.
-open my $pod, q{<}, 'perl/lib/Math/RiceMath/OptimSmall.pm' or croak $OS_ERROR;
-my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$pod> };
-close $pod or croak $OS_ERROR;
-$text =~ s/.*__END__//xms;
-for my $name (@Math::RiceMath::OptimSmall::EXPORT_OK) {
-    like $text, qr/\b\Q$name\E\b/xms, "$name has POD";
+sub check_pod {
+    open my $pod, q{<}, 'perl/lib/Math/RiceMath/OptimSmall.pm' or croak $OS_ERROR;
+    my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$pod> };
+    close $pod or croak $OS_ERROR;
+    $text =~ s/.*__END__//xms;
+    for my $name (@Math::RiceMath::OptimSmall::EXPORT_OK) {
+        like $text, qr/\b\Q$name\E\b/xms, "$name has POD";
+    }
 }
+replay_bits();
+check_errors();
+check_callbacks();
+check_pod();
 done_testing;
 __DATA__
 0 1 covariance 3ff5555555555554,bfe5555555555556,bfe5555555555555,3ff5555555555557

@@ -109,7 +109,9 @@ sub load_platypus {
     require FFI::Platypus::Record;
     FFI::Platypus::Buffer->import('scalar_to_pointer');
     FFI::Platypus::Memory->import('memcpy');
-    for my $class (qw(Options Scalar Bracket Detail Minimum OptionsF32 ScalarF32 BracketF32 MinimumF32)) {
+    for my $class (
+        qw(Options Scalar Bracket Detail Minimum OptionsF32 ScalarF32 BracketF32 MinimumF32))
+    {
         my $define = __PACKAGE__ . "::${class}::define";
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- call the record definer by name.
         &{$define}();
@@ -203,7 +205,7 @@ sub argument {
     return ( "$t*",     \$state->{val} )   if $token eq 'val';
     return ( 'uint32*', \$state->{evals} ) if $token eq 'evals';
     return ( 'opaque',  undef )            if $token eq 'ctx';
-    return ( 'uint32', $values->{loss} ) if $token eq 'loss';
+    return ( 'uint32',  $values->{loss} )  if $token eq 'loss';
     return ( $token =~ /\A[mn]\z/xms ? 'size_t' : $t, $values->{$token} );
 }
 
@@ -237,7 +239,7 @@ sub invoke {
     my $status = $state->{native}->function( 'rm_optimsmall_' . $name . ( $single ? '_f32' : q{} ),
         [ @types, 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
         ->call( @args, $state->{detail} );
-    croak $state->{exception}                                             if $state->{failed};
+    die $state->{exception}                                               if $state->{failed};    ## no critic (ErrorHandling::RequireCarping) -- Rethrow the saved callback exception unchanged.
     Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
     return {
         ( $result eq 'Minimum' ? ( x => $values{x} ) : () ),
