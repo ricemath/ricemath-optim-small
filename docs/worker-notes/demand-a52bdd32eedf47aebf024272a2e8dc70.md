@@ -1,2 +1,0 @@
-Plan: add 6 missing C exports (gradient_richardson, derivative_richardson, hessian_fd, cholesky_logdet/inverse/rank1_update) via pair! lines in capi/src/lib.rs, regenerate header, docs, smoke checks; then python package + tests + gate steps.
-- 2026-12-03T13:10:24Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: capi/include/ricemath_optimsmall.h, capi/src/lib.rs, docs/worker-notes/demand-a52bdd32eedf47aebf024272a2e8dc70.md.
