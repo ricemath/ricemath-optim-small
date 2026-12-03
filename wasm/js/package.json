@@ -1,0 +1,16 @@
+{
+  "name": "@ricemath/optim-small",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JavaScript wrapper of the optim-small WebAssembly module",
+  "type": "module",
+  "main": "optim-small.js",
+  "types": "optim-small.d.ts",
+  "exports": {
+    ".": {
+      "types": "./optim-small.d.ts",
+      "default": "./optim-small.js"
+    }
+  },
+  "license": "MIT OR Apache-2.0"
+}

@@ -1,0 +1,232 @@
+// JavaScript wrapper of the optim-small WebAssembly module (ES module, Node 22 and browsers).
+// The wrapper computes nothing: every number comes from the module.
+
+/**
+ * @typedef {{xtol_abs:number, xtol_rel:number, ftol_abs:number, ftol_rel:number, gtol:number, max_iter:number, max_evals:number}} Options
+ * @typedef {{name:string, kind:string}} Param
+ */
+
+/** Status codes: the C error kinds and the wire status of a malformed call. */
+export const STATUS = Object.freeze({
+  OK: 0,
+  INVALID_INPUT: 1,
+  NON_FINITE_VALUE: 2,
+  ITERATION_LIMIT: 3,
+  NOT_POSITIVE_DEFINITE: 4,
+  NULL_POINTER: 5,
+  PANIC: 6,
+  UNKNOWN_ERROR: 7,
+  BAD_CALL: 100,
+});
+
+/** Error of a call: `status` is the full code, `code` the kind name, `input` the detail field. */
+export class OptimSmallError extends Error {
+  /**
+   * @param {number} status
+   * @param {string} code
+   * @param {string} input
+   * @param {string} reason
+   * @param {number[]} values raw result list (the best point after an iteration limit)
+   */
+  constructor(status, code, input, reason, values = []) {
+    super(`${code}${input ? ` (${input})` : ''}: ${reason}`);
+    this.name = 'OptimSmallError';
+    this.status = status;
+    this.code = code;
+    this.input = input;
+    this.reason = reason;
+    this.values = values;
+  }
+}
+
+const OPTION_FIELDS = ['xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'];
+const LOSS = Object.freeze({ linear: 0, softL1: 1, huber: 2, cauchy: 3, arctan: 4 });
+const PREFIX = 'rm_optimsmall_wasm_';
+
+// One row per function: member, function name, arguments as `name:kind`, result shape.
+// Kinds: n number (default), S scalar callback, V vector objective callback, R callback that fills `out`,
+// O options object, X list taking the rest, L list with a length prefix, K loss name or number.
+const TABLE = [
+  ['golden', 'golden', 'f:S a b options:O', 'scalar'],
+  ['brentMin', 'brent_min', 'f:S a b options:O', 'scalar'],
+  ['bracketMin', 'bracket_min', 'f:S a b options:O', 'bracket'],
+  ['choleskyFactor', 'cholesky_factor', 'n a:X', 'array'],
+  ['choleskySolve', 'cholesky_solve', 'n l:L b:X', 'array'],
+  ['covariance', 'covariance', 'm n cost jac:X', 'array'],
+  ['gradientFd', 'gradient_fd', 'f:V x:X', 'gradient'],
+  ['jacobianFd', 'jacobian_fd', 'f:R x:L r0:X', 'jacobian'],
+  ['nelderMead', 'nelder_mead', 'f:V options:O x:X', 'minimum'],
+  ['powell', 'powell', 'f:V options:O x:X', 'minimum'],
+  ['levenbergMarquardt', 'levenberg_marquardt', 'residual:R jacobian:R m options:O x:X', 'minimum'],
+  ['levenbergMarquardtFd', 'levenberg_marquardt_fd', 'residual:R m options:O x:X', 'minimum'],
+  ['nelderMeadWorkLen', 'nelder_mead_work_len', 'n', 'count'],
+  ['powellWorkLen', 'powell_work_len', 'n', 'count'],
+  ['lmWorkLen', 'lm_work_len', 'm n', 'count'],
+  ['gradientRichardson', 'gradient_richardson', 'f:V x:X', 'gradient'],
+  ['derivativeRichardson', 'derivative_richardson', 'f:S x', 'derivative'],
+  ['hessianFd', 'hessian_fd', 'f:V x:X', 'hessian'],
+  ['choleskyLogdet', 'cholesky_logdet', 'n l:X', 'number'],
+  ['choleskyInverse', 'cholesky_inverse', 'n l:X', 'array'],
+  ['choleskyRank1Update', 'cholesky_rank1_update', 'n l:L v:X', 'rank1'],
+  ['covarianceUnscaled', 'covariance_unscaled', 'm n jac:X', 'array'],
+  ['standardErrors', 'standard_errors', 'n cov:X', 'array'],
+  ['correlation', 'correlation', 'n cov:X', 'array'],
+  ['levenbergMarquardtWeighted', 'levenberg_marquardt_weighted', 'residual:R jacobian:R m weights:L options:O x:X', 'minimum'],
+  ['lmRobustWorkLen', 'lm_robust_work_len', 'm n', 'count'],
+  ['levenbergMarquardtRobust', 'levenberg_marquardt_robust', 'residual:R jacobian:R m loss:K fScale options:O x:X', 'minimum'],
+  ['nelderMeadBounded', 'nelder_mead_bounded', 'f:V options:O x:L lower:L upper:X', 'minimum'],
+  ['powellBounded', 'powell_bounded', 'f:V options:O x:L lower:L upper:X', 'minimum'],
+].map(([member, name, spec, result]) => ({
+  member,
+  name,
+  result,
+  /** @type {Param[]} */
+  params: spec.split(' ').map((token) => {
+    const [argName, kind = 'n'] = token.split(':');
+    return { name: argName, kind };
+  }),
+}));
+
+/** Counts above 2^53 come as the bit pattern of a 64-bit integer, a value between 0 and 1. */
+function count(value) {
+  if (value > 0 && value < 1) {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, value);
+    return view.getBigUint64(0);
+  }
+  return value;
+}
+
+/** @param {string} result @param {number[]} out @param {number[]} flat */
+function decode(result, out, flat) {
+  const list = (from, to) => Object.freeze(out.slice(from, to));
+  switch (result) {
+    case 'scalar':
+      return Object.freeze({ x: out[0], value: out[1], bracket: Object.freeze([out[2], out[3]]), iterations: out[4], evaluations: out[5], stop: out[6] });
+    case 'bracket':
+      return Object.freeze({ a: out[0], b: out[1], c: out[2], fa: out[3], fb: out[4], fc: out[5], evaluations: out[6] });
+    case 'minimum':
+      return Object.freeze({ value: out[0], iterations: out[1], evaluations: out[2], jacobians: out[3], stop: out[4], x: list(5) });
+    case 'derivative':
+      return Object.freeze({ derivative: out[0], evaluations: out[1] });
+    case 'gradient':
+    case 'hessian':
+    case 'jacobian':
+      return Object.freeze({ evaluations: out[0], [result]: list(1) });
+    case 'rank1':
+      return Object.freeze({ factor: list(0, flat[0] * flat[0]), v: list(flat[0] * flat[0]) });
+    case 'count':
+      return count(out[0]);
+    case 'number':
+      return out[0];
+    default:
+      return list(0);
+  }
+}
+
+/**
+ * Loads the module.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ */
+export async function load(source) {
+  const state = { callbacks: [], thrown: null };
+  const scratch = new Float64Array(1);
+  const words = new Uint32Array(scratch.buffer);
+  /** @type {WebAssembly.Memory} */
+  let memory;
+  const imports = {
+    env: {
+      // A frame address travels as the bit pattern of `x`; its low 32 bits are the address.
+      rm_optimsmall_host_call(slot, x) {
+        const callback = state.callbacks[slot];
+        if (!callback || state.thrown) return NaN;
+        try {
+          if (callback.kind === 'S') return Number(callback.fn(x));
+          scratch[0] = x;
+          const head = new Float64Array(memory.buffer, words[0], 2);
+          const frame = new Float64Array(memory.buffer, words[0], 2 + head[0] + head[1]);
+          const input = Array.from(frame.subarray(2, 2 + head[0]));
+          if (callback.kind === 'V') return Number(callback.fn(input));
+          callback.fn(input, frame.subarray(2 + head[0]));
+          return 0;
+        } catch (error) {
+          state.thrown = { error };
+          return NaN;
+        }
+      },
+    },
+  };
+  const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(source);
+  const instance = await WebAssembly.instantiate(module, imports);
+  const exports = instance.exports;
+  memory = /** @type {WebAssembly.Memory} */ (exports.memory);
+  const api = (name) => /** @type {Function} */ (exports[PREFIX + name]);
+  const text = (ptr, max) => {
+    if (ptr === 0) return '';
+    const bytes = new Uint8Array(memory.buffer, ptr, Math.min(max, memory.buffer.byteLength - ptr));
+    const end = bytes.indexOf(0);
+    return new TextDecoder().decode(end < 0 ? bytes : bytes.subarray(0, end));
+  };
+  const functionNames = Object.freeze(Array.from({ length: api('function_count')() }, (_, i) => text(api('function_name')(i), 256)));
+  const version = text(api('version')(), 64);
+  const fail = (reason) => new OptimSmallError(STATUS.BAD_CALL, text(api('status_name')(STATUS.BAD_CALL), 64), '', reason);
+
+  function run(entry, name, args, callbacks = []) {
+    const id = functionNames.indexOf(name);
+    if (id < 0) throw fail(`unknown function ${name}`);
+    if (!Array.isArray(args) || !args.every((v) => typeof v === 'number')) throw fail('arguments must be an array of numbers');
+    const ptr = api('args')(args.length);
+    if (ptr !== 0) new Float64Array(memory.buffer, ptr, args.length).set(args);
+    state.callbacks = callbacks;
+    state.thrown = null;
+    let status;
+    try {
+      status = api(entry)(id);
+    } finally {
+      state.callbacks = [];
+    }
+    if (state.thrown) throw state.thrown.error;
+    const length = api('result_len')();
+    const values = length === 0 ? [] : Array.from(new Float64Array(memory.buffer, api('result_ptr')(), length));
+    if (status === 0) return values;
+    const base = api('error_ptr')();
+    throw new OptimSmallError(status, text(api('status_name')(status & 255), 64), text(base + 48, 32), text(base + 80, 128), values);
+  }
+
+  function encode({ name, kind }, value, flat, callbacks) {
+    if (kind === 'S' || kind === 'V' || kind === 'R') {
+      if (typeof value !== 'function') throw fail(`${name} must be a function`);
+      callbacks.push({ kind, fn: value });
+      flat.push(callbacks.length - 1);
+    } else if (kind === 'O') {
+      for (const field of OPTION_FIELDS) {
+        if (typeof value?.[field] !== 'number') throw fail(`${name}.${field} must be a number`);
+        flat.push(value[field]);
+      }
+    } else if (kind === 'X' || kind === 'L') {
+      if (value === null || typeof value !== 'object' || typeof value.length !== 'number') throw fail(`${name} must be a list`);
+      if (kind === 'L') flat.push(value.length);
+      for (const item of Array.from(value)) flat.push(item);
+    } else if (kind === 'K') {
+      flat.push(typeof value === 'string' && value in LOSS ? LOSS[value] : value);
+    } else {
+      flat.push(value);
+    }
+  }
+
+  const precision = (entry) => {
+    const object = { call: (name, args, callbacks) => run(entry, name, args, callbacks) };
+    for (const { member, name, params, result } of TABLE) {
+      object[member] = (...given) => {
+        if (given.length !== params.length) throw fail(`${member} takes ${params.length} arguments`);
+        const flat = [];
+        const callbacks = [];
+        params.forEach((param, i) => encode(param, given[i], flat, callbacks));
+        return decode(result, run(entry, name, flat, callbacks), flat);
+      };
+    }
+    return Object.freeze(object);
+  };
+
+  return { version, exports, functionNames, f64: precision('call'), f32: precision('call_f32') };
+}
