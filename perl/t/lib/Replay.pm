@@ -6,6 +6,7 @@ use Carp       qw(croak);
 use English    qw(-no_match_vars);
 use File::Temp qw(tempdir);
 use File::Spec;
+use JSON::PP       qw(decode_json);
 use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 use Math::RiceMath::OptimSmall;
@@ -89,8 +90,17 @@ sub native_callbacks {
     return if $native;
     require FFI::Platypus;
     my $root = abs_path( dirname(__FILE__) . '/../../..' );
-    my @libm = glob "$root/target/debug/deps/liblibm-*.rlib";
-    croak 'Build the Rust fixture_results example before replay' if @libm != 1;
+    open my $build, '-|', 'nice', '-n', '10', 'cargo', 'build', '--offline', '--locked',
+        '-j', '2', '--package=libm', '--message-format=json', '--manifest-path', "$root/Cargo.toml"
+        or croak "Cannot build callback libm: $OS_ERROR";
+    my @messages = <$build>;
+    close $build or croak 'Cannot build callback libm';
+    my @libm;
+    for my $line (@messages) {
+        my $message = decode_json($line);
+        push @libm, grep {/[.]rlib\z/xms} @{ $message->{filenames} // [] };
+    }
+    croak 'Expected one libm artifact' if @libm != 1;
     my $directory = tempdir( CLEANUP => 1 );
     my $library   = File::Spec->catfile( $directory,
         'callbacks.' . ( $OSNAME eq 'darwin' ? 'dylib' : 'so' ) );
