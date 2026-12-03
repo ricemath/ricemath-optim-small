@@ -5,6 +5,9 @@ use ricemath_optim_small::{Float, Options};
 use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::Write;
 
+macro_rules! precision { ($single:expr, $f:ident($($arg:expr),* $(,)?)) => {
+    if $single { $f::<f32>($($arg),*) } else { $f::<f64>($($arg),*) }
+}; }
 const EXP_Y: [f64; 8] = [2.05, 1.18, 0.75, 0.43, 0.29, 0.15, 0.10, 0.06];
 const QUAD_Y: [f64; 6] = [1.1, 1.9, 3.2, 4.8, 7.1, 9.9];
 const CIRCLE: [(f64, f64); 6] = [
@@ -149,11 +152,7 @@ fn host<T: Float>(slot: u32, x: f64, kind: usize, p: &str) -> f64 {
 #[unsafe(no_mangle)]
 extern "C" fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64 {
     let (single, kind, p) = CTX.with(Cell::get);
-    if single {
-        host::<f32>(slot, x, kind, p)
-    } else {
-        host::<f64>(slot, x, kind, p)
-    }
+    precision!(single, host(slot, x, kind, p))
 }
 
 fn count(n: usize) -> f64 {
@@ -193,17 +192,32 @@ fn build(head: &[&str], row: &[&'static str], single: bool) -> Option<Call> {
     }
     let mut name = get("function");
     let problem = get("problem");
-    let o = if single {
-        row_options::<f32>(&get)
-    } else {
-        row_options::<f64>(&get)
-    };
+    let o = precision!(single, row_options(&get));
     let mut x0 = list(get("x0"));
     if get("variant") == "empty_x" {
         x0.clear();
     }
     let error = (get("error") != "-").then(|| get("error").to_string());
-    let args = arguments(&get, &mut name, problem, single, o, x0)?;
+    let m = get("extra")
+        .parse::<usize>()
+        .unwrap_or_else(|_| rows_of(problem));
+    let args = match name {
+        "golden" | "brent_min" | "bracket_min" => {
+            cat!([0.0, num(get("a")), num(get("b"))], o)
+        }
+        "nelder_mead" | "powell" => cat!([0.0], o, x0),
+        "gradient_fd" | "gradient_richardson" | "hessian_fd" => cat!([0.0], x0),
+        "jacobian_fd" => {
+            let mut r0 = precision!(single, residual_values(problem, &x0, m));
+            if get("variant") == "empty_r0" {
+                r0.clear();
+            }
+            cat!([0.0], lens(&x0), r0)
+        }
+        "levenberg_marquardt" => cat!([0.0, 1.0, count(m)], o, x0),
+        "levenberg_marquardt_fd" => cat!([0.0, count(m)], o, x0),
+        _ => matrix_arguments(&get, &mut name, single)?,
+    };
     let func = FUNCTION_NAMES
         .iter()
         .position(|n| n.to_bytes() == name.as_bytes())?;
@@ -236,46 +250,8 @@ fn row_options<'a, T: Float>(get: &impl Fn(&str) -> &'a str) -> [f64; 7] {
     }
     values
 }
-fn arguments<'a>(
-    get: &impl Fn(&str) -> &'a str,
-    name: &mut &str,
-    problem: &str,
-    single: bool,
-    o: [f64; 7],
-    x0: Vec<f64>,
-) -> Option<Vec<f64>> {
-    let m = get("extra")
-        .parse::<usize>()
-        .unwrap_or_else(|_| rows_of(problem));
-    let args = match *name {
-        "golden" | "brent_min" | "bracket_min" => {
-            cat!([0.0, num(get("a")), num(get("b"))], o)
-        }
-        "nelder_mead" | "powell" => cat!([0.0], o, x0),
-        "gradient_fd" | "gradient_richardson" | "hessian_fd" => cat!([0.0], x0),
-        "jacobian_fd" => {
-            let mut r0 = if single {
-                residual_values::<f32>(problem, &x0, m)
-            } else {
-                residual_values::<f64>(problem, &x0, m)
-            };
-            if get("variant") == "empty_r0" {
-                r0.clear();
-            }
-            cat!([0.0], lens(&x0), r0)
-        }
-        "levenberg_marquardt" => cat!([0.0, 1.0, count(m)], o, x0),
-        "levenberg_marquardt_fd" => cat!([0.0, count(m)], o, x0),
-        _ => return matrix_arguments(get, name, single),
-    };
-    Some(args)
-}
 fn invoke(single: bool, func: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
-    if single {
-        call::<f32>(func, args, out)
-    } else {
-        call::<f64>(func, args, out)
-    }
+    precision!(single, call(func, args, out))
 }
 fn matrix_arguments<'a>(
     get: &impl Fn(&str) -> &'a str,
@@ -327,18 +303,18 @@ fn hex(v: &[f64]) -> String {
     if text.is_empty() { "-".into() } else { text }
 }
 macro_rules! fixtures {
-    ($($name:literal, $path:literal);* $(;)?) => {
-        [$(($name, include_str!(concat!("../../tests/", $path, ".tsv")),
+    ($($path:literal);* $(;)?) => {
+        [$((include_str!(concat!("../../tests/", $path, ".tsv")),
             include_str!(concat!("../../tests/", $path, "_f32.tsv")))),*]
     };
 }
-const FILES: [(&str, &str, &str); 3] = fixtures! {
-    "cases", "fixtures/cases";
-    "cholesky_extras", "data/cholesky_extras";
-    "covariance_extras", "data/covariance_extras";
+const FILES: [(&str, &str); 3] = fixtures! {
+    "fixtures/cases";
+    "data/cholesky_extras";
+    "data/covariance_extras";
 };
 fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
-    FILES.into_iter().flat_map(|(_, text64, text32)| {
+    FILES.into_iter().flat_map(|(text64, text32)| {
         [(false, text64), (true, text32)]
             .into_iter()
             .flat_map(move |(single, text)| {
