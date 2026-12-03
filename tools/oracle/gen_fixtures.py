@@ -120,7 +120,7 @@ class Writer:
         self.row(k, {"o": "nan", "o_dec": "-", "unit": "-", "scale": "-", "k": "nan",
                      "x": "-", "evals": "-"})
 
-    def row(self, key: dict, vals: dict[str, str]) -> None:
+    def row(self, key: dict, vals: dict[str, object]) -> None:
         """Append one row in the column order; `vals` holds the non-key columns."""
         out = []
         for c in COLUMNS:
