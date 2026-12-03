@@ -142,31 +142,33 @@ fn robust_evaluation_budget() {
     }
 }
 
-fn sweep(s: f64, x_side: bool) -> Vec<u32> {
+/// The pass count at each tolerance, one hex digit per tolerance (0 means an error result).
+fn sweep(s: f64, x_side: bool) -> String {
     (8..=120)
         .map(|e| {
             let t = 10.0_f64.powf(-f64::from(e) / 8.0);
             let mut o = Options::<f64>::default();
             o.xtol_abs = 0.0;
             (o.xtol_rel, o.ftol_rel) = if x_side { (t, 1e300) } else { (1e300, t) };
-            match robust(Loss::Cauchy, s, &o, 0).0 {
-                Ok(fit) => fit.iterations,
-                Err(_) => 0,
-            }
+            let passes = robust(Loss::Cauchy, s, &o, 0).0.map_or(0, |fit| fit.iterations);
+            char::from_digit(passes, 16).unwrap_or('?')
         })
         .collect()
 }
 
 #[test]
 fn robust_tolerance_thresholds() {
-    for s in [0.1, 10.0, 100.0] {
-        for x_side in [true, false] {
-            println!("PIN ({s:?}, {x_side}, &{:?}),", sweep(s, x_side));
-        }
-    }
+    // Pass counts of the real code. A wrong operator in either tolerance test moves a step.
     for (s, x_side, want) in PINS {
         assert_eq!(&sweep(*s, *x_side), want, "s {s} x_side {x_side}");
     }
 }
 
-const PINS: &[(f64, bool, &[u32])] = &[];
+const PINS: &[(f64, bool, &str)] = &[
+    (0.1, true, "11111122222222233333333444444445555555556666666677777777888888889999999999bbbb999999999bbbbbbbbbccccccbbbbbbbbbbb"),
+    (0.1, false, "11111111111111111122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"),
+    (10.0, true, "22233333333444444445555555566666666777777778888888899999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddd"),
+    (10.0, false, "11122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"),
+    (100.0, true, "2233333333444444445555555566666666777777778888888899999999aaaaaaaaaaaabbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+    (100.0, false, "11122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"),
+];
