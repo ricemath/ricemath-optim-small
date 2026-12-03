@@ -9,6 +9,7 @@ __all__ = [
     "InvalidInputError",
     "IterationLimitError",
     "LibraryNotFoundError",
+    "Minimum",
     "NonFiniteValueError",
     "NotPositiveDefiniteError",
     "NullPointerError",
@@ -33,6 +34,12 @@ __all__ = [
     "cholesky_rank1_update_f32",
     "cholesky_solve",
     "cholesky_solve_f32",
+    "correlation",
+    "correlation_f32",
+    "covariance",
+    "covariance_f32",
+    "covariance_unscaled",
+    "covariance_unscaled_f32",
     "derivative_richardson",
     "derivative_richardson_f32",
     "golden",
@@ -45,41 +52,34 @@ __all__ = [
     "hessian_fd_f32",
     "jacobian_fd",
     "jacobian_fd_f32",
-    "options_default",
-    "options_default_f32",
-    "Minimum",
-    "covariance",
-    "covariance_f32",
-    "covariance_unscaled",
-    "covariance_unscaled_f32",
-    "standard_errors",
-    "standard_errors_f32",
-    "correlation",
-    "correlation_f32",
-    "lm_work_len",
-    "lm_work_len_f32",
     "levenberg_marquardt",
     "levenberg_marquardt_f32",
-    "levenberg_marquardt_weighted",
-    "levenberg_marquardt_weighted_f32",
     "levenberg_marquardt_fd",
     "levenberg_marquardt_fd_f32",
-    "lm_robust_work_len",
-    "lm_robust_work_len_f32",
     "levenberg_marquardt_robust",
     "levenberg_marquardt_robust_f32",
-    "nelder_mead_work_len",
-    "nelder_mead_work_len_f32",
+    "levenberg_marquardt_weighted",
+    "levenberg_marquardt_weighted_f32",
+    "lm_robust_work_len",
+    "lm_robust_work_len_f32",
+    "lm_work_len",
+    "lm_work_len_f32",
     "nelder_mead",
-    "nelder_mead_f32",
     "nelder_mead_bounded",
     "nelder_mead_bounded_f32",
-    "powell_work_len",
-    "powell_work_len_f32",
+    "nelder_mead_f32",
+    "nelder_mead_work_len",
+    "nelder_mead_work_len_f32",
+    "options_default",
+    "options_default_f32",
     "powell",
-    "powell_f32",
     "powell_bounded",
     "powell_bounded_f32",
+    "powell_f32",
+    "powell_work_len",
+    "powell_work_len_f32",
+    "standard_errors",
+    "standard_errors_f32",
 ]
 __version__: str
 
@@ -275,12 +275,8 @@ def levenberg_marquardt_robust_f32(
     options: Options,
     work: list[float],
 ) -> Minimum: ...
-def nelder_mead(
-    f: FnN, x: list[float], options: Options, work: list[float]
-) -> Minimum: ...
-def nelder_mead_f32(
-    f: FnN, x: list[float], options: Options, work: list[float]
-) -> Minimum: ...
+def nelder_mead(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
+def nelder_mead_f32(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
 def nelder_mead_bounded(
     f: FnN,
     x: list[float],
@@ -297,12 +293,8 @@ def nelder_mead_bounded_f32(
     options: Options,
     work: list[float],
 ) -> Minimum: ...
-def powell(
-    f: FnN, x: list[float], options: Options, work: list[float]
-) -> Minimum: ...
-def powell_f32(
-    f: FnN, x: list[float], options: Options, work: list[float]
-) -> Minimum: ...
+def powell(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
+def powell_f32(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
 def powell_bounded(
     f: FnN,
     x: list[float],
