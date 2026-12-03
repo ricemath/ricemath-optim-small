@@ -5,7 +5,7 @@
 | Part | Status |
 |---|---|
 | 1: crate and numbered calls | Implemented; native parity tests cover 29 functions in both precisions. |
-| 2: JavaScript wrapper | Pending. |
+| 2: JavaScript wrapper | done |
 | 3: types and fixture replay gate | Pending. |
 | 4: wrapper guide and example | Pending. |
 
