@@ -160,16 +160,14 @@ sub invoke {
     croak "$name expects $params" if @values != @names;
     my %values;
     @values{@names} = @values;
-    my $state = {
-        values => \%values,
-        single => $single,
-        native => library(),
-        detail => Math::RiceMath::OptimSmall::FFI::Detail->new,
-        t      => $single ? 'float' : 'double',
-        pack   => $single ? 'f*'    : 'd*',
-        val    => 0,
-        evals  => 0
-    };
+    my $state = {};
+    @{$state}{qw(values single native detail t pack val evals)} = (
+        \%values, $single, library(),
+        Math::RiceMath::OptimSmall::FFI::Detail->new,
+        $single ? 'float' : 'double',
+        $single ? 'f*'    : 'd*',
+        0, 0
+    );
     my $output
         = $result =~ /\A(?:Scalar|Bracket)\z/xms ? record_class( $result, $single )->new : undef;
     $state->{output} = $output;

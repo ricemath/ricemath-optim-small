@@ -21,14 +21,10 @@ for my $key (
 
 sub throw {
     my ( $class, $status, $detail ) = @_;
-    my $kind  = $status & 255;
-    my %error = (
-        status    => $status,
-        kind      => $kind,
-        kind_name => $names[$kind],
-        field     => $detail->field,
-        reason    => $detail->reason
-    );
+    my $kind = $status & 255;
+    my %error;
+    @error{qw(status kind kind_name field reason)}
+        = ( $status, $kind, $names[$kind], $detail->field, $detail->reason );
     $error{position} = ( $status >> 8 ) - 1 if $status >> 8;
     my $bit = 1;
     for my $key (qw(expected found index expected_value found_value)) {
@@ -52,11 +48,9 @@ Math::RiceMath::OptimSmall::Error - Typed C status and per-call error details
 
 =head1 DESCRIPTION
 
-Errors stringify to their message. Accessors return status, kind, kind_name,
-field, reason, position and the numeric fields marked present by the C detail:
-expected, found, index, expected_value and found_value. Absent fields are undef.
-Subclasses are InvalidInput, NonFiniteValue, IterationLimit, NotPositiveDefinite,
-NullPointer, Panic, UnknownError and LibraryNotFound. The throw method constructs
-a typed exception; missing constructs a library lookup exception.
+Typed exceptions stringify to their message. Accessors expose status, kind,
+kind_name, field, reason, position, expected, found, index, expected_value and
+found_value; absent fields return undef. Subclasses follow C kind names in
+CamelCase. LibraryNotFound reports lookup paths. throw and missing raise errors.
 
 =cut
