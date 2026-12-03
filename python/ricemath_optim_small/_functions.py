@@ -73,13 +73,14 @@ class Derivative:
     evaluations: int
 
 
-_RESULTS = {"scalar": Scalar, "bracket": Bracket}
+_RESULTS = {"options": Options, "scalar": Scalar, "bracket": Bracket}
 # Arrays that the C call writes: they are copied back into a list that the caller passes.
 _WRITTEN = {"g", "hess", "jac", "work", "out", "a", "b", "v"}
 
 # name: (parameter names in C order, C arguments, result). In the C arguments: cb callback,
 # ctx, $p value, @p array, #p its length, res result struct, val float output, evals count.
 _TABLE = {
+    "options_default": ("", "res", "options"),
     "golden": ("f a b options", "cb ctx $a $b $options res", "scalar"),
     "bracket_min": ("f a b options", "cb ctx $a $b $options res", "bracket"),
     "brent_min": ("f a b options", "cb ctx $a $b $options res", "scalar"),
@@ -241,25 +242,10 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
     return function
 
 
-def options_default() -> Options:
-    """Return the default `Options` of the C library (f64)."""
-    return _from_options(_options(None, single=False))
-
-
-def options_default_f32() -> Options:
-    """Return the default `Options` of the C library (f32)."""
-    return _from_options(_options(None, single=True))
-
-
-def _from_options(struct: object) -> Options:
-    """Copy a C options struct."""
-    return Options(**{f.name: getattr(struct, f.name) for f in dataclasses.fields(Options)})
-
-
-_PUBLIC = {}
+PUBLIC = {}
 for _name in _TABLE:
     for _single in (False, True):
         _function = _make(_name, single=_single)
-        _PUBLIC[_function.__name__] = _function
-globals().update(_PUBLIC)
-NAMES = [*_PUBLIC, "options_default", "options_default_f32"]
+        PUBLIC[_function.__name__] = _function
+globals().update(PUBLIC)
+NAMES = list(PUBLIC)
