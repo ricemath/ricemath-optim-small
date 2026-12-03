@@ -13,3 +13,5 @@ First run found 72 differences; fixed scalar output and rank-update packing. Cal
 Replay now passes every supplied row (3 tests in 0.65 s). The test-only Rust bridge uses existing libm without copying its source or changing package exports. Finishing lint and whole-package pytest before the gate.
 
 Whole Python suite passed: 196 tests in 1.52 s. Full gate is running; no production files changed. Compacting the test to satisfy the 400-line limit.
+
+Full gate stopped at pre-existing cppcheck const-array findings in capi/tests/smoke.c. Python behavior and lint pass; checking the permitted lint-only repair scope before rerunning.

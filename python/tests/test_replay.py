@@ -140,8 +140,7 @@ def native_math() -> ctypes.CDLL:
             "--locked",
             "-j2",
             "--release",
-            "-p",
-            "libm",
+            "--package=libm",
             "--message-format=json",
         ],
         capture_output=True,
@@ -159,7 +158,7 @@ def native_math() -> ctypes.CDLL:
     source = "extern crate libm;\n" + "\n".join(
         f'#[no_mangle] pub extern "C" fn {name}{suffix}(x: {kind}) -> {kind} '
         f"{{ libm::{name}{suffix}(x) }}"
-        for name in ("exp", "cos", "sqrt")
+        for name in ("exp",)
         for suffix, kind in (("", "f64"), ("f", "f32"))
     )
     directory = Path(_MATH_DIRECTORY.name)
@@ -172,10 +171,8 @@ def native_math() -> ctypes.CDLL:
             "-n10",
             "rustc",
             "--crate-type=cdylib",
-            "--extern",
-            "libm=libm.rlib",
-            "-o",
-            "callbacks",
+            "--extern=libm=libm.rlib",
+            "-ocallbacks",
             "-",
         ],
         input=source,
@@ -185,7 +182,7 @@ def native_math() -> ctypes.CDLL:
         cwd=directory,
     )
     result = ctypes.CDLL(str(library))
-    for name in ("exp", "cos", "sqrt"):
+    for name in ("exp",):
         for suffix, kind in (("", ctypes.c_double), ("f", ctypes.c_float)):
             function = getattr(result, name + suffix)
             function.argtypes, function.restype = [kind], kind
@@ -203,7 +200,7 @@ def callbacks(problem: str, *, single: bool) -> tuple:
             d = x - c(shift)
             return c(1000 if problem == "offset" else 0) + d * d
         if problem == "cosine":
-            return c(getattr(native_math(), "cosf" if single else "cos")(x))
+            return c(math.cos(x))
         if problem == "exp_lin":
             return c(getattr(native_math(), "expf" if single else "exp")(x)) - c(2) * x
         if problem == "recip":
@@ -270,9 +267,7 @@ def vector_callbacks(problem: str, *, single: bool) -> tuple:
             elif problem == "circle":
                 px, py = ((4, 2.1), (3.1, 4.2), (1, 5), (-1.9, 2.9), (-2.1, 0.8), (1.2, -1))[k]
                 dx, dy = c(px) - a, c(py) - b
-                out[k] = (
-                    c(getattr(native_math(), "sqrtf" if single else "sqrt")(dx * dx + dy * dy)) - d
-                )
+                out[k] = c(math.sqrt(dx * dx + dy * dy)) - d
             else:
                 out[k] = math.nan
 
@@ -298,7 +293,7 @@ def jacobian_callback(problem: str, *, single: bool) -> object:
             else:
                 px, py = ((4, 2.1), (3.1, 4.2), (1, 5), (-1.9, 2.9), (-2.1, 0.8), (1.2, -1))[k]
                 dx, dy = c(px) - a, c(py) - b
-                norm = c(getattr(native_math(), "sqrtf" if single else "sqrt")(dx * dx + dy * dy))
+                norm = c(math.sqrt(dx * dx + dy * dy))
                 row = [-dx / norm, -dy / norm, -c(1)]
             out[k * n : (k + 1) * n] = row
 
@@ -314,24 +309,22 @@ def prepare_call(row: Row) -> tuple:
         a[position] = int(a[position])
     function = getattr(optim, name + ("_f32" if row.precision == "f32" else ""))
     single = row.precision == "f32"
-    scalar = callbacks(row.problem, single=single)
-    objective = objective_callback(row.problem, single=single)
-    residual = vector_callbacks(row.problem, single=single)
-    jacobian = jacobian_callback(row.problem, single=single)
     out = []
     if row.function in {0, 1, 2}:
-        args = [scalar, a[1], a[2], optim.Options(*a[3:])]
+        args = [callbacks(row.problem, single=single), a[1], a[2], optim.Options(*a[3:])]
     elif row.function == 6:
         x = a[1:]
         out = [0.0] * len(x)
-        args = [objective, x, out]
+        args = [objective_callback(row.problem, single=single), x, out]
     elif row.function == 7:
         n = a[1]
         x, r0 = a[2 : 2 + n], a[2 + n :]
         out = [0.0] * (n * len(r0))
-        args = [residual, x, r0, out, [0.0] * len(r0)]
+        args = [vector_callbacks(row.problem, single=single), x, r0, out, [0.0] * len(r0)]
     elif row.function in {8, 9, 10, 11}:
         offset = {8: 1, 9: 1, 10: 3, 11: 2}[row.function]
+        objective = objective_callback(row.problem, single=single)
+        residual = vector_callbacks(row.problem, single=single)
         options = optim.Options(*a[offset : offset + 7])
         out = a[offset + 7 :]
         if row.function in {8, 9}:
@@ -341,7 +334,7 @@ def prepare_call(row: Row) -> tuple:
             m = a[offset - 1]
             args = [residual, out, m, options, [0.0] * optim.lm_work_len(m, len(out))]
             if row.function == 10:
-                args.insert(1, jacobian)
+                args.insert(1, jacobian_callback(row.problem, single=single))
     else:
         n = a[0]
         out = [0.0] * (n if row.function == 22 else n * n)
@@ -399,15 +392,12 @@ def test_fixture_rows_replay() -> None:
     assert not differences, "\n".join(differences[:10]) + f"\n{len(differences)} differences"
 
 
-def test_every_function_covered() -> None:
+def test_every_function_covered(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given a reference, when counted, then every wire function is mapped and END agrees."""
     rows, end = load_rows()
     assert len(rows) == end
     assert {row.function for row in rows} <= FUNCTIONS.keys()
 
-
-def test_missing_results_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Given an unset reference variable, when loading, then it fails and names the variable."""
     monkeypatch.delenv(ENV, raising=False)
     with pytest.raises(AssertionError, match=ENV):
         load_rows()
