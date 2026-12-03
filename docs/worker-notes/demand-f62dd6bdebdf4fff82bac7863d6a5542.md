@@ -1,3 +1,5 @@
 Review the existing Python binding work and the reported author checks.
 Reduce function count using existing helpers without changing the public API.
 Run Python checks and the project gate; keep changes within the authorized paths.
+Baseline: 89 Python tests, Ruff and Refurb pass; AST confirms 14 functions in the factory module. Replace two context-manager boilerplate methods with standard-library behavior to meet 12.
+After the change, the AST count is 12; Ruff lint/format, Refurb, and all 89 Python tests pass. The full project gate is running.
