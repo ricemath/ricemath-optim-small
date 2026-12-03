@@ -227,4 +227,45 @@ mod tests {
         assert_eq!(run::<f64>(0), 100);
         STATE.with(|s| assert_eq!(s.borrow().out.len(), 0));
     }
+    macro_rules! cases { ($($name:ident $body:block)*) => { $(#[test] fn $name() $body)* }; }
+    cases! {
+        c_errors_and_details {
+            let o=[0.001,0.001,0.0001,0.0001,0.0,10_000.0,100_000.0];
+            let scalar=[&[0.0,f64::NAN,2.0][..],&o].concat();
+            let minimum=[&[1.0][..],&o,&[f64::NAN]].concat();
+            let lm=[&[2.0,3.0,1.0][..],&o,&[f64::NAN]].concat();
+            for (id,args,status,field) in [(0,scalar.clone(),769,"a"),(1,scalar.clone(),769,"a"),(2,scalar,769,"a"),(6,vec![1.0,f64::NAN],769,"x"),(3,vec![0.0],769,"n"),(5,vec![0.0,1.0,1.0],769,"m"),(10,lm,1025,"x"),(8,minimum.clone(),769,"x"),(9,minimum,769,"x")] {
+                for single in [false,true] {
+                    STATE.with(|s| { let mut s=s.borrow_mut(); s.args=args.clone(); s.invalid=false; });
+                    assert_eq!(if single { run::<f32>(id) } else { run::<f64>(id) },status,"function {id}");
+                    STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,status); assert_eq!(s.out.len(),0); let text:Vec<_>=s.detail.field.iter().map(|v| v.to_ne_bytes()[0]).take_while(|v| *v!=0).collect(); assert_eq!(text,field.as_bytes()); });
+                }
+            }
+        }
+        names_follow_c_exports {
+            let source=include_str!("../../capi/src/lib.rs");
+            let exports:Vec<_>=source.lines().filter(|l| l.starts_with("method_1d! {") || l.starts_with("bracket! {") || l.starts_with("pair! {")).filter_map(|l| l.split("rm_optimsmall_").nth(1)).filter_map(|s| s.split(',').next()).collect();
+            assert_eq!(exports.len()+3,15); assert_eq!(FUNCTION_NAMES.len(),29);
+            for (name,expected) in FUNCTION_NAMES.iter().zip(exports) { assert_eq!(name.to_bytes(),expected.as_bytes()); }
+            assert_eq!(rm_optimsmall_wasm_function_count(),29); assert_eq!(rm_optimsmall_wasm_function_name(29),0);
+        }
+        bad_counts_and_state_reset {
+            for (id,args) in [(0,vec![]),(0,vec![0.0;11]),(3,vec![1.0]),(4,vec![1.0,9.0]),(3,vec![-1.0]),(3,vec![0.5]),(3,vec![f64::NAN]),(99,vec![])] {
+                STATE.with(|s| { let mut s=s.borrow_mut(); s.args=args; s.out=vec![7.0]; s.invalid=false; });
+                assert_eq!(rm_optimsmall_wasm_call(id),100); assert_eq!(rm_optimsmall_wasm_call_f32(id),100); assert_eq!(rm_optimsmall_wasm_result_len(),0);
+            }
+            assert_eq!(rm_optimsmall_wasm_args(16_777_217),0); assert_eq!(run::<f64>(3),100);
+            rm_optimsmall_wasm_args(2); STATE.with(|s| s.borrow_mut().args=vec![1.0,4.0]);
+            assert_eq!(rm_optimsmall_wasm_call(3),0); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,0); assert_eq!(s.detail.field,[0;32]); assert_eq!(s.detail.reason,[0;128]); });
+        }
+        iteration_limits_and_integer_slots {
+            for id in [0,1,8,9,10,11] {
+                let mut args=if id<2 { vec![0.0,-1.0,2.0] } else if id<10 { vec![1.0] } else if id==10 { vec![2.0,3.0,1.0] } else { vec![2.0,1.0] };
+                args.extend([0.0,0.0,0.0,0.0,0.0,1.0,1.0]); if id>=8 { args.push(1.0); }
+                STATE.with(|s| { let mut s=s.borrow_mut(); s.args=args; s.invalid=false; }); assert_eq!(run::<f64>(id),3); assert!(rm_optimsmall_wasm_result_len()>0);
+            }
+            assert_eq!(integer(usize::try_from(1_u64<<32).unwrap_or(0)).to_bits(),4_294_967_296.0_f64.to_bits());
+            if let Ok(n)=usize::try_from((1_u64<<53)+1) { assert_eq!(integer(n).to_bits(),(1_u64<<53)+1); }
+        }
+    }
 }
