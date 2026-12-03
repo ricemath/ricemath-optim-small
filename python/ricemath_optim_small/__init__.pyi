@@ -1,6 +1,7 @@
 import enum
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import TypeAlias
 
 __version__: str
 
@@ -68,9 +69,9 @@ class Derivative:
     value: float
     evaluations: int
 
-Fn1 = Callable[[float], float]
-FnN = Callable[[tuple[float, ...]], float]
-FnVec = Callable[[tuple[float, ...], list[float]], None]
+Fn1: TypeAlias = Callable[[float], float]
+FnN: TypeAlias = Callable[[tuple[float, ...]], float]
+FnVec: TypeAlias = Callable[[tuple[float, ...], list[float]], None]
 
 def options_default() -> Options: ...
 def options_default_f32() -> Options: ...

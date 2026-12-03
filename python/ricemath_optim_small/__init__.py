@@ -35,5 +35,6 @@ __all__ = [
     "Stop",
     "UnknownError",
     "__version__",
-    *_functions.NAMES,
 ]
+
+__all__ += _functions.NAMES

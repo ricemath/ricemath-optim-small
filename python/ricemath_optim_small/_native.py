@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import ctypes as C
+import ctypes as c
 import os
 import sys
 from pathlib import Path
@@ -24,28 +24,28 @@ def _default_path() -> Path:
     return ROOT / "target" / "release" / f"libricemath_optim_small_capi{suffix}"
 
 
-def _record(name: str, fields: list[tuple[str, type]]) -> type[C.Structure]:
-    return type(name, (C.Structure,), {"_fields_": fields})
+def _record(name: str, fields: list[tuple[str, type]]) -> type[c.Structure]:
+    return type(name, (c.Structure,), {"_fields_": fields})
 
 
-class Detail(C.Structure):
+class Detail(c.Structure):
     """Mirror of `RmOptimsmallErrorDetail`."""
 
     _fields_ = (
-        ("code", C.c_int32),
-        ("set", C.c_uint32),
-        ("expected", C.c_uint64),
-        ("found", C.c_uint64),
-        ("index", C.c_uint64),
-        ("expected_value", C.c_double),
-        ("found_value", C.c_double),
-        ("field", C.c_char * 32),
-        ("reason", C.c_char * 128),
+        ("code", c.c_int32),
+        ("set", c.c_uint32),
+        ("expected", c.c_uint64),
+        ("found", c.c_uint64),
+        ("index", c.c_uint64),
+        ("expected_value", c.c_double),
+        ("found_value", c.c_double),
+        ("field", c.c_char * 32),
+        ("reason", c.c_char * 128),
     )
 
 
-def _structs(t: type) -> dict[str, type[C.Structure]]:
-    u, i = C.c_uint32, C.c_int32
+def _structs(t: type) -> dict[str, type[c.Structure]]:
+    u, i = c.c_uint32, c.c_int32
     names = {
         "options": ["xtol_abs", "xtol_rel", "ftol_abs", "ftol_rel", "gtol"],
         "scalar": ["x", "value", "lo", "hi"],
@@ -65,7 +65,7 @@ def _structs(t: type) -> dict[str, type[C.Structure]]:
     return result
 
 
-STRUCTS = {False: _structs(C.c_double), True: _structs(C.c_float)}
+STRUCTS = {False: _structs(c.c_double), True: _structs(c.c_float)}
 
 # C argument kinds: callbacks f1 fn fv, ctx, t (a float), p (float array), n (size_t),
 # u32 (output count), options, scalar, bracket, minimum (pointers to the result structs).
@@ -92,42 +92,42 @@ PROTOTYPES = {
 }
 # Functions without a detail argument: name, argument kinds, result type.
 FIXED = {
-    "rm_optimsmall_error_kind": ("i", C.c_int32),
-    "rm_optimsmall_error_kind_name": ("i", C.c_char_p),
-    "rm_optimsmall_version": ("", C.c_char_p),
-    "rm_optimsmall_nelder_mead_work_len": ("n", C.c_size_t),
-    "rm_optimsmall_powell_work_len": ("n", C.c_size_t),
-    "rm_optimsmall_lm_work_len": ("nn", C.c_size_t),
+    "rm_optimsmall_error_kind": ("i", c.c_int32),
+    "rm_optimsmall_error_kind_name": ("i", c.c_char_p),
+    "rm_optimsmall_version": ("", c.c_char_p),
+    "rm_optimsmall_nelder_mead_work_len": ("n", c.c_size_t),
+    "rm_optimsmall_powell_work_len": ("n", c.c_size_t),
+    "rm_optimsmall_lm_work_len": ("nn", c.c_size_t),
 }
 
 
-def argtype(kind: str, single: bool) -> object:
-    t = C.c_float if single else C.c_double
+def argtype(kind: str, *, single: bool) -> object:
+    t = c.c_float if single else c.c_double
     fixed = {
-        "ctx": C.c_void_p,
+        "ctx": c.c_void_p,
         "t": t,
-        "p": C.POINTER(t),
-        "n": C.c_size_t,
-        "u32": C.POINTER(C.c_uint32),
-        "i": C.c_int32,
-        "f1": C.CFUNCTYPE(t, t, C.c_void_p),
-        "fn": C.CFUNCTYPE(t, C.POINTER(t), C.c_size_t, C.c_void_p),
-        "fv": C.CFUNCTYPE(None, C.POINTER(t), C.c_size_t, C.POINTER(t), C.c_size_t, C.c_void_p),
+        "p": c.POINTER(t),
+        "n": c.c_size_t,
+        "u32": c.POINTER(c.c_uint32),
+        "i": c.c_int32,
+        "f1": c.CFUNCTYPE(t, t, c.c_void_p),
+        "fn": c.CFUNCTYPE(t, c.POINTER(t), c.c_size_t, c.c_void_p),
+        "fv": c.CFUNCTYPE(None, c.POINTER(t), c.c_size_t, c.POINTER(t), c.c_size_t, c.c_void_p),
     }
-    return fixed.get(kind) or C.POINTER(STRUCTS[single][kind])
+    return fixed.get(kind) or c.POINTER(STRUCTS[single][kind])
 
 
-def load() -> C.CDLL:
+def load() -> c.CDLL:
     """Return the C library from `RICEMATH_OPTIM_SMALL_LIB`, else the release build."""
     given = os.environ.get(ENV)
     path = Path(given) if given else _default_path()
     if not path.is_file():
-        message = f"library not found: set {ENV} to a file, or build {_default_path()}"
+        message = f"library not found: {ENV}={given!r}; default {_default_path()}"
         raise LibraryNotFoundError(message)
-    lib = C.CDLL(str(path))
+    lib = c.CDLL(str(path))
     for name, (kinds, restype) in FIXED.items():
         function = getattr(lib, name)
-        function.argtypes = [argtype(k, False) for k in kinds]
+        function.argtypes = [argtype(k, single=False) for k in kinds]
         function.restype = restype
     return lib
 
@@ -135,12 +135,12 @@ def load() -> C.CDLL:
 LIB = load()
 
 
-def bind(name: str, single: bool) -> Callable[..., int]:
+def bind(name: str, *, single: bool) -> Callable[..., int]:
     """Return the C function `name` (with `_f32` when single) with its argument types."""
     function = getattr(LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
     kinds = [*PROTOTYPES[name].split(), "detail"]
     function.argtypes = [
-        C.POINTER(Detail) if k == "detail" else argtype(k, single) for k in kinds
+        c.POINTER(Detail) if k == "detail" else argtype(k, single=single) for k in kinds
     ]
-    function.restype = C.c_int32
+    function.restype = c.c_int32
     return function
