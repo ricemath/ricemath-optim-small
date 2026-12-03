@@ -599,6 +599,71 @@ pair! { hessian,rm_optimsmall_hessian_fd,rm_optimsmall_hessian_fd_f32 }
 pair! { logdet,rm_optimsmall_cholesky_logdet,rm_optimsmall_cholesky_logdet_f32 }
 pair! { inverse,rm_optimsmall_cholesky_inverse,rm_optimsmall_cholesky_inverse_f32 }
 pair! { rank1,rm_optimsmall_cholesky_rank1_update,rm_optimsmall_cholesky_rank1_update_f32 }
+macro_rules! covariance_unscaled {
+    ($name:ident,$t:ty) => { slice_export!($name,(jac:*const $t,jac_len:usize,m:usize,n:usize,cov:*mut $t,cov_len:usize,work:*mut $t,work_len:usize),detail,[],[jac,cov,work],inputs,{
+        let result = caught(|| ricemath_optim_small::covariance::covariance_unscaled(slice_ref!(jac,jac_len),m,n,slice_mut!(cov,cov_len),slice_mut!(work,work_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! standard_errors {
+    ($name:ident,$t:ty) => { slice_export!($name,(cov:*const $t,cov_len:usize,n:usize,se:*mut $t,se_len:usize),detail,[],[cov,se],inputs,{
+        let result = caught(|| ricemath_optim_small::covariance::standard_errors(slice_ref!(cov,cov_len),n,slice_mut!(se,se_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! correlation {
+    ($name:ident,$t:ty) => { slice_export!($name,(cov:*const $t,cov_len:usize,n:usize,corr:*mut $t,corr_len:usize),detail,[],[cov,corr],inputs,{
+        let result = caught(|| ricemath_optim_small::covariance::correlation(slice_ref!(cov,cov_len),n,slice_mut!(corr,corr_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! lm_weighted {
+    ($name:ident,$t:ty) => { slice_export!($name,(residual:RmOptimsmallFnVec<$t>,jacobian:RmOptimsmallFnVec<$t>,ctx:*mut c_void,weights:*const $t,weights_len:usize,x:*mut $t,x_len:usize,m:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[residual,jacobian],[weights,x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| ricemath_optim_small::lm::levenberg_marquardt_weighted(callback_vec!(residual,ctx),callback_vec!(jacobian,ctx),slice_ref!(weights,weights_len),slice_mut!(x,x_len),m,&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! lm_robust {
+    ($name:ident,$t:ty) => { slice_export!($name,(residual:RmOptimsmallFnVec<$t>,jacobian:RmOptimsmallFnVec<$t>,ctx:*mut c_void,loss:u32,f_scale:$t,x:*mut $t,x_len:usize,m:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[residual,jacobian],[x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let loss = match loss {
+            0 => ricemath_optim_small::Loss::Linear,
+            1 => ricemath_optim_small::Loss::SoftL1,
+            2 => ricemath_optim_small::Loss::Huber,
+            3 => ricemath_optim_small::Loss::Cauchy,
+            4 => ricemath_optim_small::Loss::Arctan,
+            _ => return Err(Fault::new(position(RM_OPTIMSMALL_INVALID_INPUT,"loss",inputs),"loss","the loss code is unknown")),
+        };
+        let result = caught(|| ricemath_optim_small::levenberg_marquardt_robust(callback_vec!(residual,ctx),callback_vec!(jacobian,ctx),loss,f_scale,slice_mut!(x,x_len),m,&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! minimize_bounded {
+    ($name:ident,$t:ty,$method:path) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,lower:*const $t,lower_len:usize,upper:*const $t,upper_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[f],[x,lower,upper,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| $method(callback_n!(f,ctx),slice_mut!(x,x_len),slice_ref!(lower,lower_len),slice_ref!(upper,upper_len),&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+pair! { covariance_unscaled,rm_optimsmall_covariance_unscaled,rm_optimsmall_covariance_unscaled_f32 }
+pair! { standard_errors,rm_optimsmall_standard_errors,rm_optimsmall_standard_errors_f32 }
+pair! { correlation,rm_optimsmall_correlation,rm_optimsmall_correlation_f32 }
+pair! { lm_weighted,rm_optimsmall_levenberg_marquardt_weighted,rm_optimsmall_levenberg_marquardt_weighted_f32 }
+pair! { lm_robust,rm_optimsmall_levenberg_marquardt_robust,rm_optimsmall_levenberg_marquardt_robust_f32 }
+pair! { minimize_bounded,rm_optimsmall_nelder_mead_bounded,rm_optimsmall_nelder_mead_bounded_f32,ricemath_optim_small::nelder_mead_bounded }
+pair! { minimize_bounded,rm_optimsmall_powell_bounded,rm_optimsmall_powell_bounded_f32,ricemath_optim_small::powell_bounded }
+/// Returns the saturating core robust least-squares workspace length for m residuals and n coordinates.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_lm_robust_work_len(m: usize, n: usize) -> usize {
+    ricemath_optim_small::lm_robust_work_len(m, n)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
