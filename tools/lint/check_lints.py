@@ -25,6 +25,7 @@ Prints `check_lints: <path>: <fault>` per fault and exits 1; else
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -122,8 +123,12 @@ def significant(text: str) -> list[str]:
 
 def files(root: pathlib.Path, suffixes: tuple[str, ...]) -> list[pathlib.Path]:
     """Return the files with the suffixes under root, outside target/, .git/, node_modules/."""
-    return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix in suffixes
-                  and not SKIP.intersection(p.relative_to(root).parts))
+    found = []
+    for directory, children, names in os.walk(root):
+        children[:] = [name for name in children if name not in SKIP]
+        found.extend(pathlib.Path(directory) / name for name in names
+                     if pathlib.Path(name).suffix in suffixes)
+    return sorted(found)
 
 
 def table(text: str, header: str) -> str:
