@@ -9,3 +9,4 @@ Initial unrestricted sweep completed only 20 mutations in three minutes; stopped
 Added tests for Powell's relative objective tolerance and exact equal direction decreases, and an end-to-end simplex callback-count check. The filtered sweep selects exactly the 40 packet mutations; the gate is running.
 The gate and targeted mutation run are still compiling; checked structured mutation outcomes rather than log files. Tests continue to leave production code unchanged.
 Corrected an equivalence assumption: Brent calls update even when rounding returns the current coordinate, so added explicit accepted/rejected equal-coordinate unit tests instead of marking those two comparisons equivalent.
+Added a convex coupled quadratic whose exact first sweep requires Powell direction replacement; scaling separates the squared-decrease mutation from addition. Structured outcomes confirm the Brent zero-denominator sign mutation survives as expected.

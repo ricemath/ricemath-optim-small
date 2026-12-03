@@ -154,3 +154,23 @@ fn powell_zero_extrapolation_test_does_not_replace_direction() {
     assert!(x.iter().all(|v| *v >= 1.0));
     assert_eq!(&work[..4], &[1.0, 0.0, 0.0, 1.0]);
 }
+
+#[test]
+fn powell_extrapolation_uses_squared_value_decrease() {
+    let mut x = [0.0_f64; 2];
+    let mut work = [0.0; 10];
+    let mut o = Options::default();
+    o.max_iter = 1;
+    let _ = powell(
+        |v| {
+            let a = v[0] - 1.0;
+            let b = v[1] - 1.0;
+            16.0 * (a * a + b * b - a * b)
+        },
+        &mut x,
+        &o,
+        &mut work,
+    );
+    assert!(work[2] > 0.49 && work[2] < 0.51);
+    assert!(work[3] > 0.74 && work[3] < 0.76);
+}
