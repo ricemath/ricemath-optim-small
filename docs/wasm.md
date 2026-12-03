@@ -102,30 +102,30 @@ A non-zero status from the module throws `OptimSmallError`. A callback that thro
 
 The members come from one table in the module (member, function name, argument names and kinds):
 
-| Member | Function | Arguments | Result |
-|---|---|---|---|
-| `golden`, `brentMin` | golden, brent_min | `f, a, b, options` | `Scalar` |
-| `bracketMin` | bracket_min | `f, a, b, options` | `Bracket` |
-| `choleskyFactor` | cholesky_factor | `n, a` | list |
-| `choleskySolve` | cholesky_solve | `n, l, b` | list |
-| `covariance` | covariance | `m, n, cost, jac` | list |
-| `gradientFd`, `gradientRichardson` | gradient_fd, gradient_richardson | `f, x` | `{evaluations, gradient}` |
-| `jacobianFd` | jacobian_fd | `f, x, r0` | `{evaluations, jacobian}` |
-| `nelderMead`, `powell` | nelder_mead, powell | `f, options, x` | `Minimum` |
-| `levenbergMarquardt` | levenberg_marquardt | `residual, jacobian, m, options, x` | `Minimum` |
-| `levenbergMarquardtFd` | levenberg_marquardt_fd | `residual, m, options, x` | `Minimum` |
-| `nelderMeadWorkLen`, `powellWorkLen` | nelder_mead_work_len, powell_work_len | `n` | count |
-| `lmWorkLen`, `lmRobustWorkLen` | lm_work_len, lm_robust_work_len | `m, n` | count |
-| `derivativeRichardson` | derivative_richardson | `f, x` | `{derivative, evaluations}` |
-| `hessianFd` | hessian_fd | `f, x` | `{evaluations, hessian}` |
-| `choleskyLogdet` | cholesky_logdet | `n, l` | number |
-| `choleskyInverse` | cholesky_inverse | `n, l` | list |
-| `choleskyRank1Update` | cholesky_rank1_update | `n, l, v` | `{factor, v}` |
-| `covarianceUnscaled` | covariance_unscaled | `m, n, jac` | list |
-| `standardErrors`, `correlation` | standard_errors, correlation | `n, cov` | list |
-| `levenbergMarquardtWeighted` | levenberg_marquardt_weighted | `residual, jacobian, m, weights, options, x` | `Minimum` |
-| `levenbergMarquardtRobust` | levenberg_marquardt_robust | `residual, jacobian, m, loss, fScale, options, x` | `Minimum` |
-| `nelderMeadBounded`, `powellBounded` | nelder_mead_bounded, powell_bounded | `f, options, x, lower, upper` | `Minimum` |
+The function name is the member in snake_case (`lmWorkLen` is `lm_work_len`, `brentMin` is `brent_min`).
+
+| Members | Arguments |
+|---|---|
+| `golden`, `brentMin`, `bracketMin` | `f, a, b, options` |
+| `choleskyFactor` | `n, a` |
+| `choleskySolve` | `n, l, b` |
+| `covariance` | `m, n, cost, jac` |
+| `gradientFd`, `gradientRichardson`, `hessianFd`, `derivativeRichardson` | `f, x` |
+| `jacobianFd` | `f, x, r0` |
+| `nelderMead`, `powell` | `f, options, x` |
+| `levenbergMarquardt` | `residual, jacobian, m, options, x` |
+| `levenbergMarquardtFd` | `residual, m, options, x` |
+| `nelderMeadWorkLen`, `powellWorkLen` | `n` |
+| `lmWorkLen`, `lmRobustWorkLen` | `m, n` |
+| `choleskyLogdet`, `choleskyInverse` | `n, l` |
+| `choleskyRank1Update` | `n, l, v` |
+| `covarianceUnscaled` | `m, n, jac` |
+| `standardErrors`, `correlation` | `n, cov` |
+| `levenbergMarquardtWeighted` | `residual, jacobian, m, weights, options, x` |
+| `levenbergMarquardtRobust` | `residual, jacobian, m, loss, fScale, options, x` |
+| `nelderMeadBounded`, `powellBounded` | `f, options, x, lower, upper` |
+
+Results: `Scalar`, `Bracket` and `Minimum` objects, `{evaluations, gradient}`, `{evaluations, jacobian}`, `{evaluations, hessian}`, `{derivative, evaluations}`, `{factor, v}`; lists and numbers otherwise.
 
 `options` is an object with the seven fields of `O`, all required. `loss` is a name (`linear`, `softL1`, `huber`, `cauchy`, `arctan`) or a number.
 `f` of the scalar functions takes a number; other objective callbacks take an array. `residual` and `jacobian` are called as `fn(x, out)` and fill the `out` array.
@@ -138,9 +138,5 @@ import { load, OptimSmallError } from './wasm/js/optim-small.js';
 const m = await load(await readFile('ricemath_optim_small_wasm.wasm'));
 const options = { xtol_abs: 1e-3, xtol_rel: 1e-3, ftol_abs: 1e-4, ftol_rel: 1e-4, gtol: 0, max_iter: 10000, max_evals: 100000 };
 console.log(m.f64.golden((x) => x * x, -1, 2, options).x);
-try {
-  m.f64.call('unknown', []);
-} catch (e) {
-  if (e instanceof OptimSmallError) console.log(e.status, e.code); // 100 bad_call
-}
+try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError) console.log(e.status, e.code); } // 100 bad_call
 ```
