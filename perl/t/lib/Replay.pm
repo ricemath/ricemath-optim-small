@@ -296,7 +296,7 @@ sub compare_call {
             if !ref $error || !$error->isa('Math::RiceMath::OptimSmall::Error');
         return 'status or detail field differs: ' . $error->status . q{ } . ( $error->field || '-' )
             if $error->status != $status || ( $error->field || '-' ) ne $field;
-        return 'Error row unexpectedly contains result bits' if $expected ne '-';
+        return 'Public exception does not expose the reference result bits' if $expected ne '-';
         return;
     }
     return "Expected status $status field $field; got success" if $status || $field ne '-';
