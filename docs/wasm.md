@@ -4,7 +4,7 @@
 
 | Part | Status |
 |---|---|
-| 1: crate and numbered calls | Implemented; native parity tests cover 29 functions in both precisions. |
+| 1: crate and numbered calls | done; native parity tests cover 29 functions in both precisions. |
 | 2: JavaScript wrapper | done |
 | 3: types and fixture replay gate | done |
 | 4: wrapper guide and example | done |
@@ -164,8 +164,19 @@ try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError)
 
 ## Example
 
-`wasm/js/example.mjs` prints one line each for `golden`, `brentMin`, `nelderMead`, `choleskyFactor`, `gradientFd` and `nelderMeadWorkLen`, and one line for an error.
+`wasm/js/example.mjs` prints one line each for `golden`, `brentMin`, `nelderMead`, `choleskyFactor` `gradientFd`, and one line for an error.
 The gate runs it and compares its output with the text block that follows the marker line.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+version 0.1.0
+golden 0.9999999853489232 2 0
+brentMin 0.9999999937803851 2 28
+nelderMead [ 0.9999999998844291, 0.999999999820673 ] 2.8183371738512944e-19 0
+choleskyFactor [ 2, 2, 1, 1.4142135623730951 ]
+gradientFd [ 1.4667356107431148e-8, -1.110223928097441e-14 ]
+error 4 not_positive_definite  
+```
 
 ## Tests and proof of equal bits
 
