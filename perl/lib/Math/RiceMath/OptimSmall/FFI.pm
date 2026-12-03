@@ -13,55 +13,62 @@ my %schemas = (
 );
 
 sub layout {
-    my $class = (caller)[0];
-    my $type  = $class =~ s/F32\z//xms ? 'float' : 'double';
-    $class =~ s/.*:://xms;
-    my $schema = $schemas{$class};
+    my ( $name, $single ) = @_;
+    my $type   = $single ? 'float' : 'double';
+    my $schema = $schemas{$name};
     $schema =~ s/\bt:/$type:/gxms;
     return split /[:\s]+/xms, $schema;
 }
 
+# Each record class applies its own layout; record_layout_1 reads the calling package.
 package Math::RiceMath::OptimSmall::FFI::Options;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Options', 0 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI::Scalar;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Scalar', 0 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI::Bracket;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 0 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI::Detail;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Detail', 0 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI::OptionsF32;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Options', 1 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI::ScalarF32;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Scalar', 1 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI::BracketF32;
-use FFI::Platypus::Record;
-record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
+sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 1 ) ); }
 
 package Math::RiceMath::OptimSmall::FFI;
-use FFI::Platypus;
-use FFI::Platypus::Buffer qw(scalar_to_pointer);
-use FFI::Platypus::Memory qw(memcpy);
-use File::Basename        qw(dirname);
+use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::OptimSmall::Error;
 use Carp    qw(croak);
 use English qw(-no_match_vars);
 my $ffi;
 
+# FFI::Platypus is loaded on first use, so that the file compiles without it.
+sub load_platypus {
+    require FFI::Platypus;
+    require FFI::Platypus::Buffer;
+    require FFI::Platypus::Memory;
+    require FFI::Platypus::Record;
+    FFI::Platypus::Buffer->import('scalar_to_pointer');
+    FFI::Platypus::Memory->import('memcpy');
+    for my $class (qw(Options Scalar Bracket Detail OptionsF32 ScalarF32 BracketF32)) {
+        my $define = __PACKAGE__ . "::${class}::define";
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- call the record definer by name.
+        &{$define}();
+    }
+    return;
+}
+
 sub library {
     return $ffi if $ffi;
+    load_platypus();
     my $root     = dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) );
     my $fallback = File::Spec->rel2abs( "$root/target/release/libricemath_optim_small_capi."
             . ( $OSNAME eq 'darwin' ? 'dylib' : 'so' ) );
