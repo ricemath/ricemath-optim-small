@@ -17,3 +17,5 @@ Whole Python suite passed: 196 tests in 1.52 s. Full gate is running; no product
 Full gate stopped at pre-existing cppcheck const-array findings in capi/tests/smoke.c. Python behavior and lint pass; checking the permitted lint-only repair scope before rerunning.
 
 Replay test is exactly 400 lines; full Python suite passed 195 tests in 1.58 s after consolidation. Applied only const qualifiers to the four C inputs flagged by cppcheck; full gate restarted.
+
+Measured reference coverage: 888 rows, 482 f64 and 406 f32, across 18 functions; END count agrees. Confirming unset-variable failure separately while the gate completes Rust tests.
