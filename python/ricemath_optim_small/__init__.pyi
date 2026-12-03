@@ -191,3 +191,131 @@ def cholesky_inverse(l: Sequence[float], n: int, out: list[float]) -> None: ...
 def cholesky_inverse_f32(l: Sequence[float], n: int, out: list[float]) -> None: ...
 def cholesky_rank1_update(l: list[float], n: int, v: list[float]) -> None: ...
 def cholesky_rank1_update_f32(l: list[float], n: int, v: list[float]) -> None: ...
+def covariance(
+    jac: Sequence[float], m: int, n: int, cost: float, cov: list[float], work: list[float]
+) -> None: ...
+def covariance_f32(
+    jac: Sequence[float], m: int, n: int, cost: float, cov: list[float], work: list[float]
+) -> None: ...
+def covariance_unscaled(
+    jac: Sequence[float], m: int, n: int, cov: list[float], work: list[float]
+) -> None: ...
+def covariance_unscaled_f32(
+    jac: Sequence[float], m: int, n: int, cov: list[float], work: list[float]
+) -> None: ...
+def standard_errors(cov: Sequence[float], n: int, se: list[float]) -> None: ...
+def standard_errors_f32(cov: Sequence[float], n: int, se: list[float]) -> None: ...
+def correlation(cov: Sequence[float], n: int, corr: list[float]) -> None: ...
+def correlation_f32(cov: Sequence[float], n: int, corr: list[float]) -> None: ...
+def lm_work_len(m: int, n: int) -> int: ...
+def lm_work_len_f32(m: int, n: int) -> int: ...
+def lm_robust_work_len(m: int, n: int) -> int: ...
+def lm_robust_work_len_f32(m: int, n: int) -> int: ...
+def nelder_mead_work_len(n: int) -> int: ...
+def nelder_mead_work_len_f32(n: int) -> int: ...
+def powell_work_len(n: int) -> int: ...
+def powell_work_len_f32(n: int) -> int: ...
+def levenberg_marquardt(
+    residual: FnVec,
+    jacobian: FnVec,
+    x: list[float],
+    m: int,
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def levenberg_marquardt_f32(
+    residual: FnVec,
+    jacobian: FnVec,
+    x: list[float],
+    m: int,
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def levenberg_marquardt_weighted(
+    residual: FnVec,
+    jacobian: FnVec,
+    weights: Sequence[float],
+    x: list[float],
+    m: int,
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def levenberg_marquardt_weighted_f32(
+    residual: FnVec,
+    jacobian: FnVec,
+    weights: Sequence[float],
+    x: list[float],
+    m: int,
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def levenberg_marquardt_fd(
+    residual: FnVec, x: list[float], m: int, options: Options, work: list[float]
+) -> Minimum: ...
+def levenberg_marquardt_fd_f32(
+    residual: FnVec, x: list[float], m: int, options: Options, work: list[float]
+) -> Minimum: ...
+def levenberg_marquardt_robust(
+    residual: FnVec,
+    jacobian: FnVec,
+    loss: int,
+    f_scale: float,
+    x: list[float],
+    m: int,
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def levenberg_marquardt_robust_f32(
+    residual: FnVec,
+    jacobian: FnVec,
+    loss: int,
+    f_scale: float,
+    x: list[float],
+    m: int,
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def nelder_mead(
+    f: FnN, x: list[float], options: Options, work: list[float]
+) -> Minimum: ...
+def nelder_mead_f32(
+    f: FnN, x: list[float], options: Options, work: list[float]
+) -> Minimum: ...
+def nelder_mead_bounded(
+    f: FnN,
+    x: list[float],
+    lower: Sequence[float],
+    upper: Sequence[float],
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def nelder_mead_bounded_f32(
+    f: FnN,
+    x: list[float],
+    lower: Sequence[float],
+    upper: Sequence[float],
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def powell(
+    f: FnN, x: list[float], options: Options, work: list[float]
+) -> Minimum: ...
+def powell_f32(
+    f: FnN, x: list[float], options: Options, work: list[float]
+) -> Minimum: ...
+def powell_bounded(
+    f: FnN,
+    x: list[float],
+    lower: Sequence[float],
+    upper: Sequence[float],
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
+def powell_bounded_f32(
+    f: FnN,
+    x: list[float],
+    lower: Sequence[float],
+    upper: Sequence[float],
+    options: Options,
+    work: list[float],
+) -> Minimum: ...
