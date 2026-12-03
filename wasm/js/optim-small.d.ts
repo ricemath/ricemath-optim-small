@@ -1,16 +1,6 @@
 // Hand-written declarations of optim-small.js.
 
-export const STATUS: Readonly<{
-  OK: 0;
-  INVALID_INPUT: 1;
-  NON_FINITE_VALUE: 2;
-  ITERATION_LIMIT: 3;
-  NOT_POSITIVE_DEFINITE: 4;
-  NULL_POINTER: 5;
-  PANIC: 6;
-  UNKNOWN_ERROR: 7;
-  BAD_CALL: 100;
-}>;
+export const STATUS: Readonly<{ OK: 0; INVALID_INPUT: 1; NON_FINITE_VALUE: 2; ITERATION_LIMIT: 3; NOT_POSITIVE_DEFINITE: 4; NULL_POINTER: 5; PANIC: 6; UNKNOWN_ERROR: 7; BAD_CALL: 100 }>;
 
 export class OptimSmallError extends Error {
   constructor(status: number, code: string, input: string, reason: string, values?: number[]);
@@ -25,15 +15,7 @@ export class OptimSmallError extends Error {
   values: number[];
 }
 
-export interface Options {
-  xtol_abs: number;
-  xtol_rel: number;
-  ftol_abs: number;
-  ftol_rel: number;
-  gtol: number;
-  max_iter: number;
-  max_evals: number;
-}
+export interface Options { xtol_abs: number; xtol_rel: number; ftol_abs: number; ftol_rel: number; gtol: number; max_iter: number; max_evals: number }
 
 export type Loss = 'linear' | 'softL1' | 'huber' | 'cauchy' | 'arctan' | number;
 export type Numbers = ArrayLike<number>;
@@ -42,51 +24,14 @@ export type Count = number | bigint;
 /** Callback that fills `out` (the residuals or the Jacobian, row-major). */
 export type Fill = (x: number[], out: Float64Array) => void;
 
-export interface Scalar {
-  readonly x: number;
-  readonly value: number;
-  readonly bracket: readonly [number, number];
-  readonly iterations: number;
-  readonly evaluations: number;
-  readonly stop: number;
-}
-export interface Bracket {
-  readonly a: number;
-  readonly b: number;
-  readonly c: number;
-  readonly fa: number;
-  readonly fb: number;
-  readonly fc: number;
-  readonly evaluations: number;
-}
-export interface Minimum {
-  readonly value: number;
-  readonly iterations: number;
-  readonly evaluations: number;
-  readonly jacobians: number;
-  readonly stop: number;
-  readonly x: readonly number[];
-}
-export interface Derivative {
-  readonly derivative: number;
-  readonly evaluations: number;
-}
-export interface Gradient {
-  readonly evaluations: number;
-  readonly gradient: readonly number[];
-}
-export interface HessianResult {
-  readonly evaluations: number;
-  readonly hessian: readonly number[];
-}
-export interface JacobianResult {
-  readonly evaluations: number;
-  readonly jacobian: readonly number[];
-}
-export interface Rank1 {
-  readonly factor: readonly number[];
-  readonly v: readonly number[];
-}
+export interface Scalar { readonly x: number; readonly value: number; readonly bracket: readonly [number, number]; readonly iterations: number; readonly evaluations: number; readonly stop: number }
+export interface Bracket { readonly a: number; readonly b: number; readonly c: number; readonly fa: number; readonly fb: number; readonly fc: number; readonly evaluations: number }
+export interface Minimum { readonly value: number; readonly iterations: number; readonly evaluations: number; readonly jacobians: number; readonly stop: number; readonly x: readonly number[] }
+export interface Derivative { readonly derivative: number; readonly evaluations: number }
+export interface Gradient { readonly evaluations: number; readonly gradient: readonly number[] }
+export interface HessianResult { readonly evaluations: number; readonly hessian: readonly number[] }
+export interface JacobianResult { readonly evaluations: number; readonly jacobian: readonly number[] }
+export interface Rank1 { readonly factor: readonly number[]; readonly v: readonly number[] }
 
 export interface Functions {
   golden(f: (x: number) => number, a: number, b: number, options: Options): Scalar;
