@@ -1,0 +1,6 @@
+OPTIM-REFACTORY-1: fix pyright findings, cut new function count
+
+Arith is now an Any alias (no Protocol methods), five simple n-D problem
+functions in formulas.py are table lambdas with the same operation order.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

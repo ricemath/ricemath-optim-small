@@ -130,13 +130,6 @@ def _fn_sphere3(x: list, m: Num) -> object:
     return a * a + b * b + d * d
 
 
-def _fn_rosenbrock(x: list, m: Num) -> object:
-    c = m.c
-    a = x[1] - x[0] * x[0]
-    b = c(1.0) - x[0]
-    return c(100.0) * (a * a) + b * b
-
-
 def _fn_beale(x: list, m: Num) -> object:
     c = m.c
     y = x[1]
@@ -144,13 +137,6 @@ def _fn_beale(x: list, m: Num) -> object:
     b = c(2.25) - x[0] + x[0] * (y * y)
     d = c(2.625) - x[0] + x[0] * (y * y * y)
     return a * a + b * b + d * d
-
-
-def _fn_booth(x: list, m: Num) -> object:
-    c = m.c
-    a = x[0] + c(2.0) * x[1] - c(7.0)
-    b = c(2.0) * x[0] + x[1] - c(5.0)
-    return a * a + b * b
 
 
 def _fn_ellipse4(x: list, m: Num) -> object:
@@ -162,26 +148,20 @@ def _fn_ellipse4(x: list, m: Num) -> object:
     return s
 
 
-def _fn_far2(x: list, m: Num) -> object:
-    c = m.c
-    a, b = x[0] - c(100.5), x[1] + c(50.25)
-    return a * a + c(2.0) * (b * b)
-
-
-def _fn_offset2(x: list, m: Num) -> object:
-    c = m.c
-    a, b = x[0] - c(0.5), x[1] - c(0.25)
-    return c(100.0) + (a * a + b * b)
-
-
-def _fn_nan(_x: list, m: Num) -> object:
-    return mp.nan if m.mp else m.dtype(np.nan)
-
-
 FN_TABLE = {
-    "sphere3": _fn_sphere3, "rosenbrock": _fn_rosenbrock, "beale": _fn_beale,
-    "booth": _fn_booth, "ellipse4": _fn_ellipse4, "far2": _fn_far2,
-    "offset2": _fn_offset2, "nan_fn": _fn_nan,
+    "sphere3": _fn_sphere3, "beale": _fn_beale, "ellipse4": _fn_ellipse4,
+    "rosenbrock": lambda x, m: (
+        m.c(100.0) * ((x[1] - x[0] * x[0]) * (x[1] - x[0] * x[0]))
+        + (m.c(1.0) - x[0]) * (m.c(1.0) - x[0])),
+    "booth": lambda x, m: (
+        (x[0] + m.c(2.0) * x[1] - m.c(7.0)) * (x[0] + m.c(2.0) * x[1] - m.c(7.0))
+        + (m.c(2.0) * x[0] + x[1] - m.c(5.0)) * (m.c(2.0) * x[0] + x[1] - m.c(5.0))),
+    "far2": lambda x, m: (
+        (x[0] - m.c(100.5)) * (x[0] - m.c(100.5))
+        + m.c(2.0) * ((x[1] + m.c(50.25)) * (x[1] + m.c(50.25)))),
+    "offset2": lambda x, m: m.c(100.0) + (
+        (x[0] - m.c(0.5)) * (x[0] - m.c(0.5)) + (x[1] - m.c(0.25)) * (x[1] - m.c(0.25))),
+    "nan_fn": lambda _x, m: mp.nan if m.mp else m.dtype(np.nan),
 }
 
 
