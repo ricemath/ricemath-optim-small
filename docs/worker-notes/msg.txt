@@ -1,3 +1,0 @@
-OPTIM-PERL-2: load FFI::Platypus lazily so perl -c passes without it
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
