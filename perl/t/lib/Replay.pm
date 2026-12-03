@@ -233,13 +233,15 @@ sub prepare {
     my ( $args, $out ) = ( [], [] );
     if ( $id <= 2 ) {
         $args = [ callback( $problem, $single, 0 ), @a[ 1, 2 ], options( @a[ 3 .. 9 ] ) ];
-        return ( public_call( $name, $single ), $args, $out );
+        return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ),
+            $args, $out );
     }
     if ( $id == 6 ) {
         my $x = [ @a[ 1 .. $#a ] ];
         $out  = [ (0) x @{$x} ];
         $args = [ callback( $problem, $single, 0 ), $x, $out ];
-        return ( public_call( $name, $single ), $args, $out );
+        return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ),
+            $args, $out );
     }
     if ( $id == 7 ) {
         my $n = $a[1];
@@ -247,7 +249,8 @@ sub prepare {
         my $r = [ @a[ 2 + $n .. $#a ] ];
         $out  = [ (0) x ( $n * @{$r} ) ];
         $args = [ callback( $problem, $single, 1 ), $x, $r, $out, [ (0) x @{$r} ] ];
-        return ( public_call( $name, $single ), $args, $out );
+        return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ),
+            $args, $out );
     }
     if ( $id >= 8 && $id <= 11 ) {
         my $offset = $id == 10 ? 3 : $id == 11 ? 2 : 1;
