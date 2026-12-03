@@ -28,3 +28,5 @@ Final replay verification passed: 2 tests in 0.85 s; all 888 rows retained. Gate
 Gate passed Rust workspace tests, no_std host tests, documentation and microcontroller build. It is now checking Go and the remaining bindings.
 
 Gate stopped because staticcheck attempted a cache write outside the writable sandbox. Restarted with XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target/; no repository configuration change.
+
+Gate rerun uses writable build caches; no further implementation changes. Waiting for the full offline validation to finish.
