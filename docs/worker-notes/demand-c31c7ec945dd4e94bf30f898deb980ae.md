@@ -10,3 +10,4 @@ Added tests for Powell's relative objective tolerance and exact equal direction 
 The gate and targeted mutation run are still compiling; checked structured mutation outcomes rather than log files. Tests continue to leave production code unchanged.
 Corrected an equivalence assumption: Brent calls update even when rounding returns the current coordinate, so added explicit accepted/rejected equal-coordinate unit tests instead of marking those two comparisons equivalent.
 Added a convex coupled quadratic whose exact first sweep requires Powell direction replacement; scaling separates the squared-decrease mutation from addition. Structured outcomes confirm the Brent zero-denominator sign mutation survives as expected.
+- 2026-12-03T09:51:59Z launcher: no commit for 60 s; 685 s elapsed. Files changed so far: docs/worker-notes/demand-c31c7ec945dd4e94bf30f898deb980ae.md, src/brent.rs, src/nelder_mead.rs, tests/mutants_2_brent_powell.rs.
