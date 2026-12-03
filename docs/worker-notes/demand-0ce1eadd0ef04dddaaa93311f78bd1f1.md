@@ -4,3 +4,4 @@ Start with distribution tests, prove the absent-module failure, then implement t
 Run focused Perl checks and the complete project gate; record any host limitations.
 Read rules and created distribution tests; default Perl lacks dependencies, checking the configured local Perl path before implementation.
 Distribution tests pass (10 assertions); strict critic found test-script issues, now correcting them and applying perltidy before the full gate.
+Focused checks pass: 10 distribution assertions, critic, tidy and POD. Isolated gate checks also verify missing-dependency skips, Error.pm acceptance and POD-warning rejection; full gate is running.
