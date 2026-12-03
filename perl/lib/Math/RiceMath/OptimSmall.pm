@@ -59,57 +59,35 @@ inside the callback and rethrown unchanged after the C call.
 
 =head1 FUNCTIONS
 
-=head2 golden(f, a, b, options), golden_f32
+=over 4
 
-Calls C<golden> through the C library.
+=item golden(f, a, b, options), golden_f32
 
-=head2 bracket_min(f, a, b, options), bracket_min_f32
+=item bracket_min(f, a, b, options), bracket_min_f32
 
-Calls C<bracket_min> through the C library.
+=item brent_min(f, a, b, options), brent_min_f32
 
-=head2 brent_min(f, a, b, options), brent_min_f32
+=item gradient_richardson(f, x, g), gradient_richardson_f32
 
-Calls C<brent_min> through the C library.
+=item derivative_richardson(f, x), derivative_richardson_f32
 
-=head2 gradient_richardson(f, x, g), gradient_richardson_f32
+=item gradient_fd(f, x, g), gradient_fd_f32
 
-Calls C<gradient_richardson> through the C library.
+=item jacobian_fd(f, x, r0, jac, work), jacobian_fd_f32
 
-=head2 derivative_richardson(f, x), derivative_richardson_f32
+=item hessian_fd(f, x, hess), hessian_fd_f32
 
-Calls C<derivative_richardson> through the C library.
+=item cholesky_factor(a, n), cholesky_factor_f32
 
-=head2 gradient_fd(f, x, g), gradient_fd_f32
+=item cholesky_solve(l, n, b), cholesky_solve_f32
 
-Calls C<gradient_fd> through the C library.
+=item cholesky_logdet(l, n), cholesky_logdet_f32
 
-=head2 jacobian_fd(f, x, r0, jac, work), jacobian_fd_f32
+=item cholesky_inverse(l, n, out), cholesky_inverse_f32
 
-Calls C<jacobian_fd> through the C library.
+=item cholesky_rank1_update(l, n, v), cholesky_rank1_update_f32
 
-=head2 hessian_fd(f, x, hess), hessian_fd_f32
-
-Calls C<hessian_fd> through the C library.
-
-=head2 cholesky_factor(a, n), cholesky_factor_f32
-
-Calls C<cholesky_factor> through the C library.
-
-=head2 cholesky_solve(l, n, b), cholesky_solve_f32
-
-Calls C<cholesky_solve> through the C library.
-
-=head2 cholesky_logdet(l, n), cholesky_logdet_f32
-
-Calls C<cholesky_logdet> through the C library.
-
-=head2 cholesky_inverse(l, n, out), cholesky_inverse_f32
-
-Calls C<cholesky_inverse> through the C library.
-
-=head2 cholesky_rank1_update(l, n, v), cholesky_rank1_update_f32
-
-Calls C<cholesky_rank1_update> through the C library.
+=back
 
 Minimizers return hash references: x, value, lo, hi, iterations, evaluations,
 stop. Brackets return a, b, c, fa, fb, fc, evaluations. Derivative Richardson
