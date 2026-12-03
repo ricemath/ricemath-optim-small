@@ -1,0 +1,6 @@
+wasm part 2: cut the wrapper files to the 400-line budget
+
+Compact the JS, declarations, package.json and the member table of
+docs/wasm.md. No root file is added. tools/gate.sh: GATE GREEN.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
