@@ -4,3 +4,5 @@ I will run configured Python lint, focused replay tests, and the full project ga
 Flattened callback factories, typed the arithmetic wrapper, and merged call preparation into the reusable comparison helper to meet the function budget.
 Ruff, pyright, and refurb passed; the first runtime check caught arithmetic wrapper recursion. Switched to float base operations so Single retains explicit rounding without redundant casts.
 Focused validation passed: 195 Python tests in 1.94 seconds, replaying all 888 reference rows. Pyright, refurb, configured ruff check, and format check passed; replay has 12 non-dunder functions and 390 lines. Starting the full gate.
+Verified the unset-variable failure in a separate pytest subprocess: both replay tests fail and name RICEMATH_OPTIM_SMALL_RESULTS. The full gate is still running.
+The full gate passed Rust checks but stopped because staticcheck tried to write its cache outside the writable sandbox. Retrying with tool caches redirected to /tmp; no repository configuration change.
