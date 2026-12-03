@@ -422,7 +422,7 @@ mod tests {
     }
 
     #[test]
-    fn reflection_equal_to_best_does_not_expand() {
+    fn equal_expansion_value_keeps_reflected_point() {
         let mut vertices = [0.0_f64, 2.0];
         let mut values = [0.0, 2.0];
         let mut simplex = Simplex {
@@ -435,16 +435,16 @@ mod tests {
         let used = simplex.step(
             &mut |_| {
                 calls += 1;
-                0.0
+                -1.0
             },
             (0, 1, 0),
             &[0.0],
             &[-2.0],
             &mut [0.0],
-            0.0,
+            -1.0,
         );
         assert_eq!((used, calls), (1, 1));
-        assert_eq!(simplex.vertex(1), &[-1.0]);
+        assert_eq!(simplex.vertex(1), &[-2.0]);
     }
 
     #[test]

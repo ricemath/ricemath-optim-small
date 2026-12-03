@@ -24,7 +24,7 @@ Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit test
 | nelder_mead:245 | `+=` → `*=` | `simplex_shrink_evaluation_total_matches_callback_count` compares returned evaluations with actual calls. |
 | nelder_mead:286 | `>` → `>=` | `simplex_initial_vertex_may_land_exactly_on_upper_bound` requires a vertex exactly at the upper bound. |
 | nelder_mead:320,329 | `<` → `<=`, `>` → `>=` | Unit `ranking_keeps_first_best_and_first_second_worst` checks all-equal vertex values. |
-| nelder_mead:363 | `<` → `<=` | Unit `reflection_equal_to_best_does_not_expand` checks the replacement coordinate on a best-value tie. |
+| nelder_mead:363 | `<` → `<=` | Unit `equal_expansion_value_keeps_reflected_point` requires reflection when expansion has the same objective value. |
 | nelder_mead:396,400 | `+` → `-`, `+=` → `*=` | Unit `failed_contraction_shrinks_toward_nonzero_best_and_counts_calls` checks nonzero shrink coordinates and three evaluations. |
 | powell:198,199 | delete `max_iter`, delete `max_evals` | `powell_line_budget_is_independent_of_outer_iteration_limit` requires a complete inner search despite small outer budgets. |
 | powell:207 | `+=` → `*=` | The same test requires one outer iteration in the limit error. |
