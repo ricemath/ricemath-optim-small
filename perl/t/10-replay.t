@@ -19,8 +19,8 @@ for my $row ( @{$rows} ) {
 }
 note $_ for @differences[ 0 .. ( @differences < 10 ? $#differences : 9 ) ];
 note scalar( @{$rows} ) . " replayed lines; " . scalar(@differences) . ' differences';
-is scalar @differences, 0, 'Given Rust rows, when replayed, then status, bits and field agree';
-is scalar @{$rows}, $end, 'Given rows, when counted, then R count equals END';
+is scalar @differences, 0,    'Given Rust rows, when replayed, then status, bits and field agree';
+is scalar @{$rows},     $end, 'Given rows, when counted, then R count equals END';
 for my $precision (qw(f32 f64)) {
     for my $id ( Replay::function_ids() ) {
         ok $seen{"$precision $id"}, "$precision function $id has a line";
