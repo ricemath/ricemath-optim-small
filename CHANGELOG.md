@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python package `python/ricemath_optim_small` (standard-library ctypes, f64 and f32, equal-bit fixture and thread tests, checked example and guide, not published; no wheel).
 - C library `capi/` (static and shared library, generated header `capi/include/ricemath_optimsmall.h`, every function in f64 and f32 with C callbacks, no_std static library, not published).
 - WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (every function in f64 and f32, Node example checked by the gate, not published).
 
