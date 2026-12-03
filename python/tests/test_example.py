@@ -2,7 +2,6 @@
 
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 import ricemath_optim_small as optim
@@ -26,7 +25,7 @@ def test_example_output() -> None:
     expected = output_block(document, "python/examples/example.py")
     native = output_block((ROOT / "docs/c-api.md").read_text(), "capi/examples/example.c")
     result = subprocess.run(
-        ["/usr/bin/env", sys.executable, str(ROOT / "python/examples/example.py")],
+        ["/usr/bin/env", "python3", "python/examples/example.py"],
         cwd=ROOT,
         capture_output=True,
         text=True,
