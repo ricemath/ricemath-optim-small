@@ -216,20 +216,10 @@ def nelder_mead_work_len_f32(n: int) -> int: ...
 def powell_work_len(n: int) -> int: ...
 def powell_work_len_f32(n: int) -> int: ...
 def levenberg_marquardt(
-    residual: FnVec,
-    jacobian: FnVec,
-    x: list[float],
-    m: int,
-    options: Options,
-    work: list[float],
+    residual: FnVec, jacobian: FnVec, x: list[float], m: int, options: Options, work: list[float]
 ) -> Minimum: ...
 def levenberg_marquardt_f32(
-    residual: FnVec,
-    jacobian: FnVec,
-    x: list[float],
-    m: int,
-    options: Options,
-    work: list[float],
+    residual: FnVec, jacobian: FnVec, x: list[float], m: int, options: Options, work: list[float]
 ) -> Minimum: ...
 def levenberg_marquardt_weighted(
     residual: FnVec,
