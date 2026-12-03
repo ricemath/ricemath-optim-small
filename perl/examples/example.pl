@@ -2,6 +2,7 @@
 use 5.020;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Math::RiceMath::OptimSmall
     qw(golden brent_min cholesky_factor cholesky_logdet nelder_mead nelder_mead_work_len);
 
@@ -26,4 +27,7 @@ my $done = eval {
 };
 if ( !$done && ref $@ && $@->isa('Math::RiceMath::OptimSmall::Error::InvalidInput') ) {
     printf "error: %s in %s\n", $@->kind_name, $@->field;
+}
+elsif ( !$done ) {
+    croak $@;
 }
