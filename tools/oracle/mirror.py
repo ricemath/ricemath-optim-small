@@ -9,6 +9,7 @@ factor `k` and the evaluation counts of each fixture row. It is not code under t
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 GOLDEN_C = 0.3819660112501051
 PHI = 1.618033988749895
@@ -43,7 +44,7 @@ class Opts:
     max_evals: int = 100_000
 
 
-def val(v: object, m: object) -> object:
+def val(v: object, m: Any) -> object:
     """Return v, or +infinity for a value that is not finite."""
     return v if m.finite(v) else m.inf()
 
@@ -61,7 +62,7 @@ class Scalar:
     stop: str
 
 
-def golden(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
+def golden(f: object, a: object, b: object, o: Opts, m: Any) -> Scalar:
     """Golden-section search on [a, b] (module doc of src/golden.rs)."""
     c = m.c
     lo, hi = (a, b) if a <= b else (b, a)
@@ -97,7 +98,7 @@ def golden(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
         ev += 1
 
 
-def _brent_trial(pts: tuple, de: tuple, bounds: tuple, t1: object, m: object) -> tuple:
+def _brent_trial(pts: tuple, de: tuple, bounds: tuple, t1: Any, m: Any) -> tuple:
     """Return the new (d, e) of one Brent step: a parabolic step or a golden step."""
     c = m.c
     g, half, two, zero = c(GOLDEN_C), c(0.5), c(2.0), c(0.0)
@@ -147,7 +148,7 @@ def _brent_update(u: object, fu: object, pts: tuple, bounds: tuple) -> tuple:
     return (x, w, v, fx, fw, fv), (lo, hi)
 
 
-def brent_min(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
+def brent_min(f: object, a: object, b: object, o: Opts, m: Any) -> Scalar:
     """Brent's minimization: golden steps and parabolic steps (module doc of src/brent.rs)."""
     c = m.c
     lo, hi = (a, b) if a <= b else (b, a)
@@ -177,7 +178,7 @@ def brent_min(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
         pts, (lo, hi) = _brent_update(u, fu, pts, (lo, hi))
 
 
-def bracket_min(f: object, a: object, b: object, o: Opts, m: object) -> list:
+def bracket_min(f: object, a: object, b: object, o: Opts, m: Any) -> list:
     """Downhill bracket search with golden-ratio growth (module doc of src/bracket.rs).
 
     Returns [a, b, c, fa, fb, fc] and the evaluation count.
@@ -219,7 +220,7 @@ class Minimum:
     stop: str
 
 
-def _nm_converged(simplex: list, fv: list, bw: tuple, o: Opts, m: object) -> bool:
+def _nm_converged(simplex: list, fv: list, bw: tuple, o: Opts, m: Any) -> bool:
     """Return True when the simplex size and the f spread are within the tolerances."""
     c = m.c
     n = len(simplex) - 1
@@ -232,7 +233,7 @@ def _nm_converged(simplex: list, fv: list, bw: tuple, o: Opts, m: object) -> boo
                 spread <= c(o.ftol_abs) + c(o.ftol_rel) * abs(fv[b]))
 
 
-def _nm_centroid(simplex: list, w: int, m: object) -> list:
+def _nm_centroid(simplex: list, w: int, m: Any) -> list:
     """Return the centroid of all vertices but the worst one (the order of the sum is kept)."""
     n = len(simplex) - 1
     inv_n = m.c(float(n))
@@ -246,7 +247,7 @@ def _nm_centroid(simplex: list, w: int, m: object) -> list:
     return cen
 
 
-def _nm_move(f: object, state: tuple, bws: tuple, cen: list, m: object) -> int:
+def _nm_move(f: object, state: tuple, bws: tuple, cen: list, m: Any) -> int:
     """Replace the worst vertex (reflect, expand, contract) or shrink; return the evaluations."""
     simplex, fv = state
     b, w, s = bws
@@ -288,7 +289,7 @@ def _nm_move(f: object, state: tuple, bws: tuple, cen: list, m: object) -> int:
     return ev
 
 
-def nelder_mead(f: object, x0: list, o: Opts, m: object) -> Minimum:
+def nelder_mead(f: object, x0: list, o: Opts, m: Any) -> Minimum:
     """Run the Nelder-Mead simplex method (module doc of src/nelder_mead.rs)."""
     c = m.c
     n = len(x0)
@@ -307,9 +308,9 @@ def nelder_mead(f: object, x0: list, o: Opts, m: object) -> Minimum:
         w = max(range(n + 1), key=lambda i: (fv[i], i))
         s = max((i for i in range(n + 1) if i != w), key=lambda i: (fv[i], -i))
         if _nm_converged(simplex, fv, (b, w), o, m):
-            return Minimum(list(simplex[b]), fv[b], it, ev, 0, "Tolerance")
+            return Minimum(simplex[b].copy(), fv[b], it, ev, 0, "Tolerance")
         if it >= o.max_iter or ev >= o.max_evals:
-            raise OptError(LIMIT, list(simplex[b]), fv[b])
+            raise OptError(LIMIT, simplex[b].copy(), fv[b])
         it += 1
         cen = _nm_centroid(simplex, w, m)
         ev += _nm_move(f, (simplex, fv), (b, w, s), cen, m)
@@ -319,7 +320,7 @@ LINE_MAX_ITER = 100
 LINE_MAX_EVALS = 200
 
 
-def _line(f: object, point: tuple, u: list, o: Opts, m: object) -> tuple:
+def _line(f: object, point: tuple, u: list, o: Opts, m: Any) -> tuple:
     """Powell's line minimization along u from point (x, fx); return (x, fx, evaluations)."""
     x, fx = point
     lo = Opts(o.xtol_abs, o.xtol_rel, o.ftol_abs, o.ftol_rel, o.gtol, LINE_MAX_ITER,
@@ -338,7 +339,7 @@ def _line(f: object, point: tuple, u: list, o: Opts, m: object) -> tuple:
     return x, fx, ev
 
 
-def powell(f: object, x0: list, o: Opts, m: object) -> Minimum:
+def powell(f: object, x0: list, o: Opts, m: Any) -> Minimum:
     """Powell's direction-set method (module doc of src/powell.rs)."""
     c = m.c
     n = len(x0)
@@ -376,7 +377,7 @@ def powell(f: object, x0: list, o: Opts, m: object) -> Minimum:
                 dirs[n - 1] = d
 
 
-def cholesky_factor(a: list, n: int, m: object) -> list:
+def cholesky_factor(a: list, n: int, m: Any) -> list:
     """Cholesky factor in place, lower triangle (module doc of src/linalg.rs)."""
     a = list(a)
     for j in range(n):
@@ -411,7 +412,7 @@ def cholesky_solve(lw: list, n: int, b: list) -> list:
     return y
 
 
-def gradient_fd(f: object, x: list, m: object) -> list:
+def gradient_fd(f: object, x: list, m: Any) -> list:
     """Central-difference gradient (module doc of src/diff.rs)."""
     h0 = m.cbrt(m.eps)
     g = []
@@ -431,7 +432,7 @@ def gradient_fd(f: object, x: list, m: object) -> list:
     return g
 
 
-def jacobian_fd(res: object, x: list, r0: list, m: object) -> list:
+def jacobian_fd(res: object, x: list, r0: list, m: Any) -> list:
     """Forward-difference Jacobian, row-major (module doc of src/diff.rs)."""
     h0 = m.sqrt(m.eps)
     n, mm = len(x), len(r0)
@@ -451,7 +452,7 @@ def jacobian_fd(res: object, x: list, r0: list, m: object) -> list:
     return jac
 
 
-def _normal(jac: list, r: list, n: int, m: object) -> tuple:
+def _normal(jac: list, r: list, n: int, m: Any) -> tuple:
     """Return J^T J (full, row-major) and J^T r, sums over the rows in order."""
     mm = len(r)
     a, g = [], []
@@ -468,17 +469,17 @@ def _normal(jac: list, r: list, n: int, m: object) -> tuple:
     return a, g
 
 
-def _half_sq(r: list, m: object) -> object:
+def _half_sq(r: list, m: Any) -> object:
     s = m.c(0.0)
     for v in r:
         s = s + v * v
     return m.c(0.5) * s
 
 
-def _lm_step(a: list, g: list, mu: object, m: object) -> list | None:
+def _lm_step(a: list, g: list, mu: object, m: Any) -> list | None:
     """Solve (A + mu I) dx = -g; return None when the damped matrix is not positive definite."""
     n = len(g)
-    damped = list(a)
+    damped = a.copy()
     for i in range(n):
         damped[i * n + i] = damped[i * n + i] + mu
     try:
@@ -488,7 +489,7 @@ def _lm_step(a: list, g: list, mu: object, m: object) -> list | None:
     return cholesky_solve(lw, n, [-v for v in g])
 
 
-def _lm_predicted(dx: list, g: list, mu: object, m: object) -> object:
+def _lm_predicted(dx: list, g: list, mu: object, m: Any) -> object:
     """Return the predicted decrease of the model (the order of the sum is kept)."""
     pred = m.c(0.0)
     for i in range(len(dx)):
@@ -496,7 +497,7 @@ def _lm_predicted(dx: list, g: list, mu: object, m: object) -> object:
     return m.c(0.5) * pred
 
 
-def levenberg_marquardt(res: object, jacf: object, x0: list, o: Opts, m: object) -> Minimum:
+def levenberg_marquardt(res: object, jacf: object, x0: list, o: Opts, m: Any) -> Minimum:
     """Levenberg-Marquardt with the gain-ratio damping rule (module doc of src/lm.rs).
 
     jacf is None for the finite-difference form (levenberg_marquardt_fd).
@@ -552,7 +553,7 @@ def levenberg_marquardt(res: object, jacf: object, x0: list, o: Opts, m: object)
             mu, nu = mu * nu, nu * c(2.0)
 
 
-def covariance(jac: list, mm: int, n: int, fcost: object, m: object) -> list:
+def covariance(jac: list, mm: int, n: int, fcost: object, m: Any) -> list:
     """s^2 (J^T J)^-1 with s^2 = 2 cost / (m - n), row-major (module doc of src/covariance.rs)."""
     a, _ = _normal(jac, [m.c(0.0)] * mm, n, m)
     lw = cholesky_factor(a, n, m)
