@@ -10,3 +10,4 @@ The full gate stopped only on staticcheck writing a read-only host cache; restar
 The complete Perl gate block passes, ending GATE GREEN (10 assertions); exception-policy negative checks pass. Full gate passed Go static analysis with writable caches and is now running Go tests.
 Go race tests pass; full gate continues through benchmarks and cross builds. Scope review confirms only the six Perl files, AGENTS.md, gate additions and required worker notes changed (under 400 lines).
 Cross builds passed; full gate passed the C header check and 229 C smoke checks, and is building the microcontroller C static library.
+COMPLETE: full tools/gate.sh exited 0 with last line GATE GREEN using writable /tmp lint caches; all Perl checks and 10 assertions passed. Final diff is limited to authorized files plus required worker notes; no API signatures changed.
