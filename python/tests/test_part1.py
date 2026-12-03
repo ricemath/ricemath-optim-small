@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 import ricemath_optim_small as optim
+from ricemath_optim_small._errors import check
+from ricemath_optim_small._native import Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -310,3 +312,32 @@ def test_numeric_errors_and_signed_zero(*, single: bool) -> None:
     assert caught.value.position is None
     result = getattr(optim, "golden" + suffix)(lambda _x: -0.0, 0.0, 1.0)
     assert struct.pack("<d", result.value) == struct.pack("<d", -0.0)
+
+
+@pytest.mark.parametrize(
+    ("kind", "error_type"),
+    list(
+        enumerate(
+            [
+                optim.InvalidInputError,
+                optim.NonFiniteValueError,
+                optim.IterationLimitError,
+                optim.NotPositiveDefiniteError,
+                optim.NullPointerError,
+                optim.PanicError,
+                optim.UnknownError,
+            ],
+            start=1,
+        )
+    ),
+)
+def test_error_kinds_and_presence(kind: int, error_type: type[optim.OptimSmallError]) -> None:
+    """Given C presence flags, when decoded, then zero is present and unset fields are absent."""
+    detail = Detail(set=31, field=b"x", reason=b"failure")
+    with pytest.raises(error_type) as caught:
+        check(kind, detail)
+    error = caught.value
+    assert (error.expected, error.found, error.index) == (0, 0, 0)
+    assert (error.expected_value, error.found_value) == (0.0, 0.0)
+    assert (error.name, error.reason, error.position) == ("x", "failure", None)
+    check(0, detail)
