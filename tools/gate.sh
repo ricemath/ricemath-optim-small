@@ -175,4 +175,20 @@ else
   echo "SKIPPED: node or the WebAssembly module is not available; WebAssembly example"
 fi
 
+step "Python: ruff check and ruff format --check (python/)"
+if command -v ruff >/dev/null 2>&1; then
+  ruff check --config tools/lint/ruff.toml python
+  ruff format --config tools/lint/ruff.toml --check python
+else
+  echo "SKIPPED: ruff is not installed; Python lint and format"
+fi
+step "Python: package tests under pytest (ctypes over the C library)"
+if python3 -c 'import pytest' >/dev/null 2>&1; then
+  mkdir -p target/python
+  cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
+  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+else
+  echo "SKIPPED: pytest is not installed"
+fi
+
 printf '\nGATE GREEN\n'
