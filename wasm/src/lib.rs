@@ -14,77 +14,24 @@ pub enum Fault {
     /// The core rejected an input or reached a limit.
     Core(c::Fault),
 }
-fn exact(found: usize, expected: usize) -> Result<(), Fault> { if found == expected { Ok(()) } else { Err(bad()) } }
-fn bad() -> Fault {
-    Fault::BadCall("invalid argument list")
-}
+helpers! { exact [] (found: usize, expected: usize) -> Result<(), Fault> { if found == expected { Ok(()) } else { Err(bad()) } } }
+helpers! { bad [] () -> Fault { Fault::BadCall("invalid argument list") } }
+macro_rules! helpers { ($($name:ident [$($generic:tt)*] ($($args:tt)*) -> $ret:ty $body:block)*) => { $(fn $name<$($generic)*>($($args)*) -> $ret $body)* }; }
 struct Reader<'a>(&'a [f64]);
-impl Reader<'_> {
-    fn value<T: Float>(&mut self) -> Result<T, Fault> {
-        Ok(T::from_f64(self.raw()?))
-    }
-    fn raw(&mut self) -> Result<f64, Fault> {
-        let (v, rest) = self.0.split_first().ok_or_else(bad)?;
-        self.0 = rest;
-        Ok(*v)
-    }
-    fn uint(&mut self) -> Result<u32, Fault> {
-        self.raw()?.to_string().parse().map_err(|_| bad())
-    }
-    fn len(&mut self) -> Result<usize, Fault> {
-        usize::try_from(self.uint()?).map_err(|_| bad())
-    }
-    fn rest<T: Float>(&mut self) -> Vec<T> {
-        let values = self.0.iter().copied().map(T::from_f64).collect();
-        self.0 = &[];
-        values
-    }
-    fn slice<T: Float>(&mut self) -> Result<Vec<T>, Fault> {
-        let n = self.len()?;
-        let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?;
-        self.0 = rest;
-        Ok(v.iter().copied().map(T::from_f64).collect())
-    }
-    fn end(&self) -> Result<(), Fault> {
-        if self.0.is_empty() {
-            Ok(())
-        } else {
-            Err(bad())
-        }
-    }
-    fn options<T: Float>(&mut self) -> Result<Options<T>, Fault> {
-        let mut o = Options::default();
-        o.xtol_abs = self.value()?;
-        o.xtol_rel = self.value()?;
-        o.ftol_abs = self.value()?;
-        o.ftol_rel = self.value()?;
-        o.gtol = self.value()?;
-        o.max_iter = self.uint()?;
-        o.max_evals = self.uint()?;
-        Ok(o)
-    }
-}
-fn zeros<T: Float>(n: usize) -> Result<Vec<T>, Fault> {
-    if n > MAX {
-        Err(bad())
-    } else {
-        Ok(vec![T::ZERO; n])
-    }
-}
-fn square(n: usize) -> Result<usize, Fault> {
-    n.checked_mul(n).filter(|&v| v <= MAX).ok_or_else(bad)
-}
-fn append<T: Float>(out: &mut Vec<f64>, values: &[T]) {
-    out.extend(values.iter().map(|v| v.to_f64()));
-}
-#[link(wasm_import_module = "env")]
-unsafe extern "C" {
-    fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64;
-}
-fn host(slot: u32, x: f64) -> f64 {
-    // SAFETY: the host import must return synchronously without throwing or retaining memory.
-    unsafe { rm_optimsmall_host_call(slot, x) }
-}
+impl Reader<'_> { helpers! {
+value [T: Float] (&mut self) -> Result<T, Fault> { Ok(T::from_f64(self.raw()?)) }
+raw [] (&mut self) -> Result<f64, Fault> { let (v, rest) = self.0.split_first().ok_or_else(bad)?; self.0 = rest; Ok(*v) }
+uint [] (&mut self) -> Result<u32, Fault> { self.raw()?.to_string().parse().map_err(|_| bad()) }
+len [] (&mut self) -> Result<usize, Fault> { usize::try_from(self.uint()?).map_err(|_| bad()) }
+rest [T: Float] (&mut self) -> Vec<T> { let values = self.0.iter().copied().map(T::from_f64).collect(); self.0 = &[]; values }
+slice [T: Float] (&mut self) -> Result<Vec<T>, Fault> { let n = self.len()?; let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?; self.0 = rest; Ok(v.iter().copied().map(T::from_f64).collect()) }
+end [] (&self) -> Result<(), Fault> { if self.0.is_empty() { Ok(()) } else { Err(bad()) } }
+options [T: Float] (&mut self) -> Result<Options<T>, Fault> { let mut o = Options::default(); o.xtol_abs = self.value()?; o.xtol_rel = self.value()?; o.ftol_abs = self.value()?; o.ftol_rel = self.value()?; o.gtol = self.value()?; o.max_iter = self.uint()?; o.max_evals = self.uint()?; Ok(o) }
+} }
+
+helpers! { zeros [T: Float] (n: usize) -> Result<Vec<T>, Fault> { if n > MAX { Err(bad()) } else { Ok(vec![T::ZERO; n]) } } }
+helpers! { square [] (n: usize) -> Result<usize, Fault> { n.checked_mul(n).filter(|&v| v <= MAX).ok_or_else(bad) } }
+helpers! { append [T: Float] (out: &mut Vec<f64>, values: &[T]) { out.extend(values.iter().map(|v| v.to_f64())); } #[link(wasm_import_module = "env")] unsafe extern "C" { fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64; } fn host(slot: u32, x: f64) -> f64 { // SAFETY: the host import must return synchronously without throwing or retaining memory. unsafe { rm_optimsmall_host_call(slot, x) } } }
 fn vector<T: Float>(slot: u32, x: &[T], y: &mut [T]) -> T {
     let mut frame = vec![
         f64::from(u32::try_from(x.len()).unwrap_or(0)),
@@ -121,7 +68,7 @@ macro_rules! invoke {
     ($kind:ident,$result:expr,$inputs:expr,$out:expr) => {{
         match $result {
             Ok(r) => pack!($kind, r, $out),
-            Err(e) => return Err(Fault::Core(c::fault_of(&e, $inputs))),
+            Err(e) => { limit!($kind,&e,$out); return Err(Fault::Core(c::fault_of(&e, $inputs))); },
         }
     }};
 }
@@ -170,36 +117,8 @@ rows! { p,out,inputs;
 27 c"nelder_mead_bounded" ["f","ctx","x","x_len","lower","lower_len","upper","upper_len","options","work","work_len","out"] { let slot=p.uint()?; let o=p.options()?; let mut x=p.slice::<T>()?; let lower=p.slice::<T>()?; let upper=p.rest::<T>(); let mut w=zeros(core_api::nelder_mead_work_len(x.len()))?; minimum(core_api::nelder_mead::nelder_mead_bounded(|x:&[T]| vector(slot,x,&mut []),&mut x,&lower,&upper,&o,&mut w),&x,inputs,out)?; } [1.0,0.001,0.001,0.0001,0.0001,0.0,10_000.0,100_000.0,1.0,1.0,1.0,-2.0,2.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::nelder_mead_work_len(x.len())]; let r=core_api::nelder_mead::nelder_mead_bounded(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut x,&[T::from_f64(-2.0)],&[T::TWO],&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
 28 c"powell_bounded" ["f","ctx","x","x_len","lower","lower_len","upper","upper_len","options","work","work_len","out"] { let slot=p.uint()?; let o=p.options()?; let mut x=p.slice::<T>()?; let lower=p.slice::<T>()?; let upper=p.rest::<T>(); let mut w=zeros(core_api::powell_work_len(x.len()))?; minimum(core_api::powell::powell_bounded(|x:&[T]| vector(slot,x,&mut []),&mut x,&lower,&upper,&o,&mut w),&x,inputs,out)?; } [1.0,0.001,0.001,0.0001,0.0001,0.0,10_000.0,100_000.0,1.0,1.0,1.0,-2.0,2.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::powell_work_len(x.len())]; let r=core_api::powell::powell_bounded(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut x,&[T::from_f64(-2.0)],&[T::TWO],&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
 }
-fn integer(n: usize) -> f64 {
-    let n = u64::try_from(n).unwrap_or(u64::MAX);
-    if let Ok(v) = u32::try_from(n) {
-        f64::from(v)
-    } else {
-        f64::from_bits(n)
-    }
-}
-fn minimum<T: Float>(
-    r: Result<core_api::Minimum<T>, core_api::Error<T>>,
-    x: &[T],
-    inputs: &[&str],
-    out: &mut Vec<f64>,
-) -> Result<(), Fault> {
-    match r {
-        Ok(r) => {
-            pack!(minimum, r, out);
-            append(out, x);
-            Ok(())
-        }
-        Err(e) => {
-            if let Some((_, value, it, ev)) = c::limit_of(&e) {
-                floats!(out; value);
-                counts!(out; it,ev,u32::MAX,4);
-                append(out, x);
-            }
-            Err(Fault::Core(c::fault_of(&e, inputs)))
-        }
-    }
-}
+helpers! { integer [] (n: usize) -> f64 { let n=u64::try_from(n).unwrap_or(u64::MAX); if n <= (1_u64 << 53) { f64::from(u32::try_from(n >> 32).unwrap_or(0)) * 4_294_967_296.0 + f64::from(u32::try_from(n & 0xffff_ffff).unwrap_or(0)) } else { f64::from_bits(n) } } }
+helpers! { minimum [T: Float] (r: Result<core_api::Minimum<T>, core_api::Error<T>>, x: &[T], inputs: &[&str], out: &mut Vec<f64>,) -> Result<(), Fault> { match r { Ok(r) => { pack!(minimum, r, out); append(out, x); Ok(()) } Err(e) => { if let Some((_, value, it, ev)) = c::limit_of(&e) { floats!(out; value); counts!(out; it,ev,u32::MAX,4); append(out, x); } Err(Fault::Core(c::fault_of(&e, inputs))) } } } }
 /// Dispatches one function. Float arguments round to T; integer slots retain their bits.
 /// # Errors
 /// Returns `BadCall` for an invalid list, otherwise the core C fault. Results clear on errors other than iteration limit.
@@ -217,16 +136,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     }
     result
 }
-fn empty() -> c::RmOptimsmallErrorDetail {
-    c::fault_of(
-        &core_api::Error::<f64>::InvalidInput {
-            name: "",
-            reason: "",
-        },
-        &[],
-    )
-    .detail()
-}
+helpers! { empty [] () -> c::RmOptimsmallErrorDetail { c::fault_of( &core_api::Error::<f64>::InvalidInput { name: "", reason: "", }, &[], ) .detail() } }
 struct State {
     args: Vec<f64>,
     out: Vec<f64>,
@@ -234,44 +144,8 @@ struct State {
     invalid: bool,
 }
 std::thread_local! { static STATE: RefCell<State> = RefCell::new(State { args: Vec::new(), out: Vec::new(), detail: { let mut d=empty(); d.code=0; d }, invalid:false }); }
-fn run<T: Float>(function: u32) -> i32 {
-    STATE.with(|state| {
-        let Ok(mut s) = state.try_borrow_mut() else {
-            return 100;
-        };
-        let State {
-            args,
-            out,
-            detail,
-            invalid,
-        } = &mut *s;
-        let result = if *invalid {
-            out.clear();
-            Err(bad())
-        } else {
-            call::<T>(function, args, out)
-        };
-        *detail = empty();
-        detail.code = 0;
-        match result {
-            Ok(()) => 0,
-            Err(Fault::Core(e)) => {
-                *detail = e.detail();
-                detail.code
-            }
-            Err(Fault::BadCall(reason)) => {
-                detail.code = 100;
-                for (to, from) in detail.reason.iter_mut().zip(reason.bytes()) {
-                    *to = core::ffi::c_char::from_ne_bytes([from]);
-                }
-                100
-            }
-        }
-    })
-}
-fn address<T>(p: *const T) -> u32 {
-    u32::try_from(p as usize).unwrap_or(0)
-}
+helpers! { run [T: Float] (function: u32) -> i32 { STATE.with(|state| { let Ok(mut s) = state.try_borrow_mut() else { return 100; }; let State { args, out, detail, invalid, } = &mut *s; let result = if *invalid { out.clear(); Err(bad()) } else { call::<T>(function, args, out) }; *detail = empty(); detail.code = 0; match result { Ok(()) => 0, Err(Fault::Core(e)) => { *detail = e.detail(); detail.code } Err(Fault::BadCall(reason)) => { detail.code = 100; for (to, from) in detail.reason.iter_mut().zip(reason.bytes()) { *to = core::ffi::c_char::from_ne_bytes([from]); } 100 } } }) } }
+helpers! { address [T] (p: *const T) -> u32 { u32::try_from(p as usize).unwrap_or(0) } }
 macro_rules! exports {
     ($($name:ident($($arg:ident:$ty:ty),*) -> $ret:ty $body:block)*) => { $(
         #[doc="WebAssembly ABI export; see docs/wasm.md for lifetime and call requirements."]
