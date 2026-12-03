@@ -143,14 +143,6 @@ try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError)
 
 ## Tests and proof of equal bits
 
-The numbered-call implementation has native parity tests for all 29 functions in both
-precisions. Run them with `cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm`.
-The fixture example's residual-dimension regression test runs with
-`cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm --example fixture_results`.
-It checks that `empty_r0` and `small_m` fixture rows reach the core and return input errors.
-
-The fixture replay gate is incomplete. The native example now passes formatting and
-Clippy, but it does not yet replay every fixture row successfully. The Node type check,
-Node replay, optional caller-given buffer lengths and WebAssembly gate step still require
-a continuation. The current gate does not prove native/WebAssembly bit equality across
-the fixture tables.
+Run `cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm --example fixture_results` for the residual-dimension regression.
+The native example currently emits supported base and matrix rows, ending with `END <count>`; it omits rows requiring caller buffer lengths.
+Continuation under the 400-line limit: extend the wire with optional buffer lengths and test both forms; cover remaining fixture families and exact error kinds; add Node type checks, bit replay, gate integration and both mutation checks. Native/WebAssembly fixture equality is not yet proved.
