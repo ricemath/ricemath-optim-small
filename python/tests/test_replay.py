@@ -19,7 +19,6 @@ from typing import Self
 import pytest
 import ricemath_optim_small as optim
 
-# Wire number: (public function, positions of integer arguments in the wire list).
 FUNCTIONS = {
     0: (optim.golden, (0, 8, 9)),
     1: (optim.brent_min, (0, 8, 9)),
@@ -83,11 +82,9 @@ def load_rows() -> tuple[list[Row], int]:
         else:
             assert len(fields) == 8, line
             assert fields[0] == "R", line
-            _, precision, function, problem, arguments, results, status, field = fields
-            assert precision in {"f32", "f64"}, line
-            rows.append(
-                Row(precision, int(function), problem, arguments, results, int(status), field)
-            )
+            _, ty, function, problem, args, results, status, field = fields
+            assert ty in {"f32", "f64"}, line
+            rows.append(Row(ty, int(function), problem, args, results, int(status), field))
     assert end is not None, "missing END count"
     assert rows, "reference contains no R lines"
     return rows, end
