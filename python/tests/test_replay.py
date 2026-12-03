@@ -382,7 +382,7 @@ def test_fixture_rows_replay() -> None:
     for index, row in enumerate(rows):
         try:
             compare_call(row)
-        except (AssertionError, ValueError, LookupError, pytest.fail.Exception) as error:
+        except (AssertionError, optim.OptimSmallError, pytest.fail.Exception) as error:
             differences.append(
                 f"row {index + 1} {row.precision} {row.function} {row.problem}: {error}"
             )

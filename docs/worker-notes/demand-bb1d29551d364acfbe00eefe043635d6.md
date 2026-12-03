@@ -34,3 +34,5 @@ Gate rerun uses writable build caches; no further implementation changes. Waitin
 Gate with writable caches passed repeated Rust checks and Go formatting, and reached staticcheck/golangci-lint. No new failure reported.
 
 Go lint, race tests and benchmarks passed. Gate is performing the configured cross builds before binding checks.
+
+C smoke passed 265 checks after the const-only repair. Final difference reporting also collects unexpected native errors; test remains 400 lines and Python lint/format pass.
