@@ -6,6 +6,10 @@ import ctypes as C
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ENV = "RICEMATH_OPTIM_SMALL_LIB"
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,7 +127,7 @@ def load() -> C.CDLL:
     lib = C.CDLL(str(path))
     for name, (kinds, restype) in FIXED.items():
         function = getattr(lib, name)
-        function.argtypes = [_argtype({"i": "i", "n": "n"}[k], False) for k in kinds]
+        function.argtypes = [_argtype(k, False) for k in kinds]
         function.restype = restype
     return lib
 
@@ -131,7 +135,7 @@ def load() -> C.CDLL:
 LIB = load()
 
 
-def bind(name: str, single: bool) -> C._NamedFuncPointer:  # noqa: SLF001 -- see below
+def bind(name: str, single: bool) -> Callable[..., int]:
     """Return the C function `name` (with `_f32` when single) with its argument types."""
     function = getattr(LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
     kinds = [*PROTOTYPES[name].split(), "detail"]
