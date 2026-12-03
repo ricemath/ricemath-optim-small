@@ -40,10 +40,10 @@ def jacobian(_x: tuple[float, ...], out: list[float]) -> None:
     out[:] = [1.0] * len(out)
 
 
-def arguments(name: str, z: float) -> tuple[list, list[float]]:
+def arguments(name: str, z: float, *, single: bool = False) -> tuple[list, list[float]]:
     """Build valid inputs and return the observable output buffer."""
     x, out, work = [z], [0.0], [0.0] * 128
-    options = optim.options_default()
+    options = optim.options_default_f32() if single else optim.options_default()
     if name.startswith("levenberg"):
         args = [residual, jacobian, x, 2, options, work]
         if name.endswith("_fd"):
@@ -83,7 +83,7 @@ def test_callback_exception(name: str, callback: str, *, single: bool) -> None:
     def fail(*_args: object) -> None:
         raise error
 
-    args, _ = arguments(name, 1.0)
+    args, _ = arguments(name, 1.0, single=single)
     args[1 if callback == "jacobian" else 0] = fail
     with pytest.raises(LookupError) as caught:
         getattr(optim, name + ("_f32" if single else ""))(*args)
@@ -94,10 +94,10 @@ def test_callback_exception(name: str, callback: str, *, single: bool) -> None:
 @pytest.mark.parametrize("name", ["covariance", "levenberg_marquardt", "nelder_mead", "powell"])
 def test_error_detail(name: str, *, single: bool) -> None:
     """Given invalid module inputs, when called, then the C error details survive."""
-    args, _ = arguments(name, 1.0)
+    args, _ = arguments(name, 1.0, single=single)
     if name == "covariance":
         args[3] = -1.0
-        expected = (1281, "cost", 4, "must be finite and at least 0")
+        expected = (1281, "cost", 4, "must be finite and nonnegative")
     else:
         args[2 if name.startswith("levenberg") else 1] = []
         expected = (
