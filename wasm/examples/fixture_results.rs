@@ -435,53 +435,23 @@ fn hex(v: &[f64]) -> String {
             .join(",")
     }
 }
-const FILES: [(&str, &str, &str); 9] = [
-    (
-        "cases",
-        include_str!("../../tests/fixtures/cases.tsv"),
-        include_str!("../../tests/fixtures/cases_f32.tsv"),
-    ),
-    (
-        "cholesky_extras",
-        include_str!("../../tests/data/cholesky_extras.tsv"),
-        include_str!("../../tests/data/cholesky_extras_f32.tsv"),
-    ),
-    (
-        "covariance_extras",
-        include_str!("../../tests/data/covariance_extras.tsv"),
-        include_str!("../../tests/data/covariance_extras_f32.tsv"),
-    ),
-    (
-        "rich",
-        include_str!("../../tests/data/gradient_richardson.tsv"),
-        include_str!("../../tests/data/gradient_richardson_f32.tsv"),
-    ),
-    (
-        "hessian",
-        include_str!("../../tests/data/hessian_fd.tsv"),
-        include_str!("../../tests/data/hessian_fd_f32.tsv"),
-    ),
-    (
-        "lm_robust",
-        include_str!("../../tests/data/lm_robust.tsv"),
-        include_str!("../../tests/data/lm_robust_f32.tsv"),
-    ),
-    (
-        "lm_weighted",
-        include_str!("../../tests/data/lm_weighted.tsv"),
-        include_str!("../../tests/data/lm_weighted_f32.tsv"),
-    ),
-    (
-        "nm_bounded",
-        include_str!("../../tests/data/nm_bounded.tsv"),
-        include_str!("../../tests/data/nm_bounded_f32.tsv"),
-    ),
-    (
-        "powell_bounded",
-        include_str!("../../tests/data/powell_bounded.tsv"),
-        include_str!("../../tests/data/powell_bounded_f32.tsv"),
-    ),
-];
+macro_rules! fixtures {
+    ($($name:literal, $path:literal);* $(;)?) => {
+        [$(($name, include_str!(concat!("../../tests/", $path, ".tsv")),
+            include_str!(concat!("../../tests/", $path, "_f32.tsv")))),*]
+    };
+}
+const FILES: [(&str, &str, &str); 9] = fixtures! {
+    "cases", "fixtures/cases";
+    "cholesky_extras", "data/cholesky_extras";
+    "covariance_extras", "data/covariance_extras";
+    "rich", "data/gradient_richardson";
+    "hessian", "data/hessian_fd";
+    "lm_robust", "data/lm_robust";
+    "lm_weighted", "data/lm_weighted";
+    "nm_bounded", "data/nm_bounded";
+    "powell_bounded", "data/powell_bounded";
+};
 fn run() -> Result<(), String> {
     let mut out = std::io::stdout().lock();
     let mut count = 0_usize;
