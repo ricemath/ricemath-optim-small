@@ -94,6 +94,24 @@ int32_t rm_optimsmall_levenberg_marquardt_fd_f32(rm_optimsmall_fn_vec_f32 residu
 size_t rm_optimsmall_nelder_mead_work_len(size_t n);
 size_t rm_optimsmall_powell_work_len(size_t n);
 size_t rm_optimsmall_lm_work_len(size_t m, size_t n);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_gradient_richardson(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, double * g, size_t g_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_gradient_richardson_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, float * g, size_t g_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_derivative_richardson(rm_optimsmall_fn1 f, void * ctx, double x, double * out, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_derivative_richardson_f32(rm_optimsmall_fn1_f32 f, void * ctx, float x, float * out, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_hessian_fd(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, double * hess, size_t hess_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_hessian_fd_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, float * hess, size_t hess_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_cholesky_logdet(const double * l, size_t l_len, size_t n, double * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_cholesky_logdet_f32(const float * l, size_t l_len, size_t n, float * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_cholesky_inverse(const double * l, size_t l_len, size_t n, double * out, size_t out_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_cholesky_inverse_f32(const float * l, size_t l_len, size_t n, float * out, size_t out_len, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_cholesky_rank1_update(double * l, size_t l_len, size_t n, double * v, size_t v_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_cholesky_rank1_update_f32(float * l, size_t l_len, size_t n, float * v, size_t v_len, rm_optimsmall_error_detail * detail);
 #ifdef __cplusplus
 }
 #endif
