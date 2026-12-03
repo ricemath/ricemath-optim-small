@@ -1,0 +1,8 @@
+OPTIM-PYTHON-1: ctypes package, six C exports (wip)
+
+Adds the six C exports that the Python row needs and had no export yet:
+gradient_richardson, derivative_richardson, hessian_fd, cholesky_logdet,
+cholesky_inverse, cholesky_rank1_update (f64 and f32), with the header
+regenerated, and the python/ricemath_optim_small package.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
