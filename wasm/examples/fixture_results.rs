@@ -45,8 +45,7 @@ fn rows_of(p: &str) -> usize {
     match p {
         "rosen_ls" => 2,
         "exp_fit" => 8,
-        "quad_fit" => 6,
-        "circle" => 6,
+        "quad_fit" | "circle" => 6,
         _ => 0,
     }
 }
@@ -155,9 +154,9 @@ fn host<T: Float>(slot: u32, x: f64, kind: usize, p: &str) -> f64 {
     }
     let mut r = vec![T::ZERO; k];
     if slot == 0 {
-        resid(p, &v, &mut r)
+        resid(p, &v, &mut r);
     } else {
-        jac(p, &v, &mut r)
+        jac(p, &v, &mut r);
     }
     out.iter_mut().zip(r).for_each(|(a, b)| *a = b.to_f64());
     0.0
@@ -235,7 +234,44 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
         } else {
             ""
         });
-    let m = rows_of(problem);
+    let o = row_options(&get, name, single);
+    let x0 = list(
+        if get("x") != "-" && file.contains("rich") || file.contains("hessian") {
+            get("x")
+        } else {
+            get("x0")
+        },
+    );
+    let mut error =
+        (get("error") != "-" && !get("error").is_empty()).then(|| get("error").to_string());
+    if get("function") == "error" {
+        error = Some("InvalidInput".into());
+    }
+    let mut x0 = x0;
+    if get("variant") == "empty_x" || problem.is_empty() && get("problem") == "empty_x" {
+        x0.clear();
+    }
+    if get("problem") == "nan_x" {
+        x0 = vec![f64::NAN];
+    }
+    let start: Vec<f64> = match problem {
+        "exp_fit" => vec![1.0, -0.1],
+        "quad_fit" => vec![1.0, 0.5, 0.25],
+        _ if file.contains("lm_robust") => vec![0.0, 0.0, 1.0],
+        _ => x0.clone(),
+    };
+    let args = arguments(&get, &mut name, problem, single, o, x0, start)?;
+    let func = FUNCTION_NAMES
+        .iter()
+        .position(|n| n.to_bytes() == name.as_bytes())?;
+    Some(Call {
+        func: u32::try_from(func).ok()?,
+        args,
+        problem,
+        error,
+    })
+}
+fn row_options<'a>(get: &impl Fn(&str) -> &'a str, name: &str, single: bool) -> [f64; 7] {
     let mut o = if single {
         defaults::<f32>()
     } else {
@@ -243,8 +279,9 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
     };
     let set = |o: &mut [f64; 7], from: &str, to: &[usize]| {
         if from != "-" {
-            to.iter()
-                .for_each(|i| o.get_mut(*i).map_or((), |s| *s = num(from)))
+            for i in to {
+                o.get_mut(*i).map_or((), |s| *s = num(from));
+            }
         }
     };
     set(&mut o, get("xtol"), &[0, 1]);
@@ -261,40 +298,20 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
             o[6],
         ];
     }
-    let x0 = list(
-        if get("x") != "-" && file.contains("rich") || file.contains("hessian") {
-            get("x")
-        } else {
-            get("x0")
-        },
-    );
-    let parts: Vec<&str> = if get("extra") != "-" {
-        get("extra")
-    } else {
-        get("input")
-    }
-    .split(';')
-    .collect();
-    let p = |i: usize| parts.get(i).copied().unwrap_or("-");
+    o
+}
+fn arguments<'a>(
+    get: &impl Fn(&str) -> &'a str,
+    name: &mut &str,
+    problem: &str,
+    single: bool,
+    o: [f64; 7],
+    x0: Vec<f64>,
+    start: Vec<f64>,
+) -> Option<Vec<f64>> {
+    let m = rows_of(problem);
     let cat = |v: Vec<Vec<f64>>| v.concat();
-    let mut error = (get("error") != "-" && get("error") != "").then(|| get("error").to_string());
-    if get("function") == "error" {
-        error = Some("InvalidInput".into());
-    }
-    let mut x0 = x0;
-    if get("variant") == "empty_x" || problem == "" && get("problem") == "empty_x" {
-        x0.clear()
-    }
-    if get("problem") == "nan_x" {
-        x0 = vec![f64::NAN]
-    }
-    let start: Vec<f64> = match problem {
-        "exp_fit" => vec![1.0, -0.1],
-        "quad_fit" => vec![1.0, 0.5, 0.25],
-        _ if file.contains("lm_robust") => vec![0.0, 0.0, 1.0],
-        _ => x0.clone(),
-    };
-    let args = match name {
+    let args = match *name {
         "golden" | "brent_min" | "bracket_min" => {
             cat(vec![vec![0.0, num(get("a")), num(get("b"))], o.to_vec()])
         }
@@ -303,13 +320,16 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
         "jacobian_fd" => {
             let mut r0 = vec![0.0; m];
             if single {
-                resid::<f32>(
-                    problem,
-                    &x0.iter().map(|v| f32::from_f64(*v)).collect::<Vec<_>>(),
-                    &mut vec![0.0; m],
-                )
+                let mut r = vec![0.0_f32; m];
+                let x = x0.iter().map(|v| f32::from_f64(*v)).collect::<Vec<_>>();
+                resid::<f32>(problem, &x, &mut r);
+                r0 = r.into_iter().map(f64::from).collect();
+            } else {
+                resid::<f64>(problem, &x0, &mut r0);
             }
-            resid::<f64>(problem, &x0, &mut r0);
+            if get("variant") == "empty_r0" {
+                r0.clear();
+            }
             cat(vec![vec![0.0], lens(&x0), r0])
         }
         "levenberg_marquardt" => cat(vec![
@@ -351,6 +371,25 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
             lens(&list(get("lower"))),
             list(get("upper")),
         ]),
+        _ => return matrix_arguments(get, name, single),
+    };
+    Some(args)
+}
+fn matrix_arguments<'a>(
+    get: &impl Fn(&str) -> &'a str,
+    name: &mut &str,
+    single: bool,
+) -> Option<Vec<f64>> {
+    let parts: Vec<&str> = if get("extra") == "-" {
+        get("input")
+    } else {
+        get("extra")
+    }
+    .split(';')
+    .collect();
+    let p = |i: usize| parts.get(i).copied().unwrap_or("-");
+    let cat = |v: Vec<Vec<f64>>| v.concat();
+    Some(match *name {
         "covariance" => cat(vec![vec![num(p(0)), num(p(1)), num(p(3))], list(p(2))]),
         "cholesky_solve" => {
             let mut l = Vec::new();
@@ -361,26 +400,18 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
                 call::<f64>(3, &a, &mut l)
             };
             if r.is_err() {
-                name = "cholesky_factor";
+                *name = "cholesky_factor";
                 a
             } else {
                 cat(vec![vec![num(p(0))], lens(&l), list(p(2))])
             }
         }
-        "cholesky_logdet" | "cholesky_inverse" => cat(vec![vec![num(p(0))], list(p(1))]),
+        "cholesky_logdet" | "cholesky_inverse" | "standard_errors" | "correlation" => {
+            cat(vec![vec![num(p(0))], list(p(1))])
+        }
         "cholesky_rank1_update" => cat(vec![vec![num(p(0))], lens(&list(p(1))), list(p(2))]),
         "covariance_unscaled" => cat(vec![vec![num(p(0)), num(p(1))], list(p(2))]),
-        "standard_errors" | "correlation" => cat(vec![vec![num(p(0))], list(p(1))]),
         _ => return None,
-    };
-    let func = FUNCTION_NAMES
-        .iter()
-        .position(|n| n.to_bytes() == name.as_bytes())?;
-    Some(Call {
-        func: u32::try_from(func).ok()?,
-        args,
-        problem,
-        error,
     })
 }
 fn kind(func: u32) -> usize {
@@ -400,58 +431,58 @@ fn hex(v: &[f64]) -> String {
             .join(",")
     }
 }
+const FILES: [(&str, &str, &str); 9] = [
+    (
+        "cases",
+        include_str!("../../tests/fixtures/cases.tsv"),
+        include_str!("../../tests/fixtures/cases_f32.tsv"),
+    ),
+    (
+        "cholesky_extras",
+        include_str!("../../tests/data/cholesky_extras.tsv"),
+        include_str!("../../tests/data/cholesky_extras_f32.tsv"),
+    ),
+    (
+        "covariance_extras",
+        include_str!("../../tests/data/covariance_extras.tsv"),
+        include_str!("../../tests/data/covariance_extras_f32.tsv"),
+    ),
+    (
+        "rich",
+        include_str!("../../tests/data/gradient_richardson.tsv"),
+        include_str!("../../tests/data/gradient_richardson_f32.tsv"),
+    ),
+    (
+        "hessian",
+        include_str!("../../tests/data/hessian_fd.tsv"),
+        include_str!("../../tests/data/hessian_fd_f32.tsv"),
+    ),
+    (
+        "lm_robust",
+        include_str!("../../tests/data/lm_robust.tsv"),
+        include_str!("../../tests/data/lm_robust_f32.tsv"),
+    ),
+    (
+        "lm_weighted",
+        include_str!("../../tests/data/lm_weighted.tsv"),
+        include_str!("../../tests/data/lm_weighted_f32.tsv"),
+    ),
+    (
+        "nm_bounded",
+        include_str!("../../tests/data/nm_bounded.tsv"),
+        include_str!("../../tests/data/nm_bounded_f32.tsv"),
+    ),
+    (
+        "powell_bounded",
+        include_str!("../../tests/data/powell_bounded.tsv"),
+        include_str!("../../tests/data/powell_bounded_f32.tsv"),
+    ),
+];
 fn run() -> Result<(), String> {
-    let files = [
-        (
-            "cases",
-            include_str!("../../tests/fixtures/cases.tsv"),
-            include_str!("../../tests/fixtures/cases_f32.tsv"),
-        ),
-        (
-            "cholesky_extras",
-            include_str!("../../tests/data/cholesky_extras.tsv"),
-            include_str!("../../tests/data/cholesky_extras_f32.tsv"),
-        ),
-        (
-            "covariance_extras",
-            include_str!("../../tests/data/covariance_extras.tsv"),
-            include_str!("../../tests/data/covariance_extras_f32.tsv"),
-        ),
-        (
-            "rich",
-            include_str!("../../tests/data/gradient_richardson.tsv"),
-            include_str!("../../tests/data/gradient_richardson_f32.tsv"),
-        ),
-        (
-            "hessian",
-            include_str!("../../tests/data/hessian_fd.tsv"),
-            include_str!("../../tests/data/hessian_fd_f32.tsv"),
-        ),
-        (
-            "lm_robust",
-            include_str!("../../tests/data/lm_robust.tsv"),
-            include_str!("../../tests/data/lm_robust_f32.tsv"),
-        ),
-        (
-            "lm_weighted",
-            include_str!("../../tests/data/lm_weighted.tsv"),
-            include_str!("../../tests/data/lm_weighted_f32.tsv"),
-        ),
-        (
-            "nm_bounded",
-            include_str!("../../tests/data/nm_bounded.tsv"),
-            include_str!("../../tests/data/nm_bounded_f32.tsv"),
-        ),
-        (
-            "powell_bounded",
-            include_str!("../../tests/data/powell_bounded.tsv"),
-            include_str!("../../tests/data/powell_bounded_f32.tsv"),
-        ),
-    ];
     let mut out = std::io::stdout().lock();
     let mut count = 0_usize;
     let mut buf = Vec::new();
-    for (file, text64, text32) in files {
+    for (file, text64, text32) in FILES {
         for (single, text) in [(false, text64), (true, text32)] {
             let mut lines = text.lines().filter(|l| !l.starts_with('#'));
             let head: Vec<&str> = lines.next().ok_or("no header")?.split('\t').collect();
