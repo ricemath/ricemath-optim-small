@@ -632,14 +632,14 @@ macro_rules! lm_robust {
         let options = unsafe { *options };
         let options = options_of(&options);
         let loss = match loss {
-            0 => ricemath_optim_small::Loss::Linear,
-            1 => ricemath_optim_small::Loss::SoftL1,
-            2 => ricemath_optim_small::Loss::Huber,
-            3 => ricemath_optim_small::Loss::Cauchy,
-            4 => ricemath_optim_small::Loss::Arctan,
+            0 => ricemath_optim_small::lm::Loss::Linear,
+            1 => ricemath_optim_small::lm::Loss::SoftL1,
+            2 => ricemath_optim_small::lm::Loss::Huber,
+            3 => ricemath_optim_small::lm::Loss::Cauchy,
+            4 => ricemath_optim_small::lm::Loss::Arctan,
             _ => return Err(Fault::new(position(RM_OPTIMSMALL_INVALID_INPUT,"loss",inputs),"loss","the loss code is unknown")),
         };
-        let result = caught(|| ricemath_optim_small::levenberg_marquardt_robust(callback_vec!(residual,ctx),callback_vec!(jacobian,ctx),loss,f_scale,slice_mut!(x,x_len),m,&options,slice_mut!(work,work_len)))?;
+        let result = caught(|| ricemath_optim_small::lm::levenberg_marquardt_robust(callback_vec!(residual,ctx),callback_vec!(jacobian,ctx),loss,f_scale,slice_mut!(x,x_len),m,&options,slice_mut!(work,work_len)))?;
         emit!(minimum,result,inputs,out)
     }); };
 }
@@ -657,12 +657,12 @@ pair! { standard_errors,rm_optimsmall_standard_errors,rm_optimsmall_standard_err
 pair! { correlation,rm_optimsmall_correlation,rm_optimsmall_correlation_f32 }
 pair! { lm_weighted,rm_optimsmall_levenberg_marquardt_weighted,rm_optimsmall_levenberg_marquardt_weighted_f32 }
 pair! { lm_robust,rm_optimsmall_levenberg_marquardt_robust,rm_optimsmall_levenberg_marquardt_robust_f32 }
-pair! { minimize_bounded,rm_optimsmall_nelder_mead_bounded,rm_optimsmall_nelder_mead_bounded_f32,ricemath_optim_small::nelder_mead_bounded }
-pair! { minimize_bounded,rm_optimsmall_powell_bounded,rm_optimsmall_powell_bounded_f32,ricemath_optim_small::powell_bounded }
+pair! { minimize_bounded,rm_optimsmall_nelder_mead_bounded,rm_optimsmall_nelder_mead_bounded_f32,ricemath_optim_small::nelder_mead::nelder_mead_bounded }
+pair! { minimize_bounded,rm_optimsmall_powell_bounded,rm_optimsmall_powell_bounded_f32,ricemath_optim_small::powell::powell_bounded }
 /// Returns the saturating core robust least-squares workspace length for m residuals and n coordinates.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_lm_robust_work_len(m: usize, n: usize) -> usize {
-    ricemath_optim_small::lm_robust_work_len(m, n)
+    ricemath_optim_small::lm::lm_robust_work_len(m, n)
 }
 #[cfg(test)]
 mod tests {
