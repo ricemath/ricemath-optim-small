@@ -1,11 +1,7 @@
 // JavaScript wrapper of the optim-small WebAssembly module (ES module, Node 22 and browsers).
 // The wrapper computes nothing: every number comes from the module.
 
-/**
- * @typedef {{xtol_abs:number, xtol_rel:number, ftol_abs:number, ftol_rel:number, gtol:number, max_iter:number, max_evals:number}} Options
- * @typedef {{name:string, kind:string}} Param
- */
-
+/** @typedef {{name:string, kind:string}} Param */
 /** Status codes: the C error kinds and the wire status of a malformed call. */
 export const STATUS = Object.freeze({
   OK: 0,
@@ -21,13 +17,7 @@ export const STATUS = Object.freeze({
 
 /** Error of a call: `status` is the full code, `code` the kind name, `input` the detail field. */
 export class OptimSmallError extends Error {
-  /**
-   * @param {number} status
-   * @param {string} code
-   * @param {string} input
-   * @param {string} reason
-   * @param {number[]} values raw result list (the best point after an iteration limit)
-   */
+  /** @param {number} status @param {string} code @param {string} input @param {string} reason @param {number[]} values raw result list */
   constructor(status, code, input, reason, values = []) {
     super(`${code}${input ? ` (${input})` : ''}: ${reason}`);
     this.name = 'OptimSmallError';
@@ -81,20 +71,15 @@ const TABLE = [
   name,
   result,
   /** @type {Param[]} */
-  params: spec.split(' ').map((token) => {
-    const [argName, kind = 'n'] = token.split(':');
-    return { name: argName, kind };
-  }),
+  params: spec.split(' ').map((t) => ({ name: t.split(':')[0], kind: t.split(':')[1] ?? 'n' })),
 }));
 
 /** Counts above 2^53 come as the bit pattern of a 64-bit integer, a value between 0 and 1. */
 function count(value) {
-  if (value > 0 && value < 1) {
-    const view = new DataView(new ArrayBuffer(8));
-    view.setFloat64(0, value);
-    return view.getBigUint64(0);
-  }
-  return value;
+  if (!(value > 0 && value < 1)) return value;
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, value);
+  return view.getBigUint64(0);
 }
 
 /** @param {string} result @param {number[]} out @param {number[]} flat */
