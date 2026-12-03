@@ -302,6 +302,16 @@ mod tests {
     }
 
     #[test]
+    fn rounded_trial_equal_to_current_point_updates_the_prescribed_side() {
+        let mut accepted = parabola(0.0, -2.0, 2.0);
+        accepted.update(0.0, 0.0);
+        assert_eq!((accepted.lo, accepted.hi), (0.0, 2.0));
+        let mut rejected = parabola(0.0, -2.0, 2.0);
+        rejected.update(0.0, 2.0);
+        assert_eq!((rejected.lo, rejected.hi), (-2.0, 0.0));
+    }
+
+    #[test]
     fn first_rejected_trial_replaces_duplicate_interpolation_point() {
         let mut s = parabola(0.0, -2.0, 2.0);
         s.w = s.x;
