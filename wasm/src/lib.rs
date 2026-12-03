@@ -1,8 +1,8 @@
 //! Numbered calls over the core API; see docs/wasm.md for the memory protocol.
+use core::cell::RefCell;
 use core::ffi::CStr;
 use ricemath_optim_small::{self as core_api, Float, Options};
 use ricemath_optim_small_capi as c;
-use core::cell::RefCell;
 const MAX: usize = 16_777_216;
 /// Malformed wire call status.
 pub const RM_OPTIMSMALL_WASM_BAD_CALL: i32 = 100;
@@ -14,24 +14,36 @@ pub enum Fault {
     /// The core rejected an input or reached a limit.
     Core(c::Fault),
 }
+macro_rules! helpers { ($($name:ident [$($generic:tt)*] ($($args:tt)*) -> $ret:ty $body:block)*) => { $(fn $name<$($generic)*>($($args)*) -> $ret $body)* }; }
 helpers! { exact [] (found: usize, expected: usize) -> Result<(), Fault> { if found == expected { Ok(()) } else { Err(bad()) } } }
 helpers! { bad [] () -> Fault { Fault::BadCall("invalid argument list") } }
-macro_rules! helpers { ($($name:ident [$($generic:tt)*] ($($args:tt)*) -> $ret:ty $body:block)*) => { $(fn $name<$($generic)*>($($args)*) -> $ret $body)* }; }
+
 struct Reader<'a>(&'a [f64]);
-impl Reader<'_> { helpers! {
-value [T: Float] (&mut self) -> Result<T, Fault> { Ok(T::from_f64(self.raw()?)) }
-raw [] (&mut self) -> Result<f64, Fault> { let (v, rest) = self.0.split_first().ok_or_else(bad)?; self.0 = rest; Ok(*v) }
-uint [] (&mut self) -> Result<u32, Fault> { self.raw()?.to_string().parse().map_err(|_| bad()) }
-len [] (&mut self) -> Result<usize, Fault> { usize::try_from(self.uint()?).map_err(|_| bad()) }
-rest [T: Float] (&mut self) -> Vec<T> { let values = self.0.iter().copied().map(T::from_f64).collect(); self.0 = &[]; values }
-slice [T: Float] (&mut self) -> Result<Vec<T>, Fault> { let n = self.len()?; let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?; self.0 = rest; Ok(v.iter().copied().map(T::from_f64).collect()) }
-end [] (&self) -> Result<(), Fault> { if self.0.is_empty() { Ok(()) } else { Err(bad()) } }
-options [T: Float] (&mut self) -> Result<Options<T>, Fault> { let mut o = Options::default(); o.xtol_abs = self.value()?; o.xtol_rel = self.value()?; o.ftol_abs = self.value()?; o.ftol_rel = self.value()?; o.gtol = self.value()?; o.max_iter = self.uint()?; o.max_evals = self.uint()?; Ok(o) }
-} }
+impl Reader<'_> {
+    helpers! {
+    value [T: Float] (&mut self) -> Result<T, Fault> { Ok(T::from_f64(self.raw()?)) }
+    raw [] (&mut self) -> Result<f64, Fault> { let (v, rest) = self.0.split_first().ok_or_else(bad)?; self.0 = rest; Ok(*v) }
+    uint [] (&mut self) -> Result<u32, Fault> { self.raw()?.to_string().parse().map_err(|_| bad()) }
+    len [] (&mut self) -> Result<usize, Fault> { usize::try_from(self.uint()?).map_err(|_| bad()) }
+    rest [T: Float] (&mut self) -> Vec<T> { let values = self.0.iter().copied().map(T::from_f64).collect(); self.0 = &[]; values }
+    slice [T: Float] (&mut self) -> Result<Vec<T>, Fault> { let n = self.len()?; let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?; self.0 = rest; Ok(v.iter().copied().map(T::from_f64).collect()) }
+    end [] (&self) -> Result<(), Fault> { if self.0.is_empty() { Ok(()) } else { Err(bad()) } }
+    options [T: Float] (&mut self) -> Result<Options<T>, Fault> { let mut o = Options::default(); o.xtol_abs = self.value()?; o.xtol_rel = self.value()?; o.ftol_abs = self.value()?; o.ftol_rel = self.value()?; o.gtol = self.value()?; o.max_iter = self.uint()?; o.max_evals = self.uint()?; Ok(o) }
+    }
+}
 
 helpers! { zeros [T: Float] (n: usize) -> Result<Vec<T>, Fault> { if n > MAX { Err(bad()) } else { Ok(vec![T::ZERO; n]) } } }
 helpers! { square [] (n: usize) -> Result<usize, Fault> { n.checked_mul(n).filter(|&v| v <= MAX).ok_or_else(bad) } }
-helpers! { append [T: Float] (out: &mut Vec<f64>, values: &[T]) { out.extend(values.iter().map(|v| v.to_f64())); } #[link(wasm_import_module = "env")] unsafe extern "C" { fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64; } fn host(slot: u32, x: f64) -> f64 { // SAFETY: the host import must return synchronously without throwing or retaining memory. unsafe { rm_optimsmall_host_call(slot, x) } } }
+helpers! { append [T: Float] (out: &mut Vec<f64>, values: &[T]) -> () { out.extend(values.iter().map(|v| v.to_f64())); } }
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64;
+}
+fn host(slot: u32, x: f64) -> f64 {
+    // SAFETY: the host must return synchronously without throwing or retaining memory.
+    unsafe { rm_optimsmall_host_call(slot, x) }
+}
+
 fn vector<T: Float>(slot: u32, x: &[T], y: &mut [T]) -> T {
     let mut frame = vec![
         f64::from(u32::try_from(x.len()).unwrap_or(0)),
@@ -68,7 +80,10 @@ macro_rules! invoke {
     ($kind:ident,$result:expr,$inputs:expr,$out:expr) => {{
         match $result {
             Ok(r) => pack!($kind, r, $out),
-            Err(e) => { limit!($kind,&e,$out); return Err(Fault::Core(c::fault_of(&e, $inputs))); },
+            Err(e) => {
+                limit!($kind, &e, $out);
+                return Err(Fault::Core(c::fault_of(&e, $inputs)));
+            }
         }
     }};
 }
