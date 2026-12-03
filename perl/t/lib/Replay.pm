@@ -227,26 +227,26 @@ sub prepare {
     my ($row) = @_;
     my ( $precision, $id, $problem, $words ) = @{$row};
     my ( $name, $integers ) = @{ $functions{$id} };
-    my @a = @{ decode_bits($words) };
-    for my $index ( @{$integers} ) { $a[$index] = int $a[$index]; }
+    my @inputs = @{ decode_bits($words) };
+    for my $index ( @{$integers} ) { $inputs[$index] = int $inputs[$index]; }
     my $single = $precision eq 'f32' ? 1 : 0;
     my ( $args, $out ) = ( [], [] );
     if ( $id <= 2 ) {
-        $args = [ callback( $problem, $single, 0 ), @a[ 1, 2 ], options( @a[ 3 .. 9 ] ) ];
+        $args = [ callback( $problem, $single, 0 ), @inputs[ 1, 2 ], options( @inputs[ 3 .. 9 ] ) ];
         return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ),
             $args, $out );
     }
     if ( $id == 6 ) {
-        my $x = [ @a[ 1 .. $#a ] ];
+        my $x = [ @inputs[ 1 .. $#inputs ] ];
         $out  = [ (0) x @{$x} ];
         $args = [ callback( $problem, $single, 0 ), $x, $out ];
         return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ),
             $args, $out );
     }
     if ( $id == 7 ) {
-        my $n = $a[1];
-        my $x = [ @a[ 2 .. 1 + $n ] ];
-        my $r = [ @a[ 2 + $n .. $#a ] ];
+        my $n = $inputs[1];
+        my $x = [ @inputs[ 2 .. 1 + $n ] ];
+        my $r = [ @inputs[ 2 + $n .. $#inputs ] ];
         $out  = [ (0) x ( $n * @{$r} ) ];
         $args = [ callback( $problem, $single, 1 ), $x, $r, $out, [ (0) x @{$r} ] ];
         return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ),
@@ -254,22 +254,22 @@ sub prepare {
     }
     if ( $id >= 8 && $id <= 11 ) {
         my $offset = $id == 10 ? 3 : $id == 11 ? 2 : 1;
-        my $o      = options( @a[ $offset .. $offset + 6 ] );
-        $out = [ @a[ $offset + 7 .. $#a ] ];
+        my $o      = options( @inputs[ $offset .. $offset + 6 ] );
+        $out = [ @inputs[ $offset + 7 .. $#inputs ] ];
         my $n = @{$out};
         if ( $id <= 9 ) {
             my $work = $id == 8 ? ( $n + 1 ) * $n + ( $n + 1 ) + 3 * $n : $n * $n + 3 * $n;
             $args = [ callback( $problem, $single, 0 ), $out, $o, [ (0) x $work ] ];
         }
         else {
-            my $m    = $a[ $offset - 1 ];
+            my $m    = $inputs[ $offset - 1 ];
             my $work = $m * $n + $n * $n + 4 * $n + 2 * $m;
             $args = [ callback( $problem, $single, 1 ), $out, $m, $o, [ (0) x $work ] ];
             splice @{$args}, 1, 0, callback( $problem, $single, 2 ) if $id == 10;
         }
     }
     else {
-        ( $args, $out ) = matrix_arguments( $id, \@a );
+        ( $args, $out ) = matrix_arguments( $id, \@inputs );
     }
     return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ), $args, $out );
 }
