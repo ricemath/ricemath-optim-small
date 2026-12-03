@@ -11,7 +11,7 @@ use Carp qw(croak);
 # These bits were recorded from one Rust core run, as documented in python/tests/test_part1.py.
 while (my $line = <DATA>) {
     chomp $line;
-    my ($single, $z, $name, $expected) = split / /xms, $line;
+    my ($single, $z, $name, $expected) = split /\s+/xms, $line;
     my ($x, $out, $lower, $v) = ([$z], [0], [2*$z], [$z]);
     my $identity = sub { return $_[0][0]; };
     my %args = (
