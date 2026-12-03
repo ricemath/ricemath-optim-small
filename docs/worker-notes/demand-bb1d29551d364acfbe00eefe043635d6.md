@@ -32,3 +32,5 @@ Gate stopped because staticcheck attempted a cache write outside the writable sa
 Gate rerun uses writable build caches; no further implementation changes. Waiting for the full offline validation to finish.
 
 Gate with writable caches passed repeated Rust checks and Go formatting, and reached staticcheck/golangci-lint. No new failure reported.
+
+Go lint, race tests and benchmarks passed. Gate is performing the configured cross builds before binding checks.
