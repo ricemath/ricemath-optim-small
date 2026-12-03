@@ -97,20 +97,70 @@ def golden(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
         ev += 1
 
 
+def _brent_trial(pts: tuple, de: tuple, bounds: tuple, t1: object, m: object) -> tuple:
+    """Return the new (d, e) of one Brent step: a parabolic step or a golden step."""
+    c = m.c
+    g, half, two, zero = c(GOLDEN_C), c(0.5), c(2.0), c(0.0)
+    x, w, v, fx, fw, fv = pts
+    d, e = de
+    lo, hi = bounds
+    mid = half * (lo + hi)
+    t2 = two * t1
+    if abs(e) > t1:
+        r = (x - w) * (fx - fv)
+        q = (x - v) * (fx - fw)
+        p = (x - v) * q - (x - w) * r
+        q = two * (q - r)
+        if q > zero:
+            p = -p
+        else:
+            q = -q
+        if abs(p) < abs(half * q * e) and p > q * (lo - x) and p < q * (hi - x):
+            e = d
+            d = p / q
+            u = x + d
+            if u - lo < t2 or hi - u < t2:
+                d = t1 if x < mid else -t1
+            return d, e
+    e = (hi - x) if x < mid else (lo - x)
+    return g * e, e
+
+
+def _brent_update(u: object, fu: object, pts: tuple, bounds: tuple) -> tuple:
+    """Return the new (pts, bounds) of Brent's method after the trial point u."""
+    x, w, v, fx, fw, fv = pts
+    lo, hi = bounds
+    if fu <= fx:
+        if u < x:
+            hi = x
+        else:
+            lo = x
+        return (u, x, w, fu, fx, fw), (lo, hi)
+    if u < x:
+        lo = u
+    else:
+        hi = u
+    if fu <= fw or w == x:
+        v, fv, w, fw = w, fw, u, fu
+    elif fu <= fv or v in (x, w):
+        v, fv = u, fu
+    return (x, w, v, fx, fw, fv), (lo, hi)
+
+
 def brent_min(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
     """Brent's minimization: golden steps and parabolic steps (module doc of src/brent.rs)."""
     c = m.c
     lo, hi = (a, b) if a <= b else (b, a)
-    g, half, two = c(GOLDEN_C), c(0.5), c(2.0)
-    zero = c(0.0)
-    x = lo + g * (hi - lo)
+    half, two = c(0.5), c(2.0)
+    x = lo + c(GOLDEN_C) * (hi - lo)
     fx = f(x)
     ev, it = 1, 0
     if not m.finite(fx):
         raise OptError(NONFINITE)
-    w, fw, v, fv = x, fx, x, fx
-    d, e = zero, zero
+    pts = (x, x, x, fx, fx, fx)
+    de = (c(0.0), c(0.0))
     while True:
+        x, fx = pts[0], pts[3]
         mid = half * (lo + hi)
         t1 = c(o.xtol_abs) + c(o.xtol_rel) * abs(x)
         t2 = two * t1
@@ -119,44 +169,12 @@ def brent_min(f: object, a: object, b: object, o: Opts, m: object) -> Scalar:
         if it >= o.max_iter or ev >= o.max_evals:
             raise OptError(LIMIT, x, fx)
         it += 1
-        para = False
-        if abs(e) > t1:
-            r = (x - w) * (fx - fv)
-            q = (x - v) * (fx - fw)
-            p = (x - v) * q - (x - w) * r
-            q = two * (q - r)
-            if q > zero:
-                p = -p
-            else:
-                q = -q
-            if abs(p) < abs(half * q * e) and p > q * (lo - x) and p < q * (hi - x):
-                e = d
-                d = p / q
-                u = x + d
-                if u - lo < t2 or hi - u < t2:
-                    d = t1 if x < mid else -t1
-                para = True
-        if not para:
-            e = (hi - x) if x < mid else (lo - x)
-            d = g * e
-        u = x + d if abs(d) >= t1 else (x + t1 if d > zero else x - t1)
+        de = _brent_trial(pts, de, (lo, hi), t1, m)
+        d = de[0]
+        u = x + d if abs(d) >= t1 else (x + t1 if d > c(0.0) else x - t1)
         fu = val(f(u), m)
         ev += 1
-        if fu <= fx:
-            if u < x:
-                hi = x
-            else:
-                lo = x
-            v, fv, w, fw, x, fx = w, fw, x, fx, u, fu
-        else:
-            if u < x:
-                lo = u
-            else:
-                hi = u
-            if fu <= fw or w == x:
-                v, fv, w, fw = w, fw, u, fu
-            elif fu <= fv or v in (x, w):
-                v, fv = u, fu
+        pts, (lo, hi) = _brent_update(u, fu, pts, (lo, hi))
 
 
 def bracket_min(f: object, a: object, b: object, o: Opts, m: object) -> list:
