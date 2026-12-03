@@ -32,29 +32,35 @@ my %functions = (
 );
 
 sub function_ids {
-    return sort { $a <=> $b } keys %functions;
+    my @ids = sort { $a <=> $b } keys %functions;
+    return @ids;
 }
 
 sub decode_bits {
-    return [] if $_[0] eq '-';
-    return [ map { unpack 'd<', pack 'Q<', hex $_ } split /,/xms, $_[0] ];
+    my ($words) = @_;
+    return [] if $words eq '-';
+    return [ map { unpack 'd<', pack 'Q<', unpack 'Q>', pack 'H16', $_ } split /,/xms, $words ];
 }
 
 sub encode_bits {
-    return '-' if !@_;
-    return join q{,}, map { sprintf '%016x', unpack 'Q<', pack 'd<', $_ } @_;
+    my (@values) = @_;
+    return '-' if !@values;
+    return join q{,}, map { sprintf '%016x', unpack 'Q<', pack 'd<', $_ } @values;
 }
 
 sub single_bits {
-    return unpack 'f<', pack 'L<', unpack 'L<', pack 'f<', $_[0];
+    my ($value) = @_;
+    return unpack 'f<', pack 'L<', unpack 'L<', pack 'f<', $value;
 }
 
 sub load_rows {
     my $path = $ENV{RICEMATH_OPTIM_SMALL_RESULTS};
     croak 'RICEMATH_OPTIM_SMALL_RESULTS must name the Rust fixture results' if !$path;
     open my $input, q{<}, $path or croak "Cannot open $path: $OS_ERROR";
+    my @lines = <$input>;
+    close $input or croak $OS_ERROR;
     my ( @rows, $end );
-    while ( my $line = <$input> ) {
+    for my $line (@lines) {
         croak 'Unexpected line after END' if defined $end;
         my @fields = split /\s+/xms, $line;
         if ( @fields == 2 && $fields[0] eq 'END' && $fields[1] =~ /\A\d+\z/xms ) {
@@ -71,7 +77,6 @@ sub load_rows {
         croak "Malformed status: $line" if $fields[5] !~ /\A\d+\z/xms;
         push @rows, \@fields;
     }
-    close $input or croak $OS_ERROR;
     croak 'Missing END or empty reference' if !defined $end || !@rows;
     return ( \@rows, $end );
 }
@@ -89,11 +94,7 @@ sub native_callbacks {
     my $directory = tempdir( CLEANUP => 1 );
     my $library   = File::Spec->catfile( $directory,
         'callbacks.' . ( $OSNAME eq 'darwin' ? 'dylib' : 'so' ) );
-    open my $compiler, '|-', 'nice', '-n', '10', 'rustc', '--edition=2024',
-        '--crate-type=cdylib', '--crate-name=replay_callbacks', '--extern', "libm=$libm[0]",
-        '-o', $library, '-'
-        or croak "Cannot start rustc: $OS_ERROR";
-    print {$compiler} <<'RUST' or croak $OS_ERROR;
+    my $source = <<'RUST';
 macro_rules! evaluator { ($name:ident, $t:ty, $exp:ident, $cos:ident, $sqrt:ident) => {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn $name(p: u32, mode: u32, x: *const $t, n: usize, out: *mut $t, m: usize) -> $t {
@@ -136,7 +137,12 @@ pub unsafe extern "C" fn $name(p: u32, mode: u32, x: *const $t, n: usize, out: *
 evaluator!(evaluate, f64, exp, cos, sqrt);
 evaluator!(evaluate_f32, f32, expf, cosf, sqrtf);
 RUST
-    close $compiler or croak 'Cannot compile reference callback arithmetic';
+    open my $compiler, '|-', 'nice', '-n', '10', 'rustc', '--edition=2024',
+        '--crate-type=cdylib', '--crate-name=replay_callbacks', '--extern', "libm=$libm[0]",
+        '-o', $library, '-'
+        or croak "Cannot start rustc: $OS_ERROR";
+    print {$compiler} $source or croak $OS_ERROR;
+    close $compiler           or croak 'Cannot compile reference callback arithmetic';
     $native = FFI::Platypus->new( api => 2 );
     $native->lib($library);
 
@@ -178,30 +184,72 @@ sub options {
     return \%options;
 }
 
+sub matrix_arguments {
+    my ( $id, $values ) = @_;
+    my @a = @{$values};
+    my ( $args, $out );
+    my $n = $a[0];
+    $out = [ (0) x ( $id == 22 ? $n : $n * $n ) ];
+    my %layouts = (
+        3 => sub { return [ [ @a[ 1 .. $#a ] ], $n ]; },
+        4 => sub { return [ [ @a[ 2 .. 1 + $a[1] ] ], $n, [ @a[ 2 + $a[1] .. $#a ] ] ]; },
+        5 => sub {
+            return [
+                [ @a[ 3 .. $#a ] ],
+                $n, $a[1], $a[2],
+                [ (0) x ( $a[1]**2 ) ],
+                [ (0) x ( $a[1]**2 + $a[1] ) ]
+            ];
+        },
+        18 => sub { return [ [ @a[ 1 .. $#a ] ],       $n ]; },
+        19 => sub { return [ [ @a[ 1 .. $#a ] ],       $n, $out ]; },
+        20 => sub { return [ [ @a[ 2 .. 1 + $a[1] ] ], $n, [ @a[ 2 + $a[1] .. $#a ] ] ]; },
+        21 => sub {
+            return [
+                [ @a[ 2 .. $#a ] ],
+                $n, $a[1],
+                [ (0) x ( $a[1]**2 ) ],
+                [ (0) x ( $a[1]**2 + $a[1] ) ]
+            ];
+        },
+        22 => sub { return [ [ @a[ 1 .. $#a ] ], $n, $out ]; },
+        23 => sub { return [ [ @a[ 1 .. $#a ] ], $n, $out ]; },
+    );
+    $args = $layouts{$id}->();
+    $out  = $args->[0]  if $id == 3 || $id == 20;
+    $out  = $args->[-1] if $id == 4;
+    $out  = $args->[-2] if $id == 5 || $id == 21;
+    $out  = []          if $id == 18;
+    return ( $args, $out );
+}
+
 sub prepare {
     my ($row) = @_;
     my ( $precision, $id, $problem, $words ) = @{$row};
     my ( $name, $integers ) = @{ $functions{$id} };
     my @a = @{ decode_bits($words) };
-    $a[$_] = int $a[$_] for @{$integers};
+    for my $index ( @{$integers} ) { $a[$index] = int $a[$index]; }
     my $single = $precision eq 'f32' ? 1 : 0;
     my ( $args, $out ) = ( [], [] );
     if ( $id <= 2 ) {
         $args = [ callback( $problem, $single, 0 ), @a[ 1, 2 ], options( @a[ 3 .. 9 ] ) ];
+        return ( public_call( $name, $single ), $args, $out );
     }
-    elsif ( $id == 6 ) {
+    if ( $id == 6 ) {
         my $x = [ @a[ 1 .. $#a ] ];
         $out  = [ (0) x @{$x} ];
         $args = [ callback( $problem, $single, 0 ), $x, $out ];
+        return ( public_call( $name, $single ), $args, $out );
     }
-    elsif ( $id == 7 ) {
+    if ( $id == 7 ) {
         my $n = $a[1];
         my $x = [ @a[ 2 .. 1 + $n ] ];
         my $r = [ @a[ 2 + $n .. $#a ] ];
         $out  = [ (0) x ( $n * @{$r} ) ];
         $args = [ callback( $problem, $single, 1 ), $x, $r, $out, [ (0) x @{$r} ] ];
+        return ( public_call( $name, $single ), $args, $out );
     }
-    elsif ( $id >= 8 && $id <= 11 ) {
+    if ( $id >= 8 && $id <= 11 ) {
         my $offset = $id == 10 ? 3 : $id == 11 ? 2 : 1;
         my $o      = options( @a[ $offset .. $offset + 6 ] );
         $out = [ @a[ $offset + 7 .. $#a ] ];
@@ -218,38 +266,7 @@ sub prepare {
         }
     }
     else {
-        my $n = $a[0];
-        $out = [ (0) x ( $id == 22 ? $n : $n * $n ) ];
-        my %layouts = (
-            3 => sub { return [ [ @a[ 1 .. $#a ] ], $n ]; },
-            4 => sub { return [ [ @a[ 2 .. 1 + $a[1] ] ], $n, [ @a[ 2 + $a[1] .. $#a ] ] ]; },
-            5 => sub {
-                return [
-                    [ @a[ 3 .. $#a ] ],
-                    $n, $a[1], $a[2],
-                    [ (0) x ( $a[1]**2 ) ],
-                    [ (0) x ( $a[1]**2 + $a[1] ) ]
-                ];
-            },
-            18 => sub { return [ [ @a[ 1 .. $#a ] ],       $n ]; },
-            19 => sub { return [ [ @a[ 1 .. $#a ] ],       $n, $out ]; },
-            20 => sub { return [ [ @a[ 2 .. 1 + $a[1] ] ], $n, [ @a[ 2 + $a[1] .. $#a ] ] ]; },
-            21 => sub {
-                return [
-                    [ @a[ 2 .. $#a ] ],
-                    $n, $a[1],
-                    [ (0) x ( $a[1]**2 ) ],
-                    [ (0) x ( $a[1]**2 + $a[1] ) ]
-                ];
-            },
-            22 => sub { return [ [ @a[ 1 .. $#a ] ], $n, $out ]; },
-            23 => sub { return [ [ @a[ 1 .. $#a ] ], $n, $out ]; },
-        );
-        $args = $layouts{$id}->();
-        $out  = $args->[0]  if $id == 3 || $id == 20;
-        $out  = $args->[-1] if $id == 4;
-        $out  = $args->[-2] if $id == 5 || $id == 21;
-        $out  = []          if $id == 18;
+        ( $args, $out ) = matrix_arguments( $id, \@a );
     }
     return ( Math::RiceMath::OptimSmall->can( $name . ( $single ? '_f32' : q{} ) ), $args, $out );
 }

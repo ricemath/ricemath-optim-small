@@ -27,7 +27,7 @@ for my $precision (qw(f32 f64)) {
     }
 }
 {
-    local $ENV{RICEMATH_OPTIM_SMALL_RESULTS};
+    local $ENV{RICEMATH_OPTIM_SMALL_RESULTS} = undef;
     delete $ENV{RICEMATH_OPTIM_SMALL_RESULTS};
     like dies { Replay::load_rows(); }, qr/RICEMATH_OPTIM_SMALL_RESULTS/xms,
         'Given unset results variable, when loaded, then failure names the variable';
