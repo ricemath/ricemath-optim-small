@@ -21,3 +21,4 @@ Replay test is exactly 400 lines; full Python suite passed 195 tests in 1.58 s a
 Measured reference coverage: 888 rows, 482 f64 and 406 f32, across 18 functions; END count agrees. Confirming unset-variable failure separately while the gate completes Rust tests.
 
 Confirmed the unset-variable run fails both replay tests with the variable name (0.18 s). Improved first-ten-difference reporting to include missing expected exceptions; lint remains green. Gate is still compiling/running the existing Rust suite.
+- 2026-12-03T15:09:40Z launcher: no commit for 60 s; 602 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-bb1d29551d364acfbe00eefe043635d6.md, python/tests/test_replay.py.
