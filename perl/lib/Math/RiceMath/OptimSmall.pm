@@ -43,35 +43,17 @@ Math::RiceMath::OptimSmall - Small, dense numerical optimization through the C l
     use Math::RiceMath::OptimSmall qw(golden);
     my $minimum = golden(sub { ($_[0] - 2)**2 }, 0, 4);
 
-Arrays are references; matrices are row-major; mutations survive errors.
-Options are optional hash references with C defaults for omitted fields.
-Scalar callbacks take a number, array callbacks an input array reference;
-Jacobian callbacks also receive an output array reference to fill.
-The _f32 functions use float arithmetic.
+Arrays are references; matrices are row-major; mutations survive errors. Options are optional hash references with C defaults for omitted fields. Scalar callbacks take a number, array callbacks an input array reference; Jacobian callbacks also receive an output array reference to fill. The _f32 functions use float arithmetic.
 
 =head1 FUNCTIONS
 
-C<golden(f,a,b,options)>, C<golden_f32>. C<bracket_min(f,a,b,options)>, C<bracket_min_f32>.
-C<brent_min(f,a,b,options)>, C<brent_min_f32>. C<gradient_richardson(f,x,g)>, C<gradient_richardson_f32>.
-C<derivative_richardson(f,x)>, C<derivative_richardson_f32>. C<gradient_fd(f,x,g)>, C<gradient_fd_f32>.
-C<jacobian_fd(f,x,r0,jac,work)>, C<jacobian_fd_f32>. C<hessian_fd(f,x,hess)>, C<hessian_fd_f32>.
-C<cholesky_factor(a,n)>, C<cholesky_factor_f32>. C<cholesky_solve(l,n,b)>, C<cholesky_solve_f32>.
-C<cholesky_logdet(l,n)>, C<cholesky_logdet_f32>. C<cholesky_inverse(l,n,out)>, C<cholesky_inverse_f32>.
-C<cholesky_rank1_update(l,n,v)>, C<cholesky_rank1_update_f32>.
+C<golden(f,a,b,options)>, C<golden_f32>. C<bracket_min(f,a,b,options)>, C<bracket_min_f32>. C<brent_min(f,a,b,options)>, C<brent_min_f32>. C<gradient_richardson(f,x,g)>, C<gradient_richardson_f32>. C<derivative_richardson(f,x)>, C<derivative_richardson_f32>. C<gradient_fd(f,x,g)>, C<gradient_fd_f32>. C<jacobian_fd(f,x,r0,jac,work)>, C<jacobian_fd_f32>. C<hessian_fd(f,x,hess)>, C<hessian_fd_f32>. C<cholesky_factor(a,n)>, C<cholesky_factor_f32>. C<cholesky_solve(l,n,b)>, C<cholesky_solve_f32>. C<cholesky_logdet(l,n)>, C<cholesky_logdet_f32>. C<cholesky_inverse(l,n,out)>, C<cholesky_inverse_f32>. C<cholesky_rank1_update(l,n,v)>, C<cholesky_rank1_update_f32>.
 
-Minimizers return hash references: x, value, lo, hi, iterations, evaluations,
-stop. Brackets return a, b, c, fa, fb, fc, evaluations. Derivative Richardson
-returns value and evaluations in a hash reference. Gradient, Jacobian and Hessian
-functions return evaluation counts. Logdet returns a number; other Cholesky
-functions return undef and write their caller-owned arrays.
+Minimizers return hash references: x, value, lo, hi, iterations, evaluations, stop. Brackets return a, b, c, fa, fb, fc, evaluations. Derivative Richardson returns value and evaluations in a hash reference. Gradient, Jacobian and Hessian functions return evaluation counts. Logdet returns a number; other Cholesky functions return undef and write their caller-owned arrays.
 
 =head1 ERRORS
 
-Nonzero C status throws a Math::RiceMath::OptimSmall::Error subclass:
-InvalidInput, NonFiniteValue, IterationLimit, NotPositiveDefinite, NullPointer,
-Panic or UnknownError. Accessors expose status, kind, kind_name, field, reason,
-position and present numeric detail fields. LibraryNotFound names both lookup
-locations. Callback exceptions are rethrown unchanged, including exception objects.
+Nonzero C status throws a Math::RiceMath::OptimSmall::Error subclass: InvalidInput, NonFiniteValue, IterationLimit, NotPositiveDefinite, NullPointer, Panic or UnknownError. Accessors expose status, kind, kind_name, field, reason, position and present numeric detail fields. LibraryNotFound names both lookup locations. Callback exceptions are rethrown unchanged, including exception objects.
 
 =head1 LICENSE
 
