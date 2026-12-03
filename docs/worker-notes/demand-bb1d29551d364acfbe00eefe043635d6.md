@@ -30,3 +30,5 @@ Gate passed Rust workspace tests, no_std host tests, documentation and microcont
 Gate stopped because staticcheck attempted a cache write outside the writable sandbox. Restarted with XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target/; no repository configuration change.
 
 Gate rerun uses writable build caches; no further implementation changes. Waiting for the full offline validation to finish.
+
+Gate with writable caches passed repeated Rust checks and Go formatting, and reached staticcheck/golangci-lint. No new failure reported.
