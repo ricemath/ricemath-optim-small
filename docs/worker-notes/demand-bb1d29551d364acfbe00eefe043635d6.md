@@ -9,3 +9,5 @@ Read reference writer and package wrappers; CodeGraph has zero indexed files and
 Added replay helpers and tests, including missing-environment failure. Running first focused replay and lint to identify mismatched layouts or callback arithmetic.
 
 First run found 72 differences; fixed scalar output and rank-update packing. Callback math needs Rust libm rather than system math; preparing a temporary test-only math bridge.
+
+Replay now passes every supplied row (3 tests in 0.65 s). The test-only Rust bridge uses existing libm without copying its source or changing package exports. Finishing lint and whole-package pytest before the gate.
