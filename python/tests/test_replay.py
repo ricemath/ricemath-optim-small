@@ -7,6 +7,7 @@ import dataclasses
 import functools
 import json
 import math
+import operator
 import os
 import shutil
 import struct
@@ -98,6 +99,15 @@ def load_rows() -> tuple[list[Row], int]:
     return rows, end
 
 
+def rounded(operation: object) -> object:
+    """Wrap one binary operation with f32 input and result rounding."""
+
+    def apply(left: float, right: float) -> Single:
+        return Single(operation(float(left), float(right)))
+
+    return apply
+
+
 class Single(float):
     """Round each operation in a callback to the reference's f32 arithmetic."""
 
@@ -108,21 +118,10 @@ class Single(float):
         except OverflowError:
             return super().__new__(cls, math.copysign(math.inf, value))
 
-    def __add__(self, other: float) -> Single:
-        """Round addition."""
-        return Single(float(self) + float(other))
-
-    def __sub__(self, other: float) -> Single:
-        """Round subtraction."""
-        return Single(float(self) - float(other))
-
-    def __mul__(self, other: float) -> Single:
-        """Round multiplication."""
-        return Single(float(self) * float(other))
-
-    def __truediv__(self, other: float) -> Single:
-        """Round division."""
-        return Single(float(self) / float(other))
+    __add__ = rounded(operator.add)
+    __sub__ = rounded(operator.sub)
+    __mul__ = rounded(operator.mul)
+    __truediv__ = rounded(operator.truediv)
 
     def __neg__(self) -> Single:
         """Preserve precision under negation."""
