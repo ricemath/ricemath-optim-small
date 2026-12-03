@@ -15,3 +15,5 @@ Replay now passes every supplied row (3 tests in 0.65 s). The test-only Rust bri
 Whole Python suite passed: 196 tests in 1.52 s. Full gate is running; no production files changed. Compacting the test to satisfy the 400-line limit.
 
 Full gate stopped at pre-existing cppcheck const-array findings in capi/tests/smoke.c. Python behavior and lint pass; checking the permitted lint-only repair scope before rerunning.
+
+Replay test is exactly 400 lines; full Python suite passed 195 tests in 1.58 s after consolidation. Applied only const qualifiers to the four C inputs flagged by cppcheck; full gate restarted.

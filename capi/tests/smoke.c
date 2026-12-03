@@ -67,7 +67,7 @@ static void API(minimum_checks, S)(void) { API(options,S) o = {0}; API(minimum,S
     } \
 } \
 static void API(extra_checks, S)(void) { API(options,S) o = {0}; API(minimum,S) out = {0}; CHECK(API(options_default,S)(&o,NULL)==0); \
-    T cov[4]={4,2,2,3}; T se[2]={0}; T corr[4]={0}; T j[6]={1,0,0,1,1,1}; T w[64]={0}; T wt[3]={1,1,1}; T lo[2]={-5,-5}; T hi[2]={5,5}; T x[2]={0}; rm_optimsmall_error_detail d = {0}; \
+    T cov[4]={4,2,2,3}; T se[2]={0}; T corr[4]={0}; const T j[6]={1,0,0,1,1,1}; T w[64]={0}; const T wt[3]={1,1,1}; const T lo[2]={-5,-5}; const T hi[2]={5,5}; T x[2]={0}; rm_optimsmall_error_detail d = {0}; \
     CHECK(API(covariance_unscaled,S)(j,6,3,2,cov,4,w,6,&d)==0); CHECK(isfinite(cov[0]) && isfinite(cov[3])); \
     CHECK(API(standard_errors,S)(cov,4,2,se,2,&d)==0); CHECK(se[0]>0 && se[1]>0); \
     CHECK(API(correlation,S)(cov,4,2,corr,4,&d)==0); CHECK(fabs((double)corr[0]-1.0)<(tol)); \
