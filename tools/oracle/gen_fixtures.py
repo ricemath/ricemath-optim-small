@@ -177,9 +177,14 @@ def gen_problems(w: Writer) -> None:
 # ---------------------------------------------------------------------------------------------
 
 
-def scales(w: Writer, xs: list, fstar: object, lam: tuple, xtol: float, ftol: float,
+def scales(w: Writer, xs: list, ref: tuple, tols: tuple[float, float],
            slope: object = None) -> tuple:
-    """Return the x scales and the f scale of a minimizer row (rules in the file header)."""
+    """Return the x scales and the f scale of a minimizer row (rules in the file header).
+
+    `ref` is (fstar, lam) and `tols` is (xtol, ftol).
+    """
+    fstar, lam = ref
+    xtol, ftol = tols
     eps = w.eps
     lmin, lmax = (float(lam[0]), float(lam[1])) if lam else (0.0, 0.0)
     fa = float(abs(fstar))
@@ -218,7 +223,7 @@ def gen_scalar(w: Writer, function: str) -> None:
         for xtol in xtols:
             o = opts(xtol, 0.0, None)
             res = method(lambda v, nm=name: fo.f1(nm, v, w.m), w.t(ar), w.t(br), o, w.m)
-            sx, sf = scales(w, [xo], fstar, lam, xtol, 0.0, slope)
+            sx, sf = scales(w, [xo], (fstar, lam), (xtol, 0.0), slope)
             x = None
             if w.dtype is np.float64:
                 with warnings.catch_warnings():
@@ -228,11 +233,12 @@ def gen_scalar(w: Writer, function: str) -> None:
                         options={"xatol": xtol * (1 + abs(float(xo)))})
                 x = float(sp.x) if sp.success else math.nan
             kw = {"a": text(ar), "b": text(br), "xtol": text(xtol)}
-            w.add(key(function, name, **kw, index=0), xo, "abs", sx[0], res.x, x, res.evaluations)
+            w.add(key(function, name, **kw, index=0), xo, "abs", sx[0], res.x,
+                  x=x, evals=res.evaluations)
             fx = None if x is None else (float(fo.f1(name, x, Num(np.float64))) if
                                         math.isfinite(x) else math.nan)
-            w.add(key(function, name, **kw, index=1), fstar, "abs", sf, res.value, fx,
-                  res.evaluations)
+            w.add(key(function, name, **kw, index=1), fstar, "abs", sf, res.value,
+                  x=fx, evals=res.evaluations)
     base = {"a": "0.0", "b": "5.0", "xtol": "1e-06"}
     for variant, kw, err in [
         ("nan_a", {"a": "nan"}, "InvalidInput:a"),
@@ -274,7 +280,7 @@ def gen_bracket(w: Writer) -> None:
                     d = mp.diff(lambda u, nm=name: fo.f1(nm, u, w.o), xv)
                     scale = float(abs(o) + 4 * abs(d) * mag)
                 w.add(key("bracket_min", name, a=text(ar), b=text(br), index=i), o, "eps",
-                      scale, mv, None, mev)
+                      scale, mv, evals=mev)
     w.error_row(key("bracket_min", "parabola", "nan_a", a="nan", b="1.0"), "InvalidInput:a")
     w.error_row(key("bracket_min", "parabola", "equal_ends", a="1.0", b="1.0"), "InvalidInput:b")
     w.error_row(key("bracket_min", "nan_fn", "-", a="0.0", b="1.0"), "NonFiniteValue")
@@ -303,7 +309,7 @@ def gen_nd(w: Writer, function: str) -> None:
         for xtol, ftol in nd_tols(w):
             o = opts(xtol, ftol, None)
             res = method(lambda v, nm=name: fo.fn(nm, v, w.m), [w.t(v) for v in xr], o, w.m)
-            sx, sf = scales(w, xo, fstar, lam, xtol, ftol)
+            sx, sf = scales(w, xo, (fstar, lam), (xtol, ftol))
             xs_x = [None] * len(xr)
             fx = None
             if w.dtype is np.float64:
@@ -318,10 +324,10 @@ def gen_nd(w: Writer, function: str) -> None:
                 fx = float(sp.fun) if ok else math.nan
             kw = {"x0": ltext(xr), "xtol": text(xtol), "ftol": text(ftol)}
             for i, v in enumerate(xo):
-                w.add(key(function, name, **kw, index=i), v, "abs", sx[i], res.x[i], xs_x[i],
-                      res.evaluations)
-            w.add(key(function, name, **kw, index=len(xo)), fstar, "abs", sf, res.value, fx,
-                  res.evaluations)
+                w.add(key(function, name, **kw, index=i), v, "abs", sx[i], res.x[i],
+                      x=xs_x[i], evals=res.evaluations)
+            w.add(key(function, name, **kw, index=len(xo)), fstar, "abs", sf, res.value,
+                  x=fx, evals=res.evaluations)
     base = {"x0": "-1.2,1.0", "xtol": "1e-06", "ftol": "1e-09"}
     for variant, kw, err in [
         ("empty_x", {}, "InvalidInput:x"),
@@ -364,7 +370,7 @@ def gen_cholesky(w: Writer) -> None:
                  for r in range(n)]
             scale = float(mp.fsum(abs(inv[i, r]) * t[r] for r in range(n)))
             w.add(key("cholesky_solve", name, extra=extra, index=i), xo[i], "eps", scale, xm[i],
-                  float(xnp[i]))
+                  x=float(xnp[i]))
     w.error_row(key("cholesky_solve", "indefinite2", extra="2;1.0,2.0,2.0,1.0;1.0,1.0"),
                 "NotPositiveDefinite")
     w.error_row(key("cholesky_solve", "spd3", "zero_n", extra="0;-;-"), "InvalidInput:n")
@@ -391,7 +397,7 @@ def gen_diff(w: Writer) -> None:
             for i, (o, mv) in enumerate(zip(g, gm, strict=True)):
                 scale = cb * float(1 + abs(o) + fv + abs(xo[i]) * abs(o))
                 w.add(key("gradient_fd", name, x0=ltext(xr), index=i), o, "abs", scale, mv,
-                      float(gx[i]) if w.dtype is np.float64 else None, 2 * len(xr))
+                      x=float(gx[i]) if w.dtype is np.float64 else None, evals=2 * len(xr))
     sq = math.sqrt(w.eps)
     for name, (_, x0, _) in fo.PLS.items():
         xr = [w.r(v) for v in x0]
@@ -404,7 +410,7 @@ def gen_diff(w: Writer) -> None:
         n = len(xr)
         for i, (o, mv) in enumerate(zip(jj, jm, strict=True)):
             scale = sq * float(1 + abs(o) + abs(rr[i // n]) + abs(xo[i % n]) * abs(o))
-            w.add(key("jacobian_fd", name, x0=ltext(xr), index=i), o, "abs", scale, mv, None, n)
+            w.add(key("jacobian_fd", name, x0=ltext(xr), index=i), o, "abs", scale, mv, evals=n)
     w.error_row(key("gradient_fd", "rosenbrock", "empty_x", x0="1.0,1.0"), "InvalidInput:x")
     w.error_row(key("gradient_fd", "rosenbrock", "nan_x", x0="nan,1.0"), "InvalidInput:x")
     w.error_row(key("gradient_fd", "rosenbrock", "short_g", x0="1.0,1.0"), "InvalidInput:g")
@@ -439,7 +445,7 @@ def gen_lm(w: Writer) -> None:
         xo = ls_solution(w, name, x0)
         fstar = fo.cost(name, xo, w.o)
         lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.cost(nm, v, w.o), xo))
-        sx, sf = scales(w, xo, fstar, lam, xtol, 0.0)
+        sx, sf = scales(w, xo, (fstar, lam), (xtol, 0.0))
         xs_x = [None] * len(xr)
         if w.dtype is np.float64:
             sp = optimize.least_squares(lambda v, nm=name: [float(r) for r in fo.residual(
@@ -452,10 +458,10 @@ def gen_lm(w: Writer) -> None:
                                          [w.t(v) for v in xr], opts(xtol, 0.0, None), w.m)
             kw = {"x0": ltext(xr), "xtol": text(xtol), "extra": str(mm)}
             for i, v in enumerate(xo):
-                w.add(key(function, name, **kw, index=i), v, "abs", sx[i], res.x[i], xs_x[i],
-                      res.evaluations)
-            w.add(key(function, name, **kw, index=len(xo)), fstar, "abs", sf, res.value, None,
-                  res.evaluations)
+                w.add(key(function, name, **kw, index=i), v, "abs", sx[i], res.x[i],
+                      x=xs_x[i], evals=res.evaluations)
+            w.add(key(function, name, **kw, index=len(xo)), fstar, "abs", sf, res.value,
+                  evals=res.evaluations)
         if mm > len(xo):
             gen_cov(w, name, mm, xo)
     for function in ("levenberg_marquardt", "levenberg_marquardt_fd"):

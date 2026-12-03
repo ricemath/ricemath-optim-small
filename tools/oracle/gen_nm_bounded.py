@@ -58,7 +58,7 @@ def write(dtype: type, date: str) -> None:
         xo = [w.o.c(v) for v in optimum]
         fs = fo.fn(name, xo, w.o)
         lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.fn(nm, v, w.o), xo))
-        sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol)
+        sx, sf = gen.scales(w, xo, (fs, lam), (xtol, ftol))
         cross = scipy.optimize.minimize(
             lambda v, nm=name: float(fo.fn(nm, v, fo.Num(np.float64))), start,
             method="Nelder-Mead", bounds=list(zip(lower, upper, strict=True)),
