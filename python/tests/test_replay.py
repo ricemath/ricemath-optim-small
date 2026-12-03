@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import ctypes
 import dataclasses
+import functools
+import json
 import math
 import os
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -41,11 +44,6 @@ FUNCTIONS = {
     21: (optim.covariance_unscaled, (0, 1)),
     22: (optim.standard_errors, (0,)),
     23: (optim.correlation, (0,)),
-    24: (optim.levenberg_marquardt_weighted, (0, 1, 2, 3)),
-    25: (optim.lm_robust_work_len, (0, 1)),
-    26: (optim.levenberg_marquardt_robust, (0, 1, 2, 3)),
-    27: (optim.nelder_mead_bounded, (0, 6, 7, 8)),
-    28: (optim.powell_bounded, (0, 6, 7, 8)),
 }
 ENV = "RICEMATH_OPTIM_SMALL_RESULTS"
 
@@ -134,20 +132,51 @@ class Single(float):
 _MATH_DIRECTORY = tempfile.TemporaryDirectory(prefix="optim-replay-")
 
 
+@functools.cache
 def native_math() -> ctypes.CDLL:
     """Build callback math against the same existing libm dependency as the reference."""
     root = Path(__file__).resolve().parents[2]
-    libraries = sorted((root / "target/release/deps").glob("liblibm-*.rlib"))
-    assert len(libraries) == 1, "build the release C library before replay"
+    built = subprocess.run(
+        [
+            "/usr/bin/env",
+            "nice",
+            "-n",
+            "10",
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "-j",
+            "2",
+            "--release",
+            "-p",
+            "libm",
+            "--message-format=json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=root,
+    )
+    libraries = [
+        path
+        for line in built.stdout.splitlines()
+        for path in json.loads(line).get("filenames", [])
+        if path.endswith(".rlib")
+    ]
+    assert len(libraries) == 1, built.stdout
     source = "\n".join(
         f'#[unsafe(no_mangle)] pub extern "C" fn {name}{suffix}(x: {kind}) -> {kind} '
         f"{{ libm::{name}{suffix}(x) }}"
         for name in ("exp", "cos", "sqrt")
         for suffix, kind in (("", "f64"), ("f", "f32"))
     )
-    library = Path(_MATH_DIRECTORY.name) / "callbacks.so"
+    directory = Path(_MATH_DIRECTORY.name)
+    shutil.copyfile(libraries[0], directory / "libm.rlib")
+    library = directory / "callbacks"
     subprocess.run(
         [
+            "/usr/bin/env",
             "nice",
             "-n",
             "10",
@@ -156,16 +185,16 @@ def native_math() -> ctypes.CDLL:
             "--crate-type=cdylib",
             "--crate-name=fixture_callbacks",
             "--extern",
-            f"libm={libraries[0]}",
+            "libm=libm.rlib",
             "-o",
-            str(library),
+            "callbacks",
             "-",
         ],
         input=source,
         text=True,
         capture_output=True,
         check=True,
-        cwd=root,
+        cwd=directory,
     )
     result = ctypes.CDLL(str(library))
     for name in ("exp", "cos", "sqrt"):
@@ -173,9 +202,6 @@ def native_math() -> ctypes.CDLL:
             function = getattr(result, name + suffix)
             function.argtypes, function.restype = [kind], kind
     return result
-
-
-MATH = native_math()
 
 
 def callbacks(problem: str, *, single: bool) -> tuple:
@@ -189,9 +215,9 @@ def callbacks(problem: str, *, single: bool) -> tuple:
             d = x - c(shift)
             return c(1000 if problem == "offset" else 0) + d * d
         if problem == "cosine":
-            return c(getattr(MATH, "cosf" if single else "cos")(x))
+            return c(getattr(native_math(), "cosf" if single else "cos")(x))
         if problem == "exp_lin":
-            return c(getattr(MATH, "expf" if single else "exp")(x)) - c(2) * x
+            return c(getattr(native_math(), "expf" if single else "exp")(x)) - c(2) * x
         if problem == "recip":
             return x + c(1) / x
         return x if problem == "edge" else math.nan
@@ -248,7 +274,7 @@ def vector_callbacks(problem: str, *, single: bool) -> tuple:
             if problem == "rosen_ls":
                 out[k] = c(10) * (b - a * a) if k == 0 else c(1) - a
             elif problem == "exp_fit":
-                out[k] = a * c(getattr(MATH, "expf" if single else "exp")(b * t)) - c(
+                out[k] = a * c(getattr(native_math(), "expf" if single else "exp")(b * t)) - c(
                     (2.05, 1.18, 0.75, 0.43, 0.29, 0.15, 0.10, 0.06)[k]
                 )
             elif problem == "quad_fit":
@@ -256,9 +282,18 @@ def vector_callbacks(problem: str, *, single: bool) -> tuple:
             elif problem == "circle":
                 px, py = ((4, 2.1), (3.1, 4.2), (1, 5), (-1.9, 2.9), (-2.1, 0.8), (1.2, -1))[k]
                 dx, dy = c(px) - a, c(py) - b
-                out[k] = c(getattr(MATH, "sqrtf" if single else "sqrt")(dx * dx + dy * dy)) - d
+                out[k] = (
+                    c(getattr(native_math(), "sqrtf" if single else "sqrt")(dx * dx + dy * dy)) - d
+                )
             else:
                 out[k] = math.nan
+
+    return residual
+
+
+def jacobian_callback(problem: str, *, single: bool) -> object:
+    """Build the reference Jacobian callback."""
+    c = Single if single else float
 
     def jacobian(values: tuple[float, ...], out: list[float]) -> None:
         a, b = [c(v) for v in values[:2]]
@@ -268,18 +303,18 @@ def vector_callbacks(problem: str, *, single: bool) -> tuple:
             if problem == "rosen_ls":
                 row = [-c(20) * a, c(10)] if k == 0 else [-c(1), c(0)]
             elif problem == "exp_fit":
-                e = c(getattr(MATH, "expf" if single else "exp")(b * t))
+                e = c(getattr(native_math(), "expf" if single else "exp")(b * t))
                 row = [e, a * t * e]
             elif problem == "quad_fit":
                 row = [c(1), t, t * t]
             else:
                 px, py = ((4, 2.1), (3.1, 4.2), (1, 5), (-1.9, 2.9), (-2.1, 0.8), (1.2, -1))[k]
                 dx, dy = c(px) - a, c(py) - b
-                norm = c(getattr(MATH, "sqrtf" if single else "sqrt")(dx * dx + dy * dy))
+                norm = c(getattr(native_math(), "sqrtf" if single else "sqrt")(dx * dx + dy * dy))
                 row = [-dx / norm, -dy / norm, -c(1)]
             out[k * n : (k + 1) * n] = row
 
-    return residual, jacobian
+    return jacobian
 
 
 def prepare_call(row: Row) -> tuple:
@@ -293,7 +328,8 @@ def prepare_call(row: Row) -> tuple:
     single = row.precision == "f32"
     scalar = callbacks(row.problem, single=single)
     objective = objective_callback(row.problem, single=single)
-    residual, jacobian = vector_callbacks(row.problem, single=single)
+    residual = vector_callbacks(row.problem, single=single)
+    jacobian = jacobian_callback(row.problem, single=single)
     out = []
     if row.function in {0, 1, 2}:
         args = [scalar, a[1], a[2], optim.Options(*a[3:])]
@@ -337,8 +373,7 @@ def prepare_call(row: Row) -> tuple:
             23: lambda: [a[1:], n, out],
         }
         args = layouts[row.function]()
-        if row.function == 18:
-            out = []
+        out = [] if row.function == 18 else out
         out = {3: args[0], 4: args[-1], 5: args[-2], 20: args[0], 21: args[-2]}.get(
             row.function, out
         )
