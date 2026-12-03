@@ -5,62 +5,75 @@ use warnings;
 use Test2::V0;
 use Math::RiceMath::OptimSmall;
 use English qw(-no_match_vars);
-use Carp qw(croak);
+use Carp    qw(croak);
 
 # Given two inputs per precision, when called, then the recorded Rust core bits agree.
 # These bits were recorded from one Rust core run, as documented in python/tests/test_part1.py.
-while (my $line = <DATA>) {
+while ( my $line = <DATA> ) {
     chomp $line;
-    my ($single, $z, $name, $expected) = split /\s+/xms, $line;
-    my ($x, $out, $lower, $v) = ([$z], [0], [2*$z], [$z]);
+    my ( $single, $z, $name, $expected ) = split /\s+/xms, $line;
+    my ( $x, $out, $lower, $v ) = ( [$z], [0], [ 2 * $z ], [$z] );
     my $identity = sub { return $_[0][0]; };
-    my %args = (
-        golden => [sub { return $_[0]*$_[0]; }, -$z, 3*$z],
-        brent_min => [sub { return $_[0]*$_[0]; }, -$z, 3*$z],
-        bracket_min => [sub { return $_[0]*$_[0]; }, $z, 2*$z],
-        gradient_richardson => [$identity, $x, $out],
-        derivative_richardson => [sub { return $_[0]; }, $z],
-        gradient_fd => [$identity, $x, $out],
-        hessian_fd => [$identity, $x, $out],
-        jacobian_fd => [sub { $_[1][0] = $_[0][0]; return; }, $x, [$z], $out, [0]],
-        cholesky_factor => [[4*$z*$z], 1],
-        cholesky_solve => [$lower, 1, [$z]],
-        cholesky_logdet => [$lower, 1],
-        cholesky_inverse => [$lower, 1, $out],
-        cholesky_rank1_update => [$lower, 1, $v],
+    my %args     = (
+        golden                => [ sub { return $_[0] * $_[0]; },        -$z, 3 * $z ],
+        brent_min             => [ sub { return $_[0] * $_[0]; },        -$z, 3 * $z ],
+        bracket_min           => [ sub { return $_[0] * $_[0]; },        $z,  2 * $z ],
+        gradient_richardson   => [ $identity,                            $x,  $out ],
+        derivative_richardson => [ sub { return $_[0]; },                $z ],
+        gradient_fd           => [ $identity,                            $x, $out ],
+        hessian_fd            => [ $identity,                            $x, $out ],
+        jacobian_fd           => [ sub { $_[1][0] = $_[0][0]; return; }, $x, [$z], $out, [0] ],
+        cholesky_factor       => [ [ 4 * $z * $z ],                      1 ],
+        cholesky_solve        => [ $lower,                               1, [$z] ],
+        cholesky_logdet       => [ $lower,                               1 ],
+        cholesky_inverse      => [ $lower,                               1, $out ],
+        cholesky_rank1_update => [ $lower,                               1, $v ],
     );
-    my $public = $name . ($single ? '_f32' : q{});
-    my $result = Math::RiceMath::OptimSmall->can($public)->(@{$args{$name}});
-    my @values = ref $result eq 'HASH'
-        ? @{$result}{ $name eq 'bracket_min' ? qw(a b c fa fb fc evaluations)
-            : $name eq 'derivative_richardson' ? qw(value evaluations)
-            : qw(x value lo hi iterations evaluations stop) }
-        : $name =~ /\A(?:gradient|hessian|jacobian)/xms ? (@{$out}, $result)
-        : $name eq 'cholesky_factor' ? @{$args{$name}[0]}
-        : $name eq 'cholesky_rank1_update' ? (@{$lower}, @{$v})
-        : $name eq 'cholesky_solve' ? @{$args{$name}[2]}
-        : $name eq 'cholesky_inverse' ? @{$out} : ($result);
-    my @hex = map { unpack $single ? 'H8' : 'H16', scalar reverse pack $single ? 'f<' : 'd<', $_ } @values;
-    is join(q{,}, @hex), $expected, "$public input $z core bits";
-    is $x, [$z], "$public restores x";
+    my $public = $name . ( $single ? '_f32' : q{} );
+    my $result = Math::RiceMath::OptimSmall->can($public)->( @{ $args{$name} } );
+    my @values
+        = ref $result eq 'HASH'
+        ? @{$result}{
+          $name eq 'bracket_min'           ? qw(a b c fa fb fc evaluations)
+        : $name eq 'derivative_richardson' ? qw(value evaluations)
+        :                                    qw(x value lo hi iterations evaluations stop)
+        }
+        : $name =~ /\A(?:gradient|hessian|jacobian)/xms ? ( @{$out}, $result )
+        : $name eq 'cholesky_factor'                    ? @{ $args{$name}[0] }
+        : $name eq 'cholesky_rank1_update'              ? ( @{$lower}, @{$v} )
+        : $name eq 'cholesky_solve'                     ? @{ $args{$name}[2] }
+        : $name eq 'cholesky_inverse'                   ? @{$out}
+        :                                                 ($result);
+    my @hex = map { unpack $single ? 'H8' : 'H16', scalar reverse pack $single ? 'f<' : 'd<', $_ }
+        @values;
+    is join( q{,}, @hex ), $expected, "$public input $z core bits";
+    is $x,                 [$z],      "$public restores x";
 }
+
 # Given invalid module inputs, when called, then typed C details survive.
 for my $name (qw(golden bracket_min brent_min)) {
-    my $error = dies { Math::RiceMath::OptimSmall->can($name)->(sub {return 0;}, 1, 1); };
+    my $error = dies {
+        Math::RiceMath::OptimSmall->can($name)->( sub { return 0; }, 1, 1 );
+    };
     isa_ok $error, ['Math::RiceMath::OptimSmall::Error::InvalidInput'];
     ok defined $error->field, "$name field";
 }
-my $bad = dies { Math::RiceMath::OptimSmall::gradient_fd(sub { return 0; }, [], []); };
+my $bad = dies {
+    Math::RiceMath::OptimSmall::gradient_fd( sub { return 0; }, [], [] );
+};
 isa_ok $bad, ['Math::RiceMath::OptimSmall::Error::InvalidInput'];
 is $bad->field, 'x', 'core field';
-my $pivot = dies { Math::RiceMath::OptimSmall::cholesky_factor([0], 1); };
+my $pivot = dies { Math::RiceMath::OptimSmall::cholesky_factor( [0], 1 ); };
 isa_ok $pivot, ['Math::RiceMath::OptimSmall::Error::NotPositiveDefinite'];
 is $pivot->index, 0, 'present zero pivot';
 ok !defined $pivot->found, 'absent numeric field';
+
 # Given a callback exception, when C returns, then the same object is rethrown.
 my $sentinel = bless {}, 'Local::CallbackError';
-is dies { Math::RiceMath::OptimSmall::golden(sub { die $sentinel; }, -1, 1); },
-    $sentinel, 'callback exception identity';
+is dies {
+    Math::RiceMath::OptimSmall::golden( sub { die $sentinel; }, -1, 1 );
+}, $sentinel, 'callback exception identity';
+
 # Given exported names, when POD is checked, then every name is documented.
 open my $pod, q{<}, 'perl/lib/Math/RiceMath/OptimSmall.pm' or croak $OS_ERROR;
 my $text = do { local $INPUT_RECORD_SEPARATOR; <$pod> };
