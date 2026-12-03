@@ -97,7 +97,7 @@ fn residual_values<T: Float>(p: &str, x: &[f64], m: usize) -> Vec<f64> {
     let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
     let mut r = vec![T::ZERO; m];
     resid(p, &x, &mut r);
-    r.iter().map(|v| v.to_f64()).collect()
+    r.iter().map(Float::to_f64).collect()
 }
 fn jac<T: Float>(p: &str, x: &[T], j: &mut [T]) {
     let c = T::from_f64;
@@ -233,7 +233,7 @@ fn row_options<'a, T: Float>(get: &impl Fn(&str) -> &'a str) -> Vec<f64> {
     let defaults = [o.xtol_abs, o.xtol_rel, o.ftol_abs, o.ftol_rel, o.gtol];
     defaults
         .into_iter()
-        .map(|v| v.to_f64())
+        .map(Float::to_f64)
         .chain([f64::from(o.max_iter), f64::from(o.max_evals)])
         .zip(["xtol", "xtol", "ftol", "ftol", "-", "-", "max_evals"])
         .map(|(value, field)| match get(field) {
