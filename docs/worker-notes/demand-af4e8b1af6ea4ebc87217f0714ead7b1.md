@@ -12,3 +12,4 @@ Awaiting the remaining full-gate checks; no source behavior changes were needed 
 Writable-cache rerun passed Go lint but the Go race build exhausted temporary storage. Checking filesystem capacity to select a writable temporary directory for the unchanged gate.
 Temporary /tmp filesystem filled during Go race compilation; checkout filesystem has ample space. Rerunning with GOTMPDIR, GOCACHE and XDG_CACHE_HOME in ignored target/, leaving Perl dist temp copies outside the tree.
 Gate rerun with workspace Go caches has passed Rust, no_std, documentation and microcontroller builds; it is rebuilding Go checks with the writable cache.
+- 2026-12-03T17:53:09Z launcher: no commit for 60 s; 430 s elapsed. Files changed so far: docs/worker-notes/demand-af4e8b1af6ea4ebc87217f0714ead7b1.md, perl/t/20-docs.t, perl/t/21-dist.t.
