@@ -27,54 +27,27 @@ class Stop(enum.IntEnum):
     UNKNOWN = 4
 
 
-@dataclasses.dataclass(frozen=True)
-class Options:
-    """Tolerances and limits."""
-
-    xtol_abs: float
-    xtol_rel: float
-    ftol_abs: float
-    ftol_rel: float
-    gtol: float
-    max_iter: int
-    max_evals: int
-
-
-@dataclasses.dataclass(frozen=True)
-class Scalar:
-    """Result of a one-dimensional minimizer."""
-
-    x: float
-    value: float
-    lo: float
-    hi: float
-    iterations: int
-    evaluations: int
-    stop: Stop
-
-
-@dataclasses.dataclass(frozen=True)
-class Bracket:
-    """A downhill bracket."""
-
-    a: float
-    b: float
-    c: float
-    fa: float
-    fb: float
-    fc: float
-    evaluations: int
-
-
-@dataclasses.dataclass(frozen=True)
-class Minimum:
-    """Result of a multi-dimensional minimizer."""
-
-    value: float
-    iterations: int
-    evaluations: int
-    jacobians: int
-    stop: Stop
+# Reuse the native field definitions so Python records follow the C result layout.
+_RESULTS = {
+    key: dataclasses.make_dataclass(
+        name,
+        [
+            (field, Stop if field == "stop" else float if kind == c.c_double else int)
+            for field, kind in _native.STRUCTS[False][key]._fields_
+        ],
+        frozen=True,
+        namespace={"__module__": __name__, "__doc__": f"Immutable {key} record."},
+    )
+    for key, name in (
+        ("options", "Options"),
+        ("scalar", "Scalar"),
+        ("bracket", "Bracket"),
+        ("minimum", "Minimum"),
+    )
+}
+Options, Scalar, Bracket, Minimum = (
+    _RESULTS[key] for key in ("options", "scalar", "bracket", "minimum")
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -85,7 +58,6 @@ class Derivative:
     evaluations: int
 
 
-_RESULTS = {"options": Options, "scalar": Scalar, "bracket": Bracket, "minimum": Minimum}
 # Arrays that the C call writes: they are copied back into a list that the caller passes.
 _WRITTEN = {"g", "hess", "jac", "work", "out", "a", "b", "v", "x", "cov", "se", "corr"}
 
@@ -106,57 +78,39 @@ _TABLE = {
     "cholesky_logdet": ("l n", "@l #l $n val", "value"),
     "cholesky_inverse": ("l n out", "@l #l $n @out #out", "none"),
     "cholesky_rank1_update": ("l n v", "@l #l $n @v #v", "none"),
+    "covariance": ("jac m n cost cov work", "@jac #jac $m $n $cost @cov #cov @work #work", "none"),
+    "covariance_unscaled": ("jac m n cov work", "@jac #jac $m $n @cov #cov @work #work", "none"),
+    "standard_errors": ("cov n se", "@cov #cov $n @se #se", "none"),
+    "correlation": ("cov n corr", "@cov #cov $n @corr #corr", "none"),
+    "levenberg_marquardt": (
+        "residual jacobian x m options work",
+        "cb:residual cb:jacobian ctx @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_weighted": (
+        "residual jacobian weights x m options work",
+        "cb:residual cb:jacobian ctx @weights #weights @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_fd": (
+        "residual x m options work",
+        "cb:residual ctx @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_robust": (
+        "residual jacobian loss f_scale x m options work",
+        "cb:residual cb:jacobian ctx $loss $f_scale @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "nelder_mead": ("f x options work", "cb ctx @x #x $options @work #work res", "minimum"),
+    "nelder_mead_bounded": (
+        "f x lower upper options work",
+        "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
+        "minimum",
+    ),
 }
-_TABLE.update(
-    {
-        "levenberg_marquardt": (
-            "residual jacobian x m options work",
-            "cb:residual cb:jacobian ctx @x #x $m $options @work #work res",
-            "minimum",
-        ),
-        "levenberg_marquardt_weighted": (
-            "residual jacobian weights x m options work",
-            "cb:residual cb:jacobian ctx @weights #weights @x #x $m $options @work #work res",
-            "minimum",
-        ),
-        "levenberg_marquardt_fd": (
-            "residual x m options work",
-            "cb:residual ctx @x #x $m $options @work #work res",
-            "minimum",
-        ),
-        "levenberg_marquardt_robust": (
-            "residual jacobian loss f_scale x m options work",
-            "cb:residual cb:jacobian ctx $loss $f_scale @x #x $m $options @work #work res",
-            "minimum",
-        ),
-        "nelder_mead_bounded": (
-            "f x lower upper options work",
-            "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
-            "minimum",
-        ),
-        "powell_bounded": (
-            "f x lower upper options work",
-            "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
-            "minimum",
-        ),
-    }
-)
-_TABLE.update(
-    {
-        name: (params, layout, result)
-        for name, params, layout, result in (
-            line.split("|")
-            for line in """
-covariance|jac m n cost cov work|@jac #jac $m $n $cost @cov #cov @work #work|none
-covariance_unscaled|jac m n cov work|@jac #jac $m $n @cov #cov @work #work|none
-standard_errors|cov n se|@cov #cov $n @se #se|none
-correlation|cov n corr|@cov #cov $n @corr #corr|none
-nelder_mead|f x options work|cb ctx @x #x $options @work #work res|minimum
-powell|f x options work|cb ctx @x #x $options @work #work res|minimum
-""".splitlines()[1:]
-        )
-    }
-)
+_TABLE["powell"] = _TABLE["nelder_mead"]
+_TABLE["powell_bounded"] = _TABLE["nelder_mead_bounded"]
 # Part 2 C prototypes that the loader table lacks; the loss code is a C uint32, passed as "i".
 _native.PROTOTYPES.update(
     {
