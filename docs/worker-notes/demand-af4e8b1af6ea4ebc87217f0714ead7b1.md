@@ -17,3 +17,5 @@ Go lint reports 0 issues; the full gate is now running Go race tests and benchma
 Go race tests and benchmarks passed; cross-platform Go builds are rebuilding against the new cache. No new code or lint failures have appeared.
 Gate passed Go cross builds, C smoke/example and WebAssembly builds/examples; Python replay failed because its temporary callback links libm built by an incompatible rustc. Inspecting compiler selection without editing protected files.
 The checkout selects stable through rust-toolchain.toml; callback builds run outside the checkout and select another default toolchain. Rerunning with RUSTUP_TOOLCHAIN=stable so both compiler invocations agree.
+COMPLETE: full gate exits 0 and ends GATE GREEN; all 508 Perl assertions pass, including 20-docs.t and 21-dist.t. Used RUSTUP_TOOLCHAIN=stable, GOTMPDIR=$PWD/target/gate-tmp, GOCACHE=$PWD/target/go-cache and XDG_CACHE_HOME=$PWD/target/gate-cache to resolve sandbox environment failures.
+Final checks: git diff --check passes; no untracked Perl files or generated Makefile/MYMETA/tarball artifacts remain. Only the two retained test formatting fixes and this required work record were changed in this run.
