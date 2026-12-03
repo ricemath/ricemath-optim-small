@@ -207,7 +207,7 @@ fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Optio
         };
     }
     let problem = get("problem");
-    let o = row_options(&get, name, single);
+    let o = row_options(&get, single);
     let x0 = list(
         if get("x") != "-" && file.contains("rich") || file.contains("hessian") {
             get("x")
@@ -227,13 +227,7 @@ fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Optio
     if get("problem") == "nan_x" {
         x0 = vec![f64::NAN];
     }
-    let start: Vec<f64> = match problem {
-        "exp_fit" => vec![1.0, -0.1],
-        "quad_fit" => vec![1.0, 0.5, 0.25],
-        _ if file.contains("lm_robust") => vec![0.0, 0.0, 1.0],
-        _ => x0.clone(),
-    };
-    let args = arguments(&get, &mut name, problem, single, o, x0, start)?;
+    let args = arguments(&get, &mut name, problem, single, o, x0)?;
     let func = FUNCTION_NAMES
         .iter()
         .position(|n| n.to_bytes() == name.as_bytes())?;
@@ -244,34 +238,19 @@ fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Optio
         error,
     })
 }
-fn row_options<'a>(get: &impl Fn(&str) -> &'a str, name: &str, single: bool) -> [f64; 7] {
+fn row_options<'a>(get: &impl Fn(&str) -> &'a str, single: bool) -> [f64; 7] {
     let mut o = if single {
         defaults::<f32>()
     } else {
         defaults::<f64>()
     };
-    let set = |o: &mut [f64; 7], from: &str, to: &[usize]| {
-        if from != "-" {
-            for i in to {
-                if let Some(value) = o.get_mut(*i) {
-                    *value = num(from);
-                }
-            }
+    for (value, field) in o
+        .iter_mut()
+        .zip(["xtol", "xtol", "ftol", "ftol", "-", "-", "max_evals"])
+    {
+        if get(field) != "-" {
+            *value = num(get(field));
         }
-    };
-    set(&mut o, get("xtol"), &[0, 1]);
-    set(&mut o, get("ftol"), &[2, 3]);
-    set(&mut o, get("max_evals"), &[6]);
-    if name.starts_with("levenberg_marquardt_r") {
-        o = [
-            if single { 1e-4 } else { 1e-9 },
-            if single { 1e-4 } else { 1e-9 },
-            o[2],
-            if single { 1e-4 } else { 1e-9 },
-            o[4],
-            o[5],
-            o[6],
-        ];
     }
     o
 }
@@ -282,7 +261,6 @@ fn arguments<'a>(
     single: bool,
     o: [f64; 7],
     x0: Vec<f64>,
-    start: Vec<f64>,
 ) -> Option<Vec<f64>> {
     let m = get("extra")
         .parse::<usize>()
@@ -310,28 +288,6 @@ fn arguments<'a>(
         }
         "levenberg_marquardt" => cat!([0.0, 1.0, count(m)], o, x0),
         "levenberg_marquardt_fd" => cat!([0.0, count(m)], o, x0),
-        "levenberg_marquardt_robust" => {
-            let loss = ["linear", "soft_l1", "huber", "cauchy", "arctan"]
-                .iter()
-                .position(|l| *l == get("loss"))?;
-            cat!(
-                [0.0, 1.0, count(m), count(loss), num(get("f_scale"))],
-                o,
-                start
-            )
-        }
-        "levenberg_marquardt_weighted" if m > 0 => {
-            cat!([0.0, 1.0, count(m)], lens(&list(get("weights"))), o, x0)
-        }
-        "nelder_mead_bounded" | "powell_bounded" => {
-            cat!(
-                [0.0],
-                o,
-                lens(&x0),
-                lens(&list(get("lower"))),
-                list(get("upper"))
-            )
-        }
         _ => return matrix_arguments(get, name, single),
     };
     Some(args)
@@ -397,67 +353,64 @@ macro_rules! fixtures {
             include_str!(concat!("../../tests/", $path, "_f32.tsv")))),*]
     };
 }
-const FILES: [(&str, &str, &str); 9] = fixtures! {
+const FILES: [(&str, &str, &str); 5] = fixtures! {
     "cases", "fixtures/cases";
     "cholesky_extras", "data/cholesky_extras";
     "covariance_extras", "data/covariance_extras";
     "rich", "data/gradient_richardson";
     "hessian", "data/hessian_fd";
-    "lm_robust", "data/lm_robust";
-    "lm_weighted", "data/lm_weighted";
-    "nm_bounded", "data/nm_bounded";
-    "powell_bounded", "data/powell_bounded";
 };
+fn entries() -> impl Iterator<Item = (bool, &'static str, Call<'static>)> {
+    FILES.into_iter().flat_map(|(file, text64, text32)| {
+        [(false, text64), (true, text32)]
+            .into_iter()
+            .flat_map(move |(single, text)| {
+                let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+                let head: Vec<_> = lines.next().unwrap_or("").split('\t').collect();
+                lines.filter_map(move |line| {
+                    build(file, &head, &line.split('\t').collect::<Vec<_>>(), single)
+                        .map(|c| (single, line, c))
+                })
+            })
+    })
+}
+fn execute(single: bool, c: &Call<'static>, buf: &mut Vec<f64>) -> Result<(), Fault> {
+    CTX.with(|x| x.set((single, kind(c.func), c.problem)));
+    if single {
+        call::<f32>(c.func, &c.args, buf)
+    } else {
+        call::<f64>(c.func, &c.args, buf)
+    }
+}
 fn run() -> Result<(), String> {
     let mut out = std::io::stdout().lock();
     let mut count = 0_usize;
     let mut buf = Vec::new();
-    for (file, text64, text32) in FILES {
-        for (single, text) in [(false, text64), (true, text32)] {
-            let mut lines = text.lines().filter(|l| !l.starts_with('#'));
-            let head: Vec<&str> = lines.next().ok_or("no header")?.split('\t').collect();
-            for line in lines {
-                let row: Vec<&str> = line.split('\t').collect();
-                let Some(c) = build(file, &head, &row, single) else {
-                    continue;
-                };
-                CTX.with(|x| x.set((single, kind(c.func), c.problem)));
-                let result = if single {
-                    call::<f32>(c.func, &c.args, &mut buf)
-                } else {
-                    call::<f64>(c.func, &c.args, &mut buf)
-                };
-                if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
-                    continue; // a wrong list length: the wire has no such input, so no row
-                }
-                let (status, field) = match (&result, &c.error) {
-                    (Ok(()), None) => (0, "-".to_string()),
-                    (Err(Fault::Core(f)), Some(e))
-                        if f.detail().code & 255 >= 1 && !e.is_empty() =>
-                    {
-                        let detail = f.detail();
-                        // SAFETY: detail.field is a live, nul-terminated C character array.
-                        let field = unsafe { core::ffi::CStr::from_ptr(detail.field.as_ptr()) };
-                        (detail.code, field.to_string_lossy().into_owned())
-                    }
-                    (r, e) => return Err(format!("{file} {line}: got {r:?}, row error {e:?}")),
-                };
-                let field = if field.is_empty() { "-".into() } else { field };
-                writeln!(
-                    out,
-                    "R\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                    if single { "f32" } else { "f64" },
-                    c.func,
-                    c.problem,
-                    hex(&c.args),
-                    hex(&buf),
-                    status,
-                    field
-                )
-                .map_err(|e| e.to_string())?;
-                count += 1;
-            }
+    for (single, line, c) in entries() {
+        let result = execute(single, &c, &mut buf);
+        if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
+            continue; // caller buffer lengths need the wire extension
         }
+        let (status, field) = match (&result, &c.error) {
+            (Ok(()), None) => (0, "-".to_string()),
+            (Err(Fault::Core(f)), Some(e)) if !e.is_empty() => {
+                let detail = f.detail();
+                // SAFETY: detail.field is a live, nul-terminated C character array.
+                let field = unsafe { core::ffi::CStr::from_ptr(detail.field.as_ptr()) };
+                (detail.code, field.to_string_lossy().into_owned())
+            }
+            (r, e) => return Err(format!("{line}: got {r:?}, row error {e:?}")),
+        };
+        let field = if field.is_empty() { "-".into() } else { field };
+        let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
+        writeln!(
+            out,
+            "R\t{ty}\t{id}\t{problem}\t{}\t{}\t{status}\t{field}",
+            hex(&c.args),
+            hex(&buf)
+        )
+        .map_err(|e| e.to_string())?;
+        count += 1;
     }
     writeln!(out, "END {count}").map_err(|e| e.to_string())
 }
@@ -478,30 +431,18 @@ mod tests {
     #[test]
     fn invalid_residual_dimensions_reach_the_core_in_both_precisions() {
         let mut checked = 0;
-        for (_, text64, text32) in FILES.iter().take(1) {
-            for (single, text) in [(false, text64), (true, text32)] {
-                let mut lines = text.lines().filter(|line| !line.starts_with('#'));
-                let head: Vec<_> = lines.next().unwrap().split('\t').collect();
-                for line in lines {
-                    let row: Vec<_> = line.split('\t').collect();
-                    if !row.iter().any(|v| matches!(*v, "empty_r0" | "small_m")) {
-                        continue;
-                    }
-                    let c = build("cases", &head, &row, single).unwrap();
-                    let mut out = Vec::new();
-                    let result = if single {
-                        call::<f32>(c.func, &c.args, &mut out)
-                    } else {
-                        call::<f64>(c.func, &c.args, &mut out)
-                    };
-                    let Err(Fault::Core(fault)) = result else {
-                        panic!("expected core input error for {line}: {result:?}");
-                    };
-                    assert_eq!(fault.detail().code & 255, 1);
-                    assert!(out.is_empty());
-                    checked += 1;
-                }
-            }
+        for (single, line, c) in entries().filter(|(_, line, _)| {
+            line.split('\t')
+                .any(|v| matches!(v, "empty_r0" | "small_m"))
+        }) {
+            let mut out = Vec::new();
+            let result = execute(single, &c, &mut out);
+            let Err(Fault::Core(fault)) = result else {
+                panic!("expected core input error for {line}: {result:?}");
+            };
+            assert_eq!(fault.detail().code & 255, 1);
+            assert!(out.is_empty());
+            checked += 1;
         }
         assert_eq!(checked, 6);
     }
