@@ -247,5 +247,3 @@ for _name in _TABLE:
     for _single in (False, True):
         _function = _make(_name, single=_single)
         PUBLIC[_function.__name__] = _function
-globals().update(PUBLIC)
-NAMES = list(PUBLIC)
