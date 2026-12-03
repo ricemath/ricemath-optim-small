@@ -115,7 +115,8 @@ def _guarded(state: list[BaseException], call: Callable[[], float | None]) -> fl
     """Run a Python callback; keep its exception and answer NaN."""
     if not state:
         with _Capture(state):
-            return call() or 0.0
+            value = call()
+            return 0.0 if value is None else value
     return math.nan
 
 
