@@ -37,4 +37,4 @@ __all__ = [
     "UnknownError",
     "__version__",
 ]
-__all__.extend(_functions.PUBLIC)
+__all__ += list(_functions.PUBLIC)
