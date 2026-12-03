@@ -8,3 +8,4 @@ All 20 unit tests and four new integration tests now pass in 0.01 seconds per su
 Initial unrestricted sweep completed only 20 mutations in three minutes; stopped it to prioritize the packet's 40 survivors. A filtered cargo-mutants verification now targets those exact operators, with shifted Hessian locations mapped to current code.
 Added tests for Powell's relative objective tolerance and exact equal direction decreases, and an end-to-end simplex callback-count check. The filtered sweep selects exactly the 40 packet mutations; the gate is running.
 The gate and targeted mutation run are still compiling; checked structured mutation outcomes rather than log files. Tests continue to leave production code unchanged.
+Corrected an equivalence assumption: Brent calls update even when rounding returns the current coordinate, so added explicit accepted/rejected equal-coordinate unit tests instead of marking those two comparisons equivalent.
