@@ -1,0 +1,4 @@
+I will inspect the five modules and existing test helpers, then add tests for the listed surviving mutations.
+Production code and generated fixtures will remain unchanged; private boundaries will use unit tests.
+I will check mutations with cargo-mutants if available, otherwise apply and restore targeted edits.
+I will document equivalent mutations and finish with the declared project gate.
