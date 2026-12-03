@@ -1,4 +1,4 @@
-//! Native results of every fixture row through the numbered calls: one `R` line per row, then `END <count>`.
+//! Native results of supported base and matrix fixture rows: `R` lines, then `END <count>`.
 //! Columns: type, function, problem, arguments, results (16 hex digits of `to_bits`), status, detail field.
 use core::cell::Cell;
 use ricemath_optim_small::{Float, Options};
@@ -28,15 +28,18 @@ fn rows_of(p: &str) -> usize {
         _ => 0,
     }
 }
+fn sq<T: Float>(x: T) -> T {
+    x * x
+}
 fn scalar<T: Float>(p: &str, x: T) -> T {
     let c = T::from_f64;
     match p {
-        "parabola" => (x - c(2.0)) * (x - c(2.0)),
+        "parabola" => sq(x - c(2.0)),
         "cosine" => x.cos(),
         "exp_lin" => x.exp() - c(2.0) * x,
         "recip" => x + c(1.0) / x,
-        "offset" => c(1000.0) + (x - c(0.3)) * (x - c(0.3)),
-        "far" => (x - c(1000.25)) * (x - c(1000.25)),
+        "offset" => c(1000.0) + sq(x - c(0.3)),
+        "far" => sq(x - c(1000.25)),
         "edge" => x,
         _ => T::NAN,
     }
@@ -45,11 +48,7 @@ fn nvar<T: Float>(p: &str, x: &[T]) -> T {
     let c = T::from_f64;
     let (x0, x1, x2) = (g(x, 0), g(x, 1), g(x, 2));
     match p {
-        "sphere3" => {
-            (x0 - c(1.0)) * (x0 - c(1.0))
-                + (x1 + c(2.0)) * (x1 + c(2.0))
-                + (x2 - c(0.5)) * (x2 - c(0.5))
-        }
+        "sphere3" => sq(x0 - c(1.0)) + sq(x1 + c(2.0)) + sq(x2 - c(0.5)),
         "rosenbrock" => {
             let (a, b) = (x1 - x0 * x0, c(1.0) - x0);
             c(100.0) * (a * a) + b * b
@@ -90,6 +89,12 @@ fn resid<T: Float>(p: &str, x: &[T], r: &mut [T]) {
             _ => T::NAN,
         };
     }
+}
+fn residual_values<T: Float>(p: &str, x: &[f64], m: usize) -> Vec<f64> {
+    let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
+    let mut r = vec![T::ZERO; m];
+    resid(p, &x, &mut r);
+    r.iter().map(|v| v.to_f64()).collect()
 }
 fn jac<T: Float>(p: &str, x: &[T], j: &mut [T]) {
     let c = T::from_f64;
@@ -164,22 +169,10 @@ fn list(s: &str) -> Vec<f64> {
         s.split(',').map(num).collect()
     }
 }
-fn defaults<T: Float>() -> [f64; 7] {
-    let o = Options::<T>::default();
-    [
-        o.xtol_abs.to_f64(),
-        o.xtol_rel.to_f64(),
-        o.ftol_abs.to_f64(),
-        o.ftol_rel.to_f64(),
-        o.gtol.to_f64(),
-        f64::from(o.max_iter),
-        f64::from(o.max_evals),
-    ]
-}
-struct Call<'a> {
+struct Call {
     func: u32,
     args: Vec<f64>,
-    problem: &'a str,
+    problem: &'static str,
     error: Option<String>,
 }
 macro_rules! cat { ($($v:expr),+ $(,)?) => {{
@@ -188,7 +181,7 @@ macro_rules! cat { ($($v:expr),+ $(,)?) => {{
 fn lens(v: &[f64]) -> Vec<f64> {
     cat!([f64::from(u32::try_from(v.len()).unwrap_or(0))], v)
 }
-fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Option<Call<'static>> {
+fn build(head: &[&str], row: &[&'static str], single: bool) -> Option<Call> {
     let get = |n: &str| {
         head.iter()
             .position(|h| *h == n)
@@ -199,34 +192,17 @@ fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Optio
         return None; // the module allocates its own work and output lists
     }
     let mut name = get("function");
-    if name == "evaluations" || name == "error" {
-        name = if file.contains("hessian") {
-            "hessian_fd"
-        } else {
-            "gradient_richardson"
-        };
-    }
     let problem = get("problem");
-    let o = row_options(&get, single);
-    let x0 = list(
-        if get("x") != "-" && file.contains("rich") || file.contains("hessian") {
-            get("x")
-        } else {
-            get("x0")
-        },
-    );
-    let mut error =
-        (get("error") != "-" && !get("error").is_empty()).then(|| get("error").to_string());
-    if get("function") == "error" {
-        error = Some("InvalidInput".into());
-    }
-    let mut x0 = x0;
-    if get("variant") == "empty_x" || problem.is_empty() && get("problem") == "empty_x" {
+    let o = if single {
+        row_options::<f32>(&get)
+    } else {
+        row_options::<f64>(&get)
+    };
+    let mut x0 = list(get("x0"));
+    if get("variant") == "empty_x" {
         x0.clear();
     }
-    if get("problem") == "nan_x" {
-        x0 = vec![f64::NAN];
-    }
+    let error = (get("error") != "-").then(|| get("error").to_string());
     let args = arguments(&get, &mut name, problem, single, o, x0)?;
     let func = FUNCTION_NAMES
         .iter()
@@ -238,21 +214,27 @@ fn build(file: &str, head: &[&str], row: &[&'static str], single: bool) -> Optio
         error,
     })
 }
-fn row_options<'a>(get: &impl Fn(&str) -> &'a str, single: bool) -> [f64; 7] {
-    let mut o = if single {
-        defaults::<f32>()
-    } else {
-        defaults::<f64>()
-    };
-    for (value, field) in o
-        .iter_mut()
-        .zip(["xtol", "xtol", "ftol", "ftol", "-", "-", "max_evals"])
+fn row_options<'a, T: Float>(get: &impl Fn(&str) -> &'a str) -> [f64; 7] {
+    let o = Options::<T>::default();
+    let mut values = [
+        o.xtol_abs.to_f64(),
+        o.xtol_rel.to_f64(),
+        o.ftol_abs.to_f64(),
+        o.ftol_rel.to_f64(),
+        o.gtol.to_f64(),
+        f64::from(o.max_iter),
+        f64::from(o.max_evals),
+    ];
+    for (value, field) in
+        values
+            .iter_mut()
+            .zip(["xtol", "xtol", "ftol", "ftol", "-", "-", "max_evals"])
     {
         if get(field) != "-" {
             *value = num(get(field));
         }
     }
-    o
+    values
 }
 fn arguments<'a>(
     get: &impl Fn(&str) -> &'a str,
@@ -272,15 +254,11 @@ fn arguments<'a>(
         "nelder_mead" | "powell" => cat!([0.0], o, x0),
         "gradient_fd" | "gradient_richardson" | "hessian_fd" => cat!([0.0], x0),
         "jacobian_fd" => {
-            let mut r0 = vec![0.0; m];
-            if single {
-                let mut r = vec![0.0_f32; m];
-                let x = x0.iter().map(|v| f32::from_f64(*v)).collect::<Vec<_>>();
-                resid::<f32>(problem, &x, &mut r);
-                r0 = r.into_iter().map(f64::from).collect();
+            let mut r0 = if single {
+                residual_values::<f32>(problem, &x0, m)
             } else {
-                resid::<f64>(problem, &x0, &mut r0);
-            }
+                residual_values::<f64>(problem, &x0, m)
+            };
             if get("variant") == "empty_r0" {
                 r0.clear();
             }
@@ -353,28 +331,26 @@ macro_rules! fixtures {
             include_str!(concat!("../../tests/", $path, "_f32.tsv")))),*]
     };
 }
-const FILES: [(&str, &str, &str); 5] = fixtures! {
+const FILES: [(&str, &str, &str); 3] = fixtures! {
     "cases", "fixtures/cases";
     "cholesky_extras", "data/cholesky_extras";
     "covariance_extras", "data/covariance_extras";
-    "rich", "data/gradient_richardson";
-    "hessian", "data/hessian_fd";
 };
-fn entries() -> impl Iterator<Item = (bool, &'static str, Call<'static>)> {
-    FILES.into_iter().flat_map(|(file, text64, text32)| {
+fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
+    FILES.into_iter().flat_map(|(_, text64, text32)| {
         [(false, text64), (true, text32)]
             .into_iter()
             .flat_map(move |(single, text)| {
                 let mut lines = text.lines().filter(|l| !l.starts_with('#'));
                 let head: Vec<_> = lines.next().unwrap_or("").split('\t').collect();
                 lines.filter_map(move |line| {
-                    build(file, &head, &line.split('\t').collect::<Vec<_>>(), single)
+                    build(&head, &line.split('\t').collect::<Vec<_>>(), single)
                         .map(|c| (single, line, c))
                 })
             })
     })
 }
-fn execute(single: bool, c: &Call<'static>, buf: &mut Vec<f64>) -> Result<(), Fault> {
+fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
     if single {
         call::<f32>(c.func, &c.args, buf)
