@@ -5,3 +5,4 @@ Run focused Perl checks and the complete project gate; record any host limitatio
 Read rules and created distribution tests; default Perl lacks dependencies, checking the configured local Perl path before implementation.
 Distribution tests pass (10 assertions); strict critic found test-script issues, now correcting them and applying perltidy before the full gate.
 Focused checks pass: 10 distribution assertions, critic, tidy and POD. Isolated gate checks also verify missing-dependency skips, Error.pm acceptance and POD-warning rejection; full gate is running.
+Full gate passed Rust and no_std tests; manifest/version negative checks passed. Checking generated MakeMaker metadata in a temporary dist; its normalized license order needs comparison as a set.

@@ -12,5 +12,5 @@ WriteMakefile(
     PREREQ_PM        => { 'FFI::Platypus' => '2.00' },
     TEST_REQUIRES    => { 'Test2::V0'     => 0 },
     LICENSE          => 'mit',
-    META_MERGE       => { license => [qw(mit apache_2_0)] },
+    META_ADD       => { license => [qw(mit apache_2_0)] },
 );
