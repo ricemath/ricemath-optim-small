@@ -91,7 +91,7 @@ sub replay_bits {
             @values;
         is join( q{,}, @hex ), $expected, "$public input $z core bits";
     }
-
+    return;
 }
 
 # Given invalid inputs, when called, then each module throws its class with the C detail fields.
@@ -121,7 +121,7 @@ sub check_errors {
                 "$public C details";
         }
     }
-
+    return;
 }
 
 # Given any callback that dies, when C returns, then the same exception survives.
@@ -146,7 +146,7 @@ sub check_callbacks {
                 "$public next call has fresh exception state";
         }
     }
-
+    return;
 }
 
 # Given exported names, when POD is checked, then every name is documented.
@@ -158,6 +158,7 @@ sub check_pod {
     for my $name (@Math::RiceMath::OptimSmall::EXPORT_OK) {
         like $text, qr/\b\Q$name\E\b/xms, "$name has POD";
     }
+    return;
 }
 replay_bits();
 check_errors();
