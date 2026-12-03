@@ -1,0 +1,1 @@
+Plan: add 6 missing C exports (gradient_richardson, derivative_richardson, hessian_fd, cholesky_logdet/inverse/rank1_update) via pair! lines in capi/src/lib.rs, regenerate header, docs, smoke checks; then python package + tests + gate steps.
