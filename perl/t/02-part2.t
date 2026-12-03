@@ -9,7 +9,8 @@ use Carp    qw(croak);
 
 # Given two inputs per precision, when called, then the recorded Rust core bits agree.
 # These bits were recorded from one Rust core run, as documented in python/tests/test_part1.py.
-for my $line ( split /;/xms, do { local $INPUT_RECORD_SEPARATOR = undef; <DATA> } ) {
+my $recorded = do { local $INPUT_RECORD_SEPARATOR = undef; <DATA> };
+for my $line (split /;/xms, $recorded) {
     $line =~ s/\A\s+|\s+\z//gxms;
     my ( $single, $z, $name, $expected ) = split /\s+/xms, $line;
     my ( $x, $out, $lower, $v ) = ( [$z], [0], [ 2 * $z ], [$z] );
