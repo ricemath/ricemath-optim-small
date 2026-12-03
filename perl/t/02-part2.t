@@ -69,11 +69,17 @@ isa_ok $pivot, ['Math::RiceMath::OptimSmall::Error::NotPositiveDefinite'];
 is $pivot->index, 0, 'present zero pivot';
 ok !defined $pivot->found, 'absent numeric field';
 
-# Given a callback exception, when C returns, then the same object is rethrown.
+# Given callback failures, when C returns, then every callback shape preserves identity.
 my $sentinel = bless {}, 'Local::CallbackError';
-is dies {
-    Math::RiceMath::OptimSmall::golden( sub { croak $sentinel; }, -1, 1 );
-}, $sentinel, 'callback exception identity';
+for my $name (qw(golden gradient_fd jacobian_fd)) {
+    my @args
+        = $name eq 'golden'      ? ( -1, 1 )
+        : $name eq 'gradient_fd' ? ( [1], [0] )
+        :                          ( [1], [1], [0], [0] );
+    is dies {
+        Math::RiceMath::OptimSmall->can($name)->( sub { croak $sentinel; }, @args );
+    }, $sentinel, "$name callback exception identity";
+}
 
 # Given exported names, when POD is checked, then every name is documented.
 open my $pod, q{<}, 'perl/lib/Math/RiceMath/OptimSmall.pm' or croak $OS_ERROR;
