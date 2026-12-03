@@ -1,12 +1,15 @@
+#!/usr/bin/env perl
+
 use 5.020;
 use strict;
 use warnings;
 
 use Test2::V0;
-use English qw( -no_match_vars );
+use English    qw( -no_match_vars );
 use File::Find qw(find);
-use FindBin qw($Bin);
-use Cwd qw(abs_path);
+use FindBin    qw($Bin);
+use Cwd        qw(abs_path);
+use Carp       qw(croak);
 
 my $dist = abs_path("$Bin/..");
 
@@ -14,13 +17,14 @@ my $dist = abs_path("$Bin/..");
 ok lives { require Math::RiceMath::OptimSmall; }, "public module loads";
 
 # Given MANIFEST, when compared with the dist, then neither side has missing files.
-open my $manifest, q{<}, "$dist/MANIFEST" or die "Cannot open MANIFEST: $OS_ERROR";
-my @listed = sort map { chomp; $_ } <$manifest>;
-close $manifest or die "Cannot close MANIFEST: $OS_ERROR";
+open my $manifest, q{<}, "$dist/MANIFEST" or croak "Cannot open MANIFEST: $OS_ERROR";
+my @listed = <$manifest>;
+chomp @listed;
+@listed = sort @listed;
+close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 my @actual;
 find(
-    {
-        wanted => sub {
+    {   wanted => sub {
             if ( -f $File::Find::name ) {
                 my $name = $File::Find::name;
                 $name =~ s{\A\Q$dist\E/}{}xms;
@@ -38,7 +42,7 @@ for my $name (@listed) {
 }
 
 # Given Cargo.toml, when versions are compared, then the Perl version matches.
-open my $cargo, q{<}, "$dist/../Cargo.toml" or die "Cannot open Cargo.toml: $OS_ERROR";
+open my $cargo, q{<}, "$dist/../Cargo.toml" or croak "Cannot open Cargo.toml: $OS_ERROR";
 my $version;
 while ( my $line = <$cargo> ) {
     if ( $line =~ /\A version \s* = \s* " ([^"]+) " /xms ) {
@@ -46,7 +50,7 @@ while ( my $line = <$cargo> ) {
         last;
     }
 }
-close $cargo or die "Cannot close Cargo.toml: $OS_ERROR";
+close $cargo or croak "Cannot close Cargo.toml: $OS_ERROR";
 ok defined $version, "Cargo package version found";
 is $Math::RiceMath::OptimSmall::VERSION, $version, "Perl and Cargo versions agree";
 
