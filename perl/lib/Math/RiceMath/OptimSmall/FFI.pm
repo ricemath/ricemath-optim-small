@@ -8,6 +8,7 @@ my %schemas = (
         't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals',
     Scalar  => 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop',
     Bracket => 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations',
+    Minimum => 't:value uint32:iterations uint32:evaluations uint32:jacobians sint32:stop',
     Detail  =>
         'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason',
 );
@@ -70,6 +71,20 @@ sub define {
     return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 1 ) );
 }
 
+package Math::RiceMath::OptimSmall::FFI::Minimum;
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Minimum', 0 ) );
+}
+
+package Math::RiceMath::OptimSmall::FFI::MinimumF32;
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Minimum', 1 ) );
+}
+
 package Math::RiceMath::OptimSmall::FFI;
 use File::Basename qw(dirname);
 use File::Spec;
@@ -78,6 +93,11 @@ use Carp    qw(croak);
 use English qw(-no_match_vars);
 my $ffi;
 my $platypus_ready;
+my %fields = (
+    Scalar  => [qw(x value lo hi iterations evaluations stop)],
+    Bracket => [qw(a b c fa fb fc evaluations)],
+    Minimum => [qw(value iterations evaluations jacobians stop)],
+);
 
 # FFI::Platypus is loaded on first use, so that the file compiles without it.
 # The record layouts are defined once, even when library() is called again after an error.
@@ -89,7 +109,9 @@ sub load_platypus {
     require FFI::Platypus::Record;
     FFI::Platypus::Buffer->import('scalar_to_pointer');
     FFI::Platypus::Memory->import('memcpy');
-    for my $class (qw(Options Scalar Bracket Detail OptionsF32 ScalarF32 BracketF32)) {
+    for my $class (
+        qw(Options Scalar Bracket Detail Minimum OptionsF32 ScalarF32 BracketF32 MinimumF32))
+    {
         my $define = __PACKAGE__ . "::${class}::define";
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- call the record definer by name.
         &{$define}();
@@ -153,13 +175,14 @@ sub callback {
 sub argument {
     my ( $token, $state ) = @_;
     my ( $values, $single, $detail, $t, $native ) = @{$state}{qw(values single detail t native)};
-    if ( $token =~ /\A[123]\z/xms ) {
+    if ( $token =~ /\A([123])(?::([a-z]+))?\z/xms ) {
+        my ( $kind, $key ) = ( $1, $2 // 'f' );
         my %signature = (
             1 => "($t,opaque)->$t",
             2 => "(opaque,size_t,opaque)->$t",
             3 => '(opaque,size_t,opaque,size_t,opaque)->void'
         );
-        return ( $signature{$token}, callback( $token, $values->{f}, $state ) );
+        return ( $signature{$kind}, callback( $kind, $values->{$key}, $state ) );
     }
     if ( $token eq 'options' ) {
         my $class   = record_class( 'Options', $single );
@@ -182,7 +205,8 @@ sub argument {
     return ( "$t*",     \$state->{val} )   if $token eq 'val';
     return ( 'uint32*', \$state->{evals} ) if $token eq 'evals';
     return ( 'opaque',  undef )            if $token eq 'ctx';
-    return ( $token eq 'n' ? 'size_t' : $t, $values->{$token} );
+    return ( 'uint32',  $values->{loss} )  if $token eq 'loss';
+    return ( $token =~ /\A[mn]\z/xms ? 'size_t' : $t, $values->{$token} );
 }
 
 sub invoke {
@@ -201,8 +225,7 @@ sub invoke {
         $single ? 'f*'    : 'd*',
         0, 0
     );
-    my $output
-        = $result =~ /\A(?:Scalar|Bracket)\z/xms ? record_class( $result, $single )->new : undef;
+    my $output = $fields{$result} ? record_class( $result, $single )->new : undef;
     $state->{output} = $output;
     my ( @types, @args );
 
@@ -211,16 +234,16 @@ sub invoke {
         push @types, $type;
         push @args,  $value;
     }
+    return $state->{native}->function( "rm_optimsmall_$name", \@types, 'size_t' )->call(@args)
+        if $result eq 'size';
     my $status = $state->{native}->function( 'rm_optimsmall_' . $name . ( $single ? '_f32' : q{} ),
         [ @types, 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
         ->call( @args, $state->{detail} );
-    croak $state->{exception}                                             if $state->{failed};
+    die $state->{exception}                                               if $state->{failed};    ## no critic (ErrorHandling::RequireCarping) -- Rethrow the saved callback exception unchanged.
     Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
     return {
-        map { $_ => $output->$_ }
-            $result eq 'Scalar'
-        ? qw(x value lo hi iterations evaluations stop)
-        : qw(a b c fa fb fc evaluations)
+        ( $result eq 'Minimum' ? ( x => $values{x} ) : () ),
+        map { $_ => $output->$_ } @{ $fields{$result} }
         }
         if $output;
     return { value => $state->{val}, evaluations => $state->{evals} } if $result eq 'derivative';
