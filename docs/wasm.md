@@ -164,7 +164,7 @@ try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError)
 
 ## Example
 
-`wasm/js/example.mjs` prints one line each for `golden`, `brentMin`, `nelderMead`, `choleskyFactor` `gradientFd`, and one line for an error.
+`wasm/js/example.mjs` prints one line each for `golden`, `brentMin`, `nelderMead`, `choleskyFactor` and `gradientFd`, and one line for an error.
 The gate runs it and compares its output with the text block that follows the marker line.
 
 <!-- expected output of wasm/js/example.mjs -->
