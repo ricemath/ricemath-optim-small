@@ -84,3 +84,34 @@ fn powell_line_budget_is_independent_of_outer_iteration_limit() {
     );
     assert!(calls > 2);
 }
+
+#[test]
+fn powell_relative_value_tolerance_adds_both_magnitudes() {
+    let mut o = Options::default();
+    o.max_iter = 1;
+    o.ftol_abs = 0.0;
+    o.ftol_rel = 1.0;
+    let mut x = [0.0_f64];
+    let result = powell(|v| (v[0] - 0.5).powi(2) + 0.5, &mut x, &o, &mut [0.0; 4]).unwrap();
+    assert_eq!(result.iterations, 1);
+    assert!((result.value - 0.5).abs() < 1e-12);
+}
+
+#[test]
+fn simplex_shrink_evaluation_total_matches_callback_count() {
+    let mut calls = 0;
+    let mut x = [2.0_f64, 3.0];
+    let result = ricemath_optim_small::nelder_mead(
+        |_| {
+            calls += 1;
+            1.0
+        },
+        &mut x,
+        &Options::default(),
+        &mut [0.0; 15],
+    )
+    .unwrap();
+    assert!(result.iterations > 1);
+    assert_eq!(result.evaluations, calls);
+    assert_eq!(x, [2.0, 3.0]);
+}
