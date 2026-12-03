@@ -319,8 +319,9 @@ LINE_MAX_ITER = 100
 LINE_MAX_EVALS = 200
 
 
-def _line(f: object, x: list, fx: object, u: list, o: Opts, m: object) -> tuple:
-    """Powell's line minimization along u from x; return (x, fx, evaluations)."""
+def _line(f: object, point: tuple, u: list, o: Opts, m: object) -> tuple:
+    """Powell's line minimization along u from point (x, fx); return (x, fx, evaluations)."""
+    x, fx = point
     lo = Opts(o.xtol_abs, o.xtol_rel, o.ftol_abs, o.ftol_rel, o.gtol, LINE_MAX_ITER,
               LINE_MAX_EVALS)
     n = len(x)
@@ -355,7 +356,7 @@ def powell(f: object, x0: list, o: Opts, m: object) -> Minimum:
         big, ib = c(0.0), 0
         for i in range(n):
             fp = fx
-            x, fx, e = _line(f, x, fx, dirs[i], o, m)
+            x, fx, e = _line(f, (x, fx), dirs[i], o, m)
             ev += e
             if fp - fx > big:
                 big, ib = fp - fx, i
@@ -369,7 +370,7 @@ def powell(f: object, x0: list, o: Opts, m: object) -> Minimum:
             t = c(2.0) * (fs - c(2.0) * fx + ft) * ((fs - fx - big) * (fs - fx - big)) - \
                 big * ((fs - ft) * (fs - ft))
             if t < c(0.0):
-                x, fx, e = _line(f, x, fx, d, o, m)
+                x, fx, e = _line(f, (x, fx), d, o, m)
                 ev += e
                 dirs[ib] = dirs[n - 1]
                 dirs[n - 1] = d
@@ -474,6 +475,27 @@ def _half_sq(r: list, m: object) -> object:
     return m.c(0.5) * s
 
 
+def _lm_step(a: list, g: list, mu: object, m: object) -> list | None:
+    """Solve (A + mu I) dx = -g; return None when the damped matrix is not positive definite."""
+    n = len(g)
+    damped = list(a)
+    for i in range(n):
+        damped[i * n + i] = damped[i * n + i] + mu
+    try:
+        lw = cholesky_factor(damped, n, m)
+    except OptError:
+        return None
+    return cholesky_solve(lw, n, [-v for v in g])
+
+
+def _lm_predicted(dx: list, g: list, mu: object, m: object) -> object:
+    """Return the predicted decrease of the model (the order of the sum is kept)."""
+    pred = m.c(0.0)
+    for i in range(len(dx)):
+        pred = pred + dx[i] * (mu * dx[i] - g[i])
+    return m.c(0.5) * pred
+
+
 def levenberg_marquardt(res: object, jacf: object, x0: list, o: Opts, m: object) -> Minimum:
     """Levenberg-Marquardt with the gain-ratio damping rule (module doc of src/lm.rs).
 
@@ -505,25 +527,17 @@ def levenberg_marquardt(res: object, jacf: object, x0: list, o: Opts, m: object)
         if it >= o.max_iter or ev >= o.max_evals:
             raise OptError(LIMIT, x, fcost)
         it += 1
-        damped = list(a)
-        for i in range(n):
-            damped[i * n + i] = damped[i * n + i] + mu
-        try:
-            lw = cholesky_factor(damped, n, m)
-        except OptError:
+        dx = _lm_step(a, g, mu, m)
+        if dx is None:
             mu, nu = mu * nu, nu * c(2.0)
             continue
-        dx = cholesky_solve(lw, n, [-v for v in g])
         if max(abs(v) for v in dx) <= c(o.xtol_abs) + c(o.xtol_rel) * max(abs(v) for v in x):
             return Minimum(x, fcost, it, ev, nj, "SmallStep")
         xn = [x[i] + dx[i] for i in range(n)]
         rn = res(xn)
         ev += 1
         cn = _half_sq(rn, m) if all(m.finite(v) for v in rn) else m.inf()
-        pred = c(0.0)
-        for i in range(n):
-            pred = pred + dx[i] * (mu * dx[i] - g[i])
-        pred = c(0.5) * pred
+        pred = _lm_predicted(dx, g, mu, m)
         rho = (fcost - cn) / pred
         if m.finite(cn) and rho > c(0.0):
             x, r, fcost = xn, rn, cn
