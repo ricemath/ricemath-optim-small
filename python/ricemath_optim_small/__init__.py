@@ -36,5 +36,4 @@ __all__ = [
     "Stop",
     "UnknownError",
     "__version__",
-    *_functions.PUBLIC,
-]
+] + list(_functions.PUBLIC)
