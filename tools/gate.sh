@@ -151,4 +151,28 @@ else
   echo "SKIPPED: cc is not installed; C library example"
 fi
 
+step "WebAssembly: build the module"
+if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-optim-small-wasm
+else
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host; WebAssembly module"
+fi
+
+step "WebAssembly: example of docs/wasm.md, output as in the document"
+WASM_FILE=target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm
+if command -v node >/dev/null 2>&1 && [ -f "$WASM_FILE" ]; then
+  mkdir -p target/wasm
+  awk '
+    $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; marker = 0; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/wasm.md > target/wasm/example.expected
+  test -s target/wasm/example.expected
+  node wasm/js/example.mjs "$WASM_FILE" > target/wasm/example.actual
+  diff -u target/wasm/example.expected target/wasm/example.actual
+else
+  echo "SKIPPED: node or the WebAssembly module is not available; WebAssembly example"
+fi
+
 printf '\nGATE GREEN\n'

@@ -4,10 +4,31 @@
 
 | Part | Status |
 |---|---|
-| 1: crate and numbered calls | Implemented; native parity tests cover 29 functions in both precisions. |
+| 1: crate and numbered calls | done; native parity tests cover 29 functions in both precisions. |
 | 2: JavaScript wrapper | done |
-| 3: types and fixture replay gate | Pending. |
-| 4: wrapper guide and example | Pending. |
+| 3: types and fixture replay gate | done |
+| 4: wrapper guide and example | done |
+
+## Build
+
+The owner installs the target once: `rustup target add wasm32-unknown-unknown`.
+Then run `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-optim-small-wasm`.
+The module is `target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm`.
+
+## Use from Node
+
+Read the `.wasm` file, pass the bytes to `load` from `wasm/js/optim-small.js` and call the members of `f64` or `f32`.
+The code under JavaScript wrapper below and `wasm/js/example.mjs` show the calls.
+Run the example with `node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm`.
+
+## Rules
+
+- One module instance serves one thread. Make one instance for each worker thread.
+- The module imports only `env.rm_optimsmall_host_call`; `load` supplies it.
+- `f32` calls round inputs and callback values to f32; the outputs are widened exactly.
+- A list may have at most 16777216 values; a longer list is a bad call (status 100).
+- A panic in the module is a `WebAssembly.RuntimeError`; the instance is not used after it.
+- The package `@ricemath/optim-small` is private and is not published.
 
 ## Module ABI
 
@@ -139,6 +160,22 @@ const m = await load(await readFile('ricemath_optim_small_wasm.wasm'));
 const options = { xtol_abs: 1e-3, xtol_rel: 1e-3, ftol_abs: 1e-4, ftol_rel: 1e-4, gtol: 0, max_iter: 10000, max_evals: 100000 };
 console.log(m.f64.golden((x) => x * x, -1, 2, options).x);
 try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError) console.log(e.status, e.code); } // 100 bad_call
+```
+
+## Example
+
+`wasm/js/example.mjs` prints one line each for `golden`, `brentMin`, `nelderMead`, `choleskyFactor` and `gradientFd`, and one line for an error.
+The gate runs it and compares its output with the text block that follows the marker line.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+version 0.1.0
+golden 0.9999999853489232 2 0
+brentMin 0.9999999937803851 2 28
+nelderMead [ 0.9999999998844291, 0.999999999820673 ] 2.8183371738512944e-19 0
+choleskyFactor [ 2, 2, 1, 1.4142135623730951 ]
+gradientFd [ 1.4667356107431148e-8, -1.110223928097441e-14 ]
+error 4 not_positive_definite  
 ```
 
 ## Tests and proof of equal bits
