@@ -234,7 +234,7 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
-        return _invoke(name, dict(bound.arguments), single=single)
+        return _invoke(name, bound.arguments.copy(), single=single)
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
     function.__doc__ = f"Call `rm_optimsmall_{function.__name__}` (arguments: {', '.join(names)})."
