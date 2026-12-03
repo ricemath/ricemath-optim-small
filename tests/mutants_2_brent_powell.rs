@@ -138,3 +138,19 @@ fn powell_equal_decreases_replace_first_direction() {
     );
     assert_eq!(&work[..2], &[0.0, 1.0]);
 }
+
+#[test]
+fn powell_zero_extrapolation_test_does_not_replace_direction() {
+    let mut x = [0.0_f64; 2];
+    let mut work = [0.0; 10];
+    let mut o = Options::default();
+    o.max_iter = 1;
+    let _ = powell(
+        |v| (1.0 - v[0]).max(0.0).powi(2) + (1.0 - v[1]).max(0.0).powi(2),
+        &mut x,
+        &o,
+        &mut work,
+    );
+    assert!(x.iter().all(|v| *v >= 1.0));
+    assert_eq!(&work[..4], &[1.0, 0.0, 0.0, 1.0]);
+}
