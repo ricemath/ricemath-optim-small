@@ -125,6 +125,12 @@ return `int32_t` status and take optional `detail` last; work-length helpers ret
 | `jacobian_fd` | `f, ctx, x, r0, jac, work, out_evaluations` | Forward-difference `m*n` Jacobian; baseline `r0` has `m` entries, work `m`. |
 | `cholesky_factor` | `a, n` | Lower triangle of row-major `n*n` matrix, in place. |
 | `cholesky_solve` | `l, n, b` | Solves with the lower factor, replacing `b` (`n` entries). |
+| `gradient_richardson` | `f, ctx, x, g, out_evaluations` | Richardson gradient, restoring `x`. |
+| `derivative_richardson` | `f, ctx, x, out, out_evaluations` | Scalar Richardson derivative. |
+| `hessian_fd` | `f, ctx, x, hess, out_evaluations` | Row-major Hessian, restoring `x`. |
+| `cholesky_logdet` | `l, n, out` | Log determinant from a lower factor. |
+| `cholesky_inverse` | `l, n, out` | Row-major inverse from a lower factor. |
+| `cholesky_rank1_update` | `l, n, v` | Updates lower factor in place; `v` is scratch. |
 
 For slice methods `n = x_len`; matrices are row-major. Length helpers do not
 validate dimensions. Reserve their returned count in elements of the selected

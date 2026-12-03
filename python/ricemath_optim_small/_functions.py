@@ -144,7 +144,9 @@ def _options(options: Options | None, *, single: bool) -> object:
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
         detail = _native.Detail()
-        check(_native.bind("options_default", single=single)(c.byref(struct), c.byref(detail)), detail)
+        check(
+            _native.bind("options_default", single=single)(c.byref(struct), c.byref(detail)), detail
+        )
         return struct
     for field in dataclasses.fields(Options):
         setattr(struct, field.name, getattr(options, field.name))
@@ -174,22 +176,27 @@ def _invoke(name: str, values: dict[str, object], *, single: bool) -> object:
             arguments.append(c.byref(_options(values["options"], single=single)))
         elif part[0] == "$":
             arguments.append(values[part[1:]])
-        elif part[0] == "@":
-            keep[part[1:]] = (t * len(values[part[1:]]))(*values[part[1:]])
-            arguments.append(keep[part[1:]])
-        elif part[0] == "#":
-            arguments.append(len(values[part[1:]]))
+        elif part[0] in {"@", "#"}:
+            key = part[1:]
+            if part[0] == "@":
+                keep[key] = (t * len(values[key]))(*values[key])
+            arguments.append(keep[key] if part[0] == "@" else len(values[key]))
         else:
             arguments.append(c.byref(outputs[part]))
     detail = _native.Detail()
     code = _native.bind(name, single=single)(*arguments, c.byref(detail))
-    for written in _WRITTEN | {"l"} if name == "cholesky_rank1_update" else _WRITTEN:
-        if isinstance(values.get(written), list):
-            values[written][:] = list(keep[written])
+    _copy_back(name, values, keep)
     if state:
         raise state[0]
     check(code, detail)
     return _result(result, outputs)
+
+
+def _copy_back(name: str, values: dict, keep: dict) -> None:
+    """Preserve native mutations, including partial results on errors."""
+    for written in _WRITTEN | {"l"} if name == "cholesky_rank1_update" else _WRITTEN:
+        if isinstance(values.get(written), list):
+            values[written][:] = list(keep[written])
 
 
 def _result(result: str, outputs: dict[str, object]) -> object:

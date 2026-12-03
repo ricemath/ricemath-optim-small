@@ -46,6 +46,12 @@ static void API(matrix_checks, S)(void) { T a[4]={4,2,2,3}; T b[2]={1,2}; T bad[
     CHECK((d.set&RM_OPTIMSMALL_DETAIL_INDEX)!=0); CHECK(API(gradient_fd,S)(API(bowl,S),NULL,x,2,g,2,&count,&d)==0); CHECK(isfinite(g[0]) && isfinite(g[1]) && count!=0); API(residual,S)(x,2,r,3,NULL); \
     CHECK(API(jacobian_fd,S)(API(residual,S),NULL,x,2,r,3,j,6,w,3,&count,NULL)==0); \
     for (size_t k=0;k<6;++k) { CHECK(isfinite(j[k])); } \
+    CHECK(API(gradient_richardson,S)(API(bowl,S),NULL,x,2,g,2,&count,&d)==0); \
+    CHECK(API(derivative_richardson,S)(API(parabola,S),NULL,(T)2,g,&count,&d)==0); CHECK(g[0]==0); \
+    CHECK(API(hessian_fd,S)(API(bowl,S),NULL,x,2,cov,4,&count,&d)==0); \
+    CHECK(API(cholesky_logdet,S)(a,4,2,g,&d)==0); CHECK(isfinite(g[0])); \
+    CHECK(API(cholesky_inverse,S)(a,4,2,cov,4,&d)==0); CHECK(cov[0]>0); \
+    CHECK(API(cholesky_rank1_update,S)(a,4,2,x,2,&d)==0); \
     CHECK(API(covariance,S)(j,6,3,2,(T)0.5,cov,4,w,6,NULL)==0); \
     for (size_t k=0;k<4;++k) { CHECK(isfinite(cov[k])); } \
 } \
