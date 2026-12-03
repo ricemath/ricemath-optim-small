@@ -3,3 +3,4 @@ Changes will preserve fixture replay behavior and stay in the named test file, a
 I will run configured Python lint, focused replay tests, and the full project gate.
 Flattened callback factories, typed the arithmetic wrapper, and merged call preparation into the reusable comparison helper to meet the function budget.
 Ruff, pyright, and refurb passed; the first runtime check caught arithmetic wrapper recursion. Switched to float base operations so Single retains explicit rounding without redundant casts.
+Focused validation passed: 195 Python tests in 1.94 seconds, replaying all 888 reference rows. Pyright, refurb, configured ruff check, and format check passed; replay has 12 non-dunder functions and 390 lines. Starting the full gate.
