@@ -11,3 +11,4 @@ Focused Rust regression tests: 3 passed in 2 seconds, including independent fixt
 Stable gate passed workspace tests, no_std host tests and warnings-as-errors documentation. Microcontroller build and remaining Go/C checks are still running; no further source edits are planned.
 Gate reached Go staticcheck, then failed on its read-only default cache outside the checkout. Rerunning with XDG_CACHE_HOME in /tmp, preserving all gate checks and source configuration.
 Full gate rerun is using a writable /tmp cache; all implementation and regression tests are complete. Waiting for the remaining integration checks without changing sources.
+Writable-cache gate passed staticcheck and golangci-lint with zero issues. Go race tests and benchmarks are running before cross builds and final C checks.
