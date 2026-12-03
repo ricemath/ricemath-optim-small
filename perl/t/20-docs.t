@@ -30,7 +30,14 @@ is $perl_block, $script, 'perl block equals perl/examples/example.pl';
 # Given the example, when run, then its output equals the text block after the marker.
 my ($expected) = $doc =~ /\Q$marker\E\n```text\n(.*?)^```$/xms;
 ok defined $expected, 'document has the marker and a text block';
-my $output = qx{"$EXECUTABLE_NAME" -I "$root/perl/lib" "$root/perl/examples/example.pl"};
+my $pid = open my $pipe, q{-|};
+croak "Cannot fork: $OS_ERROR" if !defined $pid;
+if ( !$pid ) {
+    exec $EXECUTABLE_NAME, '-I', "$root/perl/lib", "$root/perl/examples/example.pl"
+        or croak "Cannot run example: $OS_ERROR";
+}
+my $output = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> } // q{};
+close $pipe;    ## no critic (InputOutput::RequireCheckedClose) -- status is read from CHILD_ERROR
 is $CHILD_ERROR, 0, 'example exits with status 0';
 my @want = split /\n/xms, $expected // q{};
 my @got  = split /\n/xms, $output;
