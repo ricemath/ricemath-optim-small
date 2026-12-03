@@ -1,0 +1,18 @@
+[package]
+name = "ricemath-optim-small-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "WebAssembly module of ricemath-optim-small. Not published."
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+ricemath-optim-small = { path = "..", default-features = false }
+ricemath-optim-small-capi = { path = "../capi" }
+[features]
+default = ["std"]
+std = ["ricemath-optim-small/std"]
+[lints]
+workspace = true
