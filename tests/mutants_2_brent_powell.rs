@@ -115,3 +115,26 @@ fn simplex_shrink_evaluation_total_matches_callback_count() {
     assert_eq!(result.evaluations, calls);
     assert_eq!(x, [2.0, 3.0]);
 }
+
+#[test]
+fn powell_equal_decreases_replace_first_direction() {
+    // Quantized coordinates make the equal decreases exact, rather than near ties.
+    let mut x = [0.0_f64; 2];
+    let mut work = [0.0; 10];
+    let mut o = Options::default();
+    o.max_iter = 1;
+    let _ = powell(
+        |v| {
+            let a = (v[0] * 4.0).round() / 4.0;
+            let b = (v[1] * 4.0).round() / 4.0;
+            (a - 1.0).powi(2)
+                + (b - 1.0).powi(2)
+                + 4.0 * a * b
+                + 0.125 * (a * b * (a - 1.0)).powi(2)
+        },
+        &mut x,
+        &o,
+        &mut work,
+    );
+    assert_eq!(&work[..2], &[0.0, 1.0]);
+}
