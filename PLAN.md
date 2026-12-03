@@ -137,6 +137,8 @@ error in units of the fixture bound, and the method used. The owner then decides
 Each function row edits only its own module file and spec file and creates its own test file, so the five
 rows without a dependency run in parallel without conflicts.
 
+| OPTIM-PYTHON-1 to -4 | Python `python/ricemath_optim_small`: ctypes bindings, fixture and thread parity tests, docs/python.md with a checked example; not published, no wheel | C-LIBRARY-1 to -7 |
+
 ## Later (not 0.1)
 
 LP and QP (owner decision on Clarabel), BOBYQA and other trust-region methods from the paper, bounds and
