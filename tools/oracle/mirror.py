@@ -219,11 +219,79 @@ class Minimum:
     stop: str
 
 
+def _nm_converged(simplex: list, fv: list, bw: tuple, o: Opts, m: object) -> bool:
+    """Return True when the simplex size and the f spread are within the tolerances."""
+    c = m.c
+    n = len(simplex) - 1
+    b, w = bw
+    xb = simplex[b]
+    size = max(abs(simplex[i][j] - xb[j]) for i in range(n + 1) for j in range(n))
+    spread = fv[w] - fv[b]
+    scale = max(abs(v) for v in xb)
+    return bool(size <= c(o.xtol_abs) + c(o.xtol_rel) * scale and
+                spread <= c(o.ftol_abs) + c(o.ftol_rel) * abs(fv[b]))
+
+
+def _nm_centroid(simplex: list, w: int, m: object) -> list:
+    """Return the centroid of all vertices but the worst one (the order of the sum is kept)."""
+    n = len(simplex) - 1
+    inv_n = m.c(float(n))
+    cen = []
+    for j in range(n):
+        t = m.c(0.0)
+        for i in range(n + 1):
+            if i != w:
+                t = t + simplex[i][j]
+        cen.append(t / inv_n)
+    return cen
+
+
+def _nm_move(f: object, state: tuple, bws: tuple, cen: list, m: object) -> int:
+    """Replace the worst vertex (reflect, expand, contract) or shrink; return the evaluations."""
+    simplex, fv = state
+    b, w, s = bws
+    n = len(simplex) - 1
+    half, two = m.c(0.5), m.c(2.0)
+    xb = simplex[b]
+    xw = simplex[w]
+    xr = [cen[j] + (cen[j] - xw[j]) for j in range(n)]
+    fr = val(f(xr), m)
+    ev = 1
+    if fr < fv[b]:
+        xe = [cen[j] + two * (cen[j] - xw[j]) for j in range(n)]
+        fe = val(f(xe), m)
+        ev += 1
+        simplex[w], fv[w] = (xe, fe) if fe < fr else (xr, fr)
+        return ev
+    if fr < fv[s]:
+        simplex[w], fv[w] = xr, fr
+        return ev
+    if fr < fv[w]:
+        xc = [cen[j] + half * (xr[j] - cen[j]) for j in range(n)]
+        fc = val(f(xc), m)
+        ev += 1
+        if fc <= fr:
+            simplex[w], fv[w] = xc, fc
+            return ev
+    else:
+        xc = [cen[j] + half * (xw[j] - cen[j]) for j in range(n)]
+        fc = val(f(xc), m)
+        ev += 1
+        if fc < fv[w]:
+            simplex[w], fv[w] = xc, fc
+            return ev
+    for i in range(n + 1):
+        if i != b:
+            simplex[i] = [xb[j] + half * (simplex[i][j] - xb[j]) for j in range(n)]
+            fv[i] = val(f(simplex[i]), m)
+            ev += 1
+    return ev
+
+
 def nelder_mead(f: object, x0: list, o: Opts, m: object) -> Minimum:
     """Run the Nelder-Mead simplex method (module doc of src/nelder_mead.rs)."""
     c = m.c
     n = len(x0)
-    half, two = c(0.5), c(2.0)
     simplex = [list(x0)]
     for i in range(n):
         v = list(x0)
@@ -234,63 +302,17 @@ def nelder_mead(f: object, x0: list, o: Opts, m: object) -> Minimum:
         raise OptError(NONFINITE)
     fv = [f0] + [val(f(v), m) for v in simplex[1:]]
     ev, it = n + 1, 0
-    inv_n = c(float(n))
     while True:
         b = min(range(n + 1), key=lambda i: (fv[i], i))
         w = max(range(n + 1), key=lambda i: (fv[i], i))
         s = max((i for i in range(n + 1) if i != w), key=lambda i: (fv[i], -i))
-        xb = simplex[b]
-        size = max(abs(simplex[i][j] - xb[j]) for i in range(n + 1) for j in range(n))
-        spread = fv[w] - fv[b]
-        scale = max(abs(v) for v in xb)
-        if size <= c(o.xtol_abs) + c(o.xtol_rel) * scale and \
-                spread <= c(o.ftol_abs) + c(o.ftol_rel) * abs(fv[b]):
-            return Minimum(list(xb), fv[b], it, ev, 0, "Tolerance")
+        if _nm_converged(simplex, fv, (b, w), o, m):
+            return Minimum(list(simplex[b]), fv[b], it, ev, 0, "Tolerance")
         if it >= o.max_iter or ev >= o.max_evals:
-            raise OptError(LIMIT, list(xb), fv[b])
+            raise OptError(LIMIT, list(simplex[b]), fv[b])
         it += 1
-        cen = []
-        for j in range(n):
-            t = c(0.0)
-            for i in range(n + 1):
-                if i != w:
-                    t = t + simplex[i][j]
-            cen.append(t / inv_n)
-        xw = simplex[w]
-        xr = [cen[j] + (cen[j] - xw[j]) for j in range(n)]
-        fr = val(f(xr), m)
-        ev += 1
-        if fr < fv[b]:
-            xe = [cen[j] + two * (cen[j] - xw[j]) for j in range(n)]
-            fe = val(f(xe), m)
-            ev += 1
-            if fe < fr:
-                simplex[w], fv[w] = xe, fe
-            else:
-                simplex[w], fv[w] = xr, fr
-            continue
-        if fr < fv[s]:
-            simplex[w], fv[w] = xr, fr
-            continue
-        if fr < fv[w]:
-            xc = [cen[j] + half * (xr[j] - cen[j]) for j in range(n)]
-            fc = val(f(xc), m)
-            ev += 1
-            if fc <= fr:
-                simplex[w], fv[w] = xc, fc
-                continue
-        else:
-            xc = [cen[j] + half * (xw[j] - cen[j]) for j in range(n)]
-            fc = val(f(xc), m)
-            ev += 1
-            if fc < fv[w]:
-                simplex[w], fv[w] = xc, fc
-                continue
-        for i in range(n + 1):
-            if i != b:
-                simplex[i] = [xb[j] + half * (simplex[i][j] - xb[j]) for j in range(n)]
-                fv[i] = val(f(simplex[i]), m)
-                ev += 1
+        cen = _nm_centroid(simplex, w, m)
+        ev += _nm_move(f, (simplex, fv), (b, w, s), cen, m)
 
 
 LINE_MAX_ITER = 100
