@@ -283,7 +283,7 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
             inspect.Parameter(
                 p,
                 inspect.Parameter.POSITIONAL_OR_KEYWORD,
-                default=None if p == "options" else inspect.Parameter.empty,
+                default=None if p == "options" == names[-1] else inspect.Parameter.empty,
             )
             for p in names
         ],
