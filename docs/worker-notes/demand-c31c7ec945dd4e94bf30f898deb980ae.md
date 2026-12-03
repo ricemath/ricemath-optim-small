@@ -25,3 +25,4 @@ Final mutation verification and gate are still active; no additional implementat
 Final mutation verification and gate are still active; no additional implementation changes are needed while awaiting results.
 The corrected Brent OR and equal-box-bound mutants are both caught. Corrected the Nelder-Mead expansion tie test after the final sweep identified its precise comparison; restarted final verification for that case and the gate.
 The 40-case sweep completed: 31 caught and nine missed, with the Brent correction already caught separately and the expansion correction in progress; seven remaining cases are documented equivalents.
+Verified the base comparison with a minimal git diff: only cfg(test) modules changed in src. All 40 listed cases are accounted for (33 caught, seven equivalent); final gate is compiling workspace tests.
