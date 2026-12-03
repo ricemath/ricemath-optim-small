@@ -2,3 +2,5 @@ Implement lint standard v1 as specified by the assigned packet.
 Read the repository plan and current lint tooling before changing configuration.
 Preserve computed results, generated fixtures, Cargo.lock and public APIs.
 Validate the lint checker and full project gate; record remaining issues here.
+Existing lint tables and all five gate steps already match the packet; baseline has one exception.
+Initial checker/self-test pass. Added Rust regression coverage for conditional expect attributes, which the checker currently misses; full gate is running.
