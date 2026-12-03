@@ -119,219 +119,154 @@ def test_error_detail(name: str, *, single: bool) -> None:
 
 
 # Hex bits from one direct Rust-core run; these are not generated oracle fixtures.
+BITS = [
+    "3fd9999999999999",
+    "3fc9999999999999",
+    "3ff0000000000000",
+    "4026000000000000",
+    "4030000000000000",
+    "401c000000000000",
+    "4010000000000000",
+    (
+        "3dc454fa90002000,3b99d635be3c2a64,4010000000000000,"
+        "4010000000000000,4010000000000000,4000000000000000"
+    ),
+    (
+        "3dc454fa90002000,3b99d635be3c2a64,4010000000000000,"
+        "4020000000000000,4010000000000000,4000000000000000"
+    ),
+    (
+        "3dc454fa90002000,3b99d635be3c2a64,4000000000000000,"
+        "4020000000000000,4014000000000000,0000000000000000"
+    ),
+    (
+        "bcd0000000000000,39b0000000000000,403d000000000000,"
+        "404e000000000000,0000000000000000,0000000000000000"
+    ),
+    (
+        "0000000000000000,0000000000000000,4000000000000000,"
+        "4033000000000000,0000000000000000,0000000000000000"
+    ),
+    (
+        "0000000000000000,0000000000000000,4000000000000000,"
+        "402c000000000000,0000000000000000,0000000000000000"
+    ),
+    "3fa9999999999999",
+    "4000000000000000",
+    "402c000000000000",
+    "4035000000000000",
+    "402e000000000000",
+    "4024000000000000",
+    (
+        "3dd454fa90002000,3bb9d635be3c2a64,4010000000000000,"
+        "4010000000000000,4010000000000000,4000000000000000"
+    ),
+    (
+        "3dd454fa90002000,3bb9d635be3c2a64,4010000000000000,"
+        "4020000000000000,4010000000000000,4000000000000000"
+    ),
+    (
+        "3dd454fa90004000,3bb9d635be3c7bb8,4000000000000000,"
+        "4020000000000000,4014000000000000,0000000000000000"
+    ),
+    (
+        "bce0000000000000,39d0000000000000,403e000000000000,"
+        "404f000000000000,0000000000000000,0000000000000000"
+    ),
+    (
+        "0000000000000000,0000000000000000,4000000000000000,"
+        "4034000000000000,0000000000000000,0000000000000000"
+    ),
+    "3ecccccc",
+    "3e4ccccc",
+    "3f800000",
+    "41300000",
+    "41800000",
+    "40e00000",
+    "40800000",
+    "34b2c000,29f99f20,40400000,40400000,40400000,40000000",
+    "34b2c000,29f99f20,40400000,40c00000,40400000,40000000",
+    "34b2c000,29f99f20,40000000,40e00000,40800000,00000000",
+    "35800000,2b800000,41700000,42000000,00000000,00000000",
+    "00000000,00000000,40000000,41980000,00000000,00000000",
+    "00000000,00000000,40000000,41600000,00000000,00000000",
+    "3d4ccccc",
+    "40000000",
+    "41600000",
+    "41a80000",
+    "41700000",
+    "41200000",
+    "3532c000,2af99f20,40400000,40400000,40400000,40000000",
+    "3532c000,2af99f20,40400000,40c00000,40400000,40000000",
+    "3532c000,2af99f20,40000000,40e00000,40800000,00000000",
+    "36000000,2c800000,41800000,42080000,00000000,00000000",
+    "00000000,00000000,40000000,41a00000,00000000,00000000",
+]
 CORE_BITS = [
-    (False, 1, "covariance", "3fd9999999999999"),
-    (False, 1, "covariance_unscaled", "3fc9999999999999"),
-    (False, 1, "standard_errors", "3ff0000000000000"),
-    (False, 1, "correlation", "3ff0000000000000"),
-    (False, 1, "lm_work_len", "4026000000000000"),
-    (False, 1, "lm_robust_work_len", "4030000000000000"),
-    (False, 1, "nelder_mead_work_len", "401c000000000000"),
-    (False, 1, "powell_work_len", "4010000000000000"),
-    (
-        False,
-        1,
-        "levenberg_marquardt",
-        (
-            "3dc454fa90002000,3b99d635be3c2a64,4010000000000000,"
-            "4010000000000000,4010000000000000,4000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "levenberg_marquardt_weighted",
-        (
-            "3dc454fa90002000,3b99d635be3c2a64,4010000000000000,"
-            "4010000000000000,4010000000000000,4000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "levenberg_marquardt_fd",
-        (
-            "3dc454fa90002000,3b99d635be3c2a64,4010000000000000,"
-            "4020000000000000,4010000000000000,4000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "levenberg_marquardt_robust",
-        (
-            "3dc454fa90002000,3b99d635be3c2a64,4000000000000000,"
-            "4020000000000000,4014000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "nelder_mead",
-        (
-            "bcd0000000000000,39b0000000000000,403d000000000000,"
-            "404e000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "nelder_mead_bounded",
-        (
-            "bcd0000000000000,39b0000000000000,403d000000000000,"
-            "404e000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "powell",
-        (
-            "0000000000000000,0000000000000000,4000000000000000,"
-            "4033000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        1,
-        "powell_bounded",
-        (
-            "0000000000000000,0000000000000000,4000000000000000,"
-            "402c000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (False, 2, "covariance", "3fc9999999999999"),
-    (False, 2, "covariance_unscaled", "3fa9999999999999"),
-    (False, 2, "standard_errors", "4000000000000000"),
-    (False, 2, "correlation", "3ff0000000000000"),
-    (False, 2, "lm_work_len", "402c000000000000"),
-    (False, 2, "lm_robust_work_len", "4035000000000000"),
-    (False, 2, "nelder_mead_work_len", "402e000000000000"),
-    (False, 2, "powell_work_len", "4024000000000000"),
-    (
-        False,
-        2,
-        "levenberg_marquardt",
-        (
-            "3dd454fa90002000,3bb9d635be3c2a64,4010000000000000,"
-            "4010000000000000,4010000000000000,4000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "levenberg_marquardt_weighted",
-        (
-            "3dd454fa90002000,3bb9d635be3c2a64,4010000000000000,"
-            "4010000000000000,4010000000000000,4000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "levenberg_marquardt_fd",
-        (
-            "3dd454fa90002000,3bb9d635be3c2a64,4010000000000000,"
-            "4020000000000000,4010000000000000,4000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "levenberg_marquardt_robust",
-        (
-            "3dd454fa90004000,3bb9d635be3c7bb8,4000000000000000,"
-            "4020000000000000,4014000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "nelder_mead",
-        (
-            "bce0000000000000,39d0000000000000,403e000000000000,"
-            "404f000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "nelder_mead_bounded",
-        (
-            "bce0000000000000,39d0000000000000,403e000000000000,"
-            "404f000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "powell",
-        (
-            "0000000000000000,0000000000000000,4000000000000000,"
-            "4034000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (
-        False,
-        2,
-        "powell_bounded",
-        (
-            "0000000000000000,0000000000000000,4000000000000000,"
-            "402c000000000000,0000000000000000,0000000000000000"
-        ),
-    ),
-    (True, 1, "covariance", "3ecccccc"),
-    (True, 1, "covariance_unscaled", "3e4ccccc"),
-    (True, 1, "standard_errors", "3f800000"),
-    (True, 1, "correlation", "3f800000"),
-    (True, 1, "lm_work_len", "41300000"),
-    (True, 1, "lm_robust_work_len", "41800000"),
-    (True, 1, "nelder_mead_work_len", "40e00000"),
-    (True, 1, "powell_work_len", "40800000"),
-    (True, 1, "levenberg_marquardt", "34b2c000,29f99f20,40400000,40400000,40400000,40000000"),
-    (
-        True,
-        1,
-        "levenberg_marquardt_weighted",
-        "34b2c000,29f99f20,40400000,40400000,40400000,40000000",
-    ),
-    (True, 1, "levenberg_marquardt_fd", "34b2c000,29f99f20,40400000,40c00000,40400000,40000000"),
-    (
-        True,
-        1,
-        "levenberg_marquardt_robust",
-        "34b2c000,29f99f20,40000000,40e00000,40800000,00000000",
-    ),
-    (True, 1, "nelder_mead", "35800000,2b800000,41700000,42000000,00000000,00000000"),
-    (True, 1, "nelder_mead_bounded", "35800000,2b800000,41700000,42000000,00000000,00000000"),
-    (True, 1, "powell", "00000000,00000000,40000000,41980000,00000000,00000000"),
-    (True, 1, "powell_bounded", "00000000,00000000,40000000,41600000,00000000,00000000"),
-    (True, 2, "covariance", "3e4ccccc"),
-    (True, 2, "covariance_unscaled", "3d4ccccc"),
-    (True, 2, "standard_errors", "40000000"),
-    (True, 2, "correlation", "3f800000"),
-    (True, 2, "lm_work_len", "41600000"),
-    (True, 2, "lm_robust_work_len", "41a80000"),
-    (True, 2, "nelder_mead_work_len", "41700000"),
-    (True, 2, "powell_work_len", "41200000"),
-    (True, 2, "levenberg_marquardt", "3532c000,2af99f20,40400000,40400000,40400000,40000000"),
-    (
-        True,
-        2,
-        "levenberg_marquardt_weighted",
-        "3532c000,2af99f20,40400000,40400000,40400000,40000000",
-    ),
-    (True, 2, "levenberg_marquardt_fd", "3532c000,2af99f20,40400000,40c00000,40400000,40000000"),
-    (
-        True,
-        2,
-        "levenberg_marquardt_robust",
-        "3532c000,2af99f20,40000000,40e00000,40800000,00000000",
-    ),
-    (True, 2, "nelder_mead", "36000000,2c800000,41800000,42080000,00000000,00000000"),
-    (True, 2, "nelder_mead_bounded", "36000000,2c800000,41800000,42080000,00000000,00000000"),
-    (True, 2, "powell", "00000000,00000000,40000000,41a00000,00000000,00000000"),
-    (True, 2, "powell_bounded", "00000000,00000000,40000000,41600000,00000000,00000000"),
+    (False, 1, "covariance", BITS[0]),
+    (False, 1, "covariance_unscaled", BITS[1]),
+    (False, 1, "standard_errors", BITS[2]),
+    (False, 1, "correlation", BITS[2]),
+    (False, 1, "lm_work_len", BITS[3]),
+    (False, 1, "lm_robust_work_len", BITS[4]),
+    (False, 1, "nelder_mead_work_len", BITS[5]),
+    (False, 1, "powell_work_len", BITS[6]),
+    (False, 1, "levenberg_marquardt", BITS[7]),
+    (False, 1, "levenberg_marquardt_weighted", BITS[7]),
+    (False, 1, "levenberg_marquardt_fd", BITS[8]),
+    (False, 1, "levenberg_marquardt_robust", BITS[9]),
+    (False, 1, "nelder_mead", BITS[10]),
+    (False, 1, "nelder_mead_bounded", BITS[10]),
+    (False, 1, "powell", BITS[11]),
+    (False, 1, "powell_bounded", BITS[12]),
+    (False, 2, "covariance", BITS[1]),
+    (False, 2, "covariance_unscaled", BITS[13]),
+    (False, 2, "standard_errors", BITS[14]),
+    (False, 2, "correlation", BITS[2]),
+    (False, 2, "lm_work_len", BITS[15]),
+    (False, 2, "lm_robust_work_len", BITS[16]),
+    (False, 2, "nelder_mead_work_len", BITS[17]),
+    (False, 2, "powell_work_len", BITS[18]),
+    (False, 2, "levenberg_marquardt", BITS[19]),
+    (False, 2, "levenberg_marquardt_weighted", BITS[19]),
+    (False, 2, "levenberg_marquardt_fd", BITS[20]),
+    (False, 2, "levenberg_marquardt_robust", BITS[21]),
+    (False, 2, "nelder_mead", BITS[22]),
+    (False, 2, "nelder_mead_bounded", BITS[22]),
+    (False, 2, "powell", BITS[23]),
+    (False, 2, "powell_bounded", BITS[12]),
+    (True, 1, "covariance", BITS[24]),
+    (True, 1, "covariance_unscaled", BITS[25]),
+    (True, 1, "standard_errors", BITS[26]),
+    (True, 1, "correlation", BITS[26]),
+    (True, 1, "lm_work_len", BITS[27]),
+    (True, 1, "lm_robust_work_len", BITS[28]),
+    (True, 1, "nelder_mead_work_len", BITS[29]),
+    (True, 1, "powell_work_len", BITS[30]),
+    (True, 1, "levenberg_marquardt", BITS[31]),
+    (True, 1, "levenberg_marquardt_weighted", BITS[31]),
+    (True, 1, "levenberg_marquardt_fd", BITS[32]),
+    (True, 1, "levenberg_marquardt_robust", BITS[33]),
+    (True, 1, "nelder_mead", BITS[34]),
+    (True, 1, "nelder_mead_bounded", BITS[34]),
+    (True, 1, "powell", BITS[35]),
+    (True, 1, "powell_bounded", BITS[36]),
+    (True, 2, "covariance", BITS[25]),
+    (True, 2, "covariance_unscaled", BITS[37]),
+    (True, 2, "standard_errors", BITS[38]),
+    (True, 2, "correlation", BITS[26]),
+    (True, 2, "lm_work_len", BITS[39]),
+    (True, 2, "lm_robust_work_len", BITS[40]),
+    (True, 2, "nelder_mead_work_len", BITS[41]),
+    (True, 2, "powell_work_len", BITS[42]),
+    (True, 2, "levenberg_marquardt", BITS[43]),
+    (True, 2, "levenberg_marquardt_weighted", BITS[43]),
+    (True, 2, "levenberg_marquardt_fd", BITS[44]),
+    (True, 2, "levenberg_marquardt_robust", BITS[45]),
+    (True, 2, "nelder_mead", BITS[46]),
+    (True, 2, "nelder_mead_bounded", BITS[46]),
+    (True, 2, "powell", BITS[47]),
+    (True, 2, "powell_bounded", BITS[36]),
 ]
 
 
