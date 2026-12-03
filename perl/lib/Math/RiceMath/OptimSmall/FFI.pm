@@ -4,38 +4,70 @@ use strict;
 use warnings;
 ## no critic (Modules::ProhibitMultiplePackages) -- C records need separate layout classes.
 sub layout {
-    my ($type, $schema) = @_;
-    return map { my ($t, $key) = split /:/xms, $_; ($t eq 't' ? $type : $t, $key) }
+    my ( $type, $schema ) = @_;
+    return map { my ( $t, $key ) = split /:/xms, $_; ( $t eq 't' ? $type : $t, $key ) }
         split /\s+/xms, $schema;
 }
+
 package Math::RiceMath::OptimSmall::FFI::Options;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('double',
-    't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'double',
+        't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI::Scalar;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('double',
-    't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'double', 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI::Bracket;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('double',
-    't:a t:b t:c t:fa t:fb t:fc uint32:evaluations'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'double', 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI::Detail;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('double',
-    'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'double',
+        'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI::OptionsF32;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('float',
-    't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'float',
+        't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI::ScalarF32;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('float',
-    't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'float', 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI::BracketF32;
 use FFI::Platypus::Record;
-record_layout_1(Math::RiceMath::OptimSmall::FFI::layout('float',
-    't:a t:b t:c t:fa t:fb t:fc uint32:evaluations'));
+record_layout_1(
+    Math::RiceMath::OptimSmall::FFI::layout(
+        'float', 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations'
+    )
+);
+
 package Math::RiceMath::OptimSmall::FFI;
 use FFI::Platypus;
 use FFI::Platypus::Buffer qw(scalar_to_pointer);
