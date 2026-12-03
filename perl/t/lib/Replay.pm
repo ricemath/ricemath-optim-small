@@ -268,12 +268,15 @@ sub prepare {
         $out = [ @inputs[ $offset + 7 .. $#inputs ] ];
         my $n = @{$out};
         if ( $id <= 9 ) {
-            my $work = $id == 8 ? ( $n + 1 ) * $n + ( $n + 1 ) + 3 * $n : $n * $n + 3 * $n;
+            my $work
+                = $id == 8
+                ? Math::RiceMath::OptimSmall::nelder_mead_work_len($n)
+                : Math::RiceMath::OptimSmall::powell_work_len($n);
             $args = [ callback( $problem, $single, 0 ), $out, $o, [ (0) x $work ] ];
         }
         else {
             my $m    = $inputs[ $offset - 1 ];
-            my $work = $m * $n + $n * $n + 4 * $n + 2 * $m;
+            my $work = Math::RiceMath::OptimSmall::lm_work_len( $m, $n );
             $args = [ callback( $problem, $single, 1 ), $out, $m, $o, [ (0) x $work ] ];
             splice @{$args}, 1, 0, callback( $problem, $single, 2 ) if $id == 10;
         }
