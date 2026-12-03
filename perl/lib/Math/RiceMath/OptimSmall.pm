@@ -23,8 +23,8 @@ my @table = (
     [ 'cholesky_logdet',       'l n',      '+l #l n val',                   'value' ],
     [ 'cholesky_inverse',      'l n out',  '+l #l n +out #out',             'none' ],
     [ 'cholesky_rank1_update', 'l n v',    '+l #l n +v #v',                 'none' ],
-
 );
+
 for my $row (@table) {
     for my $single ( 0, 1 ) {
         my $name = $row->[0] . ( $single ? '_f32' : q{} );

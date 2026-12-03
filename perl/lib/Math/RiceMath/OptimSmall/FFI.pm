@@ -3,10 +3,15 @@ use 5.020;
 use strict;
 use warnings;
 ## no critic (Modules::ProhibitMultiplePackages) -- C records need separate layout classes.
+sub typed_field {
+    my ( $type, $field ) = @_;
+    my ( $t, $key ) = split /:/xms, $field;
+    return ( $t eq 't' ? $type : $t, $key );
+}
+
 sub layout {
     my ( $type, $schema ) = @_;
-    return map { my ( $t, $key ) = split /:/xms, $_; ( $t eq 't' ? $type : $t, $key ) }
-        split /\s+/xms, $schema;
+    return map { typed_field( $type, $_ ) } split /\s+/xms, $schema;
 }
 
 package Math::RiceMath::OptimSmall::FFI::Options;
@@ -134,62 +139,37 @@ sub callback {
 
 sub argument {
     my ( $token, $state ) = @_;
-    my ( $values, $buffers, $arrays, $keep, $output, $single, $detail )
-        = @{$state}{qw(values buffers arrays keep output single detail)};
-    my $native = library();
-    my $t      = $single ? 'float' : 'double';
-    my $pack   = $single ? 'f*'    : 'd*';
-    my ( $key, $type, $value ) = ( $token, 'opaque', undef );
+    my ( $values, $single, $detail, $t, $native ) = @{$state}{qw(values single detail t native)};
     if ( $token =~ /\A[123]\z/xms ) {
         my %signature = (
             1 => "($t,opaque)->$t",
             2 => "(opaque,size_t,opaque)->$t",
             3 => '(opaque,size_t,opaque,size_t,opaque)->void'
         );
-        $type  = $signature{$token};
-        $value = callback( $token, $values->{f}, $state );
-        push @{$keep}, $value;
-        return ( $type, $value );
+        return ( $signature{$token}, callback( $token, $values->{f}, $state ) );
     }
     if ( $token eq 'options' ) {
-        my $class = record_class( 'Options', $single );
-        $value = $class->new;
+        my $class   = record_class( 'Options', $single );
+        my $options = $class->new;
         $native->function( 'rm_optimsmall_options_default' . ( $single ? '_f32' : q{} ),
             [ "record($class)*", 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
-            ->call( $value, $detail );
+            ->call( $options, $detail );
         for my $field ( keys %{ $values->{options} // {} } ) {
-            $value->$field( $values->{options}{$field} );
+            $options->$field( $values->{options}{$field} );
         }
-        $type = "record($class)*";
-        return ( $type, $value );
+        return ( "record($class)*", $options );
     }
-    if ( $token eq 'res' ) {
-        $value = $output;
-        $type  = 'record(' . ref($output) . ')*';
-        return ( $type, $value );
+    return ( 'record(' . ref( $state->{output} ) . ')*', $state->{output} ) if $token eq 'res';
+    if ( $token =~ /\A([+#])([a-z0-9_]+)\z/xms ) {
+        my ( $mode, $key ) = ( $1, $2 );
+        my $array = $values->{$key};
+        return ( 'size_t', scalar @{$array} ) if $mode eq '#';
+        return ( "$t\[\]", @{$array} ? $array : [0] );
     }
-    if ( $token =~ /\A[+#]([a-z0-9_]+)\z/xms ) {
-        $key = $1;
-        if ( substr( $token, 0, 1 ) eq '#' ) { $type = 'size_t'; $value = @{ $values->{$key} }; }
-        else {
-            $buffers->{$key} = pack $pack, @{ $values->{$key} };
-            $buffers->{$key} .= pack $pack, 0 if !length $buffers->{$key};
-            $arrays->{$key} = $values->{$key};
-            $value = scalar_to_pointer( $buffers->{$key} );
-        }
-        return ( $type, $value );
-    }
-    if ( $token eq 'val' || $token eq 'evals' ) {
-        $buffers->{$key} = $token eq 'val' ? pack( $pack, 0 ) : pack( 'L', 0 );
-        $value = scalar_to_pointer( $buffers->{$key} );
-        return ( $type, $value );
-    }
-    if ( $token ne 'ctx' ) {
-        $value = $values->{$key};
-        $type  = $key eq 'n' ? 'size_t' : $t;
-    }
-
-    return ( $type, $value );
+    return ( "$t*",     \$state->{val} )   if $token eq 'val';
+    return ( 'uint32*', \$state->{evals} ) if $token eq 'evals';
+    return ( 'opaque',  undef )            if $token eq 'ctx';
+    return ( $token eq 'n' ? 'size_t' : $t, $values->{$token} );
 }
 
 sub invoke {
@@ -200,42 +180,39 @@ sub invoke {
     croak "$name expects $params" if @values != @names;
     my %values;
     @values{@names} = @values;
-    my $native = library();
-    my $t      = $single ? 'float' : 'double';
-    my $pack   = $single ? 'f*'    : 'd*';
-    my ( @args, @types, %buffers, %arrays, @keep );
-    my $state  = {};
-    my $detail = Math::RiceMath::OptimSmall::FFI::Detail->new;
+    my $state = {
+        values => \%values,
+        single => $single,
+        native => library(),
+        detail => Math::RiceMath::OptimSmall::FFI::Detail->new,
+        t      => $single ? 'float' : 'double',
+        pack   => $single ? 'f*'    : 'd*',
+        val    => 0,
+        evals  => 0
+    };
     my $output
         = $result =~ /\A(?:Scalar|Bracket)\z/xms ? record_class( $result, $single )->new : undef;
+    $state->{output} = $output;
+    my ( @types, @args );
 
-    @{$state}{qw(values buffers arrays keep output single detail native t pack)}
-        = ( \%values, \%buffers, \%arrays, \@keep, $output, $single, $detail, $native, $t, $pack );
     for my $token ( split /\s+/xms, $layout ) {
         my ( $type, $value ) = argument( $token, $state );
         push @types, $type;
         push @args,  $value;
     }
-    my $status = $native->function( 'rm_optimsmall_' . $name . ( $single ? '_f32' : q{} ),
+    my $status = $state->{native}->function( 'rm_optimsmall_' . $name . ( $single ? '_f32' : q{} ),
         [ @types, 'record(Math::RiceMath::OptimSmall::FFI::Detail)*' ], 'sint32' )
-        ->call( @args, $detail );
-    for my $key ( keys %arrays ) {
-        @{ $arrays{$key} } = ( unpack $pack, $buffers{$key} )[ 0 .. $#{ $arrays{$key} } ];
-    }
-    croak $state->{exception}                                    if $state->{failed};
-    Math::RiceMath::OptimSmall::Error->throw( $status, $detail ) if $status;
-    return {
-        map { $_ => $output->$_ }
+        ->call( @args, $state->{detail} );
+    croak $state->{exception}                                             if $state->{failed};
+    Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
+    return { map { $_ => $output->$_ }
             $result eq 'Scalar'
         ? qw(x value lo hi iterations evaluations stop)
-        : qw(a b c fa fb fc evaluations)
-        }
+        : qw(a b c fa fb fc evaluations) }
         if $output;
-    my $value = unpack $pack, $buffers{val} // q{};
-    my $count = unpack 'L', $buffers{evals} // q{};
-    return { value => $value, evaluations => $count } if $result eq 'derivative';
-    return $value                                     if $result eq 'value';
-    return $count                                     if $result eq 'count';
+    return { value => $state->{val}, evaluations => $state->{evals} } if $result eq 'derivative';
+    return $state->{val}                                              if $result eq 'value';
+    return $state->{evals}                                            if $result eq 'count';
     return;
 }
 1;

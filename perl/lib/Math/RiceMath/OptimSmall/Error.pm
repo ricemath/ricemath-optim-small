@@ -44,7 +44,6 @@ sub missing {
     my ( $class, $message ) = @_;
     croak bless { message => $message }, $class . '::LibraryNotFound';
 }
-
 1;
 __END__
 =head1 NAME
