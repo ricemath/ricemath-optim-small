@@ -1,6 +1,5 @@
 40 previously uncaught; killed: 33; equivalent: 7.
-Locations below use the packet's original lines; Hessian lines 248/249/267 are now 379/380/398.
-Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit tests.
+Locations use packet lines (Hessian 248/249/267 → 379/380/398); tests are in `tests/mutants_2_brent_powell.rs` or module unit tests.
 | Location | Mutation | Evidence or code fact |
 |---|---|---|
 | bracket:94,101 | `+=` → `*=`, `-=` | `bracket_equal_values_preserve_direction_and_count` requires exactly three calls. |
@@ -29,7 +28,6 @@ Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit test
 | powell:241 | `<` → `<=` | Equivalent: when ft = fs, b = 0 and t = 4 (fs - fx) a² ≥ 0 because line searches never increase fx, so the inner strict test rejects replacement. |
 | powell:244 | `*` → `+` | `powell_extrapolation_uses_squared_value_decrease` checks direction replacement for a scaled coupled quadratic. |
 | powell:245 | `<` → `<=` | `powell_zero_extrapolation_test_does_not_replace_direction` checks unchanged directions when the extrapolation expression is exactly zero. |
-Verification: cargo-mutants 27.1.0, two workers (repository CPU limit), focused unit/integration targets.
-The unrestricted 668-case sweep was stopped after 66 cases because its projected runtime exceeded the session.
+Verification used cargo-mutants 27.1.0, two workers and focused targets; the unrestricted sweep stopped after 66/668 cases because its projected runtime exceeded the session.
 The 40-case sweep caught 31; reruns caught corrected Brent update and expansion-tie cases, totaling 33 caught and seven equivalents.
 Production implementations and generated references are unchanged.
