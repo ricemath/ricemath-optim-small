@@ -82,7 +82,7 @@ def write(dtype: type, date: str) -> None:
             assert (lo == h or (v == w.o.c(lo) and g >= -mp.mpf("1e-60")) or
                     (v == w.o.c(h) and g <= mp.mpf("1e-60")) or abs(g) < mp.mpf("1e-60"))
         lam = fo.eig_range(fo.hessian(lambda v, nm=name: fo.fn(nm, v, w.o), xo))
-        sx, sf = gen.scales(w, xo, fs, lam, xtol, ftol, slope=max(1, *map(abs, gradient)))
+        sx, sf = gen.scales(w, xo, (fs, lam), (xtol, ftol), slope=max(1, *map(abs, gradient)))
         cross = scipy.optimize.minimize(
             lambda v, nm=name: float(fo.fn(nm, v, fo.Num(np.float64))), start,
             method="Powell", bounds=list(zip(lower, upper, strict=True)),
