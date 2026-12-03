@@ -7,7 +7,6 @@ import dataclasses
 import functools
 import json
 import math
-import operator
 import os
 import shutil
 import struct
@@ -107,10 +106,10 @@ class Single(float):
         except OverflowError:
             return super().__new__(cls, math.copysign(math.inf, value))
 
-    __add__ = rounded(operator.add)
-    __sub__ = rounded(operator.sub)
-    __mul__ = rounded(operator.mul)
-    __truediv__ = rounded(operator.truediv)
+    __add__ = rounded(float.__add__)
+    __sub__ = rounded(float.__sub__)
+    __mul__ = rounded(float.__mul__)
+    __truediv__ = rounded(float.__truediv__)
 
     def __neg__(self) -> Single:
         """Preserve precision under negation."""
@@ -282,10 +281,8 @@ def jacobian(values: tuple[float, ...], out: list[float], *, problem: str, singl
 def compare_call(row: Row) -> None:
     """Replay one wire row; raise assertions suitable for reuse in thread tests."""
     function, integers = FUNCTIONS[row.function]
-    name = function.__name__
-    decoded = decode_bits(row.arguments)
-    a: list = [int(v) if i in integers else v for i, v in enumerate(decoded)]
-    function = getattr(optim, name + ("_f32" if row.precision == "f32" else ""))
+    a: list = [int(v) if i in integers else v for i, v in enumerate(decode_bits(row.arguments))]
+    function = getattr(optim, function.__name__ + ("_f32" if row.precision == "f32" else ""))
     single = row.precision == "f32"
     out = []
     if row.function in {0, 1, 2}:
@@ -348,8 +345,7 @@ def compare_call(row: Row) -> None:
             23: lambda: [a[1:], n, out],
         }
         args = layouts[row.function]()
-        out = [] if row.function == 18 else out
-        out = {3: args[0], 4: args[-1], 5: args[-2], 20: args[0], 21: args[-2]}.get(
+        out = {3: args[0], 4: args[-1], 5: args[-2], 18: [], 20: args[0], 21: args[-2]}.get(
             row.function, out
         )
     if row.status:
@@ -359,14 +355,13 @@ def compare_call(row: Row) -> None:
     else:
         result = function(*args)
         assert (row.status, row.field) == (0, "-")
-        if dataclasses.is_dataclass(result) and not isinstance(result, type):
-            values = list(dataclasses.astuple(result))
-            if row.function in {8, 9, 10, 11}:
-                values += out
+        if isinstance(result, (optim.Scalar, optim.Bracket, optim.Minimum)):
+            values = list(dataclasses.astuple(result)) + (
+                out if row.function in {8, 9, 10, 11} else []
+            )
         else:
             values = out if result is None else [result, *out]
-            if row.function == 20:
-                values += args[-1]
+            values += args[-1] if row.function == 20 else []
         assert (",".join(struct.pack(">d", v).hex() for v in values) or "-") == row.results
 
 
