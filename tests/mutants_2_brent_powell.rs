@@ -1,9 +1,9 @@
 //! Regression tests for mutation survivors at exact boundaries and evaluation budgets.
 mod common;
 
-use ricemath_optim_small::{Error, Options, bracket_min, powell};
 use ricemath_optim_small::diff::hessian_fd;
 use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
+use ricemath_optim_small::{Error, Options, bracket_min, powell};
 
 #[test]
 fn bracket_equal_values_preserve_direction_and_count() {
@@ -12,7 +12,10 @@ fn bracket_equal_values_preserve_direction_and_count() {
     common::replay::<f64, _>("bracket_min", |c| {
         let p = c.problem().unwrap();
         let b = bracket_min(|x| p.f1(x), c.a(), c.b(), &c.options())?;
-        Ok(common::Outcome { values: vec![b.a, b.b, b.c, b.fa, b.fb, b.fc], evals: Some(b.evaluations) })
+        Ok(common::Outcome {
+            values: vec![b.a, b.b, b.c, b.fa, b.fb, b.fc],
+            evals: Some(b.evaluations),
+        })
     });
 }
 
@@ -20,7 +23,15 @@ fn bracket_equal_values_preserve_direction_and_count() {
 fn hessian_samples_both_sides_in_prescribed_order() {
     let mut samples = Vec::new();
     let mut x = [2.0_f64, -3.0];
-    let count = hessian_fd(|v| { samples.push(v.to_vec()); v[0] * v[1] }, &mut x, &mut [0.0; 4]).unwrap();
+    let count = hessian_fd(
+        |v| {
+            samples.push(v.to_vec());
+            v[0] * v[1]
+        },
+        &mut x,
+        &mut [0.0; 4],
+    )
+    .unwrap();
     assert_eq!((count, samples.len()), (9, 9));
     assert_eq!(x, [2.0, -3.0]);
     assert!(samples[1][0] > x[0] && samples[2][0] < x[0]);
@@ -36,7 +47,17 @@ fn simplex_initial_vertex_may_land_exactly_on_upper_bound() {
     let mut x = [0.0_f64];
     let mut o = Options::default();
     o.max_evals = 2;
-    let _ = nelder_mead_bounded(|v| { seen.push(v[0]); 1.0 }, &mut x, &[-1.0], &[0.05], &o, &mut [0.0; 7]);
+    let _ = nelder_mead_bounded(
+        |v| {
+            seen.push(v[0]);
+            1.0
+        },
+        &mut x,
+        &[-1.0],
+        &[0.05],
+        &o,
+        &mut [0.0; 7],
+    );
     assert_eq!(seen, [0.0, 0.05]);
 }
 
@@ -47,8 +68,19 @@ fn powell_line_budget_is_independent_of_outer_iteration_limit() {
     o.max_evals = 2;
     let mut x = [0.0_f64];
     let mut calls = 0;
-    let e = powell(|v| { calls += 1; (v[0] - 3.0).powi(2) }, &mut x, &o, &mut [0.0; 4]).unwrap_err();
+    let e = powell(
+        |v| {
+            calls += 1;
+            (v[0] - 3.0).powi(2)
+        },
+        &mut x,
+        &o,
+        &mut [0.0; 4],
+    )
+    .unwrap_err();
     assert!(x[0] > 2.999 && x[0] < 3.001);
-    assert!(matches!(e, Error::IterationLimit { iterations: 1, evaluations, .. } if evaluations == calls));
+    assert!(
+        matches!(e, Error::IterationLimit { iterations: 1, evaluations, .. } if evaluations == calls)
+    );
     assert!(calls > 2);
 }

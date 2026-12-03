@@ -412,7 +412,12 @@ mod tests {
     fn ranking_keeps_first_best_and_first_second_worst() {
         let mut vertices = [0.0_f64; 6];
         let mut values = [1.0, 1.0, 1.0];
-        let simplex = Simplex { vertices: &mut vertices, values: &mut values, n: 2, bounds: None };
+        let simplex = Simplex {
+            vertices: &mut vertices,
+            values: &mut values,
+            n: 2,
+            bounds: None,
+        };
         assert_eq!(simplex.rank(), (0, 2, 0));
     }
 
@@ -420,9 +425,24 @@ mod tests {
     fn reflection_equal_to_best_does_not_expand() {
         let mut vertices = [0.0_f64, 2.0];
         let mut values = [0.0, 2.0];
-        let mut simplex = Simplex { vertices: &mut vertices, values: &mut values, n: 1, bounds: None };
+        let mut simplex = Simplex {
+            vertices: &mut vertices,
+            values: &mut values,
+            n: 1,
+            bounds: None,
+        };
         let mut calls = 0;
-        let used = simplex.step(&mut |_| { calls += 1; 1.0 }, (0, 1, 0), &[0.0], &[-2.0], &mut [0.0], 0.0);
+        let used = simplex.step(
+            &mut |_| {
+                calls += 1;
+                1.0
+            },
+            (0, 1, 0),
+            &[0.0],
+            &[-2.0],
+            &mut [0.0],
+            0.0,
+        );
         assert_eq!((used, calls), (1, 1));
         assert_eq!(simplex.vertex(1), &[-1.0]);
     }
@@ -431,9 +451,24 @@ mod tests {
     fn failed_contraction_shrinks_toward_nonzero_best_and_counts_calls() {
         let mut vertices = [2.0_f64, 0.0, 4.0, 0.0, 2.0, 4.0];
         let mut values = [0.0, 1.0, 2.0];
-        let mut simplex = Simplex { vertices: &mut vertices, values: &mut values, n: 2, bounds: None };
+        let mut simplex = Simplex {
+            vertices: &mut vertices,
+            values: &mut values,
+            n: 2,
+            bounds: None,
+        };
         let mut calls = 0;
-        let used = simplex.step(&mut |_| { calls += 1; 3.0 }, (0, 2, 1), &[3.0, 0.0], &[4.0, -4.0], &mut [0.0; 2], 4.0);
+        let used = simplex.step(
+            &mut |_| {
+                calls += 1;
+                3.0
+            },
+            (0, 2, 1),
+            &[3.0, 0.0],
+            &[4.0, -4.0],
+            &mut [0.0; 2],
+            4.0,
+        );
         assert_eq!((used, calls), (3, 3));
         assert_eq!(simplex.vertex(0), &[2.0, 0.0]);
         assert_eq!(simplex.vertex(1), &[3.0, 0.0]);
