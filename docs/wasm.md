@@ -5,7 +5,7 @@
 | Part | Status |
 |---|---|
 | 1: crate and numbered calls | Implemented; native parity tests cover 29 functions in both precisions. |
-| 2: JavaScript wrapper | Pending. |
+| 2: JavaScript wrapper | done |
 | 3: types and fixture replay gate | Pending. |
 | 4: wrapper guide and example | Pending. |
 
@@ -83,3 +83,60 @@ The current C library has 15 scoped functions, although the task names 29. Numbe
 | 28 | powell_bounded | slot, O, [x], [lower], upper… | M |
 
 Loss numbers are Linear=0, SoftL1=1, Huber=2, Cauchy=3, Arctan=4. Unknown losses are bad calls.
+
+## JavaScript wrapper
+
+Files: `wasm/js/optim-small.js` (ES module, JSDoc types, no import, no network), `optim-small.d.ts` (hand-written declarations) and `package.json` (`@ricemath/optim-small`, private).
+The wrapper computes nothing: it writes the argument list, calls the module and decodes the result list.
+
+| Export | Purpose |
+|---|---|
+| `STATUS` | Frozen codes: the C kinds (`OK` 0 to `UNKNOWN_ERROR` 7) and `BAD_CALL: 100`. |
+| `OptimSmallError` | `extends Error`; `status` (full code), `code` (kind name), `input` (detail field), `reason`, `values` (raw result list, the best point after an iteration limit). |
+| `load(source)` | Async. `source` is an `ArrayBuffer`, a typed array or a `WebAssembly.Module`. Returns `version`, `exports`, `functionNames`, `f64`, `f32`. |
+
+A function number is found by its name in `functionNames`; the wrapper has no table of numbers.
+`f64` and `f32` each have `call(name, args, callbacks?)` and one member per function. `call` takes the flat list of this document and returns the raw result list;
+it re-reads the memory views after each export call, because the memory can grow. An unknown name, a bad argument or a missing option throws status 100 and makes no call.
+A non-zero status from the module throws `OptimSmallError`. A callback that throws is rethrown after the call returns.
+
+The members come from one table in the module (member, function name, argument names and kinds):
+
+The function name is the member in snake_case (`lmWorkLen` is `lm_work_len`, `brentMin` is `brent_min`).
+
+| Members | Arguments |
+|---|---|
+| `golden`, `brentMin`, `bracketMin` | `f, a, b, options` |
+| `choleskyFactor` | `n, a` |
+| `choleskySolve` | `n, l, b` |
+| `covariance` | `m, n, cost, jac` |
+| `gradientFd`, `gradientRichardson`, `hessianFd`, `derivativeRichardson` | `f, x` |
+| `jacobianFd` | `f, x, r0` |
+| `nelderMead`, `powell` | `f, options, x` |
+| `levenbergMarquardt` | `residual, jacobian, m, options, x` |
+| `levenbergMarquardtFd` | `residual, m, options, x` |
+| `nelderMeadWorkLen`, `powellWorkLen` | `n` |
+| `lmWorkLen`, `lmRobustWorkLen` | `m, n` |
+| `choleskyLogdet`, `choleskyInverse` | `n, l` |
+| `choleskyRank1Update` | `n, l, v` |
+| `covarianceUnscaled` | `m, n, jac` |
+| `standardErrors`, `correlation` | `n, cov` |
+| `levenbergMarquardtWeighted` | `residual, jacobian, m, weights, options, x` |
+| `levenbergMarquardtRobust` | `residual, jacobian, m, loss, fScale, options, x` |
+| `nelderMeadBounded`, `powellBounded` | `f, options, x, lower, upper` |
+
+Results: `Scalar`, `Bracket` and `Minimum` objects, `{evaluations, gradient}`, `{evaluations, jacobian}`, `{evaluations, hessian}`, `{derivative, evaluations}`, `{factor, v}`; lists and numbers otherwise.
+
+`options` is an object with the seven fields of `O`, all required. `loss` is a name (`linear`, `softL1`, `huber`, `cauchy`, `arctan`) or a number.
+`f` of the scalar functions takes a number; other objective callbacks take an array. `residual` and `jacobian` are called as `fn(x, out)` and fill the `out` array.
+Result objects are frozen and use the field names of the Rust structs; counts above 2^53 are `bigint`.
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load, OptimSmallError } from './wasm/js/optim-small.js';
+
+const m = await load(await readFile('ricemath_optim_small_wasm.wasm'));
+const options = { xtol_abs: 1e-3, xtol_rel: 1e-3, ftol_abs: 1e-4, ftol_rel: 1e-4, gtol: 0, max_iter: 10000, max_evals: 100000 };
+console.log(m.f64.golden((x) => x * x, -1, 2, options).x);
+try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError) console.log(e.status, e.code); } // 100 bad_call
+```
