@@ -6,7 +6,6 @@ import struct
 import pytest
 import ricemath_optim_small as optim
 
-
 MINIMIZERS = [
     "levenberg_marquardt",
     "levenberg_marquardt_weighted",
@@ -182,7 +181,8 @@ def test_core_bits(row: str) -> None:
     single = precision == "1"
     args, out = arguments(name, float(variant), single=single)
     function = getattr(optim, name + ("_f32" if single else ""))
-    assert function.__doc__ and function.__qualname__ == function.__name__
+    assert function.__doc__
+    assert function.__qualname__ == function.__name__
     assert function.__signature__ == inspect.signature(function)
     result = function(**dict(zip(inspect.signature(function).parameters, args, strict=True)))
     if name in MINIMIZERS:
