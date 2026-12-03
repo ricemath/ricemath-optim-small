@@ -36,3 +36,5 @@ Gate with writable caches passed repeated Rust checks and Go formatting, and rea
 Go lint, race tests and benchmarks passed. Gate is performing the configured cross builds before binding checks.
 
 C smoke passed 265 checks after the const-only repair. Final difference reporting also collects unexpected native errors; test remains 400 lines and Python lint/format pass.
+
+COMPLETE: replayed 888 rows (482 f64, 406 f32), 18 functions. Full gate exited 0 and ended GATE GREEN; its pytest step passed 195 tests in 0.91 s. Test file: 400 lines. Only additional code change: const qualifiers on four pre-existing C smoke input arrays for cppcheck. Launcher handles commit; replay count and pytest seconds recorded here for its commit message.
