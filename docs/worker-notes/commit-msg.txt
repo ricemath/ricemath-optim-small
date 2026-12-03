@@ -1,0 +1,5 @@
+OPTIM-WASM-4: wasm example, docs/wasm.md sections, gate steps, README/CHANGELOG/PLAN lines
+
+The example output block and the changed-number try are not done: node could not be run in this session.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
