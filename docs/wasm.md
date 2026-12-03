@@ -140,3 +140,17 @@ const options = { xtol_abs: 1e-3, xtol_rel: 1e-3, ftol_abs: 1e-4, ftol_rel: 1e-4
 console.log(m.f64.golden((x) => x * x, -1, 2, options).x);
 try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError) console.log(e.status, e.code); } // 100 bad_call
 ```
+
+## Tests and proof of equal bits
+
+The numbered-call implementation has native parity tests for all 29 functions in both
+precisions. Run them with `cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm`.
+The fixture example's residual-dimension regression test runs with
+`cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm --example fixture_results`.
+It checks that `empty_r0` and `small_m` fixture rows reach the core and return input errors.
+
+The fixture replay gate is incomplete. The native example now passes formatting and
+Clippy, but it does not yet replay every fixture row successfully. The Node type check,
+Node replay, optional caller-given buffer lengths and WebAssembly gate step still require
+a continuation. The current gate does not prove native/WebAssembly bit equality across
+the fixture tables.
