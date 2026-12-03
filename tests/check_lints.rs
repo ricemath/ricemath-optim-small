@@ -48,8 +48,34 @@ with tempfile.TemporaryDirectory() as tmp:
     source.write_text(attribute.replace(', reason = "test"', ''), encoding='utf-8')
     faults, counts = checker['counts'](root)
     assert any('without reason' in fault for fault in faults), faults
+    source.write_text(attribute.replace('"test"', '"test (quoted)"'), encoding='utf-8')
+    assert checker['counts'](root) == ([], {'sample.rs': 2})
     source.write_text('#' + '[cfg_attr(test, allow(dead_code))]', encoding='utf-8')
     assert checker['counts'](root)[0], 'conditional allow must fail'
+"#,
+    );
+}
+
+#[test]
+fn given_excluded_directories_when_scanned_then_ignore_their_exceptions() {
+    python(
+        r#"
+import pathlib
+import runpy
+import tempfile
+
+checker = runpy.run_path('tools/lint/check_lints.py')
+with tempfile.TemporaryDirectory() as tmp:
+    root = pathlib.Path(tmp)
+    for name in ('target', '.git', 'node_modules'):
+        directory = root / name / 'nested'
+        directory.mkdir(parents=True)
+        (directory / 'ignored.rs').write_text('#' + '[allow(dead_code)]', encoding='utf-8')
+    (root / 'sample.rs').write_text(
+        '#' + '[expect(dead_code, reason = "test")]'
+        + '\n// NO' + 'LINT\n// NO' + 'LINTNEXTLINE\n'
+        + '// cppcheck-' + 'suppress warning\n//no' + 'lint:example', encoding='utf-8')
+    assert checker['counts'](root) == ([], {'sample.rs': 5})
 "#,
     );
 }

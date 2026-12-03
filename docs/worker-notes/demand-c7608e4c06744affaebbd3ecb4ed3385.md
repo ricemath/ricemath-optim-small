@@ -5,3 +5,4 @@ Validate the lint checker and full project gate; record remaining issues here.
 Existing lint tables and all five gate steps already match the packet; baseline has one exception.
 Initial checker/self-test pass. Added Rust regression coverage for conditional expect attributes, which the checker currently misses; full gate is running.
 The new Rust regression failed as intended: cfg_attr expect exceptions were counted as zero. Updated attribute scanning to inspect conditional attributes and preserve quoted parentheses in reasons.
+Checker and required self-test pass after the fix; Ruff passes without a new baseline. Added coverage for marker totals and excluded directories; JavaScript gate now prints SKIPPED when there are no sources.
