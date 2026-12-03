@@ -7,17 +7,6 @@ import pytest
 import ricemath_optim_small as optim
 
 
-@pytest.mark.parametrize("single", [False, True])
-@pytest.mark.parametrize(
-    "name", ["lm_work_len", "lm_robust_work_len", "nelder_mead_work_len", "powell_work_len"]
-)
-def test_workspace_keywords(name: str, *, single: bool) -> None:
-    """Given named dimensions, when called by keyword, then workspace sizes agree."""
-    function = getattr(optim, name + ("_f32" if single else ""))
-    dimensions = dict.fromkeys(inspect.signature(function).parameters, 2)
-    assert function(**dimensions) == function(*dimensions.values())
-
-
 MINIMIZERS = [
     "levenberg_marquardt",
     "levenberg_marquardt_weighted",
@@ -192,7 +181,10 @@ def test_core_bits(row: str) -> None:
     precision, variant, name, expected, counts = row.split()
     single = precision == "1"
     args, out = arguments(name, float(variant), single=single)
-    result = getattr(optim, name + ("_f32" if single else ""))(*args)
+    function = getattr(optim, name + ("_f32" if single else ""))
+    assert function.__doc__ and function.__qualname__ == function.__name__
+    assert function.__signature__ == inspect.signature(function)
+    result = function(**dict(zip(inspect.signature(function).parameters, args, strict=True)))
     if name in MINIMIZERS:
         values = (*out, result.value)
         assert (result.iterations, result.evaluations, result.jacobians, result.stop) == tuple(

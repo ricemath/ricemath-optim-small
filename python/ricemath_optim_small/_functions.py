@@ -106,43 +106,57 @@ _TABLE = {
     "cholesky_logdet": ("l n", "@l #l $n val", "value"),
     "cholesky_inverse": ("l n out", "@l #l $n @out #out", "none"),
     "cholesky_rank1_update": ("l n v", "@l #l $n @v #v", "none"),
-    "covariance": ("jac m n cost cov work", "@jac #jac $m $n $cost @cov #cov @work #work", "none"),
-    "covariance_unscaled": ("jac m n cov work", "@jac #jac $m $n @cov #cov @work #work", "none"),
-    "standard_errors": ("cov n se", "@cov #cov $n @se #se", "none"),
-    "correlation": ("cov n corr", "@cov #cov $n @corr #corr", "none"),
-    "levenberg_marquardt": (
-        "residual jacobian x m options work",
-        "cb:residual cb:jacobian ctx @x #x $m $options @work #work res",
-        "minimum",
-    ),
-    "levenberg_marquardt_weighted": (
-        "residual jacobian weights x m options work",
-        "cb:residual cb:jacobian ctx @weights #weights @x #x $m $options @work #work res",
-        "minimum",
-    ),
-    "levenberg_marquardt_fd": (
-        "residual x m options work",
-        "cb:residual ctx @x #x $m $options @work #work res",
-        "minimum",
-    ),
-    "levenberg_marquardt_robust": (
-        "residual jacobian loss f_scale x m options work",
-        "cb:residual cb:jacobian ctx $loss $f_scale @x #x $m $options @work #work res",
-        "minimum",
-    ),
-    "nelder_mead": ("f x options work", "cb ctx @x #x $options @work #work res", "minimum"),
-    "nelder_mead_bounded": (
-        "f x lower upper options work",
-        "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
-        "minimum",
-    ),
-    "powell": ("f x options work", "cb ctx @x #x $options @work #work res", "minimum"),
-    "powell_bounded": (
-        "f x lower upper options work",
-        "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
-        "minimum",
-    ),
 }
+_TABLE.update(
+    {
+        "levenberg_marquardt": (
+            "residual jacobian x m options work",
+            "cb:residual cb:jacobian ctx @x #x $m $options @work #work res",
+            "minimum",
+        ),
+        "levenberg_marquardt_weighted": (
+            "residual jacobian weights x m options work",
+            "cb:residual cb:jacobian ctx @weights #weights @x #x $m $options @work #work res",
+            "minimum",
+        ),
+        "levenberg_marquardt_fd": (
+            "residual x m options work",
+            "cb:residual ctx @x #x $m $options @work #work res",
+            "minimum",
+        ),
+        "levenberg_marquardt_robust": (
+            "residual jacobian loss f_scale x m options work",
+            "cb:residual cb:jacobian ctx $loss $f_scale @x #x $m $options @work #work res",
+            "minimum",
+        ),
+        "nelder_mead_bounded": (
+            "f x lower upper options work",
+            "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
+            "minimum",
+        ),
+        "powell_bounded": (
+            "f x lower upper options work",
+            "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
+            "minimum",
+        ),
+    }
+)
+_TABLE.update(
+    {
+        name: (params, layout, result)
+        for name, params, layout, result in (
+            line.split("|")
+            for line in """
+covariance|jac m n cost cov work|@jac #jac $m $n $cost @cov #cov @work #work|none
+covariance_unscaled|jac m n cov work|@jac #jac $m $n @cov #cov @work #work|none
+standard_errors|cov n se|@cov #cov $n @se #se|none
+correlation|cov n corr|@cov #cov $n @corr #corr|none
+nelder_mead|f x options work|cb ctx @x #x $options @work #work res|minimum
+powell|f x options work|cb ctx @x #x $options @work #work res|minimum
+""".splitlines()[1:]
+        )
+    }
+)
 # Part 2 C prototypes that the loader table lacks; the loss code is a C uint32, passed as "i".
 _native.PROTOTYPES.update(
     {
