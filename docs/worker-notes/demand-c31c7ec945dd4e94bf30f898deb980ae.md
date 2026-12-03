@@ -27,3 +27,4 @@ The corrected Brent OR and equal-box-bound mutants are both caught. Corrected th
 The 40-case sweep completed: 31 caught and nine missed, with the Brent correction already caught separately and the expansion correction in progress; seven remaining cases are documented equivalents.
 Verified the base comparison with a minimal git diff: only cfg(test) modules changed in src. All 40 listed cases are accounted for (33 caught, seven equivalent); final gate is compiling workspace tests.
 Final gate passed workspace tests and documentation examples; no_std validation is in progress. Mutation evidence is complete for all 40 listed survivors, with no production defect found.
+The gate passed no_std tests, generated docs, and the microcontroller build; Go and C boundary checks remain. Source diff contains only the two authorized test modules.
