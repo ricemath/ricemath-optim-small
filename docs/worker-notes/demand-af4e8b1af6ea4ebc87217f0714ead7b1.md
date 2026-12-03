@@ -16,3 +16,4 @@ Gate rerun with workspace Go caches has passed Rust, no_std, documentation and m
 Go lint reports 0 issues; the full gate is now running Go race tests and benchmarks with workspace caches and temporary builds.
 Go race tests and benchmarks passed; cross-platform Go builds are rebuilding against the new cache. No new code or lint failures have appeared.
 Gate passed Go cross builds, C smoke/example and WebAssembly builds/examples; Python replay failed because its temporary callback links libm built by an incompatible rustc. Inspecting compiler selection without editing protected files.
+The checkout selects stable through rust-toolchain.toml; callback builds run outside the checkout and select another default toolchain. Rerunning with RUSTUP_TOOLCHAIN=stable so both compiler invocations agree.
