@@ -23,3 +23,4 @@ Final mutation verification and gate are still active; no additional implementat
 Final mutation verification and gate are still active; no additional implementation changes are needed while awaiting results.
 Final mutation verification and gate are still active; no additional implementation changes are needed while awaiting results.
 Final mutation verification and gate are still active; no additional implementation changes are needed while awaiting results.
+The corrected Brent OR and equal-box-bound mutants are both caught. Corrected the Nelder-Mead expansion tie test after the final sweep identified its precise comparison; restarted final verification for that case and the gate.
