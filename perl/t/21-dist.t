@@ -20,7 +20,9 @@ skip_all 'make is not installed' if !grep { -x File::Spec->catfile( $_, 'make' )
 # Given a copy of the dist outside the tree, when built, then no file appears in the tree.
 my $temp = tempdir( CLEANUP => 1 );
 open my $manifest, q{<}, "$dist/MANIFEST" or croak "Cannot open MANIFEST: $OS_ERROR";
-my @files = grep { length } map { chomp; $_ } <$manifest>;
+my @lines = <$manifest>;
+chomp @lines;
+my @files = grep { length } @lines;
 close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 for my $name (@files) {
     make_path( dirname("$temp/$name") );
@@ -30,12 +32,28 @@ for my $name (@files) {
 my $start = getcwd();
 chdir $temp or croak "Cannot enter $temp: $OS_ERROR";
 my $perl = $EXECUTABLE_NAME;
-my $makefile = qx{"$perl" Makefile.PL 2>&1};
+
+# Run a command (list form), return its merged output; status is left in $CHILD_ERROR.
+sub run {
+    my (@command) = @_;
+    my $pid = open my $pipe, q{-|};
+    croak "Cannot fork: $OS_ERROR" if !defined $pid;
+    if ( !$pid ) {
+        open STDERR, q{>&}, \*STDOUT or croak "Cannot dup STDERR: $OS_ERROR";
+        exec @command or croak "Cannot run $command[0]: $OS_ERROR";
+    }
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $text = <$pipe>;
+    close $pipe;    ## no critic (InputOutput::RequireCheckedClose) -- status is read from CHILD_ERROR
+    return $text // q{};
+}
+
+my $makefile = run( $perl, 'Makefile.PL' );
 is $CHILD_ERROR, 0, 'perl Makefile.PL works' or diag $makefile;
-my $check = qx{make distcheck 2>&1};
+my $check = run( 'make', 'distcheck' );
 is $CHILD_ERROR, 0, 'make distcheck works' or diag $check;
 unlike $check, qr/Not\ in\ MANIFEST|No\ such\ file/xms, 'distcheck finds no MANIFEST difference';
-my $make = qx{make dist 2>&1};
+my $make = run( 'make', 'dist' );
 is $CHILD_ERROR, 0, 'make dist works' or diag $make;
 my @tarballs = glob 'Math-RiceMath-OptimSmall-*.tar.gz';
 is scalar @tarballs, 1, 'make dist writes one tarball';
