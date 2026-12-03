@@ -3,6 +3,15 @@ use 5.020;
 use strict;
 use warnings;
 ## no critic (Modules::ProhibitMultiplePackages) -- C records need separate layout classes.
+my %schemas = (
+    Options =>
+        't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals',
+    Scalar  => 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop',
+    Bracket => 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations',
+    Detail  =>
+        'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason',
+);
+
 sub typed_field {
     my ( $type, $field ) = @_;
     my ( $t, $key ) = split /:/xms, $field;
@@ -10,68 +19,39 @@ sub typed_field {
 }
 
 sub layout {
-    my ( $type, $schema ) = @_;
-    return map { typed_field( $type, $_ ) } split /\s+/xms, $schema;
+    my $class = (caller)[0];
+    my $type  = $class =~ s/F32\z//xms ? 'float' : 'double';
+    $class =~ s/.*:://xms;
+    return map { typed_field( $type, $_ ) } split /\s+/xms, $schemas{$class};
 }
 
 package Math::RiceMath::OptimSmall::FFI::Options;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'double',
-        't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI::Scalar;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'double', 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI::Bracket;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'double', 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI::Detail;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'double',
-        'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI::OptionsF32;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'float',
-        't:xtol_abs t:xtol_rel t:ftol_abs t:ftol_rel t:gtol uint32:max_iter uint32:max_evals'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI::ScalarF32;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'float', 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI::BracketF32;
 use FFI::Platypus::Record;
-record_layout_1(
-    Math::RiceMath::OptimSmall::FFI::layout(
-        'float', 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations'
-    )
-);
+record_layout_1( Math::RiceMath::OptimSmall::FFI::layout() );
 
 package Math::RiceMath::OptimSmall::FFI;
 use FFI::Platypus;
@@ -205,10 +185,12 @@ sub invoke {
         ->call( @args, $state->{detail} );
     croak $state->{exception}                                             if $state->{failed};
     Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
-    return { map { $_ => $output->$_ }
+    return {
+        map { $_ => $output->$_ }
             $result eq 'Scalar'
         ? qw(x value lo hi iterations evaluations stop)
-        : qw(a b c fa fb fc evaluations) }
+        : qw(a b c fa fb fc evaluations)
+        }
         if $output;
     return { value => $state->{val}, evaluations => $state->{evals} } if $result eq 'derivative';
     return $state->{val}                                              if $result eq 'value';

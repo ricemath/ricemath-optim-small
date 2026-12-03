@@ -47,15 +47,11 @@ Math::RiceMath::OptimSmall - Small, dense numerical optimization through the C l
 
 =head1 DESCRIPTION
 
-Functions are optional exports. Pass arrays as array references; mutable arrays
-are updated in place, including core mutations on error. Matrices are row-major.
-The _f32 forms use float arithmetic. Options are an optional hash reference of
-C option fields, with omitted fields initialized to the precision's defaults.
-
-Scalar callbacks receive a number. Objective callbacks on arrays receive an
-array reference. The Jacobian callback receives input and output array references
-and fills every output entry. Callbacks run synchronously; exceptions are caught
-inside the callback and rethrown unchanged after the C call.
+Optional exports; _f32 uses float arithmetic. Arrays are references; matrices
+are row-major. Mutable arrays preserve C mutations even on errors. Options
+are optional hash references; omitted fields use the C precision's defaults.
+Scalar callbacks take a number; array callbacks take an input array reference.
+Jacobian callbacks also take an output array reference to fill synchronously.
 
 =head1 FUNCTIONS
 
