@@ -4,9 +4,8 @@ Locations use packet lines (Hessian 248/249/267 → 379/380/398); tests are in `
 |---|---|---|
 | bracket:94,101 | `+=` → `*=`, `-=` | `bracket_equal_values_preserve_direction_and_count` requires exactly three calls. |
 | bracket:95 | `>` → `>=` | The same test requires the original direction on equal values. |
-| brent:76 | `>` → `>=` | Unit `previous_step_equal_to_tolerance_uses_golden_step` checks the fallback side and distance. |
+| brent:76,86 | `>` → `>=`, `<` → `<=` | Units `previous_step_equal_to_tolerance_uses_golden_step` and `parabolic_step_equal_to_half_previous_step_is_rejected` require strict step acceptance. |
 | brent:81 | `>` → `>=` | Equivalent: the only changed case has q = 0, and the strict acceptance bound requires abs(p) < 0, which is impossible. |
-| brent:86 | `<` → `<=` | Unit `parabolic_step_equal_to_half_previous_step_is_rejected` checks a vertex exactly at the step limit. |
 | brent:87,88 | `>` → `>=`, `<` → `<=` | Unit `parabolic_vertex_on_either_endpoint_is_rejected` checks both endpoints. |
 | brent:93 (both comparisons) | `<` → `<=` | Unit `exact_endpoint_safety_distance_keeps_parabolic_direction` checks both safety distances. |
 | brent:94,100 | `<` → `<=` | Unit `midpoint_ties_choose_negative_safety_and_golden_steps` checks both midpoint decisions. |
@@ -29,5 +28,4 @@ Locations use packet lines (Hessian 248/249/267 → 379/380/398); tests are in `
 | powell:244 | `*` → `+` | `powell_extrapolation_uses_squared_value_decrease` checks direction replacement for a scaled coupled quadratic. |
 | powell:245 | `<` → `<=` | `powell_zero_extrapolation_test_does_not_replace_direction` checks unchanged directions when the extrapolation expression is exactly zero. |
 Verification used cargo-mutants 27.1.0, two workers and focused targets; the unrestricted sweep stopped after 66/668 cases because its projected runtime exceeded the session.
-The 40-case sweep caught 31; reruns caught corrected Brent update and expansion-tie cases, totaling 33 caught and seven equivalents.
-Production implementations and generated references are unchanged.
+The 40-case sweep caught 31; corrected Brent/expansion reruns brought this to 33 caught and seven equivalents; production code and references are unchanged.
