@@ -551,6 +551,54 @@ pub extern "C" fn rm_optimsmall_powell_work_len(n: usize) -> usize {
 pub extern "C" fn rm_optimsmall_lm_work_len(m: usize, n: usize) -> usize {
     ricemath_optim_small::lm_work_len(m, n)
 }
+macro_rules! gradient_richardson {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,g:*mut $t,g_len:usize,out_evaluations:*mut u32),detail,[f],[x,g,out_evaluations],inputs,{
+        let result = caught(|| ricemath_optim_small::gradient_richardson(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(g,g_len)))?;
+        emit!(count,result,inputs,out_evaluations)
+    }); };
+}
+macro_rules! derivative_richardson {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFn1<$t>,ctx:*mut c_void,x:$t,out:*mut $t,out_evaluations:*mut u32),detail,[f],[out,out_evaluations],inputs,{
+        let result = caught(|| ricemath_optim_small::derivative_richardson(|v| {
+            // SAFETY: the export requires a callable non-unwinding callback and valid ctx.
+            unsafe { f(v,ctx) }
+        },x))?;
+        let (value,count) = result.map_err(|e| fault_of(&e, inputs))?;
+        // SAFETY: export requires aligned writable outputs; null was rejected.
+        unsafe { out.write(value); out_evaluations.write(count); }
+        Ok(())
+    }); };
+}
+macro_rules! hessian {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,hess:*mut $t,hess_len:usize,out_evaluations:*mut u32),detail,[f],[x,hess,out_evaluations],inputs,{
+        let result = caught(|| ricemath_optim_small::hessian_fd(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(hess,hess_len)))?;
+        emit!(count,result,inputs,out_evaluations)
+    }); };
+}
+macro_rules! logdet {
+    ($name:ident,$t:ty) => { slice_export!($name,(l:*const $t,l_len:usize,n:usize,out:*mut $t),detail,[],[l,out],inputs,{
+        let result = caught(|| ricemath_optim_small::cholesky_logdet(slice_ref!(l,l_len),n))?;
+        emit!(count,result,inputs,out)
+    }); };
+}
+macro_rules! inverse {
+    ($name:ident,$t:ty) => { slice_export!($name,(l:*const $t,l_len:usize,n:usize,out:*mut $t,out_len:usize),detail,[],[l,out],inputs,{
+        let result = caught(|| ricemath_optim_small::cholesky_inverse(slice_ref!(l,l_len),n,slice_mut!(out,out_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! rank1 {
+    ($name:ident,$t:ty) => { slice_export!($name,(l:*mut $t,l_len:usize,n:usize,v:*mut $t,v_len:usize),detail,[],[l,v],inputs,{
+        let result = caught(|| ricemath_optim_small::cholesky_rank1_update(slice_mut!(l,l_len),n,slice_mut!(v,v_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+pair! { gradient_richardson,rm_optimsmall_gradient_richardson,rm_optimsmall_gradient_richardson_f32 }
+pair! { derivative_richardson,rm_optimsmall_derivative_richardson,rm_optimsmall_derivative_richardson_f32 }
+pair! { hessian,rm_optimsmall_hessian_fd,rm_optimsmall_hessian_fd_f32 }
+pair! { logdet,rm_optimsmall_cholesky_logdet,rm_optimsmall_cholesky_logdet_f32 }
+pair! { inverse,rm_optimsmall_cholesky_inverse,rm_optimsmall_cholesky_inverse_f32 }
+pair! { rank1,rm_optimsmall_cholesky_rank1_update,rm_optimsmall_cholesky_rank1_update_f32 }
 #[cfg(test)]
 mod tests {
     use super::*;
