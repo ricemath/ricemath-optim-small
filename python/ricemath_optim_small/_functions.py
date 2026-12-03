@@ -67,6 +67,17 @@ class Bracket:
 
 
 @dataclasses.dataclass(frozen=True)
+class Minimum:
+    """Result of a multi-dimensional minimizer."""
+
+    value: float
+    iterations: int
+    evaluations: int
+    jacobians: int
+    stop: Stop
+
+
+@dataclasses.dataclass(frozen=True)
 class Derivative:
     """A derivative and the evaluations it took."""
 
@@ -74,9 +85,9 @@ class Derivative:
     evaluations: int
 
 
-_RESULTS = {"options": Options, "scalar": Scalar, "bracket": Bracket}
+_RESULTS = {"options": Options, "scalar": Scalar, "bracket": Bracket, "minimum": Minimum}
 # Arrays that the C call writes: they are copied back into a list that the caller passes.
-_WRITTEN = {"g", "hess", "jac", "work", "out", "a", "b", "v"}
+_WRITTEN = {"g", "hess", "jac", "work", "out", "a", "b", "v", "x", "cov", "se", "corr"}
 
 # name: (parameter names in C order, C arguments, result). In the C arguments: cb callback,
 # ctx, $p value, @p array, #p its length, res result struct, val float output, evals count.
@@ -95,7 +106,55 @@ _TABLE = {
     "cholesky_logdet": ("l n", "@l #l $n val", "value"),
     "cholesky_inverse": ("l n out", "@l #l $n @out #out", "none"),
     "cholesky_rank1_update": ("l n v", "@l #l $n @v #v", "none"),
+    "covariance": ("jac m n cost cov work", "@jac #jac $m $n $cost @cov #cov @work #work", "none"),
+    "covariance_unscaled": ("jac m n cov work", "@jac #jac $m $n @cov #cov @work #work", "none"),
+    "standard_errors": ("cov n se", "@cov #cov $n @se #se", "none"),
+    "correlation": ("cov n corr", "@cov #cov $n @corr #corr", "none"),
+    "levenberg_marquardt": (
+        "residual jacobian x m options work",
+        "cb:residual cb:jacobian ctx @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_weighted": (
+        "residual jacobian weights x m options work",
+        "cb:residual cb:jacobian ctx @weights #weights @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_fd": (
+        "residual x m options work",
+        "cb:residual ctx @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_robust": (
+        "residual jacobian loss f_scale x m options work",
+        "cb:residual cb:jacobian ctx $loss $f_scale @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "nelder_mead": ("f x options work", "cb ctx @x #x $options @work #work res", "minimum"),
+    "nelder_mead_bounded": (
+        "f x lower upper options work",
+        "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
+        "minimum",
+    ),
+    "powell": ("f x options work", "cb ctx @x #x $options @work #work res", "minimum"),
+    "powell_bounded": (
+        "f x lower upper options work",
+        "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
+        "minimum",
+    ),
 }
+# Part 2 C prototypes that the loader table lacks; the loss code is a C uint32, passed as "i".
+_native.PROTOTYPES.update(
+    {
+        "covariance_unscaled": "p n n n p n p n",
+        "standard_errors": "p n n p n",
+        "correlation": "p n n p n",
+        "levenberg_marquardt_weighted": "fv fv ctx p n p n n options p n minimum",
+        "levenberg_marquardt_robust": "fv fv ctx i t p n n options p n minimum",
+        "nelder_mead_bounded": "fn ctx p n p n p n options p n minimum",
+        "powell_bounded": "fn ctx p n p n p n options p n minimum",
+    }
+)
 
 
 @dataclasses.dataclass
@@ -167,9 +226,10 @@ def _invoke(name: str, values: dict[str, object], *, single: bool) -> object:
     }
     arguments: list[object] = []
     for part, kind in zip(layout.split(), kinds, strict=True):
-        if part == "cb":
-            keep["f"] = _callback(kind, values["f"], state, single=single)
-            arguments.append(keep["f"])
+        if part.startswith("cb"):
+            key = part[3:] or "f"
+            keep[key] = _callback(kind, values[key], state, single=single)
+            arguments.append(keep[key])
         elif part == "ctx":
             arguments.append(None)
         elif part == "$options":
@@ -240,7 +300,35 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
     return function
 
 
+_WORK_LEN = {
+    "nelder_mead_work_len": "n",
+    "powell_work_len": "n",
+    "lm_work_len": "m n",
+    "lm_robust_work_len": "m n",
+}
+
+
+def _make_work_len(name: str, names: list[str]) -> Callable[..., int]:
+    """Make a workspace-length function; the C library has one export for both precisions."""
+    native = getattr(_native.LIB, "rm_optimsmall_" + name)
+    native.argtypes = [c.c_size_t] * len(names)
+    native.restype = c.c_size_t
+
+    def function(*args: int) -> int:
+        return native(*args)
+
+    function.__name__ = function.__qualname__ = name
+    function.__doc__ = f"Call `rm_optimsmall_{name}` (arguments: {', '.join(names)})."
+    function.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
+    )
+    return function
+
+
 PUBLIC = {}
+for _name, _params in _WORK_LEN.items():
+    _function = _make_work_len(_name, _params.split())
+    PUBLIC[_name] = PUBLIC[_name + "_f32"] = _function
 for _name in _TABLE:
     for _single in (False, True):
         _function = _make(_name, single=_single)
