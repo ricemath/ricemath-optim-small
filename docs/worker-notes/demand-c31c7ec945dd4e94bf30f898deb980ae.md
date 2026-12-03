@@ -29,3 +29,4 @@ Verified the base comparison with a minimal git diff: only cfg(test) modules cha
 Final gate passed workspace tests and documentation examples; no_std validation is in progress. Mutation evidence is complete for all 40 listed survivors, with no production defect found.
 The gate passed no_std tests, generated docs, and the microcontroller build; Go and C boundary checks remain. Source diff contains only the two authorized test modules.
 Gate reached Go staticcheck and failed on its read-only default cache; rerunning with writable caches under target and no configuration changes.
+The cache-adjusted gate has passed all Rust checks again and is building Go's writable cache; awaiting Go lint, race tests, cross builds, and C smoke checks.
