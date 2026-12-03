@@ -5,49 +5,54 @@ use warnings;
 ## no critic (Modules::ProhibitMultiplePackages) -- C records need separate layout classes.
 package Math::RiceMath::OptimSmall::FFI::Options;
 use FFI::Platypus::Record;
-record_layout_1( map { 'double' => $_ } qw(xtol_abs xtol_rel ftol_abs ftol_rel gtol),
-    map { 'uint32' => $_ } qw(max_iter max_evals) );
+record_layout_1( ( map { ( 'double' => $_ ) } qw(xtol_abs xtol_rel ftol_abs ftol_rel gtol) ),
+    ( map { ( 'uint32' => $_ ) } qw(max_iter max_evals) ) );
 
 package Math::RiceMath::OptimSmall::FFI::Scalar;
 use FFI::Platypus::Record;
 record_layout_1(
-    map { 'double' => $_ } qw(x value lo hi),
-    map { 'uint32' => $_ } qw(iterations evaluations),
-    map { 'sint32' => $_ } qw(stop)
+    ( map { ( 'double' => $_ ) } qw(x value lo hi) ),
+    ( map { ( 'uint32' => $_ ) } qw(iterations evaluations) ),
+    ( map { ( 'sint32' => $_ ) } qw(stop) )
 );
 
 package Math::RiceMath::OptimSmall::FFI::Bracket;
 use FFI::Platypus::Record;
-record_layout_1( map { 'double' => $_ } qw(a b c fa fb fc),
-    map { 'uint32' => $_ } qw(evaluations) );
+record_layout_1(
+    ( map { ( 'double' => $_ ) } qw(a b c fa fb fc) ),
+    ( map { ( 'uint32' => $_ ) } qw(evaluations) )
+);
 
 package Math::RiceMath::OptimSmall::FFI::Detail;
 use FFI::Platypus::Record;
 record_layout_1(
-    map { 'sint32'      => $_ } qw(code),
-    map { 'uint32'      => $_ } qw(set),
-    map { 'uint64'      => $_ } qw(expected found index),
-    map { 'double'      => $_ } qw(expected_value found_value),
-    map { 'string(32)'  => $_ } qw(field),
-    map { 'string(128)' => $_ } qw(reason)
+    ( map { ( 'sint32'      => $_ ) } qw(code) ),
+    ( map { ( 'uint32'      => $_ ) } qw(set) ),
+    ( map { ( 'uint64'      => $_ ) } qw(expected found index) ),
+    ( map { ( 'double'      => $_ ) } qw(expected_value found_value) ),
+    ( map { ( 'string(32)'  => $_ ) } qw(field) ),
+    ( map { ( 'string(128)' => $_ ) } qw(reason) )
 );
 
 package Math::RiceMath::OptimSmall::FFI::OptionsF32;
 use FFI::Platypus::Record;
-record_layout_1( map { 'float' => $_ } qw(xtol_abs xtol_rel ftol_abs ftol_rel gtol),
-    map { 'uint32' => $_ } qw(max_iter max_evals) );
+record_layout_1( ( map { ( 'float' => $_ ) } qw(xtol_abs xtol_rel ftol_abs ftol_rel gtol) ),
+    ( map { ( 'uint32' => $_ ) } qw(max_iter max_evals) ) );
 
 package Math::RiceMath::OptimSmall::FFI::ScalarF32;
 use FFI::Platypus::Record;
 record_layout_1(
-    map { 'float'  => $_ } qw(x value lo hi),
-    map { 'uint32' => $_ } qw(iterations evaluations),
-    map { 'sint32' => $_ } qw(stop)
+    ( map { ( 'float'  => $_ ) } qw(x value lo hi) ),
+    ( map { ( 'uint32' => $_ ) } qw(iterations evaluations) ),
+    ( map { ( 'sint32' => $_ ) } qw(stop) )
 );
 
 package Math::RiceMath::OptimSmall::FFI::BracketF32;
 use FFI::Platypus::Record;
-record_layout_1( map { 'float' => $_ } qw(a b c fa fb fc), map { 'uint32' => $_ } qw(evaluations) );
+record_layout_1(
+    ( map { ( 'float'  => $_ ) } qw(a b c fa fb fc) ),
+    ( map { ( 'uint32' => $_ ) } qw(evaluations) )
+);
 
 package Math::RiceMath::OptimSmall::FFI;
 use FFI::Platypus;
@@ -81,7 +86,8 @@ sub record_class {
 }
 
 sub callback {
-    my ( $native, $t, $pack, $token, $function, $state ) = @_;
+    my ( $token,  $function, $state ) = @_;
+    my ( $native, $t,        $pack )  = @{$state}{qw(native t pack)};
     return $native->closure(
         sub {
             my ( $ptr, $n, $out, $len ) = @_;
@@ -94,6 +100,10 @@ sub callback {
                         ? $ptr
                         : $native->cast( 'opaque', "$t\[$n\]", $ptr );
                     $answer = $token eq '3' ? $function->( $input, $r ) : $function->($input);
+                    if ( $token eq '3' ) {
+                        @{$r} = map { defined $r->[$_] ? 0 + $r->[$_] : 0 + 'NaN' } 0 .. $len - 1;
+                    }
+                    else { $answer = 0 + $answer; }
                     1;
                 };
                 if ( !$ok ) { $state->{exception} = $EVAL_ERROR; $state->{failed} = 1; }
@@ -109,7 +119,9 @@ sub callback {
 }
 
 sub argument {
-    my ( $token, $values, $buffers, $arrays, $keep, $state, $output, $single, $detail ) = @_;
+    my ( $token, $state ) = @_;
+    my ( $values, $buffers, $arrays, $keep, $output, $single, $detail )
+        = @{$state}{qw(values buffers arrays keep output single detail)};
     my $native = library();
     my $t      = $single ? 'float' : 'double';
     my $pack   = $single ? 'f*'    : 'd*';
@@ -121,7 +133,7 @@ sub argument {
             3 => '(opaque,size_t,opaque,size_t,opaque)->void'
         );
         $type  = $signature{$token};
-        $value = callback( $native, $t, $pack, $token, $values->{f}, $state );
+        $value = callback( $token, $values->{f}, $state );
         push @{$keep}, $value;
         return ( $type, $value );
     }
@@ -183,10 +195,10 @@ sub invoke {
     my $output
         = $result =~ /\A(?:Scalar|Bracket)\z/xms ? record_class( $result, $single )->new : undef;
 
+    @{$state}{qw(values buffers arrays keep output single detail native t pack)}
+        = ( \%values, \%buffers, \%arrays, \@keep, $output, $single, $detail, $native, $t, $pack );
     for my $token ( split /\s+/xms, $layout ) {
-        my ( $type, $value )
-            = argument( $token, \%values, \%buffers, \%arrays, \@keep, $state, $output, $single,
-            $detail );
+        my ( $type, $value ) = argument( $token, $state );
         push @types, $type;
         push @args,  $value;
     }
