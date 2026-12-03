@@ -8,11 +8,16 @@ use English qw(-no_match_vars);
 use Carp    qw(croak);
 
 # Given two inputs per precision, when each function runs, then the Rust core bits agree.
-# The bits in __DATA__ were recorded from one run of the Rust core through the C library.
+# The bits in __DATA__ were recorded from one run of direct Rust core calls (both precisions).
 sub arguments {
-    my ( $name, $z ) = @_;
-    my $quad = sub { return ( $_[0][0] - $z )**2 + ( $_[0][1] + $z )**2; };
-    my $res  = sub { $_[1][0] = $_[0][0] - $z; $_[1][1] = 2 * ( $_[0][0] - $z ); return; };
+    my ( $name, $z, $single ) = @_;
+    my $round = sub { return $single ? unpack( 'f', pack 'f', $_[0] ) : $_[0]; };
+    my $quad = sub {
+        my $a = $round->( $_[0][0] - $z );
+        my $b = $round->( $_[0][1] + $z );
+        return $round->( $round->($a * $a) + $round->($b * $b) );
+    };
+    my $res  = sub { $_[1][0] = $round->( $_[0][0] - $z ); $_[1][1] = $round->( 2 * $_[1][0] ); return; };
     my $jac  = sub { $_[1][0] = 1; $_[1][1] = 2; return; };
     my $cov  = [ 4 * $z, $z, $z, 9 * $z ];
     my %work = (
@@ -21,18 +26,17 @@ sub arguments {
         lm          => 16,
         lm_robust   => 21,
     );
-    my $simplex = [ $quad, [ 0, 0 ], undef ];
-    my $lm      = [ $res,  $jac,      [0], 2, undef, [ (0) x $work{lm} ] ];
+        my $lm      = [ $res,  $jac,      [0], 2, undef, [ (0) x $work{lm} ] ];
     my $box     = [ [ -5 * $z, -5 * $z ], [ 5 * $z, 5 * $z ] ];
     return {
         covariance          => [ [ 1, 0, 0, 1, 1, 1 ],              3, 2, $z, [ (0) x 4 ], [ (0) x 6 ] ],
-        covariance_unscaled => [ [ 1, 0, 0, 1, 1, 1 ],              3, 2, [ (0) x 4 ], [ (0) x 6 ] ],
+        covariance_unscaled => [ [ $z, 0, 0, $z, $z, $z ],              3, 2, [ (0) x 4 ], [ (0) x 6 ] ],
         standard_errors     => [ $cov,                              2, [ 0, 0 ] ],
         correlation         => [ $cov,                              2, [ (0) x 4 ] ],
-        lm_work_len         => [ 3,                                 2 ],
-        lm_robust_work_len  => [ 3,                                 2 ],
-        nelder_mead_work_len => [2],
-        powell_work_len     => [2],
+        lm_work_len         => [ 3,                                 $z ],
+        lm_robust_work_len  => [ 3,                                 $z ],
+        nelder_mead_work_len => [$z],
+        powell_work_len     => [$z],
         levenberg_marquardt => $lm,
         levenberg_marquardt_weighted =>
             [ $res, $jac, [ 1, 2 ], [0], 2, undef, [ (0) x $work{lm} ] ],
@@ -56,13 +60,18 @@ my @names = qw(covariance covariance_unscaled standard_errors correlation lm_wor
 for my $case ( map { my $n = $_; map { my $s = $_; map { "$s $_ $n" } 1, 2 } 0, 1 } @names ) {
     my ( $single, $z, $name ) = split /\s+/xms, $case;
     my $expected = $want{$case};
-    my $args   = arguments( $name, $z );
+    my $args   = arguments( $name, $z, $single );
     my $public = $name . ( $single ? '_f32' : q{} );
     my $result = Math::RiceMath::OptimSmall->can($public)->( @{$args} );
-    my @values = map { ref $_ eq 'ARRAY' ? @{$_} : () } @{$args};
-    push @values, ref $result eq 'HASH' ? @{$result}{qw(value iterations evaluations jacobians stop)}
-        : defined $result               ? ($result)
-        :                                 ();
+    my @values;
+    if ( $name =~ /\A(?:covariance|standard_errors|correlation)/xms ) {
+        my $index = $name eq 'covariance' ? 4 : $name eq 'covariance_unscaled' ? 3 : 2;
+        @values = @{ $args->[$index] };
+    }
+    elsif ( ref $result eq 'HASH' ) {
+        @values = ( @{ $result->{x} }, @{$result}{qw(value iterations evaluations jacobians stop)} );
+    }
+    else { @values = ($result); }
     my @hex = map { unpack $single ? 'H8' : 'H16', scalar reverse pack $single ? 'f<' : 'd<', $_ }
         @values;
     is join( q{,}, @hex ), $expected, "$public input $z core bits";
