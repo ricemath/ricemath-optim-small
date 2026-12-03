@@ -13,3 +13,4 @@ Gate reached Go staticcheck, then failed on its read-only default cache outside 
 Full gate rerun is using a writable /tmp cache; all implementation and regression tests are complete. Waiting for the remaining integration checks without changing sources.
 Writable-cache gate passed staticcheck and golangci-lint with zero issues. Go race tests and benchmarks are running before cross builds and final C checks.
 Go race tests and benchmarks passed. Cross builds are still compiling in the fresh writable cache; no new failures and no further changes to source files.
+- 2026-12-03T06:04:49Z launcher: no commit for 61 s; 558 s elapsed. Files changed so far: docs/worker-notes/demand-c7608e4c06744affaebbd3ecb4ed3385.md, tests/check_lints.rs, tools/gate.sh, tools/lint/check_lints.py.
