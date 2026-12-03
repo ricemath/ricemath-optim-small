@@ -3,3 +3,4 @@ Preserve the authorized file scope and add C exports only where the packet permi
 Start with focused failing tests, then validate Python lint and the full project gate.
 Keep per-call error details and callback exceptions intact across the C boundary.
 Added initial contract and callback tests; import currently fails until the native release build completes. Fixed loader diagnostics, callback containment, vector writes, and package lint structure; next compare all 26 wrappers with core results.
+The first native build exposed six inherited calls to nonexistent root re-exports; corrected them to diff/linalg module paths. Added C smoke coverage and API documentation for all six appended export pairs.

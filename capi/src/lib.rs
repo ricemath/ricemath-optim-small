@@ -553,13 +553,13 @@ pub extern "C" fn rm_optimsmall_lm_work_len(m: usize, n: usize) -> usize {
 }
 macro_rules! gradient_richardson {
     ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,g:*mut $t,g_len:usize,out_evaluations:*mut u32),detail,[f],[x,g,out_evaluations],inputs,{
-        let result = caught(|| ricemath_optim_small::gradient_richardson(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(g,g_len)))?;
+        let result = caught(|| ricemath_optim_small::diff::gradient_richardson(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(g,g_len)))?;
         emit!(count,result,inputs,out_evaluations)
     }); };
 }
 macro_rules! derivative_richardson {
     ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFn1<$t>,ctx:*mut c_void,x:$t,out:*mut $t,out_evaluations:*mut u32),detail,[f],[out,out_evaluations],inputs,{
-        let result = caught(|| ricemath_optim_small::derivative_richardson(|v| {
+        let result = caught(|| ricemath_optim_small::diff::derivative_richardson(|v| {
             // SAFETY: the export requires a callable non-unwinding callback and valid ctx.
             unsafe { f(v,ctx) }
         },x))?;
@@ -571,25 +571,25 @@ macro_rules! derivative_richardson {
 }
 macro_rules! hessian {
     ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnN<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,hess:*mut $t,hess_len:usize,out_evaluations:*mut u32),detail,[f],[x,hess,out_evaluations],inputs,{
-        let result = caught(|| ricemath_optim_small::hessian_fd(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(hess,hess_len)))?;
+        let result = caught(|| ricemath_optim_small::diff::hessian_fd(callback_n!(f,ctx),slice_mut!(x,x_len),slice_mut!(hess,hess_len)))?;
         emit!(count,result,inputs,out_evaluations)
     }); };
 }
 macro_rules! logdet {
     ($name:ident,$t:ty) => { slice_export!($name,(l:*const $t,l_len:usize,n:usize,out:*mut $t),detail,[],[l,out],inputs,{
-        let result = caught(|| ricemath_optim_small::cholesky_logdet(slice_ref!(l,l_len),n))?;
+        let result = caught(|| ricemath_optim_small::linalg::cholesky_logdet(slice_ref!(l,l_len),n))?;
         emit!(count,result,inputs,out)
     }); };
 }
 macro_rules! inverse {
     ($name:ident,$t:ty) => { slice_export!($name,(l:*const $t,l_len:usize,n:usize,out:*mut $t,out_len:usize),detail,[],[l,out],inputs,{
-        let result = caught(|| ricemath_optim_small::cholesky_inverse(slice_ref!(l,l_len),n,slice_mut!(out,out_len)))?;
+        let result = caught(|| ricemath_optim_small::linalg::cholesky_inverse(slice_ref!(l,l_len),n,slice_mut!(out,out_len)))?;
         emit!(unit,result,inputs)
     }); };
 }
 macro_rules! rank1 {
     ($name:ident,$t:ty) => { slice_export!($name,(l:*mut $t,l_len:usize,n:usize,v:*mut $t,v_len:usize),detail,[],[l,v],inputs,{
-        let result = caught(|| ricemath_optim_small::cholesky_rank1_update(slice_mut!(l,l_len),n,slice_mut!(v,v_len)))?;
+        let result = caught(|| ricemath_optim_small::linalg::cholesky_rank1_update(slice_mut!(l,l_len),n,slice_mut!(v,v_len)))?;
         emit!(unit,result,inputs)
     }); };
 }

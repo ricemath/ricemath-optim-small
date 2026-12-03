@@ -9,13 +9,12 @@ import sys
 from pathlib import Path
 
 import pytest
-
 import ricemath_optim_small as optim
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_public_contract():
+def test_public_contract() -> None:
     """Given the stubs, when inspected, then exports and parameter names agree."""
     tree = ast.parse((ROOT / "python/ricemath_optim_small/__init__.pyi").read_text())
     definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
@@ -30,7 +29,7 @@ def test_public_contract():
         optim.options_default().max_iter = 1
 
 
-def test_missing_library(tmp_path):
+def test_missing_library(tmp_path: Path) -> None:
     """Given a missing override, when imported, then the loader names both locations."""
     missing = tmp_path / "absent.so"
     result = subprocess.run(
@@ -60,11 +59,11 @@ def test_missing_library(tmp_path):
         ("jacobian_fd", [[2.0], [2.0], [0.0], [0.0]]),
     ],
 )
-def test_callback_exception(name, arguments, *, single):
+def test_callback_exception(name: str, arguments: list, *, single: bool) -> None:
     """Given a failing callable, when C calls it, then the original exception survives."""
     error = LookupError("callback failed")
 
-    def fail(*_args):
+    def fail(*_args: object) -> None:
         raise error
 
     with pytest.raises(LookupError) as caught:
