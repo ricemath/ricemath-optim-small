@@ -3,84 +3,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TypeAlias
 
-__all__ = [
-    "Bracket",
-    "Derivative",
-    "InvalidInputError",
-    "IterationLimitError",
-    "LibraryNotFoundError",
-    "Minimum",
-    "NonFiniteValueError",
-    "NotPositiveDefiniteError",
-    "NullPointerError",
-    "OptimSmallError",
-    "Options",
-    "PanicError",
-    "Scalar",
-    "Stop",
-    "UnknownError",
-    "__version__",
-    "bracket_min",
-    "bracket_min_f32",
-    "brent_min",
-    "brent_min_f32",
-    "cholesky_factor",
-    "cholesky_factor_f32",
-    "cholesky_inverse",
-    "cholesky_inverse_f32",
-    "cholesky_logdet",
-    "cholesky_logdet_f32",
-    "cholesky_rank1_update",
-    "cholesky_rank1_update_f32",
-    "cholesky_solve",
-    "cholesky_solve_f32",
-    "correlation",
-    "correlation_f32",
-    "covariance",
-    "covariance_f32",
-    "covariance_unscaled",
-    "covariance_unscaled_f32",
-    "derivative_richardson",
-    "derivative_richardson_f32",
-    "golden",
-    "golden_f32",
-    "gradient_fd",
-    "gradient_fd_f32",
-    "gradient_richardson",
-    "gradient_richardson_f32",
-    "hessian_fd",
-    "hessian_fd_f32",
-    "jacobian_fd",
-    "jacobian_fd_f32",
-    "levenberg_marquardt",
-    "levenberg_marquardt_f32",
-    "levenberg_marquardt_fd",
-    "levenberg_marquardt_fd_f32",
-    "levenberg_marquardt_robust",
-    "levenberg_marquardt_robust_f32",
-    "levenberg_marquardt_weighted",
-    "levenberg_marquardt_weighted_f32",
-    "lm_robust_work_len",
-    "lm_robust_work_len_f32",
-    "lm_work_len",
-    "lm_work_len_f32",
-    "nelder_mead",
-    "nelder_mead_bounded",
-    "nelder_mead_bounded_f32",
-    "nelder_mead_f32",
-    "nelder_mead_work_len",
-    "nelder_mead_work_len_f32",
-    "options_default",
-    "options_default_f32",
-    "powell",
-    "powell_bounded",
-    "powell_bounded_f32",
-    "powell_f32",
-    "powell_work_len",
-    "powell_work_len_f32",
-    "standard_errors",
-    "standard_errors_f32",
-]
 __version__: str
 
 class OptimSmallError(Exception):
@@ -191,22 +113,18 @@ def cholesky_inverse(l: Sequence[float], n: int, out: list[float]) -> None: ...
 def cholesky_inverse_f32(l: Sequence[float], n: int, out: list[float]) -> None: ...
 def cholesky_rank1_update(l: list[float], n: int, v: list[float]) -> None: ...
 def cholesky_rank1_update_f32(l: list[float], n: int, v: list[float]) -> None: ...
-def covariance(
-    jac: Sequence[float], m: int, n: int, cost: float, cov: list[float], work: list[float]
-) -> None: ...
-def covariance_f32(
-    jac: Sequence[float], m: int, n: int, cost: float, cov: list[float], work: list[float]
-) -> None: ...
-def covariance_unscaled(
-    jac: Sequence[float], m: int, n: int, cov: list[float], work: list[float]
-) -> None: ...
-def covariance_unscaled_f32(
-    jac: Sequence[float], m: int, n: int, cov: list[float], work: list[float]
-) -> None: ...
-def standard_errors(cov: Sequence[float], n: int, se: list[float]) -> None: ...
-def standard_errors_f32(cov: Sequence[float], n: int, se: list[float]) -> None: ...
-def correlation(cov: Sequence[float], n: int, corr: list[float]) -> None: ...
-def correlation_f32(cov: Sequence[float], n: int, corr: list[float]) -> None: ...
+
+Buffer: TypeAlias = list[float]
+Vector: TypeAlias = Sequence[float]
+
+def covariance(jac: Vector, m: int, n: int, cost: float, cov: Buffer, work: Buffer) -> None: ...
+def covariance_f32(jac: Vector, m: int, n: int, cost: float, cov: Buffer, work: Buffer) -> None: ...
+def covariance_unscaled(jac: Vector, m: int, n: int, cov: Buffer, work: Buffer) -> None: ...
+def covariance_unscaled_f32(jac: Vector, m: int, n: int, cov: Buffer, work: Buffer) -> None: ...
+def standard_errors(cov: Vector, n: int, se: Buffer) -> None: ...
+def standard_errors_f32(cov: Vector, n: int, se: Buffer) -> None: ...
+def correlation(cov: Vector, n: int, corr: Buffer) -> None: ...
+def correlation_f32(cov: Vector, n: int, corr: Buffer) -> None: ...
 def lm_work_len(m: int, n: int) -> int: ...
 def lm_work_len_f32(m: int, n: int) -> int: ...
 def lm_robust_work_len(m: int, n: int) -> int: ...
@@ -216,88 +134,88 @@ def nelder_mead_work_len_f32(n: int) -> int: ...
 def powell_work_len(n: int) -> int: ...
 def powell_work_len_f32(n: int) -> int: ...
 def levenberg_marquardt(
-    residual: FnVec, jacobian: FnVec, x: list[float], m: int, options: Options, work: list[float]
+    residual: FnVec, jacobian: FnVec, x: Buffer, m: int, options: Options, work: Buffer
 ) -> Minimum: ...
 def levenberg_marquardt_f32(
-    residual: FnVec, jacobian: FnVec, x: list[float], m: int, options: Options, work: list[float]
+    residual: FnVec, jacobian: FnVec, x: Buffer, m: int, options: Options, work: Buffer
 ) -> Minimum: ...
 def levenberg_marquardt_weighted(
     residual: FnVec,
     jacobian: FnVec,
-    weights: Sequence[float],
-    x: list[float],
+    weights: Vector,
+    x: Buffer,
     m: int,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
 def levenberg_marquardt_weighted_f32(
     residual: FnVec,
     jacobian: FnVec,
-    weights: Sequence[float],
-    x: list[float],
+    weights: Vector,
+    x: Buffer,
     m: int,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
 def levenberg_marquardt_fd(
-    residual: FnVec, x: list[float], m: int, options: Options, work: list[float]
+    residual: FnVec, x: Buffer, m: int, options: Options, work: Buffer
 ) -> Minimum: ...
 def levenberg_marquardt_fd_f32(
-    residual: FnVec, x: list[float], m: int, options: Options, work: list[float]
+    residual: FnVec, x: Buffer, m: int, options: Options, work: Buffer
 ) -> Minimum: ...
 def levenberg_marquardt_robust(
     residual: FnVec,
     jacobian: FnVec,
     loss: int,
     f_scale: float,
-    x: list[float],
+    x: Buffer,
     m: int,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
 def levenberg_marquardt_robust_f32(
     residual: FnVec,
     jacobian: FnVec,
     loss: int,
     f_scale: float,
-    x: list[float],
+    x: Buffer,
     m: int,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
-def nelder_mead(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
-def nelder_mead_f32(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
+def nelder_mead(f: FnN, x: Buffer, options: Options, work: Buffer) -> Minimum: ...
+def nelder_mead_f32(f: FnN, x: Buffer, options: Options, work: Buffer) -> Minimum: ...
 def nelder_mead_bounded(
     f: FnN,
-    x: list[float],
-    lower: Sequence[float],
-    upper: Sequence[float],
+    x: Buffer,
+    lower: Vector,
+    upper: Vector,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
 def nelder_mead_bounded_f32(
     f: FnN,
-    x: list[float],
-    lower: Sequence[float],
-    upper: Sequence[float],
+    x: Buffer,
+    lower: Vector,
+    upper: Vector,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
-def powell(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
-def powell_f32(f: FnN, x: list[float], options: Options, work: list[float]) -> Minimum: ...
+def powell(f: FnN, x: Buffer, options: Options, work: Buffer) -> Minimum: ...
+def powell_f32(f: FnN, x: Buffer, options: Options, work: Buffer) -> Minimum: ...
 def powell_bounded(
     f: FnN,
-    x: list[float],
-    lower: Sequence[float],
-    upper: Sequence[float],
+    x: Buffer,
+    lower: Vector,
+    upper: Vector,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
 def powell_bounded_f32(
     f: FnN,
-    x: list[float],
-    lower: Sequence[float],
-    upper: Sequence[float],
+    x: Buffer,
+    lower: Vector,
+    upper: Vector,
     options: Options,
-    work: list[float],
+    work: Buffer,
 ) -> Minimum: ...
