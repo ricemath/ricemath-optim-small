@@ -71,7 +71,7 @@ static void API(extra_checks, S)(void) { API(options,S) o = {0}; API(minimum,S) 
     CHECK(API(covariance_unscaled,S)(j,6,3,2,cov,4,w,6,&d)==0); CHECK(isfinite(cov[0]) && isfinite(cov[3])); \
     CHECK(API(standard_errors,S)(cov,4,2,se,2,&d)==0); CHECK(se[0]>0 && se[1]>0); \
     CHECK(API(correlation,S)(cov,4,2,corr,4,&d)==0); CHECK(fabs((double)corr[0]-1.0)<(tol)); \
-    CHECK(API(standard_errors,S)(cov,4,2,NULL,2,&d)==261); \
+    CHECK(API(standard_errors,S)(cov,4,2,NULL,2,&d)==1029); \
     CHECK(API(nelder_mead_bounded,S)(API(bowl,S),NULL,x,2,lo,2,hi,2,&o,w,rm_optimsmall_nelder_mead_work_len(2),&out,NULL)==0); CHECK(fabs((double)x[0]-1.0)<(tol)); \
     x[0]=0; x[1]=0; CHECK(API(powell_bounded,S)(API(bowl,S),NULL,x,2,lo,2,hi,2,&o,w,rm_optimsmall_powell_work_len(2),&out,NULL)==0); CHECK(fabs((double)x[1]+2.0)<(tol)); \
     x[0]=0; x[1]=0; CHECK(API(levenberg_marquardt_weighted,S)(API(residual,S),API(jac,S),NULL,wt,3,x,2,3,&o,w,rm_optimsmall_lm_work_len(3,2)+3,&out,NULL)==0); CHECK(fabs((double)x[0]-1.0)<(tol)); \
