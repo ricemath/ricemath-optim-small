@@ -11,3 +11,4 @@ Full gate stopped in Go staticcheck: its default cache is read-only. Rerunning t
 Awaiting the remaining full-gate checks; no source behavior changes were needed beyond formatting the two Perl tests.
 Writable-cache rerun passed Go lint but the Go race build exhausted temporary storage. Checking filesystem capacity to select a writable temporary directory for the unchanged gate.
 Temporary /tmp filesystem filled during Go race compilation; checkout filesystem has ample space. Rerunning with GOTMPDIR, GOCACHE and XDG_CACHE_HOME in ignored target/, leaving Perl dist temp copies outside the tree.
+Gate rerun with workspace Go caches has passed Rust, no_std, documentation and microcontroller builds; it is rebuilding Go checks with the writable cache.
