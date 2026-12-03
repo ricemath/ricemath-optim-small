@@ -50,4 +50,4 @@ def test_documented_api() -> None:
             "\n".join(line.split("|")[1] for line in api.splitlines() if line.startswith("| ")),
         )
     )
-    assert set(optim.__all__) <= table_names
+    assert set(vars(optim)["__all__"]) <= table_names
