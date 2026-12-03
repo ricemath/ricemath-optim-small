@@ -280,7 +280,9 @@ fn row_options<'a>(get: &impl Fn(&str) -> &'a str, name: &str, single: bool) -> 
     let set = |o: &mut [f64; 7], from: &str, to: &[usize]| {
         if from != "-" {
             for i in to {
-                o.get_mut(*i).map_or((), |s| *s = num(from));
+                if let Some(value) = o.get_mut(*i) {
+                    *value = num(from);
+                }
             }
         }
     };
