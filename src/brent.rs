@@ -241,3 +241,72 @@ pub fn brent_min<T: Float, F: FnMut(T) -> T>(
         search.update(u, fu);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Search;
+
+    // Three points on (x - target)^2 give an exact interpolating vertex.
+    fn parabola(target: f64, lo: f64, hi: f64) -> Search<f64> {
+        Search {
+            lo,
+            hi,
+            x: 0.0,
+            w: -1.0,
+            v: 1.0,
+            fx: target * target,
+            fw: (-1.0 - target) * (-1.0 - target),
+            fv: (1.0 - target) * (1.0 - target),
+            d: 0.25,
+            e: 4.0,
+        }
+    }
+
+    #[test]
+    fn previous_step_equal_to_tolerance_uses_golden_step() {
+        let mut s = parabola(0.0, -2.0, 2.0);
+        s.e = 0.5;
+        assert!(s.trial(0.0, 0.5, 1.0) < -0.7);
+    }
+
+    #[test]
+    fn parabolic_step_equal_to_half_previous_step_is_rejected() {
+        let mut s = parabola(0.5, -2.0, 2.0);
+        s.e = 1.0;
+        assert!(s.trial(0.0, 0.125, 0.25) < 0.0);
+    }
+
+    #[test]
+    fn parabolic_vertex_on_either_endpoint_is_rejected() {
+        let mut left = parabola(-0.25, -0.25, 2.0);
+        assert!(left.trial(0.875, 0.0625, 0.125) > 0.5);
+        let mut right = parabola(0.25, -2.0, 0.25);
+        assert!(right.trial(-0.875, 0.0625, 0.125) < -0.5);
+    }
+
+    #[test]
+    fn exact_endpoint_safety_distance_keeps_parabolic_direction() {
+        let mut left = parabola(-0.25, -1.25, 2.0);
+        assert_eq!(left.trial(0.375, 0.5, 1.0), -0.5);
+        let mut right = parabola(0.25, -2.0, 1.25);
+        assert_eq!(right.trial(-0.375, 0.5, 1.0), 0.5);
+    }
+
+    #[test]
+    fn midpoint_ties_choose_negative_safety_and_golden_steps() {
+        let mut safety = parabola(0.875, -1.0, 1.0);
+        assert_eq!(safety.trial(0.0, 0.125, 0.25), -0.125);
+        let mut golden = parabola(0.0, -1.0, 1.0);
+        golden.e = 0.0;
+        assert!(golden.trial(0.0, 0.125, 0.25) < 0.0);
+    }
+
+    #[test]
+    fn first_rejected_trial_replaces_duplicate_interpolation_point() {
+        let mut s = parabola(0.0, -2.0, 2.0);
+        s.w = s.x;
+        s.fw = s.fx;
+        s.update(0.5, 2.0);
+        assert_eq!((s.w, s.fw), (0.5, 2.0));
+    }
+}
