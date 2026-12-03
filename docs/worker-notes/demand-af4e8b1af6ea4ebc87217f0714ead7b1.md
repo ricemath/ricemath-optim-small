@@ -4,3 +4,4 @@ Fix only authorized Perl documentation/example/test files as needed.
 Run focused Perl checks and the declared gate; record outcomes here.
 Reproduced perltidy failures in 20-docs.t and 21-dist.t; prior complex-map and backtick findings are already fixed. Applied the configured formatter to both tests.
 Focused tests pass: 20-docs.t and 21-dist.t, 71 assertions; perlcritic and perltidy checks pass. An isolated document mutation failed as expected and named output line 1. The full gate is running.
+README comparison with the dependency head confirms exactly one Perl sentence was added. Full gate has passed lint stages and is building the Rust tests; no distribution artifacts were left by the focused dist test.
