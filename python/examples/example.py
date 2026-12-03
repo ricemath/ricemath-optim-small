@@ -32,24 +32,24 @@ def main() -> None:
     )
     defaults = optim.options_default()
     options = optim.Options(
-        1e-10, 1e-10, defaults.ftol_abs, defaults.ftol_rel,
-        defaults.gtol, defaults.max_iter, defaults.max_evals,
+        1e-10,
+        1e-10,
+        defaults.ftol_abs,
+        defaults.ftol_rel,
+        defaults.gtol,
+        defaults.max_iter,
+        defaults.max_evals,
     )
     x = [-1.2, 1.0]
-    minimum = optim.nelder_mead(
-        rosenbrock, x, options, [0.0] * optim.nelder_mead_work_len(2)
-    )
+    minimum = optim.nelder_mead(rosenbrock, x, options, [0.0] * optim.nelder_mead_work_len(2))
     sys.stdout.write(
-        f"nelder_mead: {x[0]:.15g} {x[1]:.15g} "
-        f"{minimum.value:.15g} {minimum.evaluations}\n"
+        f"nelder_mead: {x[0]:.15g} {x[1]:.15g} {minimum.value:.15g} {minimum.evaluations}\n"
     )
     p = [0.0, 0.0]
     minimum = optim.levenberg_marquardt_fd(
         residual, p, 4, defaults, [0.0] * optim.lm_work_len(4, 2)
     )
-    sys.stdout.write(
-        f"levenberg_marquardt_fd: {p[0]:.15g} {p[1]:.15g} {minimum.value:.15g}\n"
-    )
+    sys.stdout.write(f"levenberg_marquardt_fd: {p[0]:.15g} {p[1]:.15g} {minimum.value:.15g}\n")
     r0 = [0.0] * 4
     residual(tuple(p), r0)
     jac = [0.0] * 8
@@ -63,8 +63,13 @@ def main() -> None:
         f"{scalar.iterations} {scalar.evaluations} {int(scalar.stop)}\n"
     )
     limited = optim.Options(
-        defaults.xtol_abs, defaults.xtol_rel, defaults.ftol_abs, defaults.ftol_rel,
-        defaults.gtol, defaults.max_iter, 3,
+        defaults.xtol_abs,
+        defaults.xtol_rel,
+        defaults.ftol_abs,
+        defaults.ftol_rel,
+        defaults.gtol,
+        defaults.max_iter,
+        3,
     )
     samples = []
 
