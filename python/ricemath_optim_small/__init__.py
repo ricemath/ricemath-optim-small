@@ -19,22 +19,24 @@ from ._native import LIB, LibraryNotFoundError
 globals().update(_functions.PUBLIC)
 
 __version__ = (LIB.rm_optimsmall_version() or b"").decode()
-__all__ = [
-    "Bracket",
-    "Derivative",
-    "InvalidInputError",
-    "IterationLimitError",
-    "LibraryNotFoundError",
-    "Minimum",
-    "NonFiniteValueError",
-    "NotPositiveDefiniteError",
-    "NullPointerError",
-    "OptimSmallError",
-    "Options",
-    "PanicError",
-    "Scalar",
-    "Stop",
-    "UnknownError",
-    "__version__",
-    *_functions.PUBLIC,
-]
+__all__ = sorted(
+    [
+        "Bracket",
+        "Derivative",
+        "InvalidInputError",
+        "IterationLimitError",
+        "LibraryNotFoundError",
+        "Minimum",
+        "NonFiniteValueError",
+        "NotPositiveDefiniteError",
+        "NullPointerError",
+        "OptimSmallError",
+        "Options",
+        "PanicError",
+        "Scalar",
+        "Stop",
+        "UnknownError",
+        "__version__",
+        *_functions.PUBLIC,
+    ]
+)
