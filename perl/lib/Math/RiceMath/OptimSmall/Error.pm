@@ -48,9 +48,8 @@ Math::RiceMath::OptimSmall::Error - Typed C status and per-call error details
 
 =head1 DESCRIPTION
 
-Typed exceptions stringify to their message. Accessors expose status, kind,
-kind_name, field, reason, position, expected, found, index, expected_value and
-found_value; absent fields return undef. Subclasses follow C kind names in
-CamelCase. LibraryNotFound reports lookup paths. throw and missing raise errors.
+Typed C exceptions stringify to messages. Accessors expose status, kind, kind_name,
+field, reason, position and present numeric details (otherwise undef).
+Subclasses follow CamelCase C kinds; LibraryNotFound reports lookup paths.
 
 =cut

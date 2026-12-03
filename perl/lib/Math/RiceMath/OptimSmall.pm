@@ -51,18 +51,12 @@ The _f32 functions use float arithmetic.
 
 =head1 FUNCTIONS
 
-C<golden(f,a,b,options)>, C<golden_f32>.
-C<bracket_min(f,a,b,options)>, C<bracket_min_f32>.
-C<brent_min(f,a,b,options)>, C<brent_min_f32>.
-C<gradient_richardson(f,x,g)>, C<gradient_richardson_f32>.
-C<derivative_richardson(f,x)>, C<derivative_richardson_f32>.
-C<gradient_fd(f,x,g)>, C<gradient_fd_f32>.
-C<jacobian_fd(f,x,r0,jac,work)>, C<jacobian_fd_f32>.
-C<hessian_fd(f,x,hess)>, C<hessian_fd_f32>.
-C<cholesky_factor(a,n)>, C<cholesky_factor_f32>.
-C<cholesky_solve(l,n,b)>, C<cholesky_solve_f32>.
-C<cholesky_logdet(l,n)>, C<cholesky_logdet_f32>.
-C<cholesky_inverse(l,n,out)>, C<cholesky_inverse_f32>.
+C<golden(f,a,b,options)>, C<golden_f32>. C<bracket_min(f,a,b,options)>, C<bracket_min_f32>.
+C<brent_min(f,a,b,options)>, C<brent_min_f32>. C<gradient_richardson(f,x,g)>, C<gradient_richardson_f32>.
+C<derivative_richardson(f,x)>, C<derivative_richardson_f32>. C<gradient_fd(f,x,g)>, C<gradient_fd_f32>.
+C<jacobian_fd(f,x,r0,jac,work)>, C<jacobian_fd_f32>. C<hessian_fd(f,x,hess)>, C<hessian_fd_f32>.
+C<cholesky_factor(a,n)>, C<cholesky_factor_f32>. C<cholesky_solve(l,n,b)>, C<cholesky_solve_f32>.
+C<cholesky_logdet(l,n)>, C<cholesky_logdet_f32>. C<cholesky_inverse(l,n,out)>, C<cholesky_inverse_f32>.
 C<cholesky_rank1_update(l,n,v)>, C<cholesky_rank1_update_f32>.
 
 Minimizers return hash references: x, value, lo, hi, iterations, evaluations,
