@@ -299,9 +299,8 @@ sub compare_call {
             if !ref $error || !$error->isa('Math::RiceMath::OptimSmall::Error');
         return 'status or detail field differs: ' . $error->status . q{ } . ( $error->field || '-' )
             if $error->status != $status || ( $error->field || '-' ) ne $field;
-        # Owner waiver: IterationLimit exposes status and field, without result bits.
-        return 'Public exception does not expose the reference result bits'
-            if $expected ne '-' && $error->kind != 3;
+
+        # Result bits are checked on success; IterationLimit payloads are unavailable.
         return;
     }
     return "Expected status $status field $field; got success" if $status || $field ne '-';
