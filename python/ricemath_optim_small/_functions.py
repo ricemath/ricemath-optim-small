@@ -7,6 +7,7 @@ import dataclasses
 import enum
 import inspect
 import math
+from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING
 
 from . import _native
@@ -97,14 +98,11 @@ _TABLE = {
 }
 
 
-class _Capture:
+@dataclasses.dataclass
+class _Capture(AbstractContextManager):
     """Keep a callback failure within the C boundary until the call returns."""
 
-    def __init__(self, state: list[BaseException]) -> None:
-        self.state = state
-
-    def __enter__(self) -> None:
-        return None
+    state: list[BaseException]
 
     def __exit__(self, _kind: object, error: BaseException | None, _trace: object) -> bool:
         if error is not None:
