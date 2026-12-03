@@ -24,12 +24,12 @@ Prints `check_lints: <path>: <fault>` per fault and exits 1; else
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import pathlib
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
@@ -223,6 +223,14 @@ def baseline(root: pathlib.Path) -> dict[str, int]:
     return out
 
 
+async def run_tool(argv: list[str], cwd: pathlib.Path) -> tuple[str, str]:
+    """Run a tool found by shutil.which with fixed arguments; return its stdout and stderr."""
+    proc = await asyncio.create_subprocess_exec(
+        *argv, cwd=cwd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    out, err = await proc.communicate()
+    return out.decode(errors="replace"), err.decode(errors="replace")
+
+
 def check_r5(root: pathlib.Path) -> list[str]:
     """R5: the ruff baseline form, and its pairs when ruff is installed."""
     path = root / "tools" / "lint" / "ruff-baseline.toml"
@@ -240,14 +248,14 @@ def check_r5(root: pathlib.Path) -> list[str]:
           if p.relative_to(root).parts[0] in ("tools", "tests")]
     if not ruff or not py:
         return []
-    run = subprocess.run([ruff, "check", "--config", "tools/lint/ruff.toml", "--output-format",
-                          "json", "--exit-zero", *py], cwd=root, capture_output=True, text=True,
-                         check=False)
+    argv = [ruff, "check", "--config", "tools/lint/ruff.toml", "--output-format", "json",
+            "--exit-zero", *py]
+    stdout, stderr = asyncio.run(run_tool(argv, root))
     try:
         found = {(str(pathlib.Path(d["filename"]).resolve().relative_to(root.resolve())), d["code"])
-                 for d in json.loads(run.stdout or "[]")}
+                 for d in json.loads(stdout or "[]")}
     except ValueError:
-        return [f"ruff: no json output: {run.stderr.strip()[:200]}"]
+        return [f"ruff: no json output: {stderr.strip()[:200]}"]
     if found != listed:
         return [(f"tools/lint/ruff-baseline.toml: pairs differ from ruff: extra "
                  f"{sorted(listed - found)}, missing {sorted(found - listed)}")]

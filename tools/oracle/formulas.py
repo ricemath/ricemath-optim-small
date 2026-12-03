@@ -70,26 +70,29 @@ class Num:
 def f1(name: str, x: object, m: Num) -> object:
     """Return the 1-D problem `name` at x (the order of operations of problems.rs)."""
     c = m.c
+    value = None
     if name == "parabola":
         d = x - c(2.0)
-        return d * d
-    if name == "cosine":
-        return m.cos(x)
-    if name == "exp_lin":
-        return m.exp(x) - c(2.0) * x
-    if name == "recip":
-        return x + c(1.0) / x
-    if name == "offset":
+        value = d * d
+    elif name == "cosine":
+        value = m.cos(x)
+    elif name == "exp_lin":
+        value = m.exp(x) - c(2.0) * x
+    elif name == "recip":
+        value = x + c(1.0) / x
+    elif name == "offset":
         d = x - c(0.3)
-        return c(1000.0) + d * d
-    if name == "far":
+        value = c(1000.0) + d * d
+    elif name == "far":
         d = x - c(1000.25)
-        return d * d
-    if name == "edge":
-        return x
-    if name == "nan_fn":
-        return mp.nan if m.mp else m.dtype(np.nan)
-    raise ValueError(name)
+        value = d * d
+    elif name == "edge":
+        value = x
+    elif name == "nan_fn":
+        value = mp.nan if m.mp else m.dtype(np.nan)
+    else:
+        raise ValueError(name)
+    return value
 
 
 # name -> (a, b, the closed-form minimizer of the problem with constants of the type)
@@ -121,41 +124,52 @@ ELL_W = (1.0, 10.0, 100.0, 1000.0)
 ELL_C = (1.0, -1.0, 2.0, 0.5)
 
 
+def _fn_sphere3(x: list, m: Num) -> object:
+    c = m.c
+    a, b, d = x[0] - c(1.0), x[1] + c(2.0), x[2] - c(0.5)
+    return a * a + b * b + d * d
+
+
+def _fn_beale(x: list, m: Num) -> object:
+    c = m.c
+    y = x[1]
+    a = c(1.5) - x[0] + x[0] * y
+    b = c(2.25) - x[0] + x[0] * (y * y)
+    d = c(2.625) - x[0] + x[0] * (y * y * y)
+    return a * a + b * b + d * d
+
+
+def _fn_ellipse4(x: list, m: Num) -> object:
+    c = m.c
+    s = c(0.0)
+    for xi, w, ci in zip(x, ELL_W, ELL_C, strict=True):
+        d = xi - c(ci)
+        s = s + c(w) * (d * d)
+    return s
+
+
+FN_TABLE = {
+    "sphere3": _fn_sphere3, "beale": _fn_beale, "ellipse4": _fn_ellipse4,
+    "rosenbrock": lambda x, m: (
+        m.c(100.0) * ((x[1] - x[0] * x[0]) * (x[1] - x[0] * x[0]))
+        + (m.c(1.0) - x[0]) * (m.c(1.0) - x[0])),
+    "booth": lambda x, m: (
+        (x[0] + m.c(2.0) * x[1] - m.c(7.0)) * (x[0] + m.c(2.0) * x[1] - m.c(7.0))
+        + (m.c(2.0) * x[0] + x[1] - m.c(5.0)) * (m.c(2.0) * x[0] + x[1] - m.c(5.0))),
+    "far2": lambda x, m: (
+        (x[0] - m.c(100.5)) * (x[0] - m.c(100.5))
+        + m.c(2.0) * ((x[1] + m.c(50.25)) * (x[1] + m.c(50.25)))),
+    "offset2": lambda x, m: m.c(100.0) + (
+        (x[0] - m.c(0.5)) * (x[0] - m.c(0.5)) + (x[1] - m.c(0.25)) * (x[1] - m.c(0.25))),
+    "nan_fn": lambda _x, m: mp.nan if m.mp else m.dtype(np.nan),
+}
+
+
 def fn(name: str, x: list, m: Num) -> object:
     """Return the n-D problem `name` at x (the order of operations of problems.rs)."""
-    c = m.c
-    if name == "sphere3":
-        a, b, d = x[0] - c(1.0), x[1] + c(2.0), x[2] - c(0.5)
-        return a * a + b * b + d * d
-    if name == "rosenbrock":
-        a = x[1] - x[0] * x[0]
-        b = c(1.0) - x[0]
-        return c(100.0) * (a * a) + b * b
-    if name == "beale":
-        y = x[1]
-        a = c(1.5) - x[0] + x[0] * y
-        b = c(2.25) - x[0] + x[0] * (y * y)
-        d = c(2.625) - x[0] + x[0] * (y * y * y)
-        return a * a + b * b + d * d
-    if name == "booth":
-        a = x[0] + c(2.0) * x[1] - c(7.0)
-        b = c(2.0) * x[0] + x[1] - c(5.0)
-        return a * a + b * b
-    if name == "ellipse4":
-        s = c(0.0)
-        for xi, w, ci in zip(x, ELL_W, ELL_C, strict=True):
-            d = xi - c(ci)
-            s = s + c(w) * (d * d)
-        return s
-    if name == "far2":
-        a, b = x[0] - c(100.5), x[1] + c(50.25)
-        return a * a + c(2.0) * (b * b)
-    if name == "offset2":
-        a, b = x[0] - c(0.5), x[1] - c(0.25)
-        return c(100.0) + (a * a + b * b)
-    if name == "nan_fn":
-        return mp.nan if m.mp else m.dtype(np.nan)
-    raise ValueError(name)
+    if name not in FN_TABLE:
+        raise ValueError(name)
+    return FN_TABLE[name](x, m)
 
 
 # name -> (start point, closed-form minimizer: float64 literals or exact decimal texts)
