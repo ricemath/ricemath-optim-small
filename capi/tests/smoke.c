@@ -65,6 +65,18 @@ static void API(minimum_checks, S)(void) { API(options,S) o = {0}; API(minimum,S
         default: status=API(levenberg_marquardt_fd,S)(API(residual,S),NULL,x,2,3, &o,w,rm_optimsmall_lm_work_len(3,2),&out,NULL); break; \
         } CHECK(status==0); CHECK(fabs((double)x[0]-1.0)<(tol)); CHECK(fabs((double)x[1]+2.0)<(tol)); \
     } \
+} \
+static void API(extra_checks, S)(void) { API(options,S) o = {0}; API(minimum,S) out = {0}; CHECK(API(options_default,S)(&o,NULL)==0); \
+    T cov[4]={4,2,2,3}; T se[2]={0}; T corr[4]={0}; T j[6]={1,0,0,1,1,1}; T w[64]={0}; T wt[3]={1,1,1}; T lo[2]={-5,-5}; T hi[2]={5,5}; T x[2]={0}; rm_optimsmall_error_detail d = {0}; \
+    CHECK(API(covariance_unscaled,S)(j,6,3,2,cov,4,w,6,&d)==0); CHECK(isfinite(cov[0]) && isfinite(cov[3])); \
+    CHECK(API(standard_errors,S)(cov,4,2,se,2,&d)==0); CHECK(se[0]>0 && se[1]>0); \
+    CHECK(API(correlation,S)(cov,4,2,corr,4,&d)==0); CHECK(fabs((double)corr[0]-1.0)<(tol)); \
+    CHECK(API(standard_errors,S)(cov,4,2,NULL,2,&d)==261); \
+    CHECK(API(nelder_mead_bounded,S)(API(bowl,S),NULL,x,2,lo,2,hi,2,&o,w,rm_optimsmall_nelder_mead_work_len(2),&out,NULL)==0); CHECK(fabs((double)x[0]-1.0)<(tol)); \
+    x[0]=0; x[1]=0; CHECK(API(powell_bounded,S)(API(bowl,S),NULL,x,2,lo,2,hi,2,&o,w,rm_optimsmall_powell_work_len(2),&out,NULL)==0); CHECK(fabs((double)x[1]+2.0)<(tol)); \
+    x[0]=0; x[1]=0; CHECK(API(levenberg_marquardt_weighted,S)(API(residual,S),API(jac,S),NULL,wt,3,x,2,3,&o,w,rm_optimsmall_lm_work_len(3,2)+3,&out,NULL)==0); CHECK(fabs((double)x[0]-1.0)<(tol)); \
+    x[0]=0; x[1]=0; CHECK(API(levenberg_marquardt_robust,S)(API(residual,S),API(jac,S),NULL,2,(T)1,x,2,3,&o,w,rm_optimsmall_lm_robust_work_len(3,2),&out,NULL)==0); CHECK(fabs((double)x[0]-1.0)<(tol)); \
+    CHECK(API(levenberg_marquardt_robust,S)(API(residual,S),API(jac,S),NULL,99,(T)1,x,2,3,&o,w,rm_optimsmall_lm_robust_work_len(3,2),&out,&d)!=0); CHECK(strcmp(d.field,"loss")==0); \
 }
 PRECISION(double, , 1e-6, 0x1p-52, 48, 48, 56, 24)
 PRECISION(float, _f32, 1e-3, 0x1p-23, 28, 28, 28, 20)
@@ -96,6 +108,7 @@ int main(void) {
         rm_optimsmall_scalar_checks(); rm_optimsmall_scalar_checks_f32();
         rm_optimsmall_matrix_checks(); rm_optimsmall_matrix_checks_f32();
         rm_optimsmall_minimum_checks(); rm_optimsmall_minimum_checks_f32();
+        rm_optimsmall_extra_checks(); rm_optimsmall_extra_checks_f32();
         CHECK(rm_optimsmall_lm_work_len(8,2)==46); CHECK(rm_optimsmall_error_kind(1281)==1);
         for (int32_t code=0;code<8;++code) {
             CHECK(strcmp(rm_optimsmall_error_kind_name(code),names[code])==0);

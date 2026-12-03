@@ -121,6 +121,14 @@ return `int32_t` status and take optional `detail` last; work-length helpers ret
 | `levenberg_marquardt_fd` | `residual, ctx, x, m, options, work, out` | Minimum cost and best `x`, using finite differences. |
 | `lm_work_len` | `m, n` | `m*n + 2m + 2n*n + 3n` elements for either LM method. |
 | `covariance` | `jac, m, n, cost, cov, work` | Row-major `n*n` covariance; requires `m > n`, work `n*n + n`. |
+| `covariance_unscaled` | `jac, m, n, cov, work` | Row-major `n*n` covariance with unit cost; work `n*n + n`. |
+| `standard_errors` | `cov, n, se` | Square roots of the covariance diagonal, `n` entries. |
+| `correlation` | `cov, n, corr` | Row-major `n*n` correlation matrix. |
+| `levenberg_marquardt_weighted` | `residual, jacobian, ctx, weights, x, m, options, work, out` | Minimum weighted cost and best `x`. |
+| `levenberg_marquardt_robust` | `residual, jacobian, ctx, loss, f_scale, x, m, options, work, out` | Robust minimum; `loss` 0 linear, 1 soft L1, 2 Huber, 3 Cauchy, 4 arctan. |
+| `lm_robust_work_len` | `m, n` | Weighted LM work length plus `2m + n` elements. |
+| `nelder_mead_bounded` | `f, ctx, x, lower, upper, options, work, out` | Minimum and best `x` inside the bounds. |
+| `powell_bounded` | `f, ctx, x, lower, upper, options, work, out` | Minimum and best `x` inside the bounds. |
 | `gradient_fd` | `f, ctx, x, g, out_evaluations` | Central-difference gradient, `n` entries. |
 | `jacobian_fd` | `f, ctx, x, r0, jac, work, out_evaluations` | Forward-difference `m*n` Jacobian; baseline `r0` has `m` entries, work `m`. |
 | `cholesky_factor` | `a, n` | Lower triangle of row-major `n*n` matrix, in place. |
