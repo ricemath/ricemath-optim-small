@@ -172,7 +172,7 @@ struct Call {
     func: u32,
     args: Vec<f64>,
     problem: &'static str,
-    error: Option<String>,
+    error: Option<&'static str>,
 }
 macro_rules! cat { ($($v:expr),+ $(,)?) => {{
     let mut result = Vec::new(); $(result.extend($v);)+ result
@@ -197,7 +197,7 @@ fn build(head: &[&str], row: &[&'static str], single: bool) -> Option<Call> {
     if get("variant") == "empty_x" {
         x0.clear();
     }
-    let error = (get("error") != "-").then(|| get("error").to_string());
+    let error = (get("error") != "-").then(|| get("error"));
     let m = get("extra")
         .parse::<usize>()
         .unwrap_or_else(|_| rows_of(problem));
@@ -327,9 +327,15 @@ fn run() -> Result<(), String> {
         if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
             continue; // caller buffer lengths need the wire extension
         }
+        let kinds = "-,InvalidInput,NonFiniteValue,IterationLimit,NotPositiveDefinite";
         let (status, field) = match (&result, &c.error) {
             (Ok(()), None) => (0, "-".to_string()),
-            (Err(Fault::Core(f)), Some(e)) if !e.is_empty() => {
+            (Err(Fault::Core(f)), Some(e))
+                if e.split(':').next()
+                    == kinds
+                        .split(',')
+                        .nth(usize::try_from(f.detail().code & 255).unwrap_or(0)) =>
+            {
                 let detail = f.detail();
                 // SAFETY: detail.field is a live, nul-terminated C character array.
                 let field = unsafe { core::ffi::CStr::from_ptr(detail.field.as_ptr()) };

@@ -144,5 +144,5 @@ try { m.f64.call('unknown', []); } catch (e) { if (e instanceof OptimSmallError)
 ## Tests and proof of equal bits
 
 Run `cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm --example fixture_results` for the residual-dimension regression.
-The native example currently emits supported base and matrix rows, ending with `END <count>`; it omits rows requiring caller buffer lengths.
-Continuation under the 400-line limit: extend the wire with optional buffer lengths and test both forms; cover remaining fixture families and exact error kinds; add Node type checks, bit replay, gate integration and both mutation checks. Native/WebAssembly fixture equality is not yet proved.
+The native example currently emits 888 supported base and matrix rows, ending with `END 888`; it omits rows requiring caller buffer lengths.
+Continuation under the 400-line limit: extend the wire with optional buffer lengths and test both forms; cover remaining fixture families and exact error fields; add Node type checks, bit replay, gate integration and both mutation checks. Native/WebAssembly fixture equality is not yet proved.
