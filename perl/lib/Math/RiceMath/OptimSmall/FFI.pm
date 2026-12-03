@@ -77,9 +77,12 @@ use Math::RiceMath::OptimSmall::Error;
 use Carp    qw(croak);
 use English qw(-no_match_vars);
 my $ffi;
+my $platypus_ready;
 
 # FFI::Platypus is loaded on first use, so that the file compiles without it.
+# The record layouts are defined once, even when library() is called again after an error.
 sub load_platypus {
+    return if $platypus_ready;
     require FFI::Platypus;
     require FFI::Platypus::Buffer;
     require FFI::Platypus::Memory;
@@ -91,6 +94,7 @@ sub load_platypus {
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- call the record definer by name.
         &{$define}();
     }
+    $platypus_ready = 1;
     return;
 }
 
