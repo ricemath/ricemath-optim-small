@@ -156,6 +156,9 @@ fn lens(v: &[f64]) -> Vec<f64> {
 }
 fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> {
     let get = |n: &str| head.iter().position(|h| *h == n).and_then(|i| row.get(i).copied()).unwrap_or("-");
+    if get("variant").starts_with("short_") {
+        return None; // the module allocates its own work and output lists
+    }
     let mut name = get("function");
     if name == "evaluations" || name == "error" {
         name = if file.contains("hessian") { "hessian_fd" } else { "gradient_richardson" };
@@ -208,7 +211,17 @@ fn build(file: &str, head: &[&str], row: &[&str], single: bool) -> Option<Call> 
         "levenberg_marquardt_weighted" if m > 0 => cat(vec![vec![0.0, 1.0, f64::from(u32::try_from(m).unwrap_or(0))], lens(&list(get("weights"))), o.to_vec(), x0]),
         "nelder_mead_bounded" | "powell_bounded" => cat(vec![vec![0.0], o.to_vec(), lens(&x0), lens(&list(get("lower"))), list(get("upper"))]),
         "covariance" => cat(vec![vec![num(p(0)), num(p(1)), num(p(3))], list(p(2))]),
-        "cholesky_solve" => cat(vec![vec![num(p(0))], lens(&list(p(1))), list(p(2))]),
+        "cholesky_solve" => {
+            let mut l = Vec::new();
+            let a = cat(vec![vec![num(p(0))], list(p(1))]);
+            let r = if single { call::<f32>(3, &a, &mut l) } else { call::<f64>(3, &a, &mut l) };
+            if r.is_err() {
+                name = "cholesky_factor";
+                a
+            } else {
+                cat(vec![vec![num(p(0))], lens(&l), list(p(2))])
+            }
+        }
         "cholesky_logdet" | "cholesky_inverse" => cat(vec![vec![num(p(0))], list(p(1))]),
         "cholesky_rank1_update" => cat(vec![vec![num(p(0))], lens(&list(p(1))), list(p(2))]),
         "covariance_unscaled" => cat(vec![vec![num(p(0)), num(p(1))], list(p(2))]),
@@ -252,6 +265,9 @@ fn run() -> Result<(), String> {
                 let Some(c) = build(file, &head, &row, single) else { continue };
                 CTX.with(|x| x.set((single, kind(c.func), c.problem)));
                 let result = if single { call::<f32>(c.func, &c.args, &mut buf) } else { call::<f64>(c.func, &c.args, &mut buf) };
+                if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
+                    continue; // a wrong list length: the wire has no such input, so no row
+                }
                 let (status, field) = match (&result, &c.error) {
                     (Ok(()), None) => (0, "-".to_string()),
                     (Err(Fault::Core(f)), Some(e)) if f.detail().code & 255 >= 1 && !e.is_empty() => (f.detail().code, String::from_utf8_lossy(&f.detail().field.iter().map(|b| b.to_ne_bytes().first().copied().unwrap_or(0)).take_while(|b| *b != 0).collect::<Vec<_>>()).into_owned()),
