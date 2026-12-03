@@ -120,6 +120,7 @@ It is not published. How to build it and call it from Node: [docs/wasm.md](docs/
 
 The package `python/ricemath_optim_small` uses standard-library ctypes to call the C library in f64 and f32.
 It is not published and has no wheel. Setup and a checked example: [docs/python.md](docs/python.md).
+The dist `perl/` (`Math::RiceMath::OptimSmall`) uses FFI::Platypus to call the C library. It is not on CPAN. Setup and a checked example: [docs/perl.md](docs/perl.md).
 
 ## Citations and licence
 
