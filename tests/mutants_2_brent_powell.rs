@@ -59,6 +59,8 @@ fn simplex_initial_vertex_may_land_exactly_on_upper_bound() {
         &mut [0.0; 7],
     );
     assert_eq!(seen, [0.0, 0.05]);
+    let fixed = nelder_mead_bounded(|_| 1.0, &mut x, &[0.0], &[0.0], &o, &mut [0.0; 7]);
+    assert!(fixed.is_ok());
 }
 
 #[test]

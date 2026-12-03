@@ -314,9 +314,10 @@ mod tests {
     #[test]
     fn first_rejected_trial_replaces_duplicate_interpolation_point() {
         let mut s = parabola(0.0, -2.0, 2.0);
-        s.w = s.x;
-        s.fw = s.fx;
+        s.v = s.x;
+        s.fv = s.fx;
+        s.fw = 0.5;
         s.update(0.5, 2.0);
-        assert_eq!((s.w, s.fw), (0.5, 2.0));
+        assert_eq!((s.v, s.fv), (0.5, 2.0));
     }
 }

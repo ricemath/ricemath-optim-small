@@ -1,4 +1,4 @@
-40 previously uncaught; killed: verification pending; equivalent: 3.
+40 previously uncaught; killed: verification pending; equivalent: 7.
 
 Locations below use the packet's original lines; Hessian lines 248/249/267 are now 379/380/398.
 Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit tests.
@@ -17,10 +17,10 @@ Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit test
 | brent:119,128 | `<` → `<=` | Unit `rounded_trial_equal_to_current_point_updates_the_prescribed_side` checks accepted and rejected equal-coordinate trials. |
 | brent:137 | `||` → `&&` | Unit `first_rejected_trial_replaces_duplicate_interpolation_point` checks duplicate interpolation points. |
 | brent:195 | `<` → `<=` | Equivalent: equal endpoints already return InvalidInput before the ordering comparison. |
-| diff:248 | `+` → `*`, `-` | `hessian_samples_both_sides_in_prescribed_order` requires a positive first diagonal displacement. |
-| diff:249 | `-` → `+`, `/` | The same test requires a negative second diagonal displacement. |
+| diff:248 | `+` → `*`, `-` | Equivalent: both sample indices are i, and hessian_sample overwrites the mutated first coordinate with the unchanged second coordinate before calling f. |
+| diff:249 | `-` → `+`, `/` | Equivalent: both sample indices are i, and hessian_sample overwrites the mutated first coordinate with the unchanged second coordinate before calling f. |
 | diff:267 | `+` → `-` | The same test requires the positive displacement to precede the negative displacement. |
-| nelder_mead:167 | `>` → `>=` | `simplex_initial_vertex_may_land_exactly_on_upper_bound` starts exactly on its inclusive lower bound. |
+| nelder_mead:167 | `>` → `>=` | `simplex_initial_vertex_may_land_exactly_on_upper_bound` also accepts a coordinate whose lower and upper bounds are equal. |
 | nelder_mead:245 | `+=` → `*=` | `simplex_shrink_evaluation_total_matches_callback_count` compares returned evaluations with actual calls. |
 | nelder_mead:286 | `>` → `>=` | `simplex_initial_vertex_may_land_exactly_on_upper_bound` requires a vertex exactly at the upper bound. |
 | nelder_mead:320,329 | `<` → `<=`, `>` → `>=` | Unit `ranking_keeps_first_best_and_first_second_worst` checks all-equal vertex values. |
@@ -35,6 +35,6 @@ Tests are in `tests/mutants_2_brent_powell.rs` unless marked as module unit test
 | powell:245 | `<` → `<=` | `powell_zero_extrapolation_test_does_not_replace_direction` checks unchanged directions when the extrapolation expression is exactly zero. |
 
 The unrestricted 668-case sweep was started with cargo-mutants 27.1.0 and two workers
-(the repository CPU limit); it was stopped after sampling the baseline because its projected
+(the repository CPU limit); it was stopped after 66 cases because its projected
 runtime exceeded this session. Verification targets the exact 40 listed mutations with `-F`.
 No production implementation or generated reference value was changed.
