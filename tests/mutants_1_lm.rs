@@ -33,7 +33,13 @@ fn start_at_gradient_zero_counts_the_jacobian_calls() {
     let mut x = [2.0];
     let fit = levenberg_marquardt(r, |_, j| j[0] = 1.0, &mut x, 1, &o, &mut w).unwrap();
     assert_eq!(
-        (fit.value, fit.iterations, fit.evaluations, fit.jacobians, fit.stop),
+        (
+            fit.value,
+            fit.iterations,
+            fit.evaluations,
+            fit.jacobians,
+            fit.stop
+        ),
         (0.0, 0, 1, 1, Stop::Gradient)
     );
     let r2 = |x: &[f64], r: &mut [f64]| {
@@ -71,29 +77,51 @@ fn zero_gain_step_is_rejected() {
 }
 
 #[test]
+fn failed_factorization_with_zero_damping_stays_failed() {
+    // J^T J underflows to 0, so mu is 0 and Cholesky fails; mu * nu stays 0 at every pass.
+    let r = |_: &[f64], r: &mut [f64]| r[0] = 1.0;
+    let mut o = Options::<f64>::default();
+    o.max_iter = 5;
+    let mut w = vec![0.0; lm_work_len(1, 1)];
+    let mut x = [0.0];
+    let res = levenberg_marquardt(r, |_, j| j[0] = 1e-200, &mut x, 1, &o, &mut w);
+    match res {
+        Err(Error::IterationLimit {
+            iterations,
+            evaluations,
+            value,
+            ..
+        }) => {
+            assert_eq!((iterations, evaluations, value), (5, 1, 0.5));
+        }
+        e => panic!("{e:?}"),
+    }
+    assert_eq!(x[0], 0.0);
+}
+
+#[test]
 fn robust_work_length_boundary() {
     let o = Options::<f64>::default();
     let need = lm_robust_work_len(4, 1);
     for extra in [0, 1, 7] {
-        assert!(robust(Loss::Huber, 1.0, &o, extra).0.is_ok(), "extra {extra}");
-    }
-    let (r, ..) = (|| {
-        let a = [0.0; 4];
-        let mut x = [0.0];
-        let mut w = vec![0.0; need - 1];
-        let res = levenberg_marquardt_robust(
-            |x: &[f64], r: &mut [f64]| r.fill(x[0] + a[0]),
-            |_: &[f64], j: &mut [f64]| j.fill(1.0),
-            Loss::Huber,
-            1.0,
-            &mut x,
-            4,
-            &Options::default(),
-            &mut w,
+        assert!(
+            robust(Loss::Huber, 1.0, &o, extra).0.is_ok(),
+            "extra {extra}"
         );
-        (res,)
-    })();
-    match r {
+    }
+    let mut x = [0.0];
+    let mut w = vec![0.0; need - 1];
+    let res = levenberg_marquardt_robust(
+        |x: &[f64], r: &mut [f64]| r.fill(x[0]),
+        |_: &[f64], j: &mut [f64]| j.fill(1.0),
+        Loss::Huber,
+        1.0,
+        &mut x,
+        4,
+        &o,
+        &mut w,
+    );
+    match res {
         Err(Error::InvalidInput { name, .. }) => assert_eq!(name, "work"),
         e => panic!("{e:?}"),
     }
@@ -105,7 +133,11 @@ fn robust_pass_limit_and_call_counts() {
     o.max_iter = 1;
     let (res, calls, _) = robust(Loss::Cauchy, 1.0, &o, 0);
     match res {
-        Err(Error::IterationLimit { iterations, evaluations, .. }) => {
+        Err(Error::IterationLimit {
+            iterations,
+            evaluations,
+            ..
+        }) => {
             assert_eq!(iterations, 1);
             assert_eq!(evaluations, calls);
         }
@@ -115,7 +147,10 @@ fn robust_pass_limit_and_call_counts() {
     let (res, calls, _) = robust(Loss::Cauchy, 1.0, &o, 0);
     let fit = res.unwrap();
     assert_eq!(fit.evaluations, calls);
-    assert!(fit.iterations >= 2 && fit.jacobians >= fit.iterations, "{fit:?}");
+    assert!(
+        fit.iterations >= 2 && fit.jacobians >= fit.iterations,
+        "{fit:?}"
+    );
 }
 
 #[test]
@@ -135,7 +170,11 @@ fn robust_evaluation_budget() {
     o.max_evals = 5;
     let (res, calls, _) = robust(Loss::Cauchy, 1.0, &o, 0);
     match res {
-        Err(Error::IterationLimit { iterations, evaluations, .. }) => {
+        Err(Error::IterationLimit {
+            iterations,
+            evaluations,
+            ..
+        }) => {
             assert_eq!((iterations, evaluations, calls), (1, 5, 5));
         }
         e => panic!("{e:?}"),
@@ -150,7 +189,9 @@ fn sweep(s: f64, x_side: bool) -> String {
             let mut o = Options::<f64>::default();
             o.xtol_abs = 0.0;
             (o.xtol_rel, o.ftol_rel) = if x_side { (t, 1e300) } else { (1e300, t) };
-            let passes = robust(Loss::Cauchy, s, &o, 0).0.map_or(0, |fit| fit.iterations);
+            let passes = robust(Loss::Cauchy, s, &o, 0)
+                .0
+                .map_or(0, |fit| fit.iterations);
             char::from_digit(passes, 16).unwrap_or('?')
         })
         .collect()
@@ -165,10 +206,34 @@ fn robust_tolerance_thresholds() {
 }
 
 const PINS: &[(f64, bool, &str)] = &[
-    (0.1, true, "11111122222222233333333444444445555555556666666677777777888888889999999999bbbb999999999bbbbbbbbbccccccbbbbbbbbbbb"),
-    (0.1, false, "11111111111111111122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"),
-    (10.0, true, "22233333333444444445555555566666666777777778888888899999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddd"),
-    (10.0, false, "11122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"),
-    (100.0, true, "2233333333444444445555555566666666777777778888888899999999aaaaaaaaaaaabbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-    (100.0, false, "11122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"),
+    (
+        0.1,
+        true,
+        "11111122222222233333333444444445555555556666666677777777888888889999999999bbbb999999999bbbbbbbbbccccccbbbbbbbbbbb",
+    ),
+    (
+        0.1,
+        false,
+        "11111111111111111122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+    ),
+    (
+        10.0,
+        true,
+        "22233333333444444445555555566666666777777778888888899999999aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddd",
+    ),
+    (
+        10.0,
+        false,
+        "11122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+    ),
+    (
+        100.0,
+        true,
+        "2233333333444444445555555566666666777777778888888899999999aaaaaaaaaaaabbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    ),
+    (
+        100.0,
+        false,
+        "11122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+    ),
 ];
