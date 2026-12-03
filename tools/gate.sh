@@ -191,4 +191,59 @@ else
   echo "SKIPPED: pytest is not installed"
 fi
 
+PATH="$PATH:$HOME/perl5/bin"
+export PATH
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do
+  if [[ "$f" == *.t ]] && ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
+    echo "SKIPPED: Test2::V0 is not installed; perl -c $f"
+  else
+    perl -Iperl/lib -c "$f"
+  fi
+  if [[ "$f" == *.pm ]]; then
+    if out=$(podchecker -warnings -warnings "$f" 2>&1); then
+      if printf '%s\n' "$out" | grep -E '\*\*\* (ERROR|WARNING)' ; then
+        exit 1
+      fi
+    else
+      printf '%s\n' "$out"
+      exit 1
+    fi
+  fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+# Check exception syntax even when perlcritic is unavailable.
+for f in $PERL_FILES; do
+  perl -ne 'if (/##\s*no\s+critic\b/ && !/## no critic \([A-Za-z]\w*(?:::\w+)+\) -- \S/) { die "$ARGV:$.: critic exception needs a policy and reason\n" }' "$f"
+done
+if have perlcritic; then
+  perlcritic --profile perl/.perlcriticrc $PERL_FILES
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do
+    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+  done
+fi
+
+step "Perl: tests under prove"
+perl_tests_ready=true
+for module in FFI::Platypus=2.00 Test2::V0; do
+  if ! perl -M"$module" -e1 >/dev/null 2>&1; then
+    echo "SKIPPED: $module is not installed; Perl tests"
+    perl_tests_ready=false
+  fi
+done
+if "$perl_tests_ready"; then
+  cargo build --offline --locked $J --release -p ricemath-optim-small-capi
+  mkdir -p target/perl
+  cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/perl/fixture_results.tsv
+  RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
+
 printf '\nGATE GREEN\n'
