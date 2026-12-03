@@ -108,7 +108,8 @@ TSCONFIG = {"strict": True, "allowJs": True, "checkJs": True, "noEmit": True,
             "noImplicitOverride": True, "target": "es2022", "lib": ["es2022", "dom"],
             "module": "nodenext", "moduleResolution": "nodenext", "types": []}
 
-EXPECT = re.compile(r"#!?\[\s*expect\s*\((.*?)\)\s*\]", re.DOTALL)
+ATTRIBUTE = re.compile(r"#!?\[(.*?)\]", re.DOTALL)
+EXPECT = re.compile(r'\bexpect\s*\(((?:"(?:\\.|[^"\\])*"|[^)"])*?)\)', re.DOTALL)
 ALLOW = re.compile(r"#!?\[\s*(?:allow\s*\(|cfg_attr\s*\([^\]]*\ballow\s*\()")
 MARKERS = re.compile(r"NOLINTNEXTLINE|NOLINT|cppcheck-suppress|//nolint:")
 NOQA = "# " + "noqa"
@@ -191,7 +192,8 @@ def counts(root: pathlib.Path) -> tuple[list[str], dict[str, int]]:
         if path.suffix == ".rs":
             if ALLOW.search(text):
                 faults.append(f"{rel}: an allow( lint attribute (use #[expect(lint, reason)])")
-            for m in EXPECT.finditer(text):
+            attributes = (attribute.group(1) for attribute in ATTRIBUTE.finditer(text))
+            for m in (match for attribute in attributes for match in EXPECT.finditer(attribute)):
                 body = m.group(1)
                 if 'reason = "' not in body:
                     faults.append(f"{rel}: an expect( attribute without reason")
