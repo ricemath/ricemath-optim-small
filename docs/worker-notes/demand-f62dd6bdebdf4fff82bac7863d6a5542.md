@@ -12,3 +12,4 @@ First gate failed only at the stale wasm C export count/order assertion. Updated
 The stale wasm export assertion now covers 21 total C functions and matches the appended export names. Python tests, ruff check, and formatting pass; the second full gate is in progress.
 Final implementation is ready: all 89 Python checks pass, C smoke passes, and full-gate verification is continuing after the permitted wasm assertion fix.
 Workspace tests and doctests pass, including wasm export order. Full gate has advanced into no_std tests and the remaining binding checks.
+Second gate passed Rust/no_std/docs and reached Go staticcheck, which could not write its default cache on the read-only filesystem. Rerun uses XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/; no source or gate relaxation is needed.
