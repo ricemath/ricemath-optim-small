@@ -9,34 +9,14 @@ factor `k` and the evaluation counts of each fixture row. It is not code under t
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any
 
 GOLDEN_C = 0.3819660112501051
 PHI = 1.618033988749895
 
 
-class Arith(Protocol):
-    """The number-type calls that the mirror uses (`formulas.Num` provides them)."""
-
-    def c(self, v: float) -> float:
-        """Return the constant v in the number type."""
-        ...
-
-    def finite(self, v: float) -> bool:
-        """Return True for a finite value."""
-        ...
-
-    def inf(self) -> float:
-        """Return the infinity of the number type."""
-        ...
-
-    def sqrt(self, v: float) -> float:
-        """Return the square root."""
-        ...
-
-    def cbrt(self, v: float) -> float:
-        """Return the cube root."""
-        ...
+# The number type of `formulas.Num`: c, eps, finite, inf, sqrt and cbrt.
+Arith = Any
 
 
 NONFINITE = "NonFiniteValue"
