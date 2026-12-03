@@ -179,7 +179,7 @@ macro_rules! cat { ($($v:expr),+ $(,)?) => {{
     let mut result = Vec::new(); $(result.extend($v);)+ result
 }}; }
 fn lens(v: &[f64]) -> Vec<f64> {
-    cat!([f64::from(u32::try_from(v.len()).unwrap_or(0))], v)
+    cat!([count(v.len())], v)
 }
 fn build(head: &[&str], row: &[&'static str], single: bool) -> Option<Call> {
     let get = |n: &str| {
@@ -270,6 +270,13 @@ fn arguments<'a>(
     };
     Some(args)
 }
+fn invoke(single: bool, func: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    if single {
+        call::<f32>(func, args, out)
+    } else {
+        call::<f64>(func, args, out)
+    }
+}
 fn matrix_arguments<'a>(
     get: &impl Fn(&str) -> &'a str,
     name: &mut &str,
@@ -288,11 +295,7 @@ fn matrix_arguments<'a>(
         "cholesky_solve" => {
             let mut l = Vec::new();
             let a = cat!([num(p(0))], list(p(1)));
-            let r = if single {
-                call::<f32>(3, &a, &mut l)
-            } else {
-                call::<f64>(3, &a, &mut l)
-            };
+            let r = invoke(single, 3, &a, &mut l);
             if r.is_err() {
                 *name = "cholesky_factor";
                 a
@@ -316,14 +319,12 @@ fn kind(func: u32) -> usize {
     }
 }
 fn hex(v: &[f64]) -> String {
-    if v.is_empty() {
-        "-".into()
-    } else {
-        v.iter()
-            .map(|x| format!("{:016x}", x.to_bits()))
-            .collect::<Vec<_>>()
-            .join(",")
-    }
+    let text = v
+        .iter()
+        .map(|x| format!("{:016x}", x.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",");
+    if text.is_empty() { "-".into() } else { text }
 }
 macro_rules! fixtures {
     ($($name:literal, $path:literal);* $(;)?) => {
@@ -352,11 +353,7 @@ fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
 }
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
-    if single {
-        call::<f32>(c.func, &c.args, buf)
-    } else {
-        call::<f64>(c.func, &c.args, buf)
-    }
+    invoke(single, c.func, &c.args, buf)
 }
 fn run() -> Result<(), String> {
     let mut out = std::io::stdout().lock();
@@ -390,14 +387,8 @@ fn run() -> Result<(), String> {
     }
     writeln!(out, "END {count}").map_err(|e| e.to_string())
 }
-fn main() -> std::process::ExitCode {
-    match run() {
-        Ok(()) => std::process::ExitCode::SUCCESS,
-        Err(e) => {
-            let _ = writeln!(std::io::stderr(), "fixture_results: {e}");
-            std::process::ExitCode::FAILURE
-        }
-    }
+fn main() -> Result<(), String> {
+    run()
 }
 
 #[cfg(test)]
