@@ -2,8 +2,7 @@
 Locations use packet lines (Hessian 248/249/267 → 379/380/398); tests are in `tests/mutants_2_brent_powell.rs` or module unit tests.
 | Location | Mutation | Evidence or code fact |
 |---|---|---|
-| bracket:94,101 | `+=` → `*=`, `-=` | `bracket_equal_values_preserve_direction_and_count` requires exactly three calls. |
-| bracket:95 | `>` → `>=` | The same test requires the original direction on equal values. |
+| bracket:94,95,101 | `+=` → `*=`, `-=`, and `>` → `>=` | `bracket_equal_values_preserve_direction_and_count` requires three calls and preserves direction on equal values. |
 | brent:76,86 | `>` → `>=`, `<` → `<=` | Units `previous_step_equal_to_tolerance_uses_golden_step` and `parabolic_step_equal_to_half_previous_step_is_rejected` require strict step acceptance. |
 | brent:81 | `>` → `>=` | Equivalent: the only changed case has q = 0, and the strict acceptance bound requires abs(p) < 0, which is impossible. |
 | brent:87,88 | `>` → `>=`, `<` → `<=` | Unit `parabolic_vertex_on_either_endpoint_is_rejected` checks both endpoints. |
@@ -20,12 +19,11 @@ Locations use packet lines (Hessian 248/249/267 → 379/380/398); tests are in `
 | nelder_mead:320,329 | `<` → `<=`, `>` → `>=` | Unit `ranking_keeps_first_best_and_first_second_worst` checks all-equal vertex values. |
 | nelder_mead:363 | `<` → `<=` | Unit `equal_expansion_value_keeps_reflected_point` requires reflection when expansion has the same objective value. |
 | nelder_mead:396,400 | `+` → `-`, `+=` → `*=` | Unit `failed_contraction_shrinks_toward_nonzero_best_and_counts_calls` checks nonzero shrink coordinates and three evaluations. |
-| powell:198,199 | delete `max_iter`, delete `max_evals` | `powell_line_budget_is_independent_of_outer_iteration_limit` requires a complete inner search despite small outer budgets. |
-| powell:207 | `+=` → `*=` | The same test requires one outer iteration in the limit error. |
+| powell:198,199,207 | delete `max_iter`, delete `max_evals`, `+=` → `*=` | `powell_line_budget_is_independent_of_outer_iteration_limit` requires a complete inner search and one outer iteration despite small outer budgets. |
 | powell:218 | `>` → `>=` | `powell_equal_decreases_replace_first_direction` checks the workspace direction after equal decreases. |
 | powell:223 | `+` → `*`, `-` | `powell_relative_value_tolerance_adds_both_magnitudes` requires tolerance convergence after one sweep. |
 | powell:241 | `<` → `<=` | Equivalent: when ft = fs, b = 0 and t = 4 (fs - fx) a² ≥ 0 because line searches never increase fx, so the inner strict test rejects replacement. |
 | powell:244 | `*` → `+` | `powell_extrapolation_uses_squared_value_decrease` checks direction replacement for a scaled coupled quadratic. |
 | powell:245 | `<` → `<=` | `powell_zero_extrapolation_test_does_not_replace_direction` checks unchanged directions when the extrapolation expression is exactly zero. |
 Verification used cargo-mutants 27.1.0, two workers and focused targets; the unrestricted sweep stopped after 66/668 cases because its projected runtime exceeded the session.
-The 40-case sweep caught 31; corrected Brent/expansion reruns brought this to 33 caught and seven equivalents; production code and references are unchanged.
+Validation: `tools/gate.sh` ended with `GATE GREEN` using writable caches under `target/gate-cache`.
