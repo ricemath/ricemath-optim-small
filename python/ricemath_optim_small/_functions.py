@@ -27,43 +27,27 @@ class Stop(enum.IntEnum):
     UNKNOWN = 4
 
 
-@dataclasses.dataclass(frozen=True)
-class Options:
-    """Tolerances and limits."""
-
-    xtol_abs: float
-    xtol_rel: float
-    ftol_abs: float
-    ftol_rel: float
-    gtol: float
-    max_iter: int
-    max_evals: int
-
-
-@dataclasses.dataclass(frozen=True)
-class Scalar:
-    """Result of a one-dimensional minimizer."""
-
-    x: float
-    value: float
-    lo: float
-    hi: float
-    iterations: int
-    evaluations: int
-    stop: Stop
-
-
-@dataclasses.dataclass(frozen=True)
-class Bracket:
-    """A downhill bracket."""
-
-    a: float
-    b: float
-    c: float
-    fa: float
-    fb: float
-    fc: float
-    evaluations: int
+# Reuse the native field definitions so Python records follow the C result layout.
+_RESULTS = {
+    key: dataclasses.make_dataclass(
+        name,
+        [
+            (field, Stop if field == "stop" else float if kind == c.c_double else int)
+            for field, kind, *_ in _native.STRUCTS[False][key]._fields_
+        ],
+        frozen=True,
+        namespace={"__module__": __name__, "__doc__": f"Immutable {key} record."},
+    )
+    for key, name in (
+        ("options", "Options"),
+        ("scalar", "Scalar"),
+        ("bracket", "Bracket"),
+        ("minimum", "Minimum"),
+    )
+}
+Options, Scalar, Bracket, Minimum = (
+    _RESULTS[key] for key in ("options", "scalar", "bracket", "minimum")
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -74,9 +58,8 @@ class Derivative:
     evaluations: int
 
 
-_RESULTS = {"options": Options, "scalar": Scalar, "bracket": Bracket}
 # Arrays that the C call writes: they are copied back into a list that the caller passes.
-_WRITTEN = {"g", "hess", "jac", "work", "out", "a", "b", "v"}
+_WRITTEN = {"g", "hess", "jac", "work", "out", "a", "b", "v", "x", "cov", "se", "corr"}
 
 # name: (parameter names in C order, C arguments, result). In the C arguments: cb callback,
 # ctx, $p value, @p array, #p its length, res result struct, val float output, evals count.
@@ -95,7 +78,51 @@ _TABLE = {
     "cholesky_logdet": ("l n", "@l #l $n val", "value"),
     "cholesky_inverse": ("l n out", "@l #l $n @out #out", "none"),
     "cholesky_rank1_update": ("l n v", "@l #l $n @v #v", "none"),
+    "covariance": ("jac m n cost cov work", "@jac #jac $m $n $cost @cov #cov @work #work", "none"),
+    "covariance_unscaled": ("jac m n cov work", "@jac #jac $m $n @cov #cov @work #work", "none"),
+    "standard_errors": ("cov n se", "@cov #cov $n @se #se", "none"),
+    "correlation": ("cov n corr", "@cov #cov $n @corr #corr", "none"),
+    "levenberg_marquardt": (
+        "residual jacobian x m options work",
+        "cb:residual cb:jacobian ctx @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_weighted": (
+        "residual jacobian weights x m options work",
+        "cb:residual cb:jacobian ctx @weights #weights @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_fd": (
+        "residual x m options work",
+        "cb:residual ctx @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "levenberg_marquardt_robust": (
+        "residual jacobian loss f_scale x m options work",
+        "cb:residual cb:jacobian ctx $loss $f_scale @x #x $m $options @work #work res",
+        "minimum",
+    ),
+    "nelder_mead": ("f x options work", "cb ctx @x #x $options @work #work res", "minimum"),
+    "nelder_mead_bounded": (
+        "f x lower upper options work",
+        "cb ctx @x #x @lower #lower @upper #upper $options @work #work res",
+        "minimum",
+    ),
 }
+_TABLE["powell"] = _TABLE["nelder_mead"]
+_TABLE["powell_bounded"] = _TABLE["nelder_mead_bounded"]
+# Part 2 C prototypes that the loader table lacks; the loss code is a C uint32, passed as "i".
+_native.PROTOTYPES.update(
+    {
+        "covariance_unscaled": "p n n n p n p n",
+        "standard_errors": "p n n p n",
+        "correlation": "p n n p n",
+        "levenberg_marquardt_weighted": "fv fv ctx p n p n n options p n minimum",
+        "levenberg_marquardt_robust": "fv fv ctx i t p n n options p n minimum",
+        "nelder_mead_bounded": "fn ctx p n p n p n options p n minimum",
+        "powell_bounded": "fn ctx p n p n p n options p n minimum",
+    }
+)
 
 
 @dataclasses.dataclass
@@ -139,7 +166,7 @@ def _callback(
     return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
 
 
-def _options(options: Options | None, *, single: bool) -> object:
+def _options(options: object, *, single: bool) -> object:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
@@ -167,9 +194,10 @@ def _invoke(name: str, values: dict[str, object], *, single: bool) -> object:
     }
     arguments: list[object] = []
     for part, kind in zip(layout.split(), kinds, strict=True):
-        if part == "cb":
-            keep["f"] = _callback(kind, values["f"], state, single=single)
-            arguments.append(keep["f"])
+        if part.startswith("cb"):
+            key = part[3:] or "f"
+            keep[key] = _callback(kind, values[key], state, single=single)
+            arguments.append(keep[key])
         elif part == "ctx":
             arguments.append(None)
         elif part == "$options":
@@ -215,15 +243,30 @@ def _result(result: str, outputs: dict[str, object]) -> object:
     }[result]()
 
 
+_WORK_LEN = {
+    "nelder_mead_work_len": "n",
+    "powell_work_len": "n",
+    "lm_work_len": "m n",
+    "lm_robust_work_len": "m n",
+}
+
+
 def _make(name: str, *, single: bool) -> Callable[..., object]:
     """Make one public function: its name, signature and documentation come from the table."""
-    names = _TABLE[name][0].split()
+    names = (_WORK_LEN[name] if name in _WORK_LEN else _TABLE[name][0]).split()
+    native = (
+        c.CFUNCTYPE(c.c_size_t, *([c.c_size_t] * len(names)))(
+            ("rm_optimsmall_" + name, _native.LIB)
+        )
+        if name in _WORK_LEN
+        else None
+    )
     signature = inspect.Signature(
         [
             inspect.Parameter(
                 p,
                 inspect.Parameter.POSITIONAL_OR_KEYWORD,
-                default=None if p == "options" else inspect.Parameter.empty,
+                default=None if p == "options" == names[-1] else inspect.Parameter.empty,
             )
             for p in names
         ],
@@ -232,6 +275,8 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
+        if native is not None:
+            return native(*bound.arguments.values())
         return _invoke(name, bound.arguments.copy(), single=single)
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
@@ -241,7 +286,7 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
 
 
 PUBLIC = {}
-for _name in _TABLE:
+for _name in _TABLE.keys() | _WORK_LEN.keys():
     for _single in (False, True):
         _function = _make(_name, single=_single)
         PUBLIC[_function.__name__] = _function

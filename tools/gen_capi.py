@@ -91,7 +91,7 @@ def declarations(source: str) -> list[str]:
     macros = dict(re.findall(r"macro_rules! (\w+) \{\n(.*?)^\}", source, re.MULTILINE | re.DOTALL))
     output = []
     exempt = {"error_kind", "error_kind_name", "version", "nelder_mead_work_len",
-              "powell_work_len", "lm_work_len"}
+              "powell_work_len", "lm_work_len", "lm_robust_work_len"}
     for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
                              source):
         if match[1].split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(
