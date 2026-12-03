@@ -42,7 +42,7 @@ def test_missing_library(tmp_path: Path) -> None:
     missing = tmp_path / "absent.so"
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_optim_small"],
-        env={**os.environ, "RICEMATH_OPTIM_SMALL_LIB": str(missing)},
+        env=os.environ | {"RICEMATH_OPTIM_SMALL_LIB": str(missing)},
         capture_output=True,
         text=True,
         check=False,

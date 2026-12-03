@@ -2,3 +2,4 @@ Fix the author post-check findings in the existing Python ctypes package.
 Read the project plan and provenance rules before changing source.
 Keep the table-driven API and verify typing, focused tests, and the project gate.
 Baseline Python tests passed; made exports explicit, narrowed AST/dataclass test types, and folded default options into the function factory.
+Focused checks: 89 pytest cases pass, Pyright reports zero errors; removed three redundant helpers and fixed the Refurb environment merge finding. Full gate is running.
