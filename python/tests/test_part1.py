@@ -20,16 +20,21 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_public_contract() -> None:
     """Given the stubs, when inspected, then exports and parameter names agree."""
     tree = ast.parse((ROOT / "python/ricemath_optim_small/__init__.pyi").read_text())
-    definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
+    definitions = {
+        node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+    }
     assert set(optim.__all__) - {"__version__"} <= definitions.keys()
     for name in optim.__all__:
-        if isinstance(definitions.get(name), ast.FunctionDef):
+        definition = definitions.get(name)
+        if isinstance(definition, ast.FunctionDef):
             assert list(inspect.signature(getattr(optim, name)).parameters) == [
-                arg.arg for arg in definitions[name].args.args
+                arg.arg for arg in definition.args.args
             ]
     assert f'version = "{optim.__version__}"' in (ROOT / "Cargo.toml").read_text()
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        optim.options_default().max_iter = 1
+    options = optim.options_default()
+    for field in dataclasses.fields(options):
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            setattr(options, field.name, getattr(options, field.name))
 
 
 def test_missing_library(tmp_path: Path) -> None:
@@ -224,7 +229,7 @@ def test_core_bits(name: str, variant: int, expected: str, *, single: bool) -> N
     if name == "cholesky_solve":
         output[0] = z
     result = getattr(optim, name + ("_f32" if single else ""))(*arguments)
-    if dataclasses.is_dataclass(result):
+    if dataclasses.is_dataclass(result) and not isinstance(result, type):
         values = dataclasses.astuple(result)
     elif name.startswith(("gradient", "hessian", "jacobian")):
         values = (*output, result)
