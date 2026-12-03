@@ -2,3 +2,4 @@ Read the repository plan and binding contracts, then finish the Python ctypes pa
 Preserve the authorized file scope and add C exports only where the packet permits them.
 Start with focused failing tests, then validate Python lint and the full project gate.
 Keep per-call error details and callback exceptions intact across the C boundary.
+Added initial contract and callback tests; import currently fails until the native release build completes. Fixed loader diagnostics, callback containment, vector writes, and package lint structure; next compare all 26 wrappers with core results.
