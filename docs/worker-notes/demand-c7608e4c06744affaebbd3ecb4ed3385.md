@@ -9,3 +9,4 @@ Checker and required self-test pass after the fix; Ruff passes without a new bas
 Initial gate passed Rust and C replay tests but could not finish because editing its script while Bash was running shifted its read position. No script syntax fault remains; rerunning focused tests and the complete gate with sources stable.
 Focused Rust regression tests: 3 passed in 2 seconds, including independent fixture replay. Stable full gate passed strict Clippy, lint checker/self-test and C lint; baseline remains 1 and fixture/generator/shared test files and Cargo.lock remain untouched.
 Stable gate passed workspace tests, no_std host tests and warnings-as-errors documentation. Microcontroller build and remaining Go/C checks are still running; no further source edits are planned.
+Gate reached Go staticcheck, then failed on its read-only default cache outside the checkout. Rerunning with XDG_CACHE_HOME in /tmp, preserving all gate checks and source configuration.
