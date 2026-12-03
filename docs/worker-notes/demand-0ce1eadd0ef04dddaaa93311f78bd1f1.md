@@ -8,3 +8,4 @@ Focused checks pass: 10 distribution assertions, critic, tidy and POD. Isolated 
 Full gate passed Rust and no_std tests; manifest/version negative checks passed. Checking generated MakeMaker metadata in a temporary dist; its normalized license order needs comparison as a set.
 The full gate stopped only on staticcheck writing a read-only host cache; restarted with writable /tmp caches. MakeMaker metadata now passes with META_ADD, avoiding duplicate MIT entries.
 The complete Perl gate block passes, ending GATE GREEN (10 assertions); exception-policy negative checks pass. Full gate passed Go static analysis with writable caches and is now running Go tests.
+Go race tests pass; full gate continues through benchmarks and cross builds. Scope review confirms only the six Perl files, AGENTS.md, gate additions and required worker notes changed (under 400 lines).
