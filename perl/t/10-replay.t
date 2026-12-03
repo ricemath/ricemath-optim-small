@@ -22,6 +22,7 @@ note $_ for @differences[ 0 .. ( @differences < 10 ? $#differences : 9 ) ];
 note scalar( @{$rows} ) . " replayed lines; " . scalar(@differences) . ' differences';
 is scalar @differences, 0,
     'Given Rust rows, when replayed, then status, successful bits and field agree';
+
 # Owner waiver: these 14 IterationLimit rows compare status and field only.
 my @expected_limits = qw(
     48:f64:0:parabola 97:f64:1:parabola 150:f64:2:edge
@@ -30,9 +31,10 @@ my @expected_limits = qw(
     581:f32:8:rosenbrock 610:f32:9:rosenbrock 778:f32:10:exp_fit 783:f32:11:exp_fit
 );
 is scalar @limits, 14, 'Given Rust rows, when replayed, then 14 IterationLimit rows are checked';
-is \@limits, \@expected_limits, 'IterationLimit waiver covers exactly the listed rows';
+is \@limits,       \@expected_limits, 'IterationLimit waiver covers exactly the listed rows';
 note scalar(@limits) . ' IterationLimit rows compared by status and field';
-is scalar @{$rows},     $end, 'Given rows, when counted, then R count equals END';
+is scalar @{$rows}, $end, 'Given rows, when counted, then R count equals END';
+
 for my $precision (qw(f32 f64)) {
     for my $id ( Replay::function_ids() ) {
         ok $seen{"$precision $id"}, "$precision function $id has a line";
