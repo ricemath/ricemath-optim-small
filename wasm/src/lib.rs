@@ -1,14 +1,173 @@
-//! Numbered WebAssembly calls over the core API.
+//! Numbered calls over the core API; see docs/wasm.md for the memory protocol.
+use core::ffi::CStr;
+use std::cell::RefCell;
+use ricemath_optim_small::{self as core_api, Float, Options};
+use ricemath_optim_small_capi as c;
+const MAX: usize = 16_777_216;
+/// Malformed wire call status.
+pub const RM_OPTIMSMALL_WASM_BAD_CALL: i32 = 100;
+/// A malformed list or the unchanged C description of a core error.
+#[derive(Debug)]
+pub enum Fault {
+    /// The wire list does not match the function schema.
+    BadCall(&'static str),
+    /// The core rejected an input or reached a limit.
+    Core(c::Fault),
+}
+fn bad() -> Fault { Fault::BadCall("invalid argument list") }
+struct Reader<'a>(&'a [f64]);
+impl Reader<'_> {
+    fn value<T: Float>(&mut self) -> Result<T, Fault> { Ok(T::from_f64(self.raw()?)) }
+    fn raw(&mut self) -> Result<f64, Fault> { let (v, rest) = self.0.split_first().ok_or_else(bad)?; self.0 = rest; Ok(*v) }
+    fn uint(&mut self) -> Result<u32, Fault> { self.raw()?.to_string().parse().map_err(|_| bad()) }
+    fn len(&mut self) -> Result<usize, Fault> { usize::try_from(self.uint()?).map_err(|_| bad()) }
+    fn rest<T: Float>(&mut self) -> Vec<T> { let values = self.0.iter().copied().map(T::from_f64).collect(); self.0 = &[]; values }
+    fn slice<T: Float>(&mut self) -> Result<Vec<T>, Fault> { let n = self.len()?; let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?; self.0 = rest; Ok(v.iter().copied().map(T::from_f64).collect()) }
+    fn end(&self) -> Result<(), Fault> { if self.0.is_empty() { Ok(()) } else { Err(bad()) } }
+    fn options<T: Float>(&mut self) -> Result<Options<T>, Fault> { let mut o = Options::default(); o.xtol_abs = self.value()?; o.xtol_rel = self.value()?; o.ftol_abs = self.value()?; o.ftol_rel = self.value()?; o.gtol = self.value()?; o.max_iter = self.uint()?; o.max_evals = self.uint()?; Ok(o) }
+}
+fn zeros<T: Float>(n: usize) -> Result<Vec<T>, Fault> { if n > MAX { Err(bad()) } else { Ok(vec![T::ZERO; n]) } }
+fn square(n: usize) -> Result<usize, Fault> { n.checked_mul(n).filter(|&v| v <= MAX).ok_or_else(bad) }
+fn append<T: Float>(out: &mut Vec<f64>, values: &[T]) { out.extend(values.iter().map(|v| v.to_f64())); }
+#[link(wasm_import_module = "env")]
+unsafe extern "C" { fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64; }
+fn host(slot: u32, x: f64) -> f64 {
+    // SAFETY: the host import must return synchronously without throwing or retaining memory.
+    unsafe { rm_optimsmall_host_call(slot, x) }
+}
+fn vector<T: Float>(slot: u32, x: &[T], y: &mut [T]) -> T {
+    let mut frame = vec![f64::from(u32::try_from(x.len()).unwrap_or(0)), f64::from(u32::try_from(y.len()).unwrap_or(0))];
+    append(&mut frame, x); frame.resize(2 + x.len() + y.len(), 0.0);
+    let result = host(slot, f64::from_bits(u64::try_from(frame.as_mut_ptr() as usize).unwrap_or(0)));
+    for (to, from) in y.iter_mut().zip(frame.iter().skip(2 + x.len())) { *to = T::from_f64(*from); }
+    T::from_f64(result)
+}
+macro_rules! floats { ($out:expr; $($v:expr),* $(,)?) => {{ $out.extend([$($v.to_f64()),*]); }}; }
+macro_rules! counts { ($out:expr; $($v:expr),* $(,)?) => {{ $out.extend([$(f64::from($v)),*]); }}; }
+macro_rules! pack {
+    (scalar,$r:expr,$out:expr) => {{ let r = $r; floats!($out; r.x,r.value,r.bracket.0,r.bracket.1); counts!($out; r.iterations,r.evaluations,c::stop_code(r.stop)); }};
+    (bracket,$r:expr,$out:expr) => {{ let r = $r; floats!($out; r.a,r.b,r.c,r.fa,r.fb,r.fc); counts!($out; r.evaluations); }};
+    (minimum,$r:expr,$out:expr) => {{ let r = $r; floats!($out; r.value); counts!($out; r.iterations,r.evaluations,r.jacobians,c::stop_code(r.stop)); }};
+    (value,$r:expr,$out:expr) => { floats!($out; $r) };
+    (count,$r:expr,$out:expr) => { counts!($out; $r) };
+    (pair,$r:expr,$out:expr) => {{ let (v,n) = $r; floats!($out; v); counts!($out; n); }};
+    (unit,$r:expr,$out:expr) => { $r };
+}
+macro_rules! invoke {
+    ($kind:ident,$result:expr,$inputs:expr,$out:expr) => {{
+        match $result { Ok(r) => pack!($kind,r,$out), Err(e) => return Err(Fault::Core(c::fault_of(&e,$inputs))) }
+    }};
+}
+macro_rules! rows {
+    ($p:ident,$out:ident,$inputs:ident; $($id:literal $name:literal [$($input:literal),*] $body:block $sample:expr => $direct:block;)*) => {
+        /// Function numbers, preserving the existing C export order before the appended functions.
+        pub const FUNCTION_NAMES: [&CStr; 29] = [$($name),*];
+        fn dispatch<T: Float>(function: u32, args: &[f64], $out: &mut Vec<f64>) -> Result<(), Fault> {
+            let mut $p = Reader(args); match function { $($id => { let $inputs: &[&str] = &[$($input),*]; let _ = $inputs; $body },)* _ => return Err(bad()) } Ok(())
+        }
+        #[cfg(test)]
+        fn direct_cases<T: Float>() -> Result<(), Fault> {
+            $(let expected = (|| -> Result<Vec<f64>, core_api::Error<T>> { $direct })().map_err(|e| Fault::Core(c::fault_of(&e,&[])))?;
+            tests::check::<T>($id, &$sample, expected)?;)* Ok(())
+        }
+    };
+}
+rows! { p,out,inputs;
+0 c"golden" ["f","ctx","a","b","options","out","detail"] { let slot=p.uint()?; let a=p.value()?; let b=p.value()?; let o=p.options()?; p.end()?; invoke!(scalar,core_api::golden(|x:T| T::from_f64(host(slot,x.to_f64())),a,b,&o),inputs,out); } [0.0,-1.0,2.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut v=Vec::new(); pack!(scalar,core_api::golden(|x:T| x*x,T::from_f64(-1.0),T::TWO,&o)?,v); Ok(v) };
+1 c"brent_min" ["f","ctx","a","b","options","out","detail"] { let slot=p.uint()?; let a=p.value()?; let b=p.value()?; let o=p.options()?; p.end()?; invoke!(scalar,core_api::brent_min(|x:T| T::from_f64(host(slot,x.to_f64())),a,b,&o),inputs,out); } [0.0,-1.0,2.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut v=Vec::new(); pack!(scalar,core_api::brent_min(|x:T| x*x,T::from_f64(-1.0),T::TWO,&o)?,v); Ok(v) };
+2 c"bracket_min" ["f","ctx","a","b","options","out","detail"] { let slot=p.uint()?; let a=p.value()?; let b=p.value()?; let o=p.options()?; p.end()?; invoke!(bracket,core_api::bracket_min(|x:T| T::from_f64(host(slot,x.to_f64())),a,b,&o),inputs,out); } [0.0,-1.0,2.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut v=Vec::new(); pack!(bracket,core_api::bracket_min(|x:T| x*x,T::from_f64(-1.0),T::TWO,&o)?,v); Ok(v) };
+3 c"cholesky_factor" ["a","a_len","n"] { let n=p.len()?; let mut a=p.rest::<T>(); invoke!(unit,core_api::cholesky_factor(&mut a,n),inputs,out); append(out,&a); } [1.0,4.0] => { let mut a=[T::from_f64(4.0)]; core_api::cholesky_factor(&mut a,1)?; Ok(a.iter().map(|v| v.to_f64()).collect()) };
+4 c"cholesky_solve" ["l","l_len","n","b","b_len"] { let n=p.len()?; let l=p.slice::<T>()?; let mut b=p.rest::<T>(); invoke!(unit,core_api::cholesky_solve(&l,n,&mut b),inputs,out); append(out,&b); } [1.0,1.0,2.0,4.0] => { let mut b=[T::from_f64(4.0)]; core_api::cholesky_solve(&[T::TWO],1,&mut b)?; Ok(b.iter().map(|v| v.to_f64()).collect()) };
+5 c"covariance" ["jac","jac_len","m","n","cost","cov","cov_len","work","work_len"] { let m=p.len()?; let n=p.len()?; let cost=p.value()?; let jac=p.rest::<T>(); let s=square(n)?; let mut cov=zeros(s)?; let mut work=zeros(s+n)?; invoke!(unit,core_api::covariance(&jac,m,n,cost,&mut cov,&mut work),inputs,out); append(out,&cov); } [2.0,1.0,1.0,1.0,2.0] => { let mut v=[T::ZERO]; core_api::covariance(&[T::ONE,T::TWO],2,1,T::ONE,&mut v,&mut [T::ZERO;2])?; Ok(v.iter().map(|v| v.to_f64()).collect()) };
+6 c"gradient_fd" ["f","ctx","x","x_len","g","g_len","out_evaluations"] { let slot=p.uint()?; let mut x=p.rest::<T>(); let mut g=zeros(x.len())?; invoke!(count,core_api::diff::gradient_fd(|x:&[T]| vector(slot,x,&mut []),&mut x,&mut g),inputs,out); append(out,&g); } [1.0,1.0] => { let mut g=[T::ZERO]; let n=core_api::diff::gradient_fd(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut [T::ONE],&mut g)?; let mut v=vec![f64::from(n)]; append(&mut v,&g); Ok(v) };
+7 c"jacobian_fd" ["f","ctx","x","x_len","r0","r0_len","jac","jac_len","work","work_len"] { let slot=p.uint()?; let mut x=p.slice::<T>()?; let r=p.rest::<T>(); let mut j=zeros(x.len().checked_mul(r.len()).ok_or_else(bad)?)?; let mut w=zeros(r.len())?; invoke!(count,core_api::jacobian_fd(|x,y| { vector(slot,x,y); },&mut x,&r,&mut j,&mut w),inputs,out); append(out,&j); } [2.0,1.0,1.0,1.0] => { let mut j=[T::ZERO]; let n=core_api::jacobian_fd(|x,y| { for (a,b) in y.iter_mut().zip(x) { *a=*b; } },&mut [T::ONE],&[T::ONE],&mut j,&mut [T::ZERO])?; let mut v=vec![f64::from(n)]; append(&mut v,&j); Ok(v) };
+8 c"nelder_mead" ["f","ctx","x","x_len","options","work","work_len","out"] { let slot=p.uint()?; let o=p.options()?; let mut x=p.rest::<T>(); let mut w=zeros(core_api::nelder_mead_work_len(x.len()))?; minimum(core_api::nelder_mead(|x:&[T]| vector(slot,x,&mut []),&mut x,&o,&mut w),&x,inputs,out)?; } [1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::nelder_mead_work_len(x.len())]; let r=core_api::nelder_mead(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut x,&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+9 c"powell" ["f","ctx","x","x_len","options","work","work_len","out"] { let slot=p.uint()?; let o=p.options()?; let mut x=p.rest::<T>(); let mut w=zeros(core_api::powell_work_len(x.len()))?; minimum(core_api::powell(|x:&[T]| vector(slot,x,&mut []),&mut x,&o,&mut w),&x,inputs,out)?; } [1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::powell_work_len(x.len())]; let r=core_api::powell(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut x,&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+10 c"levenberg_marquardt" ["residual","jacobian","ctx","x","x_len","m","options","work","work_len","out"] { let slot=p.uint()?; let js=p.uint()?; let m=p.len()?; let o=p.options()?; let mut x=p.rest::<T>(); let mut w=zeros(core_api::lm_work_len(m,x.len()))?; minimum(core_api::levenberg_marquardt(|x,y| { vector(slot,x,y); },|x,y| { vector(js,x,y); },&mut x,m,&o,&mut w),&x,inputs,out)?; } [2.0,3.0,1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::lm_work_len(1,x.len())]; let r=core_api::levenberg_marquardt(|x:&[T],y:&mut [T]| { for (a,b) in y.iter_mut().zip(x) { *a=*b; } },|_:&[T],y:&mut [T]| y.fill(T::ONE),&mut x,1,&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+11 c"levenberg_marquardt_fd" ["residual","ctx","x","x_len","m","options","work","work_len","out"] { let slot=p.uint()?; let m=p.len()?; let o=p.options()?; let mut x=p.rest::<T>(); let mut w=zeros(core_api::lm_work_len(m,x.len()))?; minimum(core_api::levenberg_marquardt_fd(|x,y| { vector(slot,x,y); },&mut x,m,&o,&mut w),&x,inputs,out)?; } [2.0,1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::lm_work_len(1,x.len())]; let r=core_api::levenberg_marquardt_fd(|x:&[T],y:&mut [T]| { for (a,b) in y.iter_mut().zip(x) { *a=*b; } },&mut x,1,&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+12 c"nelder_mead_work_len" [] { let n=p.len()?; p.end()?; let v=core_api::nelder_mead_work_len(n); out.push(integer(v)); } [1.0] => { Ok(vec![integer(core_api::nelder_mead_work_len(1))]) };
+13 c"powell_work_len" [] { let n=p.len()?; p.end()?; let v=core_api::powell_work_len(n); out.push(integer(v)); } [1.0] => { Ok(vec![integer(core_api::powell_work_len(1))]) };
+14 c"lm_work_len" [] { let m=p.len()?; let n=p.len()?; p.end()?; let v=core_api::lm_work_len(m,n); out.push(integer(v)); } [2.0,1.0] => { Ok(vec![integer(core_api::lm_work_len(2,1))]) };
+15 c"gradient_richardson" ["f","ctx","x","x_len","g","g_len","out_evaluations"] { let slot=p.uint()?; let mut x=p.rest::<T>(); let mut g=zeros(x.len())?; invoke!(count,core_api::diff::gradient_richardson(|x:&[T]| vector(slot,x,&mut []),&mut x,&mut g),inputs,out); append(out,&g); } [1.0,1.0] => { let mut g=[T::ZERO]; let n=core_api::diff::gradient_richardson(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut [T::ONE],&mut g)?; let mut v=vec![f64::from(n)]; append(&mut v,&g); Ok(v) };
+16 c"derivative_richardson" ["f","ctx","x","out","out_evaluations"] { let slot=p.uint()?; let x=p.value()?; p.end()?; invoke!(pair,core_api::diff::derivative_richardson(|x:T| T::from_f64(host(slot,x.to_f64())),x),inputs,out); } [0.0,1.0] => { let mut v=Vec::new(); pack!(pair,core_api::diff::derivative_richardson(|x:T| x*x,T::ONE)?,v); Ok(v) };
+17 c"hessian_fd" ["f","ctx","x","x_len","hess","hess_len","out_evaluations"] { let slot=p.uint()?; let mut x=p.rest::<T>(); let mut g=zeros(square(x.len())?)?; invoke!(count,core_api::diff::hessian_fd(|x:&[T]| vector(slot,x,&mut []),&mut x,&mut g),inputs,out); append(out,&g); } [1.0,1.0] => { let mut g=[T::ZERO]; let n=core_api::diff::hessian_fd(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut [T::ONE],&mut g)?; let mut v=vec![f64::from(n)]; append(&mut v,&g); Ok(v) };
+18 c"cholesky_logdet" ["l","l_len","n"] { let n=p.len()?; let l=p.rest::<T>(); invoke!(value,core_api::linalg::cholesky_logdet(&l,n),inputs,out); } [1.0,2.0] => { Ok(vec![core_api::linalg::cholesky_logdet(&[T::TWO],1)?.to_f64()]) };
+19 c"cholesky_inverse" ["l","l_len","n","out","out_len"] { let n=p.len()?; let l=p.rest::<T>(); let mut v=zeros(square(n)?)?; invoke!(unit,core_api::linalg::cholesky_inverse(&l,n,&mut v),inputs,out); append(out,&v); } [1.0,2.0] => { let mut v=[T::ZERO]; core_api::linalg::cholesky_inverse(&[T::TWO],1,&mut v)?; Ok(v.iter().map(|v| v.to_f64()).collect()) };
+20 c"cholesky_rank1_update" ["l","l_len","n","v","v_len"] { let n=p.len()?; let mut l=p.slice::<T>()?; let mut v=p.rest::<T>(); invoke!(unit,core_api::linalg::cholesky_rank1_update(&mut l,n,&mut v),inputs,out); append(out,&l); append(out,&v); } [1.0,1.0,2.0,1.0] => { let mut l=[T::TWO]; let mut v=[T::ONE]; core_api::linalg::cholesky_rank1_update(&mut l,1,&mut v)?; let mut out=Vec::new(); append(&mut out,&l); append(&mut out,&v); Ok(out) };
+21 c"covariance_unscaled" ["jac","jac_len","m","n","cov","cov_len","work","work_len"] { let m=p.len()?; let n=p.len()?; let jac=p.rest::<T>(); let s=square(n)?; let mut cov=zeros(s)?; let mut work=zeros(s+n)?; invoke!(unit,core_api::covariance::covariance_unscaled(&jac,m,n,&mut cov,&mut work),inputs,out); append(out,&cov); } [2.0,1.0,1.0,2.0] => { let mut v=[T::ZERO]; core_api::covariance::covariance_unscaled(&[T::ONE,T::TWO],2,1,&mut v,&mut [T::ZERO;2])?; Ok(v.iter().map(|v| v.to_f64()).collect()) };
+22 c"standard_errors" ["cov","cov_len","n","se","se_len"] { let n=p.len()?; let cov=p.rest::<T>(); let mut v=zeros(n)?; invoke!(unit,core_api::covariance::standard_errors(&cov,n,&mut v),inputs,out); append(out,&v); } [1.0,4.0] => { let mut v=[T::ZERO]; core_api::covariance::standard_errors(&[T::from_f64(4.0)],1,&mut v)?; Ok(v.iter().map(|v| v.to_f64()).collect()) };
+23 c"correlation" ["cov","cov_len","n","corr","corr_len"] { let n=p.len()?; let cov=p.rest::<T>(); let mut v=zeros(square(n)?)?; invoke!(unit,core_api::covariance::correlation(&cov,n,&mut v),inputs,out); append(out,&v); } [1.0,4.0] => { let mut v=[T::ZERO]; core_api::covariance::correlation(&[T::from_f64(4.0)],1,&mut v)?; Ok(v.iter().map(|v| v.to_f64()).collect()) };
+24 c"levenberg_marquardt_weighted" ["residual","jacobian","ctx","weights","weights_len","x","x_len","m","options","work","work_len","out"] { let slot=p.uint()?; let js=p.uint()?; let m=p.len()?; let weights=p.slice::<T>()?; let o=p.options()?; let mut x=p.rest::<T>(); let mut w=zeros(core_api::lm_work_len(m,x.len()))?; minimum(core_api::lm::levenberg_marquardt_weighted(|x,y| { vector(slot,x,y); },|x,y| { vector(js,x,y); },&weights,&mut x,m,&o,&mut w),&x,inputs,out)?; } [2.0,3.0,1.0,1.0,1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::lm_work_len(1,x.len())]; let r=core_api::lm::levenberg_marquardt_weighted(|x:&[T],y:&mut [T]| { for (a,b) in y.iter_mut().zip(x) { *a=*b; } },|_:&[T],y:&mut [T]| y.fill(T::ONE),&[T::ONE],&mut x,1,&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+25 c"lm_robust_work_len" [] { let m=p.len()?; let n=p.len()?; p.end()?; let v=core_api::lm::lm_robust_work_len(m,n); out.push(integer(v)); } [2.0,1.0] => { Ok(vec![integer(core_api::lm::lm_robust_work_len(2,1))]) };
+26 c"levenberg_marquardt_robust" ["residual","jacobian","ctx","loss","f_scale","x","x_len","m","options","work","work_len","out"] { let slot=p.uint()?; let js=p.uint()?; let m=p.len()?; let loss=match p.uint()? { 0=>core_api::lm::Loss::Linear,1=>core_api::lm::Loss::SoftL1,2=>core_api::lm::Loss::Huber,3=>core_api::lm::Loss::Cauchy,4=>core_api::lm::Loss::Arctan,_=>return Err(bad()) }; let scale=p.value()?; let o=p.options()?; let mut x=p.rest::<T>(); let mut w=zeros(core_api::lm::lm_robust_work_len(m,x.len()))?; minimum(core_api::lm::levenberg_marquardt_robust(|x,y| { vector(slot,x,y); },|x,y| { vector(js,x,y); },loss,scale,&mut x,m,&o,&mut w),&x,inputs,out)?; } [2.0,3.0,1.0,1.0,1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::lm::lm_robust_work_len(1,x.len())]; let r=core_api::lm::levenberg_marquardt_robust(|x:&[T],y:&mut [T]| { for (a,b) in y.iter_mut().zip(x) { *a=*b; } },|_:&[T],y:&mut [T]| y.fill(T::ONE),core_api::lm::Loss::SoftL1,T::ONE,&mut x,1,&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+27 c"nelder_mead_bounded" ["f","ctx","x","x_len","lower","lower_len","upper","upper_len","options","work","work_len","out"] { let slot=p.uint()?; let o=p.options()?; let mut x=p.slice::<T>()?; let lower=p.slice::<T>()?; let upper=p.rest::<T>(); let mut w=zeros(core_api::nelder_mead_work_len(x.len()))?; minimum(core_api::nelder_mead::nelder_mead_bounded(|x:&[T]| vector(slot,x,&mut []),&mut x,&lower,&upper,&o,&mut w),&x,inputs,out)?; } [1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0,1.0,1.0,-2.0,2.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::nelder_mead_work_len(x.len())]; let r=core_api::nelder_mead::nelder_mead_bounded(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut x,&[T::from_f64(-2.0)],&[T::TWO],&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+28 c"powell_bounded" ["f","ctx","x","x_len","lower","lower_len","upper","upper_len","options","work","work_len","out"] { let slot=p.uint()?; let o=p.options()?; let mut x=p.slice::<T>()?; let lower=p.slice::<T>()?; let upper=p.rest::<T>(); let mut w=zeros(core_api::powell_work_len(x.len()))?; minimum(core_api::powell::powell_bounded(|x:&[T]| vector(slot,x,&mut []),&mut x,&lower,&upper,&o,&mut w),&x,inputs,out)?; } [1.0,0.001,0.001,0.0001,0.0001,0.0,10000.0,100000.0,1.0,1.0,1.0,-2.0,2.0] => { let mut o = Options::<T>::default(); o.xtol_abs=T::from_f64(0.001); o.xtol_rel=T::from_f64(0.001); o.ftol_abs=T::from_f64(0.0001); o.ftol_rel=T::from_f64(0.0001); let mut x=[T::ONE]; let mut w=vec![T::ZERO; core_api::powell_work_len(x.len())]; let r=core_api::powell::powell_bounded(|x:&[T]| x.iter().fold(T::ZERO,|a,v| a+*v**v),&mut x,&[T::from_f64(-2.0)],&[T::TWO],&o,&mut w)?; let mut v=Vec::new(); pack!(minimum,r,v); append(&mut v,&x); Ok(v) };
+}
+fn integer(n: usize) -> f64 { let n=u64::try_from(n).unwrap_or(u64::MAX); if let Ok(v)=u32::try_from(n) { f64::from(v) } else { f64::from_bits(n) } }
+fn minimum<T: Float>(r: Result<core_api::Minimum<T>, core_api::Error<T>>, x: &[T], inputs: &[&str], out: &mut Vec<f64>) -> Result<(), Fault> {
+    match r { Ok(r)=> { pack!(minimum,r,out); append(out,x); Ok(()) }, Err(e)=> { if let Some((_,value,it,ev))=c::limit_of(&e) { floats!(out; value); counts!(out; it,ev,u32::MAX,4); append(out,x); } Err(Fault::Core(c::fault_of(&e,inputs))) } }
+}
+/// Dispatches one function. Float arguments round to T; integer slots retain their bits.
+/// # Errors
+/// Returns BadCall for an invalid list, otherwise the core C fault. Results clear on errors other than iteration limit.
+pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    out.clear(); if args.len()>MAX { return Err(bad()); }
+    let result=dispatch::<T>(function,args,out);
+    if result.as_ref().is_err_and(|e| !matches!(e,Fault::Core(c) if c.detail().code==3)) { out.clear(); } result
+}
+fn empty() -> c::RmOptimsmallErrorDetail { c::fault_of(&core_api::Error::<f64>::InvalidInput { name:"",reason:"" },&[]).detail() }
+struct State { args: Vec<f64>, out: Vec<f64>, detail: c::RmOptimsmallErrorDetail, invalid: bool }
+std::thread_local! { static STATE: RefCell<State> = RefCell::new(State { args: Vec::new(), out: Vec::new(), detail: { let mut d=empty(); d.code=0; d }, invalid:false }); }
+fn run<T: Float>(function: u32) -> i32 {
+    STATE.with(|state| { let Ok(mut s)=state.try_borrow_mut() else { return 100; }; let State {args,out,detail,invalid}= &mut *s;
+        let result=if *invalid { out.clear(); Err(bad()) } else { call::<T>(function,args,out) };
+        *detail=empty(); detail.code=0;
+        match result { Ok(())=>0, Err(Fault::Core(e))=> { *detail=e.detail(); detail.code }, Err(Fault::BadCall(reason))=> { detail.code=100; for (to,from) in detail.reason.iter_mut().zip(reason.bytes()) { *to=core::ffi::c_char::from_ne_bytes([from]); } 100 } }
+    })
+}
+fn address<T>(p: *const T) -> u32 { u32::try_from(p as usize).unwrap_or(0) }
+macro_rules! exports {
+    ($($name:ident($($arg:ident:$ty:ty),*) -> $ret:ty $body:block)*) => { $(
+        #[doc="WebAssembly ABI export; see docs/wasm.md for lifetime and call requirements."]
+        #[unsafe(no_mangle)] pub extern "C" fn $name($($arg:$ty),*) -> $ret $body
+    )* };
+}
+exports! {
+    rm_optimsmall_wasm_args(count:u32)->u32 { STATE.with(|s| { let Ok(mut s)=s.try_borrow_mut() else { return 0; }; s.out.clear(); s.invalid=usize::try_from(count).map_or(true,|n| n>MAX); if s.invalid { s.args.clear(); return 0; } s.args.resize(usize::try_from(count).unwrap_or(0),0.0); address(s.args.as_ptr()) }) }
+    rm_optimsmall_wasm_call(function:u32)->i32 { run::<f64>(function) }
+    rm_optimsmall_wasm_call_f32(function:u32)->i32 { run::<f32>(function) }
+    rm_optimsmall_wasm_result_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.out.as_ptr()))) }
+    rm_optimsmall_wasm_result_len()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.out.len()).unwrap_or(0))) }
+    rm_optimsmall_wasm_error_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(&raw const s.detail))) }
+    rm_optimsmall_wasm_function_count()->u32 { 29 }
+    rm_optimsmall_wasm_function_name(function:u32)->u32 { usize::try_from(function).ok().and_then(|n| FUNCTION_NAMES.get(n)).map_or(0,|s| address(s.as_ptr())) }
+    rm_optimsmall_wasm_status_name(status:i32)->u32 { address(if status==100 { c"bad_call".as_ptr() } else { c::rm_optimsmall_error_kind_name(status) }) }
+    rm_optimsmall_wasm_version()->u32 { address(c::rm_optimsmall_version()) }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[unsafe(no_mangle)]
+    extern "C" fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64 {
+        if slot == 0 { return x * x; }
+        // SAFETY: test vector callbacks receive the live, uniquely borrowed frame created by vector().
+        let frame = unsafe { core::slice::from_raw_parts_mut(usize::try_from(x.to_bits()).unwrap_or(0) as *mut f64, if slot == 1 { 3 } else { 4 }) };
+        let [_, _, v, y @ ..] = frame else { return f64::NAN; };
+        if slot == 2 { y.fill(*v); } else if slot == 3 { y.fill(1.0); }
+        *v * *v
+    }
+    fn bits(x: &[f64]) -> Vec<u64> { x.iter().map(|v| v.to_bits()).collect() }
+    pub(super) fn check<T: Float>(id: u32, args: &[f64], expected: Vec<f64>) -> Result<(), Fault> {
+        let mut out = vec![999.0]; call::<T>(id, args, &mut out)?;
+        assert_eq!(bits(&out), bits(&expected), "function {id}"); Ok(())
+    }
+    #[test]
+    fn all_core_bits() -> Result<(), Fault> { direct_cases::<f64>()?; direct_cases::<f32>() }
     #[test]
     fn malformed_calls_clear_results() {
         let mut out = vec![9.0];
-        assert!(call::<f64>(u32::MAX, &[], &mut out).is_err());
-        assert!(out.is_empty());
+        assert!(call::<f64>(u32::MAX, &[], &mut out).is_err()); assert!(out.is_empty());
         STATE.with(|s| s.borrow_mut().args = vec![]);
-        assert_eq!(run::<f64>(0), 100);
-        STATE.with(|s| assert!(s.borrow().out.is_empty()));
+        assert_eq!(run::<f64>(0), 100); STATE.with(|s| assert!(s.borrow().out.is_empty()));
     }
 }
