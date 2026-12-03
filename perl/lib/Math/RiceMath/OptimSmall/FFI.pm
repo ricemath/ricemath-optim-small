@@ -22,25 +22,53 @@ sub layout {
 
 # Each record class applies its own layout; record_layout_1 reads the calling package.
 package Math::RiceMath::OptimSmall::FFI::Options;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Options', 0 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Options', 0 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI::Scalar;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Scalar', 0 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Scalar', 0 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI::Bracket;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 0 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 0 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI::Detail;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Detail', 0 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Detail', 0 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI::OptionsF32;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Options', 1 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Options', 1 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI::ScalarF32;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Scalar', 1 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Scalar', 1 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI::BracketF32;
-sub define { FFI::Platypus::Record->import; return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 1 ) ); }
+
+sub define {
+    FFI::Platypus::Record->import;
+    return record_layout_1( Math::RiceMath::OptimSmall::FFI::layout( 'Bracket', 1 ) );
+}
 
 package Math::RiceMath::OptimSmall::FFI;
 use File::Basename qw(dirname);
