@@ -24,3 +24,7 @@ Confirmed the unset-variable run fails both replay tests with the variable name 
 - 2026-12-03T15:09:40Z launcher: no commit for 60 s; 602 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-bb1d29551d364acfbe00eefe043635d6.md, python/tests/test_replay.py.
 
 Final replay verification passed: 2 tests in 0.85 s; all 888 rows retained. Gate passed workspace Rust tests and is checking no_std and language bindings.
+
+Gate passed Rust workspace tests, no_std host tests, documentation and microcontroller build. It is now checking Go and the remaining bindings.
+
+Gate stopped because staticcheck attempted a cache write outside the writable sandbox. Restarted with XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target/; no repository configuration change.
