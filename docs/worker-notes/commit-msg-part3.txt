@@ -1,8 +1,0 @@
-Perl part 3: covariance, lm, nelder_mead and powell functions
-
-Adds the 16 functions with f32 twins to the sub table, a Minimum record,
-size results for the work-length helpers and named callback slots. The test
-file has the cases; the recorded bits and the C detail values still have to
-be filled in on a machine with FFI::Platypus.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
