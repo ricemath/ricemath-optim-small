@@ -7,3 +7,4 @@ The first native build exposed six inherited calls to nonexistent root re-export
 Core comparison tests now cover two inputs for every wrapper in both precisions; reference bits are captured from direct Rust calls. Finishing detailed error assertions before running the whole gate.
 All 52 direct core-bit comparisons pass. Added module error metadata, numeric failure counts, and signed-zero callback checks; the full gate is running through the Rust suites.
 The Python suite now also checks all seven C error kinds and every numeric presence bit, including present zero. The complete gate remains in its first Rust test build; no gate failure has been reported yet.
+All 89 focused tests pass in under one second; package lint and formatting pass. Waiting for the full gate and standalone C smoke run to finish before handing in.
