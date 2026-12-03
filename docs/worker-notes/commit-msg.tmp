@@ -1,0 +1,8 @@
+OPTIM-MUTANTS-1-LM: tests for the 25 uncaught mutants of src/lm.rs
+
+New tests/mutants_1_lm.rs and docs/mutants/1-lm.md. No src/ change.
+cargo-mutants was not re-run (not allowed here); the kill claims come from analysis.
+Three mutants (lines 337 `/`, 338 `+`, 338 `/`) are not killed: they need a failed
+Cholesky with mu > 0, which no input tried reaches.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
