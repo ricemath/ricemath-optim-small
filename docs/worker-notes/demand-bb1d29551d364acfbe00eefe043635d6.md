@@ -19,3 +19,5 @@ Full gate stopped at pre-existing cppcheck const-array findings in capi/tests/sm
 Replay test is exactly 400 lines; full Python suite passed 195 tests in 1.58 s after consolidation. Applied only const qualifiers to the four C inputs flagged by cppcheck; full gate restarted.
 
 Measured reference coverage: 888 rows, 482 f64 and 406 f32, across 18 functions; END count agrees. Confirming unset-variable failure separately while the gate completes Rust tests.
+
+Confirmed the unset-variable run fails both replay tests with the variable name (0.18 s). Improved first-ten-difference reporting to include missing expected exceptions; lint remains green. Gate is still compiling/running the existing Rust suite.
