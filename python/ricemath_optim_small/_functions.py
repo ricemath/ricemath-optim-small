@@ -314,14 +314,17 @@ def _make_work_len(name: str, names: list[str]) -> Callable[..., int]:
     native.argtypes = [c.c_size_t] * len(names)
     native.restype = c.c_size_t
 
-    def function(*args: int) -> int:
-        return native(*args)
+    signature = inspect.Signature(
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
+    )
+
+    def function(*args: int, **kwargs: int) -> int:
+        bound = signature.bind(*args, **kwargs)
+        return native(*bound.arguments.values())
 
     function.__name__ = function.__qualname__ = name
     function.__doc__ = f"Call `rm_optimsmall_{name}` (arguments: {', '.join(names)})."
-    function.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
-        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
-    )
+    function.__signature__ = signature  # type: ignore[attr-defined]
     return function
 
 
