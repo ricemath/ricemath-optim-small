@@ -5,3 +5,4 @@ Keep per-call error details and callback exceptions intact across the C boundary
 Added initial contract and callback tests; import currently fails until the native release build completes. Fixed loader diagnostics, callback containment, vector writes, and package lint structure; next compare all 26 wrappers with core results.
 The first native build exposed six inherited calls to nonexistent root re-exports; corrected them to diff/linalg module paths. Added C smoke coverage and API documentation for all six appended export pairs.
 Core comparison tests now cover two inputs for every wrapper in both precisions; reference bits are captured from direct Rust calls. Finishing detailed error assertions before running the whole gate.
+All 52 direct core-bit comparisons pass. Added module error metadata, numeric failure counts, and signed-zero callback checks; the full gate is running through the Rust suites.
