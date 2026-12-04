@@ -1,5 +1,5 @@
 function result = lm_work_len(m, n)
-    % LM_WORK_LEN  Work length of levenberg_marquardt for m residuals and n coordinates.
+    % LM_WORK_LEN  Call the C export lm_work_len.
     %   RESULT = ricemath.optimsmall.lm_work_len(m, n)
     %
     %   Inputs:

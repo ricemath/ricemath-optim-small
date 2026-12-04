@@ -1,5 +1,5 @@
 function result = powell_work_len(n)
-    % POWELL_WORK_LEN  Work length of powell for n coordinates.
+    % POWELL_WORK_LEN  Call the C export powell_work_len.
     %   RESULT = ricemath.optimsmall.powell_work_len(n)
     %
     %   Inputs:

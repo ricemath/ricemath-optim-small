@@ -1,5 +1,5 @@
 function result = nelder_mead_work_len(n)
-    % NELDER_MEAD_WORK_LEN  Work length of nelder_mead for n coordinates.
+    % NELDER_MEAD_WORK_LEN  Call the C export nelder_mead_work_len.
     %   RESULT = ricemath.optimsmall.nelder_mead_work_len(n)
     %
     %   Inputs:
