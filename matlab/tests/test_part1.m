@@ -1,8 +1,8 @@
 function test_part1()
-%TEST_PART1  Octave tests of the MEX gateway and the generated wrappers, part 1.
-%   Run by run_tests; the tests are the %!test blocks below.
-%
-%   Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1  Octave tests of the MEX gateway and the generated wrappers, part 1.
+    %   Run by run_tests; the tests are the %!test blocks below.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
 end
 
 %!test
@@ -48,7 +48,8 @@ end
 
 %!test
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
-%! [status, out] = system(['python3 -I ', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), ' --list']);
+%! tool = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+%! [status, out] = system(['python3 -I ', tool, ' --list']);
 %! assert(status, 0);
 %! names = strsplit(strtrim(out), "\n");
 %! assert(numel(names) > 0);
