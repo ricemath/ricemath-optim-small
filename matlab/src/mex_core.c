@@ -30,12 +30,10 @@ static mxArray *rm_make_struct(const rm_value *v)
 {
     mxArray *s = mxCreateStructMatrix(1, 1, v->nf, v->names);
     for (int i = 0; i < v->nf; i++) {
-        mxArray *x = mxCreateNumericMatrix(1, 1, (v->single != 0) ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
-                                           mxREAL);
+        mxArray *x = (v->single != 0) ? mxCreateNumericMatrix(1, 1, mxSINGLE_CLASS, mxREAL)
+                                      : mxCreateDoubleScalar(v->f[i]);
         if (v->single != 0) {
             ((float *)mxGetData(x))[0] = (float)v->f[i];
-        } else {
-            mxGetPr(x)[0] = v->f[i];
         }
         mxSetFieldByNumber(s, 0, i, x);
     }
@@ -52,14 +50,12 @@ static int rm_bad(const char *name, const char *what)
 
 static int rm_arg_ok(char kind, double x)
 {
-    const double hi = (kind == 'u') ? 4294967295.0 : 9007199254740992.0;
-    const double lo = (kind == 'i') ? -2147483648.0 : 0.0;
-    return kind == 'd' || (x >= lo && x <= ((kind == 'i') ? 2147483647.0 : hi) && floor(x) == x);
+    const double hi = (kind == 'i') ? 2147483647.0 : 4294967295.0;
+    return kind == 'd' || (x >= ((kind == 'i') ? -hi - 1.0 : 0.0) && x <= hi && floor(x) == x);
 }
 
-static int rm_call_one(const rm_entry *e, const double *a, int single, mxArray **out, double *num)
+static int rm_call_one(const rm_entry *e, const double *a, int single, rm_value *v)
 {
-    rm_value v = {0};
     rm_optimsmall_error_detail d;
     (void)memset(&d, 0, sizeof d);
     for (int j = 0; j < e->nargs; j++) {
@@ -67,19 +63,14 @@ static int rm_call_one(const rm_entry *e, const double *a, int single, mxArray *
             return rm_bad(e->name, "argument is not an integer in range");
         }
     }
-    int status = e->call(a, single, &v, &d);
+    int status = e->call(a, single, v, &d);
     if (status != 0) {
         char id[96];
         const char *kind = rm_optimsmall_error_kind_name(status);
         (void)snprintf(id, sizeof id, "ricemath:optimsmall:%s", kind);
         mexErrMsgIdAndTxt(id, "%s: %s (%s)", kind, d.reason, d.field);
-        return 1;
     }
-    *num = v.num;
-    if (v.kind != RM_VAL_NUM) {
-        *out = (v.kind == RM_VAL_STR) ? mxCreateString(v.str) : rm_make_struct(&v);
-    }
-    return 0;
+    return status;
 }
 
 static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -119,12 +110,16 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
                                                              mxDOUBLE_CLASS, mxREAL);
     for (size_t k = 0; k < count; k++) {
         double a[RM_MAX_ARGS];
+        rm_value v = {0};
         for (int j = 0; j < e->nargs; j++) {
             a[j] = mxGetPr(prhs[3 + j])[(mxGetNumberOfElements(prhs[3 + j]) == 1) ? 0 : k];
         }
-        if (rm_call_one(e, a, mxGetScalar(prhs[2]) != 0.0, &result, &mxGetPr(result)[k]) != 0) {
+        if (rm_call_one(e, a, mxGetScalar(prhs[2]) != 0.0, &v) != 0) {
             return 1;
         }
+        mxGetPr(result)[k] = v.num;
+        result = (v.kind == RM_VAL_NUM) ? result : ((v.kind == RM_VAL_STR) ? mxCreateString(v.str)
+                                                                            : rm_make_struct(&v));
     }
     plhs[0] = result;
     return 0;
