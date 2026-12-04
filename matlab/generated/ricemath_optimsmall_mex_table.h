@@ -45,6 +45,9 @@ static int rm_thunk_options_default(const double *a, int single, rm_value *v,
     if (single != 0) {
         rm_optimsmall_options_f32 o;
         status = (int)rm_optimsmall_options_default_f32(&o, d);
+        if (status != 0) {
+            return status;
+        }
         v->f[0] = (double)o.xtol_abs;
         v->f[1] = (double)o.xtol_rel;
         v->f[2] = (double)o.ftol_abs;
@@ -53,14 +56,17 @@ static int rm_thunk_options_default(const double *a, int single, rm_value *v,
         v->f[5] = (double)o.max_iter;
         v->f[6] = (double)o.max_evals;
     }
-    {
+    else {
         rm_optimsmall_options o;
         status = (int)rm_optimsmall_options_default(&o, d);
-        v->f[0] = (double)o.xtol_abs;
-        v->f[1] = (double)o.xtol_rel;
-        v->f[2] = (double)o.ftol_abs;
-        v->f[3] = (double)o.ftol_rel;
-        v->f[4] = (double)o.gtol;
+        if (status != 0) {
+            return status;
+        }
+        v->f[0] = o.xtol_abs;
+        v->f[1] = o.xtol_rel;
+        v->f[2] = o.ftol_abs;
+        v->f[3] = o.ftol_rel;
+        v->f[4] = o.gtol;
         v->f[5] = (double)o.max_iter;
         v->f[6] = (double)o.max_evals;
     }
@@ -107,13 +113,13 @@ static int rm_thunk_lm_robust_work_len(const double *a, int single, rm_value *v,
     return 0;
 }
 static const rm_entry rm_table[] = {
-    {"error_kind", "i", 1, rm_thunk_error_kind, 1},
-    {"error_kind_name", "i", 1, rm_thunk_error_kind_name, 0},
-    {"version", "", 0, rm_thunk_version, 0},
-    {"options_default", "", 0, rm_thunk_options_default, 0},
-    {"nelder_mead_work_len", "z", 1, rm_thunk_nelder_mead_work_len, 1},
-    {"powell_work_len", "z", 1, rm_thunk_powell_work_len, 1},
-    {"lm_work_len", "zz", 2, rm_thunk_lm_work_len, 1},
-    {"lm_robust_work_len", "zz", 2, rm_thunk_lm_robust_work_len, 1},
+    {"error_kind", "i", rm_thunk_error_kind, 1, 1},
+    {"error_kind_name", "i", rm_thunk_error_kind_name, 1, 0},
+    {"version", "", rm_thunk_version, 0, 0},
+    {"options_default", "", rm_thunk_options_default, 0, 0},
+    {"nelder_mead_work_len", "z", rm_thunk_nelder_mead_work_len, 1, 1},
+    {"powell_work_len", "z", rm_thunk_powell_work_len, 1, 1},
+    {"lm_work_len", "zz", rm_thunk_lm_work_len, 2, 1},
+    {"lm_robust_work_len", "zz", rm_thunk_lm_robust_work_len, 2, 1},
 };
 #define RM_TABLE_LEN 8

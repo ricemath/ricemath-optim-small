@@ -6,7 +6,8 @@
 #include "mex.h"
 #include "ricemath_optimsmall.h"
 
-enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT, RM_FIELDS_MAX = 16 };
+enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT };
+enum { RM_FIELDS_MAX = 16 };
 typedef struct rm_value {
     int kind;
     int single;
@@ -19,12 +20,10 @@ typedef struct rm_value {
 typedef struct rm_entry {
     const char *name;
     const char *kinds;
-    int nargs;
     int (*call)(const double *a, int single, rm_value *v, rm_optimsmall_error_detail *d);
+    int nargs;
     int returns_num;
 } rm_entry;
-
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 
 static mxArray *rm_make_struct(const rm_value *v)
 {
@@ -72,6 +71,48 @@ static int rm_call_one(const rm_entry *e, const double *a, int single, rm_value 
     }
     return status;
 }
+static int rm_shape(const rm_entry *e, const mxArray *prhs[],
+                    const mxArray **shape, size_t *count)
+{
+    for (int j = 0; j < e->nargs; j++) {
+        const mxArray *p = prhs[3 + j];
+        size_t n = mxGetNumberOfElements(p);
+        if (mxIsDouble(p) == 0 || mxIsComplex(p) != 0) {
+            return rm_bad(name, "real double arrays expected");
+        }
+        if (n != 1 && *shape != NULL && n != *count) {
+            return rm_bad(name, "argument sizes differ");
+        }
+        if (n != 1) {
+            *shape = p;
+            *count = n;
+        }
+    }
+    if (e->returns_num == 0 && *count != 1) {
+        return rm_bad(name, "scalar arguments expected");
+    }
+    return 0;
+}
+static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxArray **result)
+{
+    for (size_t k = 0; k < count; k++) {
+        double a[RM_MAX_ARGS];
+        rm_value v = {0};
+        for (int j = 0; j < e->nargs; j++) {
+            a[j] = mxGetPr(prhs[3 + j])[(mxGetNumberOfElements(prhs[3 + j]) == 1) ? 0 : k];
+        }
+        if (rm_call_one(e, a, mxGetScalar(prhs[2]) != 0.0, &v) != 0) {
+            return 1;
+        }
+        if (v.kind == RM_VAL_NUM) {
+            mxGetPr(*result)[k] = v.num;
+        } else {
+            mxDestroyArray(*result);
+            *result = (v.kind == RM_VAL_STR) ? mxCreateString(v.str) : rm_make_struct(&v);
+        }
+    }
+    return 0;
+}
 static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -87,37 +128,16 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     const mxArray *shape = NULL;
     size_t count = 1;
-    for (int j = 0; j < e->nargs; j++) {
-        const mxArray *p = prhs[3 + j];
-        size_t n = mxGetNumberOfElements(p);
-        if (mxIsDouble(p) == 0 || mxIsComplex(p) != 0) {
-            return rm_bad(name, "real double arrays expected");
-        }
-        if (n != 1 && shape != NULL && n != count) {
-            return rm_bad(name, "argument sizes differ");
-        }
-        shape = (n != 1) ? p : shape;
-        count = (n != 1) ? n : count;
-    }
-    if (e->returns_num == 0 && count != 1) {
-        return rm_bad(name, "scalar arguments expected");
+    if (rm_shape(e, prhs, &shape, &count) != 0) {
+        return 1;
     }
     const mwSize one[2] = {1, 1};
     mxArray *result = mxCreateNumericArray((shape == NULL) ? 2 : mxGetNumberOfDimensions(shape),
                                            (shape == NULL) ? one : mxGetDimensions(shape),
                                            mxDOUBLE_CLASS, mxREAL);
-    for (size_t k = 0; k < count; k++) {
-        double a[RM_MAX_ARGS];
-        rm_value v = {0};
-        for (int j = 0; j < e->nargs; j++) {
-            a[j] = mxGetPr(prhs[3 + j])[(mxGetNumberOfElements(prhs[3 + j]) == 1) ? 0 : k];
-        }
-        if (rm_call_one(e, a, mxGetScalar(prhs[2]) != 0.0, &v) != 0) {
-            return 1;
-        }
-        mxGetPr(result)[k] = v.num;
-        result = (v.kind == RM_VAL_NUM) ? result : ((v.kind == RM_VAL_STR) ? mxCreateString(v.str)
-                                                                            : rm_make_struct(&v));
+    if (rm_apply(e, prhs, count, &result) != 0) {
+        mxDestroyArray(result);
+        return 1;
     }
     plhs[0] = result;
     return 0;
