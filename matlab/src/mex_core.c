@@ -78,10 +78,10 @@ static int rm_shape(const rm_entry *e, const mxArray *prhs[],
         const mxArray *p = prhs[3 + j];
         size_t n = mxGetNumberOfElements(p);
         if (mxIsDouble(p) == 0 || mxIsComplex(p) != 0) {
-            return rm_bad(name, "real double arrays expected");
+            return rm_bad(e->name, "real double arrays expected");
         }
         if (n != 1 && *shape != NULL && n != *count) {
-            return rm_bad(name, "argument sizes differ");
+            return rm_bad(e->name, "argument sizes differ");
         }
         if (n != 1) {
             *shape = p;
@@ -89,7 +89,7 @@ static int rm_shape(const rm_entry *e, const mxArray *prhs[],
         }
     }
     if (e->returns_num == 0 && *count != 1) {
-        return rm_bad(name, "scalar arguments expected");
+        return rm_bad(e->name, "scalar arguments expected");
     }
     return 0;
 }

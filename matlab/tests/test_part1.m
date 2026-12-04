@@ -11,13 +11,31 @@ end
 %! assert(typecast(o.ftol_rel, 'uint64'), bitshift(uint64(971), 52));
 %! s = ricemath.optimsmall.options_default('single');
 %! assert(typecast(s.ftol_rel, 'uint32'), bitshift(uint32(104), 23));
+%! % Given either class, when defaults are requested, then its precision is preserved.
+%! assert(s.xtol_abs, sqrt(eps('single')));
+%! assert(s.xtol_rel, s.xtol_abs);
+%! assert(s.ftol_abs, eps('single'));
+%! assert(o.xtol_rel, o.xtol_abs);
+%! assert(s.max_iter, single(o.max_iter));
+%! assert(s.max_evals, single(o.max_evals));
 %!test
 %! % Work lengths of the Rust formulas: 25, 18 and lm(5,2) = 34.
 %! assert(ricemath.optimsmall.nelder_mead_work_len(3), 25);
 %! assert(ricemath.optimsmall.powell_work_len(3), 18);
 %! assert(ricemath.optimsmall.lm_work_len(5, 2), 34);
 %! assert(ricemath.optimsmall.nelder_mead_work_len([1 2 3; 4 5 6]), [7 15 25; 37 51 67]);
-%!error <invalid_input> ricemath.optimsmall.nelder_mead_work_len(1.5)
+%!test
+%! % Given invalid integers, when called, then the gateway reports its error identifier.
+%! for x = {1.5, -1, NaN, Inf}
+%!   caught = false;
+%!   try
+%!     ricemath.optimsmall.nelder_mead_work_len(x{1});
+%!   catch err
+%!     caught = true;
+%!     assert(err.identifier, 'ricemath:optimsmall:invalid_input');
+%!   end
+%!   assert(caught);
+%! end
 %!test
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
 %! text = fileread(fullfile(root, 'Cargo.toml'));
