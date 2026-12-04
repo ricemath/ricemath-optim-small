@@ -184,6 +184,10 @@ test('Given CI configuration, when inspected, then push and pull requests run se
   assert.match(workflow, /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt/);
   assert.match(workflow, /rustup default 1\.100\.1/);
   assert.doesNotMatch(workflow, /dtolnay/);
+  assert.match(workflow, /RUSTUP_TOOLCHAIN: 1\.100\.1/);
+  assert.match(workflow, /node-version: 22/);
+  assert.match(workflow, /go-version: '1\.26\.11'/);
+  assert.match(workflow, /cache: false/);
   const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
   let previous = -1;
   for (const command of commands) {
@@ -191,4 +195,12 @@ test('Given CI configuration, when inspected, then push and pull requests run se
     assert.ok(position > previous, `${command} must run in order`);
     previous = position;
   }
+});
+
+test('Given CI setup, when bash parses it, then prerequisite installation has valid syntax', () => {
+  const result = spawnSync('/bin/bash', ['-n', join(repository, '.github/workflows/gate-setup.sh')], {
+    encoding: 'utf8', timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
 });
