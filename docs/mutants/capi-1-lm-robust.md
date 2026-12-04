@@ -1,9 +1,16 @@
-Mutants not caught before this row: 2; killed by this row: 1 (the 2 work-length mutants, counted as one function; by hand analysis, cargo-mutants not re-run); listed as equivalent: 0.
+Mutants not caught before this row: 2; killed by this row: 2; listed as equivalent: 0.
 
-Killed: `rm_optimsmall_lm_robust_work_len` replaced by `0` or `1` (`capi/src/lib.rs`, line 665). The tests in `capi/tests/mutants_1_lm_robust.rs` compare the exported function with the core `lm_robust_work_len` for many `(m, n)` pairs, including saturation at `usize::MAX`.
+| Location | Mutation | Reason |
+|---|---|---|
+| `capi/src/lib.rs:665`, `rm_optimsmall_lm_robust_work_len` | Replace return value with `0` | `robust_work_len_matches_core_for_many_sizes` compares the exported result with the core result for nonzero dimensions, which require more than zero elements. |
+| `capi/src/lib.rs:665`, `rm_optimsmall_lm_robust_work_len` | Replace return value with `1` | `robust_work_len_matches_core_for_many_sizes` compares the exported result with the core result at `(0, 0)`, whose length is zero. |
 
-Timeout (1): `copy_text`, line 123, col 13, `-=` to `/=` in `end -= 1`.
+The tests in `capi/tests/mutants_1_lm_robust.rs` also check varying dimensions and saturation when either dimension is `usize::MAX`, without allocating workspace. The helper returns a length directly: it has no status, error detail, output pointer, or precision variant.
 
-- The loop `while !source.is_char_boundary(end)` is real code that stops, because `end` falls by 1 each pass and index 0 is always a char boundary.
-- With `end /= 1`, `end` does not change. If `source` has a multi-byte char that crosses the cut, the loop has no limit and runs forever. This is why the run timed out.
-- The code is not changed in this row. Location for the owner: `capi/src/lib.rs` `copy_text`, line 123. The mutant is seen only if a field or reason text is non-ASCII and is cut inside a char; the texts of the core crate are ASCII, so no exported call reaches it.
+## Timeout analysis
+
+| Location | Mutation | Loop limit |
+|---|---|---|
+| `capi/src/lib.rs:123`, `copy_text` | Change `end -= 1` to `end /= 1` | The original loop decreases `end` to a UTF-8 boundary, at latest zero, but the mutant never changes `end` and has no iteration limit when truncation splits a multi-byte character. |
+
+The existing `tests::f64::utf8_text_boundaries` and `tests::f32::utf8_text_boundaries` tests exercise that truncation. A timeout is evidence of nontermination, not an equivalent mutant. The production code is unchanged.
