@@ -3,9 +3,9 @@ function result = powell_work_len(n)
     %   RESULT = ricemath.optimsmall.powell_work_len(n)
     %
     %   Inputs:
-    %     n: count of coordinates
+    %     n: real number
     %   Outputs:
-    %     result: double array of the broadcast shape of the inputs
+    %     result: double array of the broadcast input shape
     %   Errors:
     %     ricemath:optimsmall:invalid_input: bad argument or sizes that differ
     %     ricemath:optimsmall:<kind name>: a C status

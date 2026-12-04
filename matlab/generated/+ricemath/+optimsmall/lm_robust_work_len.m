@@ -3,10 +3,10 @@ function result = lm_robust_work_len(m, n)
     %   RESULT = ricemath.optimsmall.lm_robust_work_len(m, n)
     %
     %   Inputs:
-    %     m: count of residuals
-    %     n: count of coordinates
+    %     m: real number
+    %     n: real number
     %   Outputs:
-    %     result: double array of the broadcast shape of the inputs
+    %     result: double array of the broadcast input shape
     %   Errors:
     %     ricemath:optimsmall:invalid_input: bad argument or sizes that differ
     %     ricemath:optimsmall:<kind name>: a C status
