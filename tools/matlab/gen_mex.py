@@ -86,13 +86,14 @@ def thunk(fn: tuple, structs: dict) -> list[str]:
         lines += [f"    v->kind = RM_VAL_{kind};", f"    v->{field} = {cast}{call(params, '')};"]
         return [*lines, "    return 0;", "}"]
     stype = next(base_of(t) for t, n in params if n == "out")
-    fields = structs[stype]
     lines += ["    int status;", "    v->kind = RM_VAL_STRUCT;", "    v->single = single;"]
-    lines += [f"    v->names = rm_fields_{name};", f"    v->nf = {len(fields)};"]
+    lines += [f"    v->names = rm_fields_{name};", f"    v->nf = {len(structs[stype])};"]
     for suffix, plist in (("_f32", twin), ("", params)):
-        lines += ["    if (single != 0) {" if suffix else "    {", f"        {stype}{suffix} o;"]
+        lines += ["    if (single != 0) {" if suffix else "    else {", f"        {stype}{suffix} o;"]
         lines += [f"        status = (int){call(plist, suffix)};"]
-        lines += [f"        v->f[{i}] = (double)o.{n};" for i, (_t, n) in enumerate(fields)]
+        lines += ["        if (status != 0) {", "            return status;", "        }"]
+        lines += [f"        v->f[{i}] = {'' if t == 'double' else '(double)'}o.{n};"
+                  for i, (t, n) in enumerate(structs[stype + suffix])]
         lines += ["    }"]
     return [*lines, "    return status;", "}"]
 
@@ -111,7 +112,7 @@ def table(funcs: list, structs: dict) -> str:
     lines.append("static const rm_entry rm_table[] = {")
     for f in bound:
         kinds = "".join(SCALAR[t] for t, _n in f[2] if not t.endswith("*"))
-        entry = f'"{f[0]}", "{kinds}", {len(kinds)}, rm_thunk_{f[0]}, {int(f[5] == "num")}'
+        entry = f'"{f[0]}", "{kinds}", rm_thunk_{f[0]}, {len(kinds)}, {int(f[5] == "num")}'
         lines.append(f"    {{{entry}}},")
     return "\n".join([*lines, "};", f"#define RM_TABLE_LEN {len(bound)}", ""])
 
