@@ -5,7 +5,7 @@ function result = error_kind(code)
     %   Inputs:
     %     code: real number
     %   Outputs:
-    %     result: double array of the broadcast shape of the inputs
+    %     result: double array of the broadcast input shape
     %   Errors:
     %     ricemath:optimsmall:invalid_input: bad argument or sizes that differ
     %     ricemath:optimsmall:<kind name>: a C status
