@@ -32,6 +32,12 @@ const OPTION_FIELDS = ['xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', '
 const LOSS = Object.freeze({ linear: 0, softL1: 1, huber: 2, cauchy: 3, arctan: 4 });
 const PREFIX = 'rm_optimsmall_wasm_';
 
+/**
+ * @typedef {'S' | 'V' | 'R'} CallbackKind
+ * @typedef {{ kind: CallbackKind, fn: Function }} HostCallback
+ * @typedef {{ callbacks: HostCallback[], thrown: { error: unknown } | null }} CallState
+ */
+
 // One row per function: member, function name, arguments as `name:kind`, result shape.
 // Kinds: n number (default), S scalar callback, V vector objective callback, R callback that fills `out`,
 // O options object, X list taking the rest, L list with a length prefix, K loss name or number.
@@ -72,7 +78,10 @@ const TABLE = [
   params: spec.split(' ').map((t) => ({ name: t.split(':')[0], kind: t.split(':')[1] ?? 'n' })),
 }));
 
-/** Counts above 2^53 come as the bit pattern of a 64-bit integer, a value between 0 and 1. */
+/** Counts above 2^53 come as the bit pattern of a 64-bit integer, a value between 0 and 1.
+ * @param {number} value
+ * @returns {number | bigint}
+ */
 function count(value) {
   if (!(value > 0 && value < 1)) return value;
   const view = new DataView(new ArrayBuffer(8));
@@ -82,6 +91,7 @@ function count(value) {
 
 /** @param {string} result @param {number[]} out @param {number[]} flat */
 function decode(result, out, flat) {
+  /** @param {number} from @param {number} [to] */
   const list = (from, to) => Object.freeze(out.slice(from, to));
   switch (result) {
     case 'scalar':
@@ -109,6 +119,7 @@ function decode(result, out, flat) {
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
  */
 export async function load(source) {
+  /** @type {CallState} */
   const state = { callbacks: [], thrown: null };
   const scratch = new Float64Array(1);
   const words = new Uint32Array(scratch.buffer);
@@ -117,6 +128,7 @@ export async function load(source) {
   const imports = {
     env: {
       // A frame address travels as the bit pattern of `x`; its low 32 bits are the address.
+      /** @param {number} slot @param {number} x */
       rm_optimsmall_host_call(slot, x) {
         const callback = state.callbacks[slot];
         if (!callback || state.thrown) return NaN;
@@ -136,11 +148,15 @@ export async function load(source) {
       },
     },
   };
-  const module = source instanceof WebAssembly.Module ? source : await WebAssembly.compile(source);
+  const module = source instanceof WebAssembly.Module
+    ? source
+    : await WebAssembly.compile(/** @type {BufferSource} */ (source));
   const instance = await WebAssembly.instantiate(module, imports);
   const exports = instance.exports;
   memory = /** @type {WebAssembly.Memory} */ (exports.memory);
-  const api = (name) => /** @type {Function} */ (exports[PREFIX + name]);
+  /** @param {string} name @returns {(...args: number[]) => number} */
+  const api = (name) => /** @type {(...args: number[]) => number} */ (exports[PREFIX + name]);
+  /** @param {number} ptr @param {number} max @returns {string} */
   const text = (ptr, max) => {
     if (ptr === 0) return '';
     const bytes = new Uint8Array(memory.buffer, ptr, Math.min(max, memory.buffer.byteLength - ptr));
@@ -149,8 +165,16 @@ export async function load(source) {
   };
   const functionNames = Object.freeze(Array.from({ length: api('function_count')() }, (_, i) => text(api('function_name')(i), 256)));
   const version = text(api('version')(), 64);
+  /** @param {string} reason */
   const fail = (reason) => new OptimSmallError(STATUS.BAD_CALL, text(api('status_name')(STATUS.BAD_CALL), 64), '', reason);
 
+  /**
+   * @param {string} entry
+   * @param {string} name
+   * @param {number[]} args
+   * @param {HostCallback[]} [callbacks]
+   * @returns {number[]}
+   */
   function run(entry, name, args, callbacks = []) {
     const id = functionNames.indexOf(name);
     if (id < 0) throw fail(`unknown function ${name}`);
@@ -173,6 +197,13 @@ export async function load(source) {
     throw new OptimSmallError(status, text(api('status_name')(status & 255), 64), text(base + 48, 32), text(base + 80, 128), values);
   }
 
+  /**
+   * @param {{ name: string, kind: string }} spec
+   * @param {any} value
+   * @param {number[]} flat
+   * @param {HostCallback[]} callbacks
+   * @returns {void}
+   */
   function encode({ name, kind }, value, flat, callbacks) {
     if (kind === 'S' || kind === 'V' || kind === 'R') {
       if (typeof value !== 'function') throw fail(`${name} must be a function`);
@@ -188,18 +219,31 @@ export async function load(source) {
       if (kind === 'L') flat.push(value.length);
       for (const item of Array.from(value)) flat.push(item);
     } else if (kind === 'K') {
-      flat.push(typeof value === 'string' && value in LOSS ? LOSS[value] : value);
+      flat.push(typeof value === 'string' && value in LOSS ? LOSS[/** @type {keyof typeof LOSS} */ (value)] : value);
     } else {
       flat.push(value);
     }
   }
 
+  /** @param {string} entry */
   const precision = (entry) => {
-    const object = { call: (name, args, callbacks) => run(entry, name, args, callbacks) };
+    /** @type {Record<string, (...args: any[]) => any>} */
+    const object = {
+      /**
+       * @param {string} name
+       * @param {number[]} args
+       * @param {HostCallback[]} [callbacks]
+       * @returns {number[]}
+       */
+      call: (name, args, callbacks) => run(entry, name, args, callbacks),
+    };
     for (const { member, name, params, result } of TABLE) {
+      /** @param {...any} given */
       object[member] = (...given) => {
         if (given.length !== params.length) throw fail(`${member} takes ${params.length} arguments`);
+        /** @type {number[]} */
         const flat = [];
+        /** @type {HostCallback[]} */
         const callbacks = [];
         params.forEach((param, i) => encode(param, given[i], flat, callbacks));
         return decode(result, run(entry, name, flat, callbacks), flat);
