@@ -182,7 +182,8 @@ export async function load(source) {
     const ptr = api('args')(args.length);
     if (ptr !== 0) new Float64Array(memory.buffer, ptr, args.length).set(args);
     state.callbacks = callbacks;
-    state.thrown = null;
+    // The host callback assigns `thrown` during the export call. The assertion keeps that type.
+    state.thrown = /** @type {CallState['thrown']} */ (null);
     let status;
     try {
       status = api(entry)(id);
