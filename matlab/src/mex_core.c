@@ -7,7 +7,6 @@
 #include "ricemath_optimsmall.h"
 
 enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT, RM_FIELDS_MAX = 16 };
-
 typedef struct rm_value {
     int kind;
     int single;
@@ -17,7 +16,6 @@ typedef struct rm_value {
     const char *const *names;
     double f[RM_FIELDS_MAX];
 } rm_value;
-
 typedef struct rm_entry {
     const char *name;
     const char *kinds;
@@ -54,9 +52,9 @@ static int rm_bad(const char *name, const char *what)
 
 static int rm_arg_ok(char kind, double x)
 {
-    const double hi = (kind == 'i') ? 2147483647.0 : ((kind == 'u') ? 4294967295.0 : 9007199254740992.0);
+    const double hi = (kind == 'u') ? 4294967295.0 : 9007199254740992.0;
     const double lo = (kind == 'i') ? -2147483648.0 : 0.0;
-    return kind == 'd' || (x >= lo && x <= hi && floor(x) == x);
+    return kind == 'd' || (x >= lo && x <= ((kind == 'i') ? 2147483647.0 : hi) && floor(x) == x);
 }
 
 static int rm_call_one(const rm_entry *e, const double *a, int single, mxArray **out, double *num)
@@ -115,10 +113,10 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return rm_bad(name, "scalar arguments expected");
     }
     const mwSize one[2] = {1, 1};
-    mxArray *result = (shape == NULL)
-        ? mxCreateNumericArray(2, one, mxDOUBLE_CLASS, mxREAL)
-        : mxCreateNumericArray(mxGetNumberOfDimensions(shape), mxGetDimensions(shape),
-                               mxDOUBLE_CLASS, mxREAL);
+    mxArray *result = (shape == NULL) ? mxCreateNumericArray(2, one, mxDOUBLE_CLASS, mxREAL)
+                                      : mxCreateNumericArray(mxGetNumberOfDimensions(shape),
+                                                             mxGetDimensions(shape),
+                                                             mxDOUBLE_CLASS, mxREAL);
     for (size_t k = 0; k < count; k++) {
         double a[RM_MAX_ARGS];
         for (int j = 0; j < e->nargs; j++) {
