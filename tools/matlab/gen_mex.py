@@ -89,7 +89,8 @@ def thunk(fn: tuple, structs: dict) -> list[str]:
     lines += ["    int status;", "    v->kind = RM_VAL_STRUCT;", "    v->single = single;"]
     lines += [f"    v->names = rm_fields_{name};", f"    v->nf = {len(structs[stype])};"]
     for suffix, plist in (("_f32", twin), ("", params)):
-        lines += ["    if (single != 0) {" if suffix else "    else {", f"        {stype}{suffix} o;"]
+        lines += ["    if (single != 0) {" if suffix else "    else {"]
+        lines += [f"        {stype}{suffix} o;"]
         lines += [f"        status = (int){call(plist, suffix)};"]
         lines += ["        if (status != 0) {", "            return status;", "        }"]
         lines += [f"        v->f[{i}] = {'' if t == 'double' else '(double)'}o.{n};"
