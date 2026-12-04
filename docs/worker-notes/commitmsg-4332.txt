@@ -1,0 +1,3 @@
+OPTIM-MATLAB-1: fix gate lint faults (ruff E501, stale generated wrappers, miss_hit style)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
