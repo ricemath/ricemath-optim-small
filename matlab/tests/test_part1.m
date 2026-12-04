@@ -3,7 +3,6 @@ function test_part1()
     %
     %   Copyright (c) 2026 Kevin J. Rice
 end
-
 %!test
 %! % Expected bits come from one Rust run: xtol_abs = 2^-26, ftol_rel = f64 eps.
 %! o = ricemath.optimsmall.options_default();
@@ -11,16 +10,13 @@ end
 %! assert(typecast(o.ftol_rel, 'uint64'), bitshift(uint64(971), 52));
 %! s = ricemath.optimsmall.options_default('single');
 %! assert(typecast(s.ftol_rel, 'uint32'), bitshift(uint32(104), 23));
-
 %!test
 %! % Work lengths of the Rust formulas: 25, 18 and lm(5,2) = 34.
 %! assert(ricemath.optimsmall.nelder_mead_work_len(3), 25);
 %! assert(ricemath.optimsmall.powell_work_len(3), 18);
 %! assert(ricemath.optimsmall.lm_work_len(5, 2), 34);
 %! assert(ricemath.optimsmall.nelder_mead_work_len([1 2 3; 4 5 6]), [7 15 25; 37 51 67]);
-
 %!error <invalid_input> ricemath.optimsmall.nelder_mead_work_len(1.5)
-
 %!test
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
 %! tok = regexp(fileread(fullfile(root, 'Cargo.toml')), 'version\s*=\s*"([^"]+)"', 'tokens', 'once');

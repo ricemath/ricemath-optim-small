@@ -39,21 +39,17 @@ static mxArray *rm_make_struct(const rm_value *v)
     }
     return s;
 }
-
 #include "ricemath_optimsmall_mex_table.h"
-
 static int rm_bad(const char *name, const char *what)
 {
     mexErrMsgIdAndTxt("ricemath:optimsmall:invalid_input", "%s: %s", name, what);
     return 1;
 }
-
 static int rm_arg_ok(char kind, double x)
 {
     const double hi = (kind == 'i') ? 2147483647.0 : 4294967295.0;
     return kind == 'd' || (x >= ((kind == 'i') ? -hi - 1.0 : 0.0) && x <= hi && floor(x) == x);
 }
-
 static int rm_call_one(const rm_entry *e, const double *a, int single, rm_value *v)
 {
     rm_optimsmall_error_detail d;
@@ -72,7 +68,6 @@ static int rm_call_one(const rm_entry *e, const double *a, int single, rm_value 
     }
     return status;
 }
-
 static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -104,10 +99,9 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return rm_bad(name, "scalar arguments expected");
     }
     const mwSize one[2] = {1, 1};
-    mxArray *result = (shape == NULL) ? mxCreateNumericArray(2, one, mxDOUBLE_CLASS, mxREAL)
-                                      : mxCreateNumericArray(mxGetNumberOfDimensions(shape),
-                                                             mxGetDimensions(shape),
-                                                             mxDOUBLE_CLASS, mxREAL);
+    mxArray *result = mxCreateNumericArray((shape == NULL) ? 2 : mxGetNumberOfDimensions(shape),
+                                           (shape == NULL) ? one : mxGetDimensions(shape),
+                                           mxDOUBLE_CLASS, mxREAL);
     for (size_t k = 0; k < count; k++) {
         double a[RM_MAX_ARGS];
         rm_value v = {0};
@@ -124,7 +118,6 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
     plhs[0] = result;
     return 0;
 }
-
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[16];
