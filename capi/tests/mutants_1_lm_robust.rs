@@ -41,3 +41,21 @@ fn robust_work_len_saturates_like_core() {
         assert_eq!(rm_optimsmall_lm_robust_work_len(m, n), usize::MAX);
     }
 }
+
+#[test]
+fn robust_work_len_matches_core_at_saturation_boundary() {
+    // Given zero coordinates, four residual-sized regions determine the boundary.
+    let last_unsaturated_m = usize::MAX / 4;
+    for m in [last_unsaturated_m - 1, last_unsaturated_m] {
+        // When the length still fits, then the C caller gets the exact core length.
+        let expected = lm_robust_work_len(m, 0);
+        assert!(expected < usize::MAX);
+        assert_eq!(rm_optimsmall_lm_robust_work_len(m, 0), expected);
+    }
+    for m in [last_unsaturated_m + 1, last_unsaturated_m + 2] {
+        // When the length overflows, then both APIs saturate without allocation.
+        let expected = lm_robust_work_len(m, 0);
+        assert_eq!(expected, usize::MAX);
+        assert_eq!(rm_optimsmall_lm_robust_work_len(m, 0), expected);
+    }
+}
