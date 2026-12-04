@@ -248,19 +248,16 @@ fi
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
-
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 bad_ignore=$(grep -rn 'mh:ignore_style' matlab --include='*.m' | grep -vE 'mh:ignore_style -- [^ ]' || true)
 bad_pragma=$(grep -rn 'pragma Justify' matlab --include='*.m' | grep -vE 'Justify\([^,]+, *"[^"]+", *"[^"]+"\)' || true)
 if [ -n "$bad_ignore$bad_pragma" ]; then
-  printf '%s\n' "$bad_ignore" "$bad_pragma"
-  echo "a lint exception needs a reason: mh:ignore_style -- <reason>, pragma Justify with a reason"
+  printf '%s\n' "$bad_ignore" "$bad_pragma" "a lint exception needs a reason (mh:ignore_style -- <reason>)"
   exit 1
 fi
 if have mh_style; then mh_style matlab; fi
 if have mh_lint; then mh_lint matlab; fi
 if have mh_metric; then mh_metric --ci matlab; fi
-
 step "MATLAB: MEX gateway C lint"
 if have mkoctfile; then
   OCT_INC="$(mkoctfile -p OCTINCLUDEDIR)"
@@ -272,7 +269,6 @@ if have mkoctfile; then
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$OCT_INC"; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet --suppress="*:$OCT_INC/*" $M_INC -I "$OCT_INC" matlab/src/mex_core.c; fi
 fi
-
 step "MATLAB: mkoctfile --mex build and Octave tests"
 if have octave && have mkoctfile; then
   cargo build --offline --locked $J --release -p ricemath-optim-small-capi
