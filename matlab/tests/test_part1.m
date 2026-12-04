@@ -3,6 +3,7 @@ function test_part1()
     %
     %   Copyright (c) 2026 Kevin J. Rice
 end
+
 %!test
 %! % Expected bits come from one Rust run: xtol_abs = 2^-26, ftol_rel = f64 eps.
 %! o = ricemath.optimsmall.options_default();
@@ -19,12 +20,15 @@ end
 %!error <invalid_input> ricemath.optimsmall.nelder_mead_work_len(1.5)
 %!test
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
-%! tok = regexp(fileread(fullfile(root, 'Cargo.toml')), 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
+%! text = fileread(fullfile(root, 'Cargo.toml'));
+%! tok = regexp(text, 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.optimsmall.version(), tok{1});
-%! [status, out] = system(['python3 -I ', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), ' --list']);
+%! gen = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+%! [status, out] = system(['python3 -I ', gen, ' --list']);
 %! names = strsplit(strtrim(out), "\n");
 %! assert(status, 0);
+%! wrap = fullfile(root, 'matlab', 'generated', '+ricemath', '+optimsmall');
 %! for k = 1:numel(names)
-%!   assert(exist(fullfile(root, 'matlab', 'generated', '+ricemath', '+optimsmall', [names{k}, '.m']), 'file'), 2);
+%!   assert(exist(fullfile(wrap, [names{k}, '.m']), 'file'), 2);
 %! end
 %! assert(sort(ricemath_optimsmall_mex('functions')), sort(names));
