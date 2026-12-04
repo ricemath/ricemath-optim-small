@@ -1,0 +1,9 @@
+OPTIM-MATLAB-1: compact the MEX generator and gateway toward the line budget
+
+Struct results are now a flat double array plus field names (no union, no per-struct
+makers); errors go straight to mexErrMsgIdAndTxt; generator drops the H1 table and the
+build/check helpers; FURB109 fixed. Generated files regenerated, --check clean, ruff check clean.
+Not run here: Octave and mkoctfile are missing on this host, so the MEX build and the
+Octave tests were not run. Total is about 507 lines against the 400 budget.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
