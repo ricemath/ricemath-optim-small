@@ -25,3 +25,8 @@ The existing `tests::double::utf8_text_boundaries` and `tests::single::utf8_text
 Each of two cargo-mutants 27.1.0 scans tested 66 mutants: 42 caught, 23 unviable, one timeout, and zero missed. The timeout is the `copy_text` mutation above; cargo-mutants returns status 3 when a timeout occurs. Both scans use `nice -n 10` and `-j 2` to respect the repository CPU limit.
 
 The second scan explicitly reported both constant-return mutations of `rm_optimsmall_lm_robust_work_len` as caught. No missed mutants require an equivalence entry.
+
+All four focused tests pass in 0.00 seconds, and the workspace tests pass.
+`XDG_CACHE_HOME="$PWD/target/tool-cache" nice -n 10 tools/gate.sh` exits zero
+with final line `GATE GREEN`; the cache override keeps staticcheck writes inside
+the writable checkout after its default cache path was rejected as read-only.
