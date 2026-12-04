@@ -19,7 +19,8 @@ typedef struct rm_entry {
     const char *name;
     const char *kinds;
     int nargs;
-    int (*call)(const double *a, int single, rm_value *v, rm_optimsmall_error_detail *d);
+    int (*call)(const double *a, int single, rm_value *v,
+                rm_optimsmall_error_detail *d);
     int returns_num;
 } rm_entry;
 #define RM_MAX_ARGS 2

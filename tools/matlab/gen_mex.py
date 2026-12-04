@@ -92,7 +92,9 @@ def skip_reason(params: Params, structs: dict[str, list[tuple[str, str]]]) -> st
     return ""
 
 
-def classify(ret: str, params: Params, structs: dict[str, list[tuple[str, str]]]) -> tuple[str, str]:
+def classify(
+    ret: str, params: Params, structs: dict[str, list[tuple[str, str]]]
+) -> tuple[str, str]:
     """Return (mode, reason); mode is num, str or struct, or empty with the reason to skip."""
     reason = skip_reason(params, structs)
     detail = any("error_detail" in t for t, _n in params)
@@ -117,7 +119,9 @@ def functions() -> tuple[list[Func], dict[str, list[tuple[str, str]]]]:
             continue
         mode, reason = classify(ret, params, structs)
         name = full[len(PREFIX) :]
-        result.append(Func(name, ret, params, doc or H1.get(name, ""), raw.get(full + "_f32"), mode, reason))
+        result.append(
+            Func(name, ret, params, doc or H1.get(name, ""), raw.get(full + "_f32"), mode, reason)
+        )
     return result, structs
 
 
@@ -156,7 +160,10 @@ def thunk(fn: Func, tag: int) -> list[str]:
         lines += ["    (void)d;", "    (void)single;"]
         field, kind = ("num", "NUM") if fn.mode == "num" else ("str", "STR")
         cast = "(double)" if fn.mode == "num" else ""
-        lines += [f"    v->kind = RM_VAL_{kind};", f"    v->{field} = {cast}{call_of(fn, twin=False)};"]
+        lines += [
+            f"    v->kind = RM_VAL_{kind};",
+            f"    v->{field} = {cast}{call_of(fn, twin=False)};",
+        ]
         return [*lines, "    return 0;", "}"]
     lines += ["    v->kind = RM_VAL_STRUCT;", f"    v->tag = {tag};", "    v->single = single;"]
     lines += ["    if (single != 0) {", f"        return (int){call_of(fn, twin=True)};", "    }"]
@@ -191,7 +198,11 @@ def table(funcs: list[Func], structs: dict[str, list[tuple[str, str]]]) -> str:
     lines += ["typedef struct rm_entry {", "    const char *name;", "    const char *kinds;"]
     lines += ["    int nargs;"]
     lines += ["    int (*call)(const double *a, int single, rm_value *v,"]
-    lines += ["                rm_optimsmall_error_detail *d);", "    int returns_num;", "} rm_entry;"]
+    lines += [
+        "                rm_optimsmall_error_detail *d);",
+        "    int returns_num;",
+        "} rm_entry;",
+    ]
     lines.append(f"#define RM_MAX_ARGS {max([len(args_of(f)) for f in bound] + [1])}")
     for s in used:
         lines += maker(s, structs[s])
@@ -232,7 +243,9 @@ def wrapper(fn: Func, notice: str) -> str:
     lines += ["%     ricemath:optimsmall:<kind name>: a C status", "%", f"%   {notice}", ""]
     if optional:
         lines += ["    if nargin < 1", "        cls = 'double';", "    end"]
-    lines.append(f"    result = ricemath_optimsmall_call('{fn.name}'{''.join(', ' + n for n in names)});")
+    lines.append(
+        f"    result = ricemath_optimsmall_call('{fn.name}'{''.join(', ' + n for n in names)});"
+    )
     return "\n".join([*lines, "end", ""])
 
 
