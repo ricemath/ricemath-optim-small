@@ -73,7 +73,7 @@ static int rm_thunk_nelder_mead_work_len(const double *a, int single, rm_value *
     (void)d;
     (void)single;
     v->kind = RM_VAL_NUM;
-    v->num = (double)rm_optimsmall_nelder_mead_work_len(a[0]);
+    v->num = (double)rm_optimsmall_nelder_mead_work_len((size_t)a[0]);
     return 0;
 }
 static int rm_thunk_powell_work_len(const double *a, int single, rm_value *v,
@@ -83,7 +83,7 @@ static int rm_thunk_powell_work_len(const double *a, int single, rm_value *v,
     (void)d;
     (void)single;
     v->kind = RM_VAL_NUM;
-    v->num = (double)rm_optimsmall_powell_work_len(a[0]);
+    v->num = (double)rm_optimsmall_powell_work_len((size_t)a[0]);
     return 0;
 }
 static int rm_thunk_lm_work_len(const double *a, int single, rm_value *v,
@@ -93,7 +93,7 @@ static int rm_thunk_lm_work_len(const double *a, int single, rm_value *v,
     (void)d;
     (void)single;
     v->kind = RM_VAL_NUM;
-    v->num = (double)rm_optimsmall_lm_work_len(a[0], a[1]);
+    v->num = (double)rm_optimsmall_lm_work_len((size_t)a[0], (size_t)a[1]);
     return 0;
 }
 static int rm_thunk_lm_robust_work_len(const double *a, int single, rm_value *v,
@@ -103,7 +103,7 @@ static int rm_thunk_lm_robust_work_len(const double *a, int single, rm_value *v,
     (void)d;
     (void)single;
     v->kind = RM_VAL_NUM;
-    v->num = (double)rm_optimsmall_lm_robust_work_len(a[0], a[1]);
+    v->num = (double)rm_optimsmall_lm_robust_work_len((size_t)a[0], (size_t)a[1]);
     return 0;
 }
 static const rm_entry rm_table[] = {
