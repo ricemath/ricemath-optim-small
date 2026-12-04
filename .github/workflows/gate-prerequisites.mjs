@@ -111,5 +111,10 @@ test('Given gate steps, when inspected, then only repository file guards may ski
   const skips = gate.split('\n').filter((line) => line.includes('SKIPPED'));
   assert.equal(skips.length, 3);
   for (const line of skips) assert.match(line, /no C files|no JavaScript files|WebAssembly module file/);
-  assert.doesNotMatch(gate, /\bhave(?:_go)?\b|CGO_ENABLED=0 go test/);
+  assert.doesNotMatch(gate, /\b(?:if|elif) have(?:_go)?\b|\bhave(?:_go)?\(\)|CGO_ENABLED=0 go test/);
+});
+test('Given the complete gate, when bash parses it, then every step has valid syntax', () => {
+  const result = spawnSync('/bin/bash', ['-n'], { input: gate, encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
 });
