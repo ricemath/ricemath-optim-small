@@ -1,0 +1,3 @@
+test(capi): kill robust work-length mutants, document copy_text timeout
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
