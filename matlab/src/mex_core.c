@@ -12,17 +12,41 @@ typedef struct rm_err {
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 
-static mxArray *rm_make_double(double x)
-{
-    return mxCreateDoubleScalar(x);
-}
+#include "ricemath_optimsmall.h"
 
-static mxArray *rm_make_single(float x)
+enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT };
+#define RM_FIELDS_MAX 16
+
+typedef struct rm_value {
+    int kind;
+    int single;
+    int nf;
+    double num;
+    const char *str;
+    const char *const *names;
+    double f[RM_FIELDS_MAX];
+} rm_value;
+
+typedef struct rm_entry {
+    const char *name;
+    const char *kinds;
+    int nargs;
+    int (*call)(const double *a, int single, rm_value *v, rm_optimsmall_error_detail *d);
+    int returns_num;
+} rm_entry;
+
+static mxArray *rm_make_struct(const rm_value *v)
 {
-    mxArray *a = mxCreateNumericMatrix(1, 1, mxSINGLE_CLASS, mxREAL);
-    float *p = (float *)mxGetData(a);
-    p[0] = x;
-    return a;
+    mxArray *s = mxCreateStructMatrix(1, 1, v->nf, v->names);
+    for (int i = 0; i < v->nf; i++) {
+        mxArray *x = (v->single != 0) ? mxCreateNumericMatrix(1, 1, mxSINGLE_CLASS, mxREAL)
+                                      : mxCreateDoubleScalar(v->f[i]);
+        if (v->single != 0) {
+            ((float *)mxGetData(x))[0] = (float)v->f[i];
+        }
+        mxSetFieldByNumber(s, 0, i, x);
+    }
+    return s;
 }
 
 #include "ricemath_optimsmall_mex_table.h"

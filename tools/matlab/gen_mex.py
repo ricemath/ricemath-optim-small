@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
-HEADER = ROOT / "capi" / "include" / "ricemath_optimsmall.h"
 OUT = ROOT / "matlab" / "generated"
 PREFIX = "rm_optimsmall_"
 SCALAR = {"size_t": "z", "int32_t": "i", "uint32_t": "u", "double": "d", "float": "d"}
@@ -39,6 +38,7 @@ OUTPUT_DOC = {
 }
 Params = list[tuple[str, str]]
 Raw = tuple[str, Params, str]
+Structs = dict[str, list[tuple[str, str]]]
 
 
 class Func(NamedTuple):
@@ -53,54 +53,25 @@ class Func(NamedTuple):
     reason: str
 
 
-def read_header() -> tuple[dict[str, Raw], dict[str, list[tuple[str, str]]]]:
-    """Return the functions and the struct fields of the header."""
-    text = HEADER.read_text()
-    structs = {m[0]: re.findall(r"(\w+) (\w+);", m[1]) for m in STRUCT.findall(text)}
-    raw: dict[str, Raw] = {}
-    prev = ""
-    for line in text.splitlines():
-        found = FUNC.match(line)
-        if found:
-            parts = [] if found[3] == "void" else [p.rpartition(" ") for p in found[3].split(", ")]
-            raw[found[2]] = (found[1], [(p[0].strip(), p[2]) for p in parts], prev)
-        prev = line[3:-3] if line.startswith("/* ") and line.endswith(" */") else ""
-    return raw, structs
-
-
 def pointer_base(ctype: str) -> str:
     """Return the type a pointer type points to."""
     return ctype.replace("const ", "").rstrip("* ")
 
 
-def skip_reason(params: Params, structs: dict[str, list[tuple[str, str]]]) -> str:
-    """Return why the parameters cannot be bound, or an empty string."""
+def classify(ret: str, params: Params, structs: Structs) -> tuple[str, str]:
+    """Return (mode, reason); mode is num, str or struct, or empty with the reason to skip."""
     out = False
     for ctype, name in params:
         base = pointer_base(ctype)
         if "_fn" in ctype:
-            return "callback argument"
-        if not ctype.endswith("*"):
-            if ctype not in SCALAR:
-                return "unsupported type " + ctype
-        elif base == PREFIX + "error_detail":
-            continue
-        elif base in structs and not ctype.startswith("const") and name == "out" and not out:
+            return "", "callback argument"
+        if not ctype.endswith("*") and ctype not in SCALAR:
+            return "", "unsupported type " + ctype
+        if ctype.endswith("*") and base != PREFIX + "error_detail":
+            if base not in structs or ctype.startswith("const") or name != "out" or out:
+                return "", "slice, caller buffer or struct input"
             out = True
-        else:
-            return "slice, caller buffer or struct input"
-    return ""
-
-
-def classify(
-    ret: str, params: Params, structs: dict[str, list[tuple[str, str]]]
-) -> tuple[str, str]:
-    """Return (mode, reason); mode is num, str or struct, or empty with the reason to skip."""
-    reason = skip_reason(params, structs)
     detail = any("error_detail" in t for t, _n in params)
-    out = any(n == "out" for _t, n in params)
-    if reason:
-        return "", reason
     if ret.startswith("const char") and not detail:
         return "str", ""
     if out and ret == "int32_t":
@@ -110,18 +81,26 @@ def classify(
     return "", "unsupported result"
 
 
-def functions() -> tuple[list[Func], dict[str, list[tuple[str, str]]]]:
-    """Return every function, the f32 twins merged into their base function."""
-    raw, structs = read_header()
+def functions() -> tuple[list[Func], Structs]:
+    """Return every function of the header, the f32 twins merged into their base function."""
+    text = (ROOT / "capi" / "include" / "ricemath_optimsmall.h").read_text()
+    structs = {m[0]: re.findall(r"(\w+) (\w+);", m[1]) for m in STRUCT.findall(text)}
+    raw: dict[str, Raw] = {}
+    prev = ""
+    for line in text.splitlines():
+        found = FUNC.match(line)
+        if found:
+            parts = [] if found[3] == "void" else [p.rpartition(" ") for p in found[3].split(", ")]
+            raw[found[2]] = (found[1], [(p[0].strip(), p[2]) for p in parts], prev)
+        prev = line[3:-3] if line.startswith("/* ") and line.endswith(" */") else ""
     result = []
     for full, (ret, params, doc) in raw.items():
         if full.endswith("_f32") and full[:-4] in raw:
             continue
         mode, reason = classify(ret, params, structs)
         name = full[len(PREFIX) :]
-        result.append(
-            Func(name, ret, params, doc or H1.get(name, ""), raw.get(full + "_f32"), mode, reason)
-        )
+        twin = raw.get(full + "_f32")
+        result.append(Func(name, ret, params, doc or H1.get(name, ""), twin, mode, reason))
     return result, structs
 
 
@@ -135,7 +114,7 @@ def struct_of(fn: Func) -> str:
     return next(pointer_base(t) for t, n in fn.params if n == "out")
 
 
-def call_of(fn: Func, *, twin: bool) -> str:
+def call_of(fn: Func, *, twin: bool = False) -> str:
     """Return the C call expression; twin selects the f32 export."""
     parts = []
     index = 0
@@ -143,90 +122,49 @@ def call_of(fn: Func, *, twin: bool) -> str:
         if not ctype.endswith("*"):
             parts.append(f"{CAST.get(ctype, '')}a[{index}]")
             index += 1
-        elif "error_detail" in ctype:
-            parts.append("d")
         else:
-            parts.append("&v->s." + pointer_base(ctype)[len(PREFIX) :])
+            parts.append("d" if "error_detail" in ctype else "&o")
     return f"{PREFIX}{fn.name}{'_f32' if twin else ''}({', '.join(parts)})"
 
 
-def thunk(fn: Func, tag: int) -> list[str]:
+def thunk(fn: Func, structs: Structs) -> list[str]:
     """Return the C thunk of one function."""
     head = f"static int rm_thunk_{fn.name}(const double *a, int single, rm_value *v,"
     lines = [head, "                      rm_optimsmall_error_detail *d)", "{"]
-    if not args_of(fn):
-        lines.append("    (void)a;")
+    lines += ["    (void)a;", "    (void)d;", "    (void)single;"]
     if fn.mode != "struct":
-        lines += ["    (void)d;", "    (void)single;"]
         field, kind = ("num", "NUM") if fn.mode == "num" else ("str", "STR")
         cast = "(double)" if fn.mode == "num" else ""
-        lines += [
-            f"    v->kind = RM_VAL_{kind};",
-            f"    v->{field} = {cast}{call_of(fn, twin=False)};",
-        ]
+        lines += [f"    v->kind = RM_VAL_{kind};", f"    v->{field} = {cast}{call_of(fn)};"]
         return [*lines, "    return 0;", "}"]
-    lines += ["    v->kind = RM_VAL_STRUCT;", f"    v->tag = {tag};", "    v->single = single;"]
-    lines += ["    if (single != 0) {", f"        return (int){call_of(fn, twin=True)};", "    }"]
-    return [*lines, f"    return (int){call_of(fn, twin=False)};", "}"]
+    base = struct_of(fn)
+    lines += ["    int status;", "    v->kind = RM_VAL_STRUCT;", "    v->single = single;"]
+    lines += [f"    v->names = rm_fields_{fn.name};", f"    v->nf = {len(structs[base])};"]
+    for twin in (True, False):
+        lines += ["    if (single != 0) {" if twin else "    {"]
+        lines += [f"        {base + '_f32' * twin} o;"]
+        lines += [f"        status = (int){call_of(fn, twin=twin)};"]
+        lines += [f"        v->f[{i}] = (double)o.{n};" for i, (_t, n) in enumerate(structs[base])]
+        lines += ["    }"]
+    return [*lines, "    return status;", "}"]
 
 
-def maker(struct: str, fields: list[tuple[str, str]]) -> list[str]:
-    """Return the C function that makes the MATLAB struct of one C struct."""
-    single = struct.endswith("_f32")
-    names = ", ".join(f'"{n}"' for _t, n in fields)
-    lines = [f"static mxArray *rm_make_{struct[len(PREFIX) :]}(const {struct} *o)", "{"]
-    lines += [f"    const char *names[] = {{{names}}};"]
-    lines += [f"    mxArray *s = mxCreateStructMatrix(1, 1, {len(fields)}, names);"]
-    for i, (ctype, name) in enumerate(fields):
-        make = "rm_make_single(" if single and ctype == "float" else "rm_make_double((double)"
-        lines.append(f"    mxSetFieldByNumber(s, 0, {i}, {make}o->{name}));")
-    return [*lines, "    return s;", "}"]
-
-
-def table(funcs: list[Func], structs: dict[str, list[tuple[str, str]]]) -> str:
+def table(funcs: list[Func], structs: Structs) -> str:
     """Return the text of the gateway table header."""
     bound = [f for f in funcs if f.mode]
-    base = sorted({struct_of(f) for f in bound if f.mode == "struct"})
-    used = [s for b in base for s in (b, b + "_f32")]
-    members = [f"        {s} {s[len(PREFIX) :]};" for s in used] or ["        int none;"]
-    lines = [f"/* {NOTE} */", "#ifndef RICEMATH_OPTIMSMALL_MEX_TABLE_H"]
-    lines += ["#define RICEMATH_OPTIMSMALL_MEX_TABLE_H", '#include "ricemath_optimsmall.h"']
-    lines += ["/* Included by mex_core.c after its helpers. */"]
-    lines += ["enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT };", "typedef struct rm_value {"]
-    lines += ["    int kind;", "    int tag;", "    int single;", "    double num;"]
-    lines += ["    const char *str;", "    union {", *members, "    } s;", "} rm_value;"]
-    lines += ["typedef struct rm_entry {", "    const char *name;", "    const char *kinds;"]
-    lines += ["    int nargs;"]
-    lines += ["    int (*call)(const double *a, int single, rm_value *v,"]
-    lines += [
-        "                rm_optimsmall_error_detail *d);",
-        "    int returns_num;",
-        "} rm_entry;",
-    ]
-    lines.append(f"#define RM_MAX_ARGS {max([len(args_of(f)) for f in bound] + [1])}")
-    for s in used:
-        lines += maker(s, structs[s])
-    lines += ["static mxArray *rm_make_struct(const rm_value *v)", "{"]
-    for i, b in enumerate(base):
-        short = b[len(PREFIX) :]
-        lines += [f"    if (v->tag == {i}) {{", "        if (v->single != 0) {"]
-        lines += [f"            return rm_make_{short}_f32(&v->s.{short}_f32);", "        }"]
-        lines += [f"        return rm_make_{short}(&v->s.{short});", "    }"]
-    lines += ["    return rm_make_double(0.0);", "}"]
+    lines = [f"/* {NOTE} */", "/* Included by mex_core.c after its types and helpers. */"]
+    lines += [f"#define RM_MAX_ARGS {max([len(args_of(f)) for f in bound] + [1])}"]
     for f in bound:
-        lines += thunk(f, base.index(struct_of(f)) if f.mode == "struct" else 0)
+        if f.mode == "struct":
+            names = ", ".join(f'"{n}"' for _t, n in structs[struct_of(f)])
+            lines.append(f"static const char *const rm_fields_{f.name}[] = {{{names}}};")
+        lines += thunk(f, structs)
     lines.append("static const rm_entry rm_table[] = {")
     for f in bound:
         kinds = "".join(SCALAR[t] for t, _n in args_of(f))
         entry = f'"{f.name}", "{kinds}", {len(kinds)}, rm_thunk_{f.name}, {int(f.mode == "num")}'
         lines.append(f"    {{{entry}}},")
-    return "\n".join([*lines, "};", f"#define RM_TABLE_LEN {len(bound)}", "#endif", ""])
-
-
-def copyright_line() -> str:
-    """Return the copyright line of LICENSE-MIT."""
-    text = (ROOT / "LICENSE-MIT").read_text()
-    return next(line for line in text.splitlines() if line.startswith("Copyright"))
+    return "\n".join([*lines, "};", f"#define RM_TABLE_LEN {len(bound)}", ""])
 
 
 def wrapper(fn: Func, notice: str) -> str:
@@ -243,18 +181,14 @@ def wrapper(fn: Func, notice: str) -> str:
     lines += ["%     ricemath:optimsmall:<kind name>: a C status", "%", f"%   {notice}", ""]
     if optional:
         lines += ["    if nargin < 1", "        cls = 'double';", "    end"]
-    lines.append(
-        f"    result = ricemath_optimsmall_call('{fn.name}'{''.join(', ' + n for n in names)});"
-    )
-    return "\n".join([indent_help(line) for line in [*lines, "end"]]) + "\n"
-
-
-def indent_help(line: str) -> str:
-    """Return a help line indented by four spaces with a space after the percent sign."""
-    if not line.startswith("%"):
-        return line
-    body = line[1:]
-    return "    %" + (body if not body or body.startswith(" ") else " " + body)
+    call = "".join(", " + n for n in names)
+    lines.append(f"    result = ricemath_optimsmall_call('{fn.name}'{call});")
+    text = []
+    for line in (*lines, "end"):
+        body = line[1:]
+        fixed = "    %" + (body if not body or body.startswith(" ") else " " + body)
+        text.append(fixed if line.startswith("%") else line)
+    return "\n".join(text) + "\n"
 
 
 def build() -> tuple[dict[Path, str], list[Func]]:
@@ -262,7 +196,8 @@ def build() -> tuple[dict[Path, str], list[Func]]:
     funcs, structs = functions()
     files = {OUT / "ricemath_optimsmall_mex_table.h": table(funcs, structs)}
     files[OUT / "miss_hit.cfg"] = "enable: false\n"
-    notice = copyright_line()
+    text = (ROOT / "LICENSE-MIT").read_text()
+    notice = next(line for line in text.splitlines() if line.startswith("Copyright"))
     for f in funcs:
         if f.mode:
             files[OUT / "+ricemath" / "+optimsmall" / f"{f.name}.m"] = wrapper(f, notice)
@@ -280,10 +215,7 @@ def check(files: dict[Path, str]) -> int:
             status = 1
             name = str(path.relative_to(ROOT))
             diff = difflib.unified_diff(
-                have.splitlines(keepends=True),
-                want.splitlines(keepends=True),
-                "disk " + name,
-                "generated " + name,
+                have.splitlines(keepends=True), want.splitlines(keepends=True), name, name
             )
             sys.stdout.writelines(diff)
     return status
