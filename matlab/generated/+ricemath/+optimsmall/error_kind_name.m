@@ -3,7 +3,7 @@ function result = error_kind_name(code)
     %   RESULT = ricemath.optimsmall.error_kind_name(code)
     %
     %   Inputs:
-    %     code: status code of the C library (integer, no unit)
+    %     code: real number
     %   Outputs:
     %     result: char row vector
     %   Errors:
