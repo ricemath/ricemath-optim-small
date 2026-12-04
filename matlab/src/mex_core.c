@@ -6,8 +6,7 @@
 #include "mex.h"
 #include "ricemath_optimsmall.h"
 
-enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT };
-#define RM_FIELDS_MAX 16
+enum { RM_VAL_NUM, RM_VAL_STR, RM_VAL_STRUCT, RM_FIELDS_MAX = 16 };
 
 typedef struct rm_value {
     int kind;
@@ -33,10 +32,12 @@ static mxArray *rm_make_struct(const rm_value *v)
 {
     mxArray *s = mxCreateStructMatrix(1, 1, v->nf, v->names);
     for (int i = 0; i < v->nf; i++) {
-        mxArray *x = (v->single != 0) ? mxCreateNumericMatrix(1, 1, mxSINGLE_CLASS, mxREAL)
-                                      : mxCreateDoubleScalar(v->f[i]);
+        mxArray *x = mxCreateNumericMatrix(1, 1, (v->single != 0) ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
+                                           mxREAL);
         if (v->single != 0) {
             ((float *)mxGetData(x))[0] = (float)v->f[i];
+        } else {
+            mxGetPr(x)[0] = v->f[i];
         }
         mxSetFieldByNumber(s, 0, i, x);
     }
@@ -53,13 +54,8 @@ static int rm_bad(const char *name, const char *what)
 
 static int rm_arg_ok(char kind, double x)
 {
-    double lo = (kind == 'i') ? -2147483648.0 : 0.0;
-    double hi = 9007199254740992.0;
-    if (kind == 'i') {
-        hi = 2147483647.0;
-    } else if (kind == 'u') {
-        hi = 4294967295.0;
-    }
+    const double hi = (kind == 'i') ? 2147483647.0 : ((kind == 'u') ? 4294967295.0 : 9007199254740992.0);
+    const double lo = (kind == 'i') ? -2147483648.0 : 0.0;
     return kind == 'd' || (x >= lo && x <= hi && floor(x) == x);
 }
 
@@ -118,11 +114,11 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (e->returns_num == 0 && count != 1) {
         return rm_bad(name, "scalar arguments expected");
     }
-    mwSize one[2] = {1, 1};
-    mxArray *result = (shape == NULL) ? mxCreateNumericArray(2, one, mxDOUBLE_CLASS, mxREAL)
-                                      : mxCreateNumericArray(mxGetNumberOfDimensions(shape),
-                                                             mxGetDimensions(shape),
-                                                             mxDOUBLE_CLASS, mxREAL);
+    const mwSize one[2] = {1, 1};
+    mxArray *result = (shape == NULL)
+        ? mxCreateNumericArray(2, one, mxDOUBLE_CLASS, mxREAL)
+        : mxCreateNumericArray(mxGetNumberOfDimensions(shape), mxGetDimensions(shape),
+                               mxDOUBLE_CLASS, mxREAL);
     for (size_t k = 0; k < count; k++) {
         double a[RM_MAX_ARGS];
         for (int j = 0; j < e->nargs; j++) {
