@@ -28,7 +28,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 
 static mxArray *rm_make_struct(const rm_value *v)
 {
-    mxArray *s = mxCreateStructMatrix(1, 1, v->nf, v->names);
+    const char *names[RM_FIELDS_MAX];
+    for (int i = 0; i < v->nf; i++) {
+        names[i] = v->names[i];
+    }
+    mxArray *s = mxCreateStructMatrix(1, 1, v->nf, names);
     for (int i = 0; i < v->nf; i++) {
         mxArray *x = (v->single != 0) ? mxCreateNumericMatrix(1, 1, mxSINGLE_CLASS, mxREAL)
                                       : mxCreateDoubleScalar(v->f[i]);
@@ -127,9 +131,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     } else if (strcmp(command, "version") == 0) {
         plhs[0] = mxCreateString(rm_optimsmall_version());
     } else if (strcmp(command, "functions") == 0) {
-        plhs[0] = mxCreateCellMatrix(1, RM_TABLE_LEN);
+        plhs[0] = mxCreateCellMatrix(1, (mwSize)RM_TABLE_LEN);
         for (size_t i = 0; i < RM_TABLE_LEN; i++) {
-            mxSetCell(plhs[0], i, mxCreateString(rm_table[i].name));
+            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
         }
     } else if (strcmp(command, "call") == 0) {
         (void)rm_call(plhs, nrhs, prhs);

@@ -77,7 +77,7 @@ def thunk(fn: tuple, structs: dict) -> list[str]:
             if ctype.endswith("*"):
                 parts.append("d" if "error_detail" in ctype else "&o")
             else:
-                cast = "" if ctype in ("double", "size_t") else f"({ctype})"
+                cast = "" if ctype == "double" else f"({ctype})"
                 parts.append(f"{cast}a[{sum(p.endswith(']') for p in parts)}]")
         return f"{PREFIX}{name}{suffix}({', '.join(parts)})"
 
