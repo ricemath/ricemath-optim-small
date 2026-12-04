@@ -7,6 +7,11 @@ Mutants not caught before this row: 2; killed by this row: 2; listed as equivale
 
 The tests in `capi/tests/mutants_1_lm_robust.rs` also check varying dimensions and saturation when either dimension is `usize::MAX`, without allocating workspace. The helper returns a length directly: it has no status, error detail, output pointer, or precision variant.
 
+Given zero coordinates and residual counts immediately below and above the saturation
+boundary, when the exported helper is called, then its result equals the core result
+and changes from an exact length to `usize::MAX`; this is proved by
+`capi/tests/mutants_1_lm_robust.rs::robust_work_len_matches_core_at_saturation_boundary`.
+
 ## Timeout analysis
 
 | Location | Mutation | Loop limit |
