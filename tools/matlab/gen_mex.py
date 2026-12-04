@@ -246,7 +246,15 @@ def wrapper(fn: Func, notice: str) -> str:
     lines.append(
         f"    result = ricemath_optimsmall_call('{fn.name}'{''.join(', ' + n for n in names)});"
     )
-    return "\n".join([*lines, "end", ""])
+    return "\n".join([indent_help(line) for line in [*lines, "end"]]) + "\n"
+
+
+def indent_help(line: str) -> str:
+    """Return a help line indented by four spaces with a space after the percent sign."""
+    if not line.startswith("%"):
+        return line
+    body = line[1:]
+    return "    %" + (body if not body or body.startswith(" ") else " " + body)
 
 
 def build() -> tuple[dict[Path, str], list[Func]]:
