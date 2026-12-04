@@ -1,6 +1,5 @@
 function test_part1()
     % TEST_PART1  Octave tests of the MEX gateway and the generated wrappers, part 1.
-    %   Run by run_tests; the tests are the %!test blocks below.
     %
     %   Copyright (c) 2026 Kevin J. Rice
 end
@@ -18,24 +17,13 @@ end
 %! assert(ricemath.optimsmall.nelder_mead_work_len(3), 25);
 %! assert(ricemath.optimsmall.powell_work_len(3), 18);
 %! assert(ricemath.optimsmall.lm_work_len(5, 2), 34);
+%! assert(ricemath.optimsmall.nelder_mead_work_len([1 2 3; 4 5 6]), [7 15 25; 37 51 67]);
 
-%!test
-%! r = ricemath.optimsmall.nelder_mead_work_len([1 2 3; 4 5 6]);
-%! assert(r, [7 15 25; 37 51 67]);
-
-%!test
-%! id = '';
-%! try
-%!   ricemath.optimsmall.nelder_mead_work_len(1.5);
-%! catch err
-%!   id = err.identifier;
-%! end
-%! assert(id, 'ricemath:optimsmall:invalid_input');
+%!error <invalid_input> ricemath.optimsmall.nelder_mead_work_len(1.5)
 
 %!test
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
-%! text = fileread(fullfile(root, 'Cargo.toml'));
-%! tok = regexp(text, 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
+%! tok = regexp(fileread(fullfile(root, 'Cargo.toml')), 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.optimsmall.version(), tok{1});
 %! [status, out] = system(['python3 -I ', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), ' --list']);
 %! names = strsplit(strtrim(out), "\n");
