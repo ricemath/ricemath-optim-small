@@ -1,5 +1,5 @@
 function result = error_kind(code)
-    % ERROR_KIND  Kind number of a C status code.
+    % ERROR_KIND  Call the C export error_kind.
     %   RESULT = ricemath.optimsmall.error_kind(code)
     %
     %   Inputs:

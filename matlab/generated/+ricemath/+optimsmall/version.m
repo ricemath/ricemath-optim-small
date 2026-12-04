@@ -1,5 +1,5 @@
 function result = version()
-    % VERSION  Version of the C library.
+    % VERSION  Call the C export version.
     %   RESULT = ricemath.optimsmall.version()
     %
     %   Inputs:

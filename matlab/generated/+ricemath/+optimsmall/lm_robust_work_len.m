@@ -1,5 +1,5 @@
 function result = lm_robust_work_len(m, n)
-    % LM_ROBUST_WORK_LEN  Work length of the robust levenberg_marquardt.
+    % LM_ROBUST_WORK_LEN  Call the C export lm_robust_work_len.
     %   RESULT = ricemath.optimsmall.lm_robust_work_len(m, n)
     %
     %   Inputs:
