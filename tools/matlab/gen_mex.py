@@ -143,8 +143,9 @@ def main(argv: list[str]) -> int:
     funcs, structs = functions()
     files = {OUT / "ricemath_optimsmall_mex_table.h": table(funcs, structs)}
     files[OUT / "miss_hit.cfg"] = "enable: false\n"
-    notice = next(x for x in (ROOT / "LICENSE-MIT").read_text().splitlines() if x[:9] == "Copyright")
-    files |= {OUT / "+ricemath" / "+optimsmall" / f"{f[0]}.m": wrapper(f, notice) for f in funcs if f[5]}
+    notice = next(x for x in (ROOT / "LICENSE-MIT").read_text().splitlines() if "Copyright" in x)
+    wrappers = OUT / "+ricemath" / "+optimsmall"
+    files |= {wrappers / f"{f[0]}.m": wrapper(f, notice) for f in funcs if f[5]}
     if "--list" in argv:
         print("\n".join(f[0] for f in funcs if f[5]))
     elif "--list-skipped" in argv:
