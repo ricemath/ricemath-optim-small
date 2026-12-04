@@ -13,4 +13,8 @@ The tests in `capi/tests/mutants_1_lm_robust.rs` also check varying dimensions a
 |---|---|---|
 | `capi/src/lib.rs:123`, `copy_text` | Change `end -= 1` to `end /= 1` | The original loop decreases `end` to a UTF-8 boundary, at latest zero, but the mutant never changes `end` and has no iteration limit when truncation splits a multi-byte character. |
 
-The existing `tests::f64::utf8_text_boundaries` and `tests::f32::utf8_text_boundaries` tests exercise that truncation. A timeout is evidence of nontermination, not an equivalent mutant. The production code is unchanged.
+The existing `tests::double::utf8_text_boundaries` and `tests::single::utf8_text_boundaries` tests exercise that truncation. A timeout is evidence of nontermination, not an equivalent mutant. The production code is unchanged.
+
+## Verification
+
+The first cargo-mutants 27.1.0 scan tested 66 mutants: 42 caught, 23 unviable, one timeout, and zero missed. The timeout is the `copy_text` mutation above; cargo-mutants returns status 3 when a timeout occurs. Both scans use `nice -n 10` and `-j 2` to respect the repository CPU limit.
