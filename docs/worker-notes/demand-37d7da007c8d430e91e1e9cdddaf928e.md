@@ -1,0 +1,4 @@
+Implement the remaining MATLAB slice, buffer and callback bindings within the named paths.
+Write shape and callback tests before implementation; preserve C ABI validation and error details.
+Regenerate wrappers from the header and run focused checks followed by the project gate.
+Keep all work local; the launcher handles commits and publication remains forbidden.
