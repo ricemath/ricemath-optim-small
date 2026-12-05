@@ -8,3 +8,4 @@ Focused tests exposed covariance rounding; C lints exposed redundant generated c
 All 25 Rust-bit checks and callback propagation now pass; full gate running, checking empty and single vectors.
 Gate stopped at generator complexity lint; refactoring generated-code setup without changing behavior.
 Generator complexity refactored into bounded helpers; checking configured Ruff and nested-function naming.
+Configured MATLAB and Python lints pass; added row-vector single-precision and invalid-callback edge checks.
