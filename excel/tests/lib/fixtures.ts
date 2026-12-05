@@ -22,7 +22,7 @@ export async function results(): Promise<string[][]> {
   assert.ok(path, "RICEMATH_OPTIM_SMALL_RESULTS must name the native results file");
   const lines = (await readFile(path, "utf8")).trim().split(/\r?\n/);
   const rows = lines.filter((line: string): boolean => line.startsWith("R\t"));
-  assert.equal(lines.at(-1), `END ${rows.length}`);
+  assert.equal(lines.at(-1), `END ${String(rows.length)}`);
   assert.ok(rows.length > 0, "native results must contain R lines");
   return rows
     .map((line: string): string[] => line.split("\t"))
