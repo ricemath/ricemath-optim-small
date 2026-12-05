@@ -42,6 +42,62 @@ static mxArray *rm_make_struct(const rm_value *v)
     }
     return s;
 }
+typedef struct rm_context {
+    const mxArray *handles[2];
+    int single;
+    mxArray *answer;
+} rm_context;
+static mxArray *rm_buffer(size_t n, int single)
+{
+    mxArray *a = mxCreateNumericMatrix((mwSize)(n == 0 ? 1 : n), 1,
+                                      single != 0 ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    mxSetM(a, (mwSize)n);
+    return a;
+}
+static mxArray *rm_copy(const mxArray *a, int single)
+{
+    size_t n = mxGetNumberOfElements(a);
+    mxArray *b = rm_buffer(n, single);
+    for (size_t i = 0; i < n; i++) {
+        double x = mxIsSingle(a) != 0 ? (double)((const float *)mxGetData(a))[i]
+                                     : ((const double *)mxGetData(a))[i];
+        if (single != 0) {
+            ((float *)mxGetData(b))[i] = (float)x;
+        } else {
+            mxGetPr(b)[i] = x;
+        }
+    }
+    return b;
+}
+static mxArray *rm_number(double x, int single)
+{
+    mxArray *a = rm_buffer(1, single);
+    if (single != 0) {
+        ((float *)mxGetData(a))[0] = (float)x;
+    } else {
+        mxGetPr(a)[0] = x;
+    }
+    return a;
+}
+static const mxArray *rm_callback(void *data, int slot, const void *x, size_t n, size_t count)
+{
+    rm_context *ctx = (rm_context *)data;
+    /* The context owns the latest answer until the next callback or call cleanup. */
+    if (ctx->answer != NULL) {
+        mxDestroyArray(ctx->answer);
+        ctx->answer = NULL;
+    }
+    mxArray *arg = rm_buffer(n, ctx->single);
+    size_t width = ctx->single != 0 ? sizeof(float) : sizeof(double);
+    (void)memcpy(mxGetData(arg), x, n * width);
+    mxArray *rhs[3] = {mxDuplicateArray(ctx->handles[slot]), arg,
+                       mxCreateDoubleScalar((double)count)};
+    (void)mexCallMATLAB(1, &ctx->answer, 3, rhs, "feval");
+    for (int i = 0; i < 3; i++) {
+        mxDestroyArray(rhs[i]);
+    }
+    return ctx->answer;
+}
 #include "ricemath_optimsmall_mex_table.h"
 static int rm_bad(const char *name, const char *what)
 {
@@ -115,6 +171,35 @@ static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxAr
     *result = output;
     return 0;
 }
+static int rm_input_ok(char kind, const mxArray *a)
+{
+    if (kind == 'c') {
+        return mxIsClass(a, "function_handle");
+    }
+    if (kind == 'o') {
+        const char *fields[] = {"xtol_abs", "xtol_rel", "ftol_abs", "ftol_rel", "gtol",
+                                "max_iter", "max_evals"};
+        if (mxIsStruct(a) == 0 || mxGetNumberOfElements(a) != 1) {
+            return 0;
+        }
+        for (int i = 0; i < 7; i++) {
+            const mxArray *f = mxGetField(a, 0, fields[i]);
+            if (f == NULL || rm_input_ok(i < 5 ? 'd' : 'u', f) == 0) {
+                return 0;
+            }
+        }
+        return 1;
+    }
+    if ((mxIsDouble(a) == 0 && mxIsSingle(a) == 0) || mxIsComplex(a) != 0 ||
+        mxIsSparse(a) != 0 || mxGetNumberOfDimensions(a) != 2) {
+        return 0;
+    }
+    size_t n = mxGetNumberOfElements(a);
+    if (kind == 'p') {
+        return n == 0 || mxGetM(a) == 1 || mxGetN(a) == 1;
+    }
+    return n == 1 && rm_arg_ok(kind, mxGetScalar(a));
+}
 static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -127,6 +212,27 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     if (e == NULL || nrhs - 3 != e->nargs) {
         return rm_bad(name, "unknown function or wrong argument count");
+    }
+    if (e->returns_num == -1) {
+        for (int i = 0; i < e->nargs; i++) {
+            if (rm_input_ok(e->kinds[i], prhs[i + 3]) == 0) {
+                return rm_bad(name, "invalid scalar, vector, callback or options");
+            }
+        }
+        int status = 0;
+        rm_optimsmall_error_detail detail = {0};
+        mxArray *answer = rm_slice_call(name, prhs + 3, mxGetScalar(prhs[2]) != 0.0,
+                                       &status, &detail);
+        if (status != 0) {
+            char id[96];
+            mxDestroyArray(answer);
+            (void)snprintf(id, sizeof id, "ricemath:optimsmall:%s",
+                           rm_optimsmall_error_kind_name(status));
+            mexErrMsgIdAndTxt(id, "%s: %s", detail.field, detail.reason);
+            return status;
+        }
+        plhs[0] = answer;
+        return 0;
     }
     const mxArray *shape = NULL;
     size_t count = 1;

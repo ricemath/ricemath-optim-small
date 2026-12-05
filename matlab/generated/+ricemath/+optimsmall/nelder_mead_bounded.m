@@ -1,0 +1,20 @@
+function result = nelder_mead_bounded(f, x, lower, upper, options)
+    % NELDER_MEAD_BOUNDED  Calls the corresponding core method, preserving its slice mutations on every status.
+    %   RESULT = ricemath.optimsmall.nelder_mead_bounded(f, x, lower, upper, options)
+    %
+    %   Inputs:
+    %     f: real number
+    %     x: real number
+    %     lower: real number
+    %     upper: real number
+    %     options: real number
+    %   Outputs:
+    %     result: column vector, or result struct including the best x column vector
+    %   Errors:
+    %     ricemath:optimsmall:invalid_input: bad argument or sizes that differ
+    %     ricemath:optimsmall:<kind name>: a C status
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
+
+    result = ricemath_optimsmall_call('nelder_mead_bounded', f, x, lower, upper, options);
+end
