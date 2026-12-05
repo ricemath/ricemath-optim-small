@@ -6,3 +6,4 @@ Tests written first; current wrappers are absent. Next generate slice thunks and
 Generated all wrappers and callback adapters; implementing input validation before compiling.
 Focused tests exposed covariance rounding; C lints exposed redundant generated casts. Correcting both, then running the full gate.
 All 25 Rust-bit checks and callback propagation now pass; full gate running, checking empty and single vectors.
+Gate stopped at generator complexity lint; refactoring generated-code setup without changing behavior.

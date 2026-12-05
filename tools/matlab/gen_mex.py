@@ -108,6 +108,76 @@ def inputs(fn: tuple) -> list[tuple[str, str]]:
             and not (n == "jac" and fn[0] == "jacobian_fd")]
 
 
+def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
+    """Return a buffer length and its allocation expression."""
+    if n in ins:
+        length = f"mxGetNumberOfElements(a[{ins[n][0]}])"
+        init = f"rm_copy(a[{ins[n][0]}], single)"
+    else:
+        nx = "len_x" if "x" in ins else "v_n"
+        m = "len_r0" if "r0" in ins else "v_m"
+        work = (f"{PREFIX}lm_robust_work_len(v_m, len_x)" if "robust" in name else
+                f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
+                f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
+                name.startswith(("powell", "nelder")) else
+                f"{m}" if name == "jacobian_fd" else "v_n * v_n + v_n")
+        length = {"g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
+                  "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
+                  "out": "v_n * v_n" if name == "cholesky_inverse" else "1",
+                  "work": work}[n]
+        init = f"rm_buffer(len_{n}, single)"
+    return length, init
+
+
+def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) -> tuple:
+    """Declare C arguments, buffers and callbacks for one precision."""
+    typ = "float" if suffix else "double"
+    lines = []
+    args, arrays, outputs = [], [], []
+    for t, n in plist:
+        base = base_of(t)
+        var = "v_" + n
+        if n == "detail":
+            args.append("d")
+        elif n == "ctx":
+            args.append("&ctx")
+        elif "_fn" in t:
+            i = ins[n][0]
+            slot = int(n == "jacobian")
+            if slot == 0:
+                second = "a[1]" if "jacobian" in ins else "NULL"
+                lines += [f"        rm_context ctx = {{{{a[{i}], {second}}}, single}};"]
+            args.append("rm_cb_" + base.removeprefix(PREFIX).replace("fn_", "") if slot == 0
+                        else "rm_cb_jac" + suffix)
+        elif n.endswith("_len"):
+            args.append("len_" + n[:-4])
+        elif n == "out_evaluations":
+            lines += ["        uint32_t evaluations = 0;"]
+            args.append("&evaluations")
+        elif base in structs and n == "out":
+            fields = structs[base]
+            lines += [f"        {base} result = {{0}};"]
+            args.append("&result")
+        elif n == "options":
+            lines += [f"        {base} options;"]
+            for ft, field in structs[base]:
+                lines += [f'        options.{field} = {"" if ft == "double" else "(" + ft + ")"}rm_option(a[{ins[n][0]}], "{field}");']
+            args.append("&options")
+        elif "*" not in t:
+            lines += [f"        {t} {var} = {"" if t == "double" else "(" + t + ")"}mxGetScalar(a[{ins[n][0]}]);"]
+            args.append(var)
+        else:
+            length, init = slice_buffer(name, n, ins)
+            lines += [f"        size_t len_{n} = {length};", f"        mxArray *{var} = {init};"]
+            args.append(f"({typ} *)mxGetData({var})")
+            arrays.append(n)
+            if not t.startswith("const") and n not in {"work", "v"} and not (
+                    n == "x" and not name.startswith(("powell", "nelder", "levenberg"))):
+                outputs.append(n)
+    lines += [f"        *status = (int){PREFIX}{name}{suffix}({', '.join(args)});"]
+    return lines, arrays, outputs
+
+
 def slice_thunk(fn: tuple, structs: dict) -> list[str]:
     """Generate both precisions with C-owned scratch and MATLAB-owned results."""
     name, _, params, _, twin, _, _ = fn
@@ -115,65 +185,9 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
     lines = [f"static mxArray *rm_slice_{name}(const mxArray **a, int single, int *status,",
              "    rm_optimsmall_error_detail *d)", "{"]
     for suffix, plist in (("_f32", twin), ("", params)):
-        typ = "float" if suffix else "double"
         lines += ["    if (single != 0) {" if suffix else "    else {"]
-        args, arrays, outputs = [], [], []
-        for t, n in plist:
-            base = base_of(t)
-            var = "v_" + n
-            if n == "detail":
-                args.append("d")
-            elif n == "ctx":
-                args.append("&ctx")
-            elif "_fn" in t:
-                i = ins[n][0]
-                slot = int(n == "jacobian")
-                if slot == 0:
-                    second = "a[1]" if "jacobian" in ins else "NULL"
-                    lines += [f"        rm_context ctx = {{{{a[{i}], {second}}}, single}};"]
-                args.append("rm_cb_" + base.removeprefix(PREFIX).replace("fn_", "") if slot == 0
-                            else "rm_cb_jac" + suffix)
-            elif n.endswith("_len"):
-                args.append("len_" + n[:-4])
-            elif n == "out_evaluations":
-                lines += ["        uint32_t evaluations = 0;"]
-                args.append("&evaluations")
-            elif base in structs and n == "out":
-                fields = structs[base]
-                lines += [f"        {base} result = {{0}};"]
-                args.append("&result")
-            elif n == "options":
-                lines += [f"        {base} options;"]
-                for ft, field in structs[base]:
-                    lines += [f'        options.{field} = {"" if ft == "double" else "(" + ft + ")"}rm_option(a[{ins[n][0]}], "{field}");']
-                args.append("&options")
-            elif "*" not in t:
-                lines += [f"        {t} {var} = {"" if t == "double" else "(" + t + ")"}mxGetScalar(a[{ins[n][0]}]);"]
-                args.append(var)
-            else:
-                if n in ins:
-                    length = f"mxGetNumberOfElements(a[{ins[n][0]}])"
-                    init = f"rm_copy(a[{ins[n][0]}], single)"
-                else:
-                    nx = "len_x" if "x" in ins else "v_n"
-                    m = "len_r0" if "r0" in ins else "v_m"
-                    work = (f"{PREFIX}lm_robust_work_len(v_m, len_x)" if "robust" in name else
-                            f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
-                            f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
-                            name.startswith(("powell", "nelder")) else
-                            f"{m}" if name == "jacobian_fd" else "v_n * v_n + v_n")
-                    length = {"g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
-                              "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
-                              "out": "v_n * v_n" if name == "cholesky_inverse" else "1",
-                              "work": work}[n]
-                    init = f"rm_buffer(len_{n}, single)"
-                lines += [f"        size_t len_{n} = {length};", f"        mxArray *{var} = {init};"]
-                args.append(f"({typ} *)mxGetData({var})")
-                arrays.append(n)
-                if not t.startswith("const") and n not in {"work", "v"} and not (
-                        n == "x" and not name.startswith(("powell", "nelder", "levenberg"))):
-                    outputs.append(n)
-        lines += [f"        *status = (int){PREFIX}{name}{suffix}({', '.join(args)});"]
+        setup, arrays, outputs = slice_locals(name, plist, ins, structs, suffix)
+        lines += setup
         if any(n == "out" and base_of(t) in structs for t, n in plist):
             fields = structs[next(base_of(t) for t, n in plist if n == "out")]
             names = ", ".join('"' + n + '"' for _, n in fields)
