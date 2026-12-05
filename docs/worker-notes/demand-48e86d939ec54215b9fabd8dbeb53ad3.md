@@ -8,3 +8,4 @@ A checkout-local XDG_RUNTIME_DIR did not redirect Wine: startup remains blocked 
 Full gate has passed prerequisite regressions, workflow/release/fixture/spec checks, formatting, Rust/C/JavaScript/Python/shell lint, Rust tests/docs, and the no_std build; Go checks are next.
 Full gate stopped in Go staticcheck because its default cache is read-only; rerunning with XDG_CACHE_HOME inside target/task-cache, with no repository gate change.
 The local cache override resolved Go linting (zero issues); the rerun is now executing Go race tests and will continue through bindings and XLL stages.
+Gate rerun passed Go race tests/cross builds, C smoke (265 checks), WebAssembly build/example, and Python bindings (198 tests); proceeding through Perl, MATLAB, Excel and XLL.
