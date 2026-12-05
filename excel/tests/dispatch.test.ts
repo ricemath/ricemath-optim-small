@@ -65,13 +65,20 @@ await test("error factory maps wrapper errors and preserves other exceptions", (
     (e: unknown): boolean => e === other,
   );
   setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
-  for (const status of [STATUS.INVALID_INPUT, STATUS.NON_FINITE_VALUE, STATUS.PANIC]) {
+  for (const status of [
+    STATUS.INVALID_INPUT,
+    769,
+    STATUS.NON_FINITE_VALUE,
+    770,
+    STATUS.PANIC,
+    1030,
+  ]) {
     assert.throws(
       (): unknown =>
         call((): never => {
           throw new OptimSmallError(status, "kind", "a", "reason");
         }),
-      status === STATUS.PANIC ? /#VALUE!.*a/ : /#NUM!.*a/,
+      (status & 255) === STATUS.PANIC ? /#VALUE!.*a/ : /#NUM!.*a/,
     );
   }
 });
