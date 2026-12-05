@@ -10,3 +10,5 @@ Full gate stopped in Go staticcheck because its default cache is read-only; reru
 The local cache override resolved Go linting (zero issues); the rerun is now executing Go race tests and will continue through bindings and XLL stages.
 Gate rerun passed Go race tests/cross builds, C smoke (265 checks), WebAssembly build/example, and Python bindings (198 tests); proceeding through Perl, MATLAB, Excel and XLL.
 MATLAB tests (7 scenarios) and all four Excel Node tests passed; XLL windows-gnu build passed again and the final cross-build/lint/harness stages are running.
+Finished: authorized prerequisite test 43 fix is complete; all 57 regression tests pass and every full-gate stage before Wine passes, including XLL -Werror, clang-tidy and cppcheck.
+Full gate exits 1 at Wine startup: wineserver cannot create /run/user/1000/wine/server-2d-688a5fe on the read-only filesystem; GATE GREEN and fresh/kept-prefix harness timings require a Wine-capable host. No checks were bypassed and no Git writes were performed.
