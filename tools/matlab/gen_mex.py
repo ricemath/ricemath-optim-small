@@ -145,10 +145,10 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             elif n == "options":
                 lines += [f"        {base} options;"]
                 for ft, field in structs[base]:
-                    lines += [f'        options.{field} = ({ft})rm_option(a[{ins[n][0]}], "{field}");']
+                    lines += [f'        options.{field} = {"" if ft == "double" else "(" + ft + ")"}rm_option(a[{ins[n][0]}], "{field}");']
                 args.append("&options")
             elif "*" not in t:
-                lines += [f"        {t} {var} = ({t})mxGetScalar(a[{ins[n][0]}]);"]
+                lines += [f"        {t} {var} = {"" if t == "double" else "(" + t + ")"}mxGetScalar(a[{ins[n][0]}]);"]
                 args.append(var)
             else:
                 if n in ins:
@@ -166,7 +166,7 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
                               "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
                               "out": "v_n * v_n" if name == "cholesky_inverse" else "1",
                               "work": work}[n]
-                    init = f"rm_buffer(len_{n} == 0 ? 1 : len_{n}, single)"
+                    init = f"rm_buffer(len_{n}, single)"
                 lines += [f"        size_t len_{n} = {length};", f"        mxArray *{var} = {init};"]
                 args.append(f"({typ} *)mxGetData({var})")
                 arrays.append(n)
@@ -179,8 +179,9 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             names = ", ".join('"' + n + '"' for _, n in fields)
             lines += [f"        const char *names[] = {{{names}}};",
                       f"        mxArray *answer = mxCreateStructMatrix(1, 1, {len(fields)}, names);"]
-            for _, field in fields:
-                lines += [f'        mxSetField(answer, 0, "{field}", rm_number((double)result.{field}, single));']
+            for ft, field in fields:
+                cast = "" if ft == "double" else "(double)"
+                lines += [f'        mxSetField(answer, 0, "{field}", rm_number({cast}result.{field}, single));']
             for n in outputs:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
@@ -206,9 +207,9 @@ def callbacks() -> list[str]:
             if vector:
                 lines += ["    const double *values = mxGetPr(a);",
                           "    for (size_t i = 0; i < count; i++) {",
-                          f"        out[i] = ({typ})values[i];", "    }"]
+                          f"        out[i] = {'(float)' if suffix else ''}values[i];", "    }"]
             else:
-                lines += [f"    {typ} value = ({typ})mxGetScalar(a);"]
+                lines += [f"    {typ} value = {'(float)' if suffix else ''}mxGetScalar(a);"]
             lines += ["    mxDestroyArray(a);"]
             lines += [] if vector else ["    return value;"]
             lines += ["}"]
