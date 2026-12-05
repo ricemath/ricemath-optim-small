@@ -69,3 +69,15 @@ end
 %! catch err
 %!   assert(err.identifier, "user:sentinel");
 %! end
+
+%!test
+%! y = ricemath.optimsmall.cholesky_solve(single([2 0 0 3]), 2, single([4 9]));
+%! assert(isa(y, "single") && isequal(y, single([1; 1])));
+%! for fun = {@(x) [1; 2], @(x) 1i}
+%!   try
+%!     ricemath.optimsmall.gradient_fd(fun{1}, [0; 0]);
+%!     error("test:missing", "invalid callback accepted");
+%!   catch err
+%!     assert(err.identifier, "ricemath:optimsmall:callback");
+%!   end
+%! end
