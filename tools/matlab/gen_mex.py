@@ -134,13 +134,13 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
     typ = "float" if suffix else "double"
     lines = []
     args, arrays, outputs = [], [], []
+    fixed = {"detail": "d", "ctx": "&ctx"}
+    fixed |= {n: "len_" + n[:-4] for _, n in plist if n.endswith("_len")}
     for t, n in plist:
         base = base_of(t)
         var = "v_" + n
-        if n == "detail":
-            args.append("d")
-        elif n == "ctx":
-            args.append("&ctx")
+        if n in fixed:
+            args.append(fixed[n])
         elif "_fn" in t:
             i = ins[n][0]
             slot = int(n == "jacobian")
@@ -149,22 +149,21 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
                 lines += [f"        rm_context ctx = {{{{a[{i}], {second}}}, single}};"]
             args.append("rm_cb_" + base.removeprefix(PREFIX).replace("fn_", "") if slot == 0
                         else "rm_cb_jac" + suffix)
-        elif n.endswith("_len"):
-            args.append("len_" + n[:-4])
         elif n == "out_evaluations":
             lines += ["        uint32_t evaluations = 0;"]
             args.append("&evaluations")
         elif base in structs and n == "out":
-            fields = structs[base]
             lines += [f"        {base} result = {{0}};"]
             args.append("&result")
         elif n == "options":
             lines += [f"        {base} options;"]
-            for ft, field in structs[base]:
-                lines += [f'        options.{field} = {"" if ft == "double" else "(" + ft + ")"}rm_option(a[{ins[n][0]}], "{field}");']
+            lines += [f'        options.{field} = ' +
+                      ("" if ft == "double" else "(" + ft + ")") +
+                      f'rm_option(a[{ins[n][0]}], "{field}");' for ft, field in structs[base]]
             args.append("&options")
         elif "*" not in t:
-            lines += [f"        {t} {var} = {"" if t == "double" else "(" + t + ")"}mxGetScalar(a[{ins[n][0]}]);"]
+            cast = "" if t == "double" else "(" + t + ")"
+            lines += [f"        {t} {var} = {cast}mxGetScalar(a[{ins[n][0]}]);"]
             args.append(var)
         else:
             length, init = slice_buffer(name, n, ins)
@@ -192,10 +191,12 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             fields = structs[next(base_of(t) for t, n in plist if n == "out")]
             names = ", ".join('"' + n + '"' for _, n in fields)
             lines += [f"        const char *names[] = {{{names}}};",
-                      f"        mxArray *answer = mxCreateStructMatrix(1, 1, {len(fields)}, names);"]
+                      "        mxArray *answer = "
+                      f"mxCreateStructMatrix(1, 1, {len(fields)}, names);"]
             for ft, field in fields:
                 cast = "" if ft == "double" else "(double)"
-                lines += [f'        mxSetField(answer, 0, "{field}", rm_number({cast}result.{field}, single));']
+                lines += [f'        mxSetField(answer, 0, "{field}", '
+                          f'rm_number({cast}result.{field}, single));']
             for n in outputs:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
