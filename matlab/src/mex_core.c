@@ -79,7 +79,7 @@ static mxArray *rm_number(double x, int single)
     }
     return a;
 }
-static mxArray *rm_callback(void *data, int slot, const void *x, size_t n, size_t count)
+static const mxArray *rm_callback(void *data, int slot, const void *x, size_t n, size_t count)
 {
     rm_context *ctx = (rm_context *)data;
     /* The context owns the latest answer until the next callback or call cleanup. */
