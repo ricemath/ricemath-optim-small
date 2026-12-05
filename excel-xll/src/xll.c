@@ -89,7 +89,7 @@ static XLOPER12 text(const char *source, XCHAR *storage) {
 #define TYPE_solve "QQBQ$"
 #define TYPE_inverse TYPE_solve
 static int registration(XLOPER12 *module, const char *fn, const char *id, const char *type, const char *help) {
-    const char *texts[] = {fn, type, id, "matrix,n,range", "", "ricemath optimsmall", "", "", "", help};
+    const char *texts[] = {fn, type, id, strlen(type) == 4 ? "matrix,n" : "matrix,n,range", "", "ricemath optimsmall", "", "", help, ""};
     XCHAR storage[10][256]; XLOPER12 values[10]; XLOPER12 registered = {0}; XLOPER12 *args[11]; args[0] = module;
     for (size_t i = 0; i < 10; ++i) { values[i] = text(texts[i], storage[i]);
         if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }

@@ -351,7 +351,7 @@ xll_ready() {
   if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: XLL compiler $XLL_CC is missing"; return 1; fi
   if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: XLL Rust target $XLL_TARGET is missing"; return 1; fi
 }
-XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+XLL_FLAGS="-std=c11 -O2 -static-libgcc -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
 if xll_ready; then
   cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-optim-small-capi
