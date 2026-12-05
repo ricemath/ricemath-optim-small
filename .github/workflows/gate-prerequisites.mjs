@@ -7,7 +7,8 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const gate = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../tools/gate.sh'), 'utf8');
+const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'node', 'perl', 'perlcritic',
@@ -115,6 +116,91 @@ test('Given gate steps, when inspected, then only repository file guards may ski
 });
 test('Given the complete gate, when bash parses it, then every step has valid syntax', () => {
   const result = spawnSync('/bin/bash', ['-n'], { input: gate, encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+// Run the release step itself so negative cases cannot pass through a mocked Python.
+function checkReleaseFiles({ citation, zenodo } = {}) {
+  const marker = 'step "release files: CITATION.cff and .zenodo.json"';
+  const start = gate.indexOf(marker);
+  assert.notEqual(start, -1, 'release metadata gate step must exist');
+  const end = gate.indexOf('\nstep ', start + marker.length);
+  const script = gate.slice(start, end === -1 ? undefined : end);
+  const root = mkdtempSync(join(tmpdir(), 'gate-release-'));
+  try {
+    writeFileSync(join(root, 'CITATION.cff'), citation ?? readFileSync(join(repository, 'CITATION.cff'), 'utf8'));
+    writeFileSync(join(root, '.zenodo.json'), zenodo ?? readFileSync(join(repository, '.zenodo.json'), 'utf8'));
+    const result = spawnSync('/bin/bash', ['-c', `set -euo pipefail; step() { :; }; ${script}`], {
+      cwd: root, encoding: 'utf8', timeout: 5000,
+    });
+    assert.ifError(result.error);
+    return result;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('Given real release files, when the release gate runs, then blank owner fields pass', () => {
+  const result = checkReleaseFiles();
+  assert.equal(result.status, 0, result.stderr);
+});
+for (const field of ['doi', 'orcid', 'date-released']) {
+  test(`Given a filled CITATION.cff ${field}, when the release gate runs, then it fails`, () => {
+    const citation = readFileSync(join(repository, 'CITATION.cff'), 'utf8') + `  ${field}: "filled"\n`;
+    const result = checkReleaseFiles({ citation });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, new RegExp(field));
+  });
+}
+for (const field of ['doi', 'publication_date', 'orcid', 'title', 'license']) {
+  test(`Given an invalid Zenodo ${field}, when the release gate runs, then it fails`, () => {
+    const data = JSON.parse(readFileSync(join(repository, '.zenodo.json'), 'utf8'));
+    if (field === 'orcid') data.creators.push({ name: 'Rice, Kevin J.', orcid: 'filled' });
+    else data[field] = 'filled';
+    const result = checkReleaseFiles({ zenodo: JSON.stringify(data) });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, new RegExp(field));
+  });
+}
+test('Given malformed Zenodo JSON, when the release gate runs, then it fails', () => {
+  const result = checkReleaseFiles({ zenodo: '{' });
+  assert.equal(result.status, 1, result.stderr);
+});
+test('Given explicitly empty citation owner fields, when the release gate runs, then it passes', () => {
+  const citation = readFileSync(join(repository, 'CITATION.cff'), 'utf8') + 'orcid: ""\ndoi: ""\ndate-released: ""\n';
+  const result = checkReleaseFiles({ citation });
+  assert.equal(result.status, 0, result.stderr);
+});
+test('Given CI configuration, when inspected, then push and pull requests run setup, tests and gate with pinned actions', () => {
+  const workflow = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(workflow, /^name: gate$/m);
+  assert.match(workflow, /^on: \[push, pull_request\]$/m);
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.match(workflow, /jobs:\n  gate:\n    runs-on: ubuntu-24\.04/);
+  const actions = workflow.split('\n').filter((line) => /uses:/.test(line));
+  assert.equal(actions.length, 3);
+  for (const line of actions) assert.match(line, /uses: actions\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
+  assert.match(workflow, /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt/);
+  assert.match(workflow, /rustup default 1\.100\.1/);
+  assert.doesNotMatch(workflow, /dtolnay/);
+  assert.match(workflow, /RUSTUP_TOOLCHAIN: 1\.100\.1/);
+  assert.match(workflow, /node-version: 22/);
+  assert.match(workflow, /go-version: '1\.26\.11'/);
+  assert.match(workflow, /cache: false/);
+  const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
+  let previous = -1;
+  for (const command of commands) {
+    const position = workflow.indexOf(command);
+    assert.ok(position > previous, `${command} must run in order`);
+    previous = position;
+  }
+});
+
+test('Given CI setup, when bash parses it, then prerequisite installation has valid syntax', () => {
+  const result = spawnSync('/bin/bash', ['-n', join(repository, '.github/workflows/gate-setup.sh')], {
+    encoding: 'utf8', timeout: 5000,
+  });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });
