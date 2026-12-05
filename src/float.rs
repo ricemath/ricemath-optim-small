@@ -240,7 +240,7 @@ mod tests {
                 let lower_bits = (exponent << 23) | fraction;
                 let lower = f64::from(f32::from_bits(lower_bits));
                 let upper = f64::from(f32::from_bits(lower_bits + 1));
-                let midpoint = (lower + upper) / 2.0;
+                let midpoint = f64::midpoint(lower, upper);
                 let even_bits = lower_bits + (lower_bits & 1);
                 for (value, expected) in [
                     (lower, lower_bits),
