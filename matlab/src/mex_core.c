@@ -169,6 +169,35 @@ static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxAr
     *result = output;
     return 0;
 }
+static int rm_input_ok(char kind, const mxArray *a)
+{
+    if (kind == 'c') {
+        return mxIsClass(a, "function_handle");
+    }
+    if (kind == 'o') {
+        const char *fields[] = {"xtol_abs", "xtol_rel", "ftol_abs", "ftol_rel", "gtol",
+                                "max_iter", "max_evals"};
+        if (mxIsStruct(a) == 0 || mxGetNumberOfElements(a) != 1) {
+            return 0;
+        }
+        for (int i = 0; i < 7; i++) {
+            const mxArray *f = mxGetField(a, 0, fields[i]);
+            if (f == NULL || rm_input_ok(i < 5 ? 'd' : 'u', f) == 0) {
+                return 0;
+            }
+        }
+        return 1;
+    }
+    if ((mxIsDouble(a) == 0 && mxIsSingle(a) == 0) || mxIsComplex(a) != 0 ||
+        mxIsSparse(a) != 0 || mxGetNumberOfDimensions(a) != 2) {
+        return 0;
+    }
+    size_t n = mxGetNumberOfElements(a);
+    if (kind == 'p') {
+        return n == 0 || mxGetM(a) == 1 || mxGetN(a) == 1;
+    }
+    return n == 1 && rm_arg_ok(kind, mxGetScalar(a));
+}
 static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -183,6 +212,11 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return rm_bad(name, "unknown function or wrong argument count");
     }
     if (e->returns_num == -1) {
+        for (int i = 0; i < e->nargs; i++) {
+            if (rm_input_ok(e->kinds[i], prhs[i + 3]) == 0) {
+                return rm_bad(name, "invalid scalar, vector, callback or options");
+            }
+        }
         int status = 0;
         rm_optimsmall_error_detail detail = {0};
         mxArray *answer = rm_slice_call(name, prhs + 3, mxGetScalar(prhs[2]) != 0.0,

@@ -233,7 +233,9 @@ def table(funcs: list, structs: dict) -> str:
     lines.append("static const rm_entry rm_table[] = {")
     for f in bound:
         if f[5] == "slice":
-            lines.append(f'    {{"{f[0]}", "", NULL, {len(inputs(f))}, -1}},')
+            kinds = "".join("c" if "_fn" in t else "o" if n == "options" else
+                            "p" if "*" in t else SCALAR[t] for t, n in inputs(f))
+            lines.append(f'    {{"{f[0]}", "{kinds}", NULL, {len(inputs(f))}, -1}},')
             continue
         kinds = "".join(SCALAR[t] for t, _n in f[2] if not t.endswith("*"))
         entry = f'"{f[0]}", "{kinds}", rm_thunk_{f[0]}, {len(kinds)}, {int(f[5] == "num")}'
@@ -259,8 +261,8 @@ def wrapper(fn: tuple, notice: str) -> str:
     lines = [f"function result = {name}({shown})", f"% {name.upper()}  {doc}"]
     lines += [f"%   RESULT = ricemath.optimsmall.{name}({shown})", "%", "%   Inputs:"]
     unit = "'double' (default) or 'single' (selects the f32 export)"
-    inputs = [f"%     {n}: {unit if n == 'cls' else 'real number'}" for n in names]
-    lines += inputs or ["%     none"]
+    input_docs = [f"%     {n}: {unit if n == 'cls' else 'real number'}" for n in names]
+    lines += input_docs or ["%     none"]
     lines += ["%   Outputs:", f"%     result: {DOC[mode]}", "%   Errors:"]
     lines += ["%     ricemath:optimsmall:invalid_input: bad argument or sizes that differ"]
     lines += ["%     ricemath:optimsmall:<kind name>: a C status", "%", f"%   {notice}", ""]
