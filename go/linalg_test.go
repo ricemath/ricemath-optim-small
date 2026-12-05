@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"errors"
 	"math"
 	"strconv"
 	"strings"
@@ -9,7 +10,14 @@ import (
 	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
-func matrixInt(s string) int { n, _ := strconv.Atoi(s); return n }
+func matrixInt(s string) int {
+	n, err := strconv.Atoi(s)
+	// Preserve saturated dimensions for validation and zero for malformed input.
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return 0
+	}
+	return n
+}
 
 func TestCholeskyFactorCovarianceUnscaledCorrelationReplay(t *testing.T) {
 	replayCholesky[float64](t)
