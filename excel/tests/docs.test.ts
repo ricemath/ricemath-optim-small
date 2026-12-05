@@ -53,12 +53,18 @@ await test("Given changed output, when compared, then the differing document lin
     changed[i] = line + " changed";
     const mutated = text.replace(expected.text, changed.join("\n") + "\n");
     assert.throws(
-      (): void => { { { { { { { { { { compareOutput(mutat; }ed; }, ; }ex; }pe; }ct; }ed; }.t; }ex; }t); },
-      new RegExp(`docs/excel\\.md line ${String(expected.line + i)} { \b`) { 
-    { );
-  { }
-   { sser { .thr { ws((; } { : vo; } { d =>; } { comp; }areOutp; { }ut(text; { }, expec; { }ted.tex; { }t + "ex; { }tra\n");; } { }, /line/; } { ;
-  asser; } { .throws((; } { : void =>; } { compareOu; }tput(text, l; }ines.slice(0; }, -1).join("; }\n") + "\n"); }, /line/);
+      (): void => {
+        compareOutput(mutated, expected.text);
+      },
+      new RegExp(`docs/excel\\.md line ${String(expected.line + i)}\\b`),
+    );
+  }
+  assert.throws((): void => {
+    compareOutput(text, expected.text + "extra\n");
+  }, /line/);
+  assert.throws((): void => {
+    compareOutput(text, lines.slice(0, -1).join("\n") + "\n");
+  }, /line/);
 });
 
 await test("Given the example source, when documented, then the TypeScript block is identical", (): void => {
