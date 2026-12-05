@@ -1,0 +1,363 @@
+{
+  "functions": [
+    {
+      "id": "CHOLESKY_FACTOR",
+      "name": "CHOLESKY_FACTOR",
+      "description": "Factors a symmetric positive definite matrix, preserving its upper triangle.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix in caller units, row by row; at least n*n entries, lower triangle read.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless integer, 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHOLESKY_SOLVE",
+      "name": "CHOLESKY_SOLVE",
+      "description": "Solves L L^T x = b using a lower Cholesky factor.",
+      "parameters": [
+        {
+          "name": "l",
+          "description": "Lower factor in square-root matrix units, row by row; at least n*n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless integer, 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Right-hand side in caller units; at least n entries, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHOLESKY_LOGDET",
+      "name": "CHOLESKY_LOGDET",
+      "description": "Computes twice the sum of logarithms of the lower factor diagonal.",
+      "parameters": [
+        {
+          "name": "l",
+          "description": "Lower factor, row by row; at least n*n entries and positive pivots.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless integer, 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CHOLESKY_INVERSE",
+      "name": "CHOLESKY_INVERSE",
+      "description": "Computes the inverse of L L^T as a row-major list.",
+      "parameters": [
+        {
+          "name": "l",
+          "description": "Lower factor in square-root matrix units; at least n*n entries and positive pivots.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless integer, 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "Output-space range in inverse matrix units; at least n*n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHOLESKY_RANK1_UPDATE",
+      "name": "CHOLESKY_RANK1_UPDATE",
+      "description": "Updates a lower factor for L L^T + v v^T and overwrites the vector.",
+      "parameters": [
+        {
+          "name": "l",
+          "description": "Lower factor in factor units, row by row; at least n*n entries, positive pivots.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless integer, 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "v",
+          "description": "Finite vector in factor units; at least n entries, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COVARIANCE",
+      "name": "COVARIANCE",
+      "description": "Computes the covariance scaled by twice the cost divided by m minus n.",
+      "parameters": [
+        {
+          "name": "jac",
+          "description": "Jacobian in residual units per parameter unit; at least m*n row-major entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "m",
+          "description": "Dimensionless residual count, integer n+1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cost",
+          "description": "Half the squared residual norm, finite and nonnegative, in squared residual units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cov",
+          "description": "Output-space range in parameter-product units; at least n*n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "work",
+          "description": "Scratch-space range in caller units; at least n*n+n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COVARIANCE_UNSCALED",
+      "name": "COVARIANCE_UNSCALED",
+      "description": "Computes the unscaled inverse normal matrix for known residual standard deviations.",
+      "parameters": [
+        {
+          "name": "jac",
+          "description": "Jacobian in residual units per parameter unit; at least m*n row-major entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "m",
+          "description": "Dimensionless residual count, integer n..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cov",
+          "description": "Output-space range in inverse normal-matrix units; at least n*n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "work",
+          "description": "Scratch-space range in caller units; at least n*n+n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "STANDARD_ERRORS",
+      "name": "STANDARD_ERRORS",
+      "description": "Takes the square roots of covariance diagonal entries.",
+      "parameters": [
+        {
+          "name": "cov",
+          "description": "Covariance in parameter-product units; at least n*n row-major entries, finite nonnegative diagonal.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "se",
+          "description": "Output-space range in parameter units; at least n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CORRELATION",
+      "name": "CORRELATION",
+      "description": "Normalizes covariance entries to correlations with unit diagonal.",
+      "parameters": [
+        {
+          "name": "cov",
+          "description": "Covariance in parameter-product units; at least n*n row-major entries, finite positive diagonal.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 1..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "corr",
+          "description": "Output-space range, dimensionless; at least n*n entries, values ignored.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LM_WORK_LEN",
+      "name": "LM_WORK_LEN",
+      "description": "Returns the workspace length for Levenberg-Marquardt.",
+      "parameters": [
+        {
+          "name": "m",
+          "description": "Dimensionless residual count, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LM_ROBUST_WORK_LEN",
+      "name": "LM_ROBUST_WORK_LEN",
+      "description": "Returns the workspace length for robust Levenberg-Marquardt.",
+      "parameters": [
+        {
+          "name": "m",
+          "description": "Dimensionless residual count, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NELDER_MEAD_WORK_LEN",
+      "name": "NELDER_MEAD_WORK_LEN",
+      "description": "Returns the workspace length for the Nelder-Mead simplex method.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "POWELL_WORK_LEN",
+      "name": "POWELL_WORK_LEN",
+      "description": "Returns the workspace length for Powell's direction-set method.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
+}
