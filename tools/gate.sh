@@ -281,4 +281,68 @@ CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/matlab/fixture_results.tsv
 RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1; then
+  node excel/tools/addin.mjs functions-json --check
+else
+  echo "SKIPPED: node or excel/tools/addin.mjs is missing"
+fi
+step "Excel: tsc --strict --noEmit"
+if command -v tsc >/dev/null 2>&1; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+  else
+    echo "SKIPPED: @types/node is missing; Excel test types"
+  fi
+else
+  echo "SKIPPED: tsc is missing"
+fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+python3 -I - <<'PY_EXCEL'
+from pathlib import Path
+import re
+
+for path in sorted(Path("excel").rglob("*")):
+    if path.suffix not in {".ts", ".mjs", ".js"}:
+        continue
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if re.search(r"eslint-disable", line) and not re.fullmatch(
+            r"\s*// eslint-disable-next-line [@\w/-]+(?:,\s*[@\w/-]+)* -- \S.*", line
+        ):
+            raise SystemExit(f"{path}:{number}: lint exception needs a rule and -- <reason>")
+PY_EXCEL
+if command -v eslint >/dev/null 2>&1 && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+else
+  echo "SKIPPED: eslint or typescript-eslint is missing"
+fi
+if command -v prettier >/dev/null 2>&1; then
+  prettier --config excel/package.json --check excel
+else
+  echo "SKIPPED: prettier is missing"
+fi
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ] && command -v node >/dev/null 2>&1; then
+  node excel/tools/addin.mjs check-manifest
+else
+  echo "SKIPPED: node or excel/manifest.xml is missing"
+fi
+step "Excel: custom functions under Node over the wasm module"
+if command -v node >/dev/null 2>&1 && [ -f "$WASM_FILE" ]; then
+  cp "$WASM_FILE" target/wasm/ricemath_optim_small_wasm.wasm
+  cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/wasm/fixture_results.tsv
+  RICEMATH_OPTIM_SMALL_WASM="$PWD/target/wasm/ricemath_optim_small_wasm.wasm" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+else
+  echo "SKIPPED: node or WebAssembly module file is missing; Excel tests"
+fi
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1 && command -v tsc >/dev/null 2>&1; then
+  node excel/tools/addin.mjs build target/excel/dist
+else
+  echo "SKIPPED: node, tsc or excel/tools/addin.mjs is missing"
+fi
+
 printf '\nGATE GREEN\n'
