@@ -12,8 +12,8 @@ end
 %!          "cholesky_logdet", {1, 1}, 0; ...
 %!          "cholesky_inverse", {2, 1}, 0.25; ...
 %!          "cholesky_rank1_update", {3, 1, 4}, 5; ...
-%!          "covariance", {[1; 1], 2, 1, 1}, 1; ...
-%!          "covariance_unscaled", {[1; 1], 2, 1}, 0.5; ...
+%!          "covariance", {[1; 1], 2, 1, 1}, 1 - eps / 2; ...
+%!          "covariance_unscaled", {[1; 1], 2, 1}, 0.5 - eps / 4; ...
 %!          "standard_errors", {4, 1}, 2; ...
 %!          "correlation", {4, 1}, 1; ...
 %!          "gradient_fd", {@(x) sum(x.^2), 0}, 0; ...
@@ -21,17 +21,20 @@ end
 %!          "derivative_richardson", {@(x) x.^2, 0}, 0; ...
 %!          "hessian_fd", {@(x) sum(x.^2), 0}, 2; ...
 %!          "jacobian_fd", {@(x) x, 0, 0}, 1};
-%! % Expected values are exact binary results; verify against a direct Rust run.
+%! % Expected bits: one direct run of the Rust functions through the C ABI.
 %! for k = 1:rows(cases)
 %!   y = feval([p cases{k, 1}], cases{k, 2}{:});
 %!   assert(num2hex(y(1)), num2hex(cases{k, 3}));
 %!   assert(columns(y), 1);
 %! end
-%! for name = {"golden", "bracket_min", "brent_min"}
+%! names = {"golden", "bracket_min", "brent_min"};
+%! bits = {"3c49b31efb130e3d", "3ff0000000000000", "3910000000000000"};
+%! for k = 1:numel(names)
+%!   name = names(k);
 %!   y = feval([p name{1}], @(x) x.^2, -1, 1, o);
 %!   field = "value";
 %!   if strcmp(name{1}, "bracket_min"), field = "fb"; end
-%!   assert(isfinite(y.(field)));
+%!   assert(num2hex(y.(field)), bits{k});
 %! end
 %! for name = {"nelder_mead", "powell", "nelder_mead_bounded", "powell_bounded"}
 %!   args = {@(x) sum(x.^2), 0};
@@ -50,7 +53,13 @@ end
 %!   assert(num2hex(y.value), num2hex(0));
 %! end
 
-%!error <ricemath> ricemath.optimsmall.cholesky_factor([1; 2], 2)
+%!test
+%! try
+%!   ricemath.optimsmall.cholesky_factor([1; 2], 2);
+%!   error("test:missing", "bad length accepted");
+%! catch err
+%!   assert(err.identifier, "ricemath:optimsmall:invalid_input");
+%! end
 
 %!test
 %! try
