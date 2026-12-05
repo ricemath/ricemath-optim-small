@@ -9,3 +9,4 @@ Full gate has passed prerequisite regressions, workflow/release/fixture/spec che
 Full gate stopped in Go staticcheck because its default cache is read-only; rerunning with XDG_CACHE_HOME inside target/task-cache, with no repository gate change.
 The local cache override resolved Go linting (zero issues); the rerun is now executing Go race tests and will continue through bindings and XLL stages.
 Gate rerun passed Go race tests/cross builds, C smoke (265 checks), WebAssembly build/example, and Python bindings (198 tests); proceeding through Perl, MATLAB, Excel and XLL.
+MATLAB tests (7 scenarios) and all four Excel Node tests passed; XLL windows-gnu build passed again and the final cross-build/lint/harness stages are running.
