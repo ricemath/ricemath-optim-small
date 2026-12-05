@@ -78,7 +78,7 @@ static mxArray *rm_number(double x, int single)
     }
     return a;
 }
-static mxArray *rm_callback(void *data, int slot, const void *x, size_t n, size_t count)
+static mxArray *rm_callback(const void *data, int slot, const void *x, size_t n, size_t count)
 {
     const rm_context *ctx = (const rm_context *)data;
     mxArray *arg = rm_buffer(n, ctx->single);
