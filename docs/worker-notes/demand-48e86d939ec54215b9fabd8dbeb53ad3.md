@@ -4,3 +4,5 @@ The task plan stays fixed; no Git writes, publication, service access, or SDK fi
 Reproduced prerequisite test 43 failure (13 skip lines counted as eight Excel lines); separated XLL checks while preserving all existing assertions.
 All 57 prerequisite regression tests now pass; the focused XLL build/lint/Wine stages are running with installed platform tools.
 Focused XLL static library/build/lint stages passed (4 s, 4 s, 6 s); Wine failed before startup because /run/user/1000 is read-only. Retrying with a checkout-local XDG_RUNTIME_DIR.
+A checkout-local XDG_RUNTIME_DIR did not redirect Wine: startup remains blocked by the sandbox read-only runtime path. Full project gate is running; no platform checks were weakened.
+Full gate has passed prerequisite regressions, workflow/release/fixture/spec checks, formatting, Rust/C/JavaScript/Python/shell lint, Rust tests/docs, and the no_std build; Go checks are next.
