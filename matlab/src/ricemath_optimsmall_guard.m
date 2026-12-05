@@ -3,10 +3,10 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
     %
     %   Copyright (c) 2026 Kevin J. Rice
     failure = [];
-    guarded = @n_invoke;
-    check = @n_finish;
+    guarded = @Invoke;
+    check = @Finish;
 
-    function value = n_invoke(x, count)
+    function value = Invoke(x, count)
         value = NaN(count, 1);
         if ~isempty(failure)
             return
@@ -23,7 +23,7 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
         end
     end
 
-    function n_finish()
+    function Finish()
         if ~isempty(failure)
             rethrow(failure);
         end
