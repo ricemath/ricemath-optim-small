@@ -14,7 +14,13 @@ const module = await load(await readFile(path));
 setEngine(module);
 
 await test("four custom functions preserve wrapper f64 bits and input ranges", (): void => {
-  for (const a of [[[4, 2], [2, 3]], [[9]]]) {
+  for (const a of [
+    [
+      [4, 2],
+      [2, 3],
+    ],
+    [[9]],
+  ]) {
     const n = a.length;
     const flat = a.flat();
     const l = module.f64.choleskyFactor(n, flat);
@@ -22,11 +28,18 @@ await test("four custom functions preserve wrapper f64 bits and input ranges", (
       l.slice(i * n, (i + 1) * n),
     );
     const b = Array.from({ length: n }, (_: unknown, i: number): number[] => [i + 1]);
-    const column = (values: readonly number[]): number[][] => values.map((x: number): number[] => [x]);
+    const column = (values: readonly number[]): number[][] =>
+      values.map((x: number): number[] => [x]);
     assert.deepEqual(functions.cholesky_factor(a, n), column(l));
-    assert.deepEqual(functions.cholesky_solve(range, n, b), column(module.f64.choleskySolve(n, l, b.flat())));
+    assert.deepEqual(
+      functions.cholesky_solve(range, n, b),
+      column(module.f64.choleskySolve(n, l, b.flat())),
+    );
     assert.equal(functions.cholesky_logdet(range, n), module.f64.choleskyLogdet(n, l));
-    assert.deepEqual(functions.cholesky_inverse(range, n, a), column(module.f64.choleskyInverse(n, l)));
+    assert.deepEqual(
+      functions.cholesky_inverse(range, n, a),
+      column(module.f64.choleskyInverse(n, l)),
+    );
     assert.deepEqual(a.flat(), flat);
   }
 });
@@ -44,11 +57,21 @@ await test("invalid dimensions and short ranges name their input with NUM", (): 
 
 await test("error factory maps wrapper errors and preserves other exceptions", (): void => {
   const other = new Error("host failure");
-  assert.throws((): unknown => call((): never => { throw other; }), (e: unknown): boolean => e === other);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw other;
+      }),
+    (e: unknown): boolean => e === other,
+  );
   setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
   for (const status of [STATUS.INVALID_INPUT, STATUS.NON_FINITE_VALUE, STATUS.PANIC]) {
-    assert.throws((): unknown => call((): never => {
-      throw new OptimSmallError(status, "kind", "a", "reason");
-    }), status === STATUS.PANIC ? /#VALUE!.*a/ : /#NUM!.*a/);
+    assert.throws(
+      (): unknown =>
+        call((): never => {
+          throw new OptimSmallError(status, "kind", "a", "reason");
+        }),
+      status === STATUS.PANIC ? /#VALUE!.*a/ : /#NUM!.*a/,
+    );
   }
 });
