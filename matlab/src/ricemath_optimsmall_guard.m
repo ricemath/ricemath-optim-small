@@ -3,9 +3,10 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
     %
     %   Copyright (c) 2026 Kevin J. Rice
     failure = [];
-    guarded = @invoke;
-    check = @finish;
-    function value = invoke(x, count)
+    guarded = @nested_invoke;
+    check = @nested_finish;
+
+    function value = nested_invoke(x, count)
         value = NaN(count, 1);
         if ~isempty(failure)
             return
@@ -21,9 +22,11 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
             failure = err;
         end
     end
-    function finish()
+
+    function nested_finish()
         if ~isempty(failure)
             rethrow(failure);
         end
     end
+
 end
