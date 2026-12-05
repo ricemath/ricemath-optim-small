@@ -1,5 +1,4 @@
-import { OptimSmallError, STATUS } from "../../wasm/js/optim-small.js";
-import { call, column, dimension, engine } from "./engine.ts";
+import { call, column, dimension, engine, range } from "./engine.ts";
 
 /**
  * Factors a symmetric positive definite matrix, preserving its upper triangle.
@@ -9,7 +8,9 @@ import { call, column, dimension, engine } from "./engine.ts";
  * @returns Lower factor in square-root matrix units, with preserved upper entries, as a column.
  */
 export function cholesky_factor(a: number[][], n: number): number[][] {
-  return call((): number[][] => column(engine().f64.choleskyFactor(dimension(n), a.flat())));
+  return call((): number[][] =>
+    column(engine().f64.choleskyFactor(dimension(n), range(a, n * n, "a"))),
+  );
 }
 
 /**
@@ -22,7 +23,7 @@ export function cholesky_factor(a: number[][], n: number): number[][] {
  */
 export function cholesky_solve(l: number[][], n: number, b: number[][]): number[][] {
   return call((): number[][] =>
-    column(engine().f64.choleskySolve(dimension(n), l.flat(), b.flat())),
+    column(engine().f64.choleskySolve(dimension(n), range(l, n * n, "l"), range(b, n, "b"))),
   );
 }
 
@@ -34,7 +35,7 @@ export function cholesky_solve(l: number[][], n: number, b: number[][]): number[
  * @returns Dimensionless logarithm of the determinant.
  */
 export function cholesky_logdet(l: number[][], n: number): number {
-  return call((): number => engine().f64.choleskyLogdet(dimension(n), l.flat()));
+  return call((): number => engine().f64.choleskyLogdet(dimension(n), range(l, n * n, "l")));
 }
 
 /**
@@ -48,14 +49,7 @@ export function cholesky_logdet(l: number[][], n: number): number {
 export function cholesky_inverse(l: number[][], n: number, out: number[][]): number[][] {
   return call((): number[][] => {
     dimension(n);
-    if (out.flat().length < n * n) {
-      throw new OptimSmallError(
-        STATUS.INVALID_INPUT,
-        "InvalidInput",
-        "out",
-        "must have n*n entries",
-      );
-    }
-    return column(engine().f64.choleskyInverse(n, l.flat()));
+    range(out, n * n, "out");
+    return column(engine().f64.choleskyInverse(n, range(l, n * n, "l")));
   });
 }
