@@ -120,13 +120,29 @@ def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
                 f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
                 f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
                 name.startswith(("powell", "nelder")) else
-                f"{m}" if name == "jacobian_fd" else "v_n * v_n + v_n")
+                str(m) if name == "jacobian_fd" else "v_n * v_n + v_n")
         length = {"g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
                   "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
                   "out": "v_n * v_n" if name == "cholesky_inverse" else "1",
                   "work": work}[n]
         init = f"rm_buffer(len_{n}, single)"
     return length, init
+
+
+def slice_callback(ctype: str, name: str, ins: dict, suffix: str) -> tuple[list[str], str]:
+    """Return the callback context declaration and adapter argument."""
+    if name == "jacobian":
+        return [], "rm_cb_jac" + suffix
+    second = "a[1]" if "jacobian" in ins else "NULL"
+    lines = [f"        rm_context ctx = {{{{a[{ins[name][0]}], {second}}}, single}};"]
+    return lines, "rm_cb_" + base_of(ctype).removeprefix(PREFIX).replace("fn_", "")
+
+
+def slice_options(base: str, index: int, fields: list) -> list[str]:
+    """Declare options and copy their fields from the MATLAB struct."""
+    return [f"        {base} options;", *[
+        f"        options.{field} = " + ("" if ft == "double" else "(" + ft + ")") +
+        f'mxGetScalar(mxGetField(a[{index}], 0, "{field}"));' for ft, field in fields]]
 
 
 def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) -> tuple:
@@ -142,13 +158,9 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
         if n in fixed:
             args.append(fixed[n])
         elif "_fn" in t:
-            i = ins[n][0]
-            slot = int(n == "jacobian")
-            if slot == 0:
-                second = "a[1]" if "jacobian" in ins else "NULL"
-                lines += [f"        rm_context ctx = {{{{a[{i}], {second}}}, single}};"]
-            args.append("rm_cb_" + base.removeprefix(PREFIX).replace("fn_", "") if slot == 0
-                        else "rm_cb_jac" + suffix)
+            setup, callback = slice_callback(t, n, ins, suffix)
+            lines += setup
+            args.append(callback)
         elif n == "out_evaluations":
             lines += ["        uint32_t evaluations = 0;"]
             args.append("&evaluations")
@@ -156,11 +168,7 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
             lines += [f"        {base} result = {{0}};"]
             args.append("&result")
         elif n == "options":
-            lines += [f"        {base} options;"]
-            lines += [f"        options.{field} = " +
-                      ("" if ft == "double" else "(" + ft + ")") +
-                      f'mxGetScalar(mxGetField(a[{ins[n][0]}], 0, "{field}"));'
-                      for ft, field in structs[base]]
+            lines += slice_options(base, ins[n][0], structs[base])
             args.append("&options")
         elif "*" not in t:
             cast = "" if t == "double" else "(" + t + ")"
