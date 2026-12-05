@@ -54,20 +54,16 @@ end
 %! end
 
 %!test
-%! try
-%!   ricemath.optimsmall.cholesky_factor([1; 2], 2);
-%!   error("test:missing", "bad length accepted");
-%! catch err
-%!   assert(err.identifier, "ricemath:optimsmall:invalid_input");
-%! end
-
-%!test
-%! try
-%!   ricemath.optimsmall.golden(@(x) error("user:sentinel", "kept"), -1, 1, ...
-%!                              ricemath.optimsmall.options_default());
-%!   error("test:missing", "callback error was lost");
-%! catch err
-%!   assert(err.identifier, "user:sentinel");
+%! calls = {@() ricemath.optimsmall.cholesky_factor([1; 2], 2), ...
+%!          @() ricemath.optimsmall.golden(@(x) error("user:sentinel", "kept"), ...
+%!                                      -1, 1, ricemath.optimsmall.options_default())};
+%! ids = {"ricemath:optimsmall:invalid_input", "user:sentinel"};
+%! for k = 1:numel(calls)
+%!   try
+%!     calls{k}(); error("test:missing", "expected error was lost");
+%!   catch err
+%!     assert(err.identifier, ids{k});
+%!   end
 %! end
 
 %!test
