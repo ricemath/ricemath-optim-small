@@ -1,0 +1,37 @@
+import { load } from "../../wasm/js/optim-small.js";
+import { setEngine, setErrorFactory } from "./engine.ts";
+import * as functions from "./functions.ts";
+declare const Office: { onReady(callback: () => Promise<void>): Promise<void> };
+declare const CustomFunctions: {
+  associate(id: string, fn: unknown): void;
+  Error: new (code: string, message: string) => Error;
+  ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
+};
+export const registrations = {
+  CHOLESKY_FACTOR: functions.cholesky_factor,
+  CHOLESKY_SOLVE: functions.cholesky_solve,
+  CHOLESKY_LOGDET: functions.cholesky_logdet,
+  CHOLESKY_INVERSE: functions.cholesky_inverse,
+  CHOLESKY_RANK1_UPDATE: functions.cholesky_rank1_update,
+  COVARIANCE: functions.covariance,
+  COVARIANCE_UNSCALED: functions.covariance_unscaled,
+  STANDARD_ERRORS: functions.standard_errors,
+  CORRELATION: functions.correlation,
+  LM_WORK_LEN: functions.lm_work_len,
+  LM_ROBUST_WORK_LEN: functions.lm_robust_work_len,
+  NELDER_MEAD_WORK_LEN: functions.nelder_mead_work_len,
+  POWELL_WORK_LEN: functions.powell_work_len,
+};
+void Office.onReady(async (): Promise<void> => {
+  const response = await fetch(new URL("./ricemath_optim_small_wasm.wasm", import.meta.url));
+  if (!response.ok)
+    throw new Error("Cannot load optimization module: " + response.status.toString());
+  setEngine(await load(await response.arrayBuffer()));
+  const codes = {
+    "#NUM!": CustomFunctions.ErrorCode.invalidNumber,
+    "#N/A": CustomFunctions.ErrorCode.notAvailable,
+    "#VALUE!": CustomFunctions.ErrorCode.invalidValue,
+  };
+  setErrorFactory((code, message): Error => new CustomFunctions.Error(codes[code], message));
+  for (const [id, fn] of Object.entries(registrations)) CustomFunctions.associate(id, fn);
+});
