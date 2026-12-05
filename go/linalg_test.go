@@ -9,7 +9,13 @@ import (
 	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
-func matrixInt(s string) int { n, _ := strconv.Atoi(s); return n }
+func matrixInt(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		panic(err)
+	}
+	return n
+}
 
 func TestCholeskyFactorCovarianceUnscaledCorrelationReplay(t *testing.T) {
 	replayCholesky[float64](t)
