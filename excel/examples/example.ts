@@ -46,7 +46,7 @@ for (const [formula, calculate] of rows) {
         : value;
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    result = error.message;
+    result = error.message.trimEnd();
   }
   console.log(`${formula} | ${result}`);
 }
