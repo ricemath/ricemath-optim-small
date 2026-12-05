@@ -54,7 +54,9 @@ await test("Given wrapper members, when coverage runs, then every non-callback m
     const exports = { ...functions };
     Reflect.deleteProperty(exports, entry[2] ?? "");
     assert.throws(
-      (): void => coverage(exports),
+      (): void => {
+        coverage(exports);
+      },
       new RegExp(`missing custom function for ${entry[1] ?? ""}`),
     );
   }
