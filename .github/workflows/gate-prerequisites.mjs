@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const gate = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../tools/gate.sh'), 'utf8');
 const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
-  'gofumpt', 'goimports', 'golangci-lint', 'node', 'perl', 'perlcritic',
+  'gofumpt', 'goimports', 'golangci-lint', 'mh_lint', 'mh_metric', 'mh_style',
+  'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
