@@ -19,7 +19,7 @@ function coverage(exports: object): void {
   for (const entry of bound) {
     assert.ok(
       entry[1] && Object.hasOwn(exports, entry[2] ?? ""),
-      `missing custom function for ${entry[1]}`,
+      `missing custom function for ${entry[1] ?? ""}`,
     );
   }
 }
@@ -70,7 +70,7 @@ await test("Given native R lines, when replayed, then Excel returns equal bits o
       continue;
     }
     const args = numbers(row[4] ?? "-");
-    const label = `${name} ${row[3] ?? ""} row ${replayed}`;
+    const label = `${name} ${row[3] ?? ""} row ${String(replayed)}`;
     if (Number(row[6]) !== 0) {
       assert.throws(
         (): unknown => invoke(name, args),
@@ -86,7 +86,7 @@ await test("Given native R lines, when replayed, then Excel returns equal bits o
   }
   assert.ok(replayed > 0);
   console.log(
-    `Excel replayed ${replayed} f64 R lines; callback rows not bound: ${JSON.stringify([...unbound])}`,
+    `Excel replayed ${String(replayed)} f64 R lines; callback rows not bound: ${JSON.stringify([...unbound])}`,
   );
 });
 
@@ -111,5 +111,29 @@ await test("Given workspace dimensions, when called, then counts and invalid inp
     for (const n of [-1, 1.5, NaN, Infinity, 2 ** 32]) {
       assert.throws((): unknown => invoke(name, name.startsWith("lm_") ? [n, 1] : [n]), /#NUM!/);
     }
+  }
+});
+
+await test("Given short output ranges, when called, then the Excel error names the range", (): void => {
+  assert.throws(
+    (): unknown => functions.covariance([[1], [1]], 2, 1, 1, [], [[0], [0]]),
+    /#NUM!.*cov/,
+  );
+  assert.throws(
+    (): unknown => functions.covariance_unscaled([[1]], 1, 1, [[0]], []),
+    /#NUM!.*work/,
+  );
+  assert.throws((): unknown => functions.standard_errors([[1]], 1, []), /#NUM!.*se/);
+  assert.throws((): unknown => functions.correlation([[1]], 1, []), /#NUM!.*corr/);
+  assert.throws((): unknown => functions.cholesky_rank1_update([[1]], 1, []), /#NUM!.*v/);
+});
+
+await test("Given a count above 2^53, when returned, then Excel receives decimal digit text", (): void => {
+  const large = 2n ** 53n + 1n;
+  setEngine({ ...module, f64: { ...module.f64, lmWorkLen: (): bigint => large } });
+  try {
+    assert.equal(functions.lm_work_len(1, 1), large.toString());
+  } finally {
+    setEngine(module);
   }
 });
