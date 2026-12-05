@@ -95,8 +95,9 @@ static int rm_shape(const rm_entry *e, const mxArray *prhs[],
 }
 static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxArray **result)
 {
+    mxArray *output = *result;
     for (size_t k = 0; k < count; k++) {
-        double a[RM_MAX_ARGS];
+        double a[RM_MAX_ARGS] = {0};
         rm_value v = {0};
         for (int j = 0; j < e->nargs; j++) {
             a[j] = mxGetPr(prhs[3 + j])[(mxGetNumberOfElements(prhs[3 + j]) == 1) ? 0 : k];
@@ -105,12 +106,13 @@ static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxAr
             return 1;
         }
         if (v.kind == RM_VAL_NUM) {
-            mxGetPr(*result)[k] = v.num;
+            mxGetPr(output)[k] = v.num;
         } else {
-            mxDestroyArray(*result);
-            *result = (v.kind == RM_VAL_STR) ? mxCreateString(v.str) : rm_make_struct(&v);
+            mxDestroyArray(output);
+            output = (v.kind == RM_VAL_STR) ? mxCreateString(v.str) : rm_make_struct(&v);
         }
     }
+    *result = output;
     return 0;
 }
 static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
