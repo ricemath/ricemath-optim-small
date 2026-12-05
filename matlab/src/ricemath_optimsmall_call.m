@@ -15,12 +15,30 @@ function result = ricemath_optimsmall_call(name, varargin)
         use_single = double(strcmp(args{end}, 'single'));
         args(end) = [];
     end
+    checks = {};
     for k = 1:numel(args)
+        if isa(args{k}, 'function_handle')
+            [args{k}, checks{end + 1}] = ricemath_optimsmall_guard(args{k});
+            continue
+        end
+        if isstruct(args{k})
+            continue
+        end
         if ~(isnumeric(args{k}) || islogical(args{k})) || ~isreal(args{k})
             error(id, '%s: real numeric arrays expected', name);
         end
         use_single = use_single || isa(args{k}, 'single');
         args{k} = double(args{k});
     end
-    result = ricemath_optimsmall_mex('call', name, double(use_single), args{:});
+    try
+        result = ricemath_optimsmall_mex('call', name, double(use_single), args{:});
+    catch err
+        for k = 1:numel(checks)
+            checks{k}();
+        end
+        rethrow(err);
+    end
+    for k = 1:numel(checks)
+        checks{k}();
+    end
 end
