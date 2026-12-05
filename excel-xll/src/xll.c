@@ -1,9 +1,9 @@
 /* Native cell adapters over the C library; Excel owns all coerced arguments. */
+#include <stddef.h>
 #include <minwindef.h>
 #include <winnt.h>
 #include <heapapi.h>
 #include <libloaderapi.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <math.h>
 #include <string.h>
