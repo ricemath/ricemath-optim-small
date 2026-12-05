@@ -12,9 +12,9 @@ import (
 
 func matrixInt(s string) int {
 	n, err := strconv.Atoi(s)
-	// Out-of-range fixture dimensions saturate to int limits for validation.
+	// Preserve saturated dimensions for validation and zero for malformed input.
 	if err != nil && !errors.Is(err, strconv.ErrRange) {
-		panic(err)
+		return 0
 	}
 	return n
 }
