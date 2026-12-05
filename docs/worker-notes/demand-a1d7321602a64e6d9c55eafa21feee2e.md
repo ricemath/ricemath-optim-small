@@ -5,3 +5,4 @@ Existing gate hooks and all 13 JSDoc signatures inspected; adding isolated Node 
 - 2026-12-05T03:01:04Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-a1d7321602a64e6d9c55eafa21feee2e.md, excel/tests/addin.test.ts.
 Failing tests recorded; metadata generator and runtime implemented. Fixing manifest URL reference handling before build and gate.
 Build emits the repository layout and skips absent wasm explicitly. Mutation test now changes the actual namespace resource, not only the display name.
+Focused tests, strict type check, eslint and prettier pass. Full gate running; adding real wasm runtime registration coverage under mocked Office globals.

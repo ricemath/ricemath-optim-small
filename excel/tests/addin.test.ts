@@ -79,3 +79,47 @@ await test("Given registration, when mapped, then exactly the metadata ids assoc
   );
   assert.deepEqual(mapped.sort(), data.functions.map((fn): string => fn.id).sort());
 });
+
+await test(
+  "Given Office ready, when wasm loads, then all functions register and errors map",
+  {
+    skip: !process.env.RICEMATH_OPTIM_SMALL_WASM,
+  },
+  async (): Promise<void> => {
+    const ids: string[] = [];
+    let ready: (() => Promise<void>) | undefined;
+    const previous = globalThis.fetch;
+    Object.assign(globalThis, {
+      Office: {
+        onReady: (callback: () => Promise<void>): Promise<void> => {
+          ready = callback;
+          return Promise.resolve();
+        },
+      },
+      CustomFunctions: {
+        associate: (id: string): void => {
+          ids.push(id);
+        },
+        Error: class extends Error {
+          constructor(code: string, message: string) {
+            super(code + ": " + message);
+          }
+        },
+        ErrorCode: { invalidNumber: "#NUM!", notAvailable: "#N/A", invalidValue: "#VALUE!" },
+      },
+    });
+    globalThis.fetch = (): Promise<Response> =>
+      Promise.resolve(new Response(readFileSync(process.env.RICEMATH_OPTIM_SMALL_WASM ?? "")));
+    try {
+      const { registrations } = await import("../src/register.ts");
+      assert.ok(ready);
+      await ready();
+      assert.deepEqual(ids.sort(), Object.keys(registrations).sort());
+      assert.equal(registrations.CHOLESKY_LOGDET([[2]], 1), 2 * Math.log(2));
+      assert.throws((): unknown => registrations.CHOLESKY_LOGDET([[2]], 0), /#NUM!/);
+      assert.throws((): unknown => registrations.CHOLESKY_FACTOR([[-1]], 1), /#VALUE!/);
+    } finally {
+      globalThis.fetch = previous;
+    }
+  },
+);
