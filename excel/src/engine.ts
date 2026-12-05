@@ -49,3 +49,11 @@ export function dimension(n: number): number {
 export function column(values: readonly number[]): number[][] {
   return values.map((value: number): number[] => [value]);
 }
+
+export function range(values: number[][], minimum: number, input: string): number[] {
+  const flat = values.flat();
+  if (flat.length < minimum) {
+    throw new OptimSmallError(STATUS.INVALID_INPUT, "InvalidInput", input, "range is too short");
+  }
+  return flat;
+}
