@@ -48,13 +48,15 @@ typedef struct rm_context {
 } rm_context;
 static mxArray *rm_buffer(size_t n, int single)
 {
-    return mxCreateNumericMatrix((mwSize)n, 1, single != 0 ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
-                                 mxREAL);
+    mxArray *a = mxCreateNumericMatrix((mwSize)(n == 0 ? 1 : n), 1,
+                                      single != 0 ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    mxSetM(a, (mwSize)n);
+    return a;
 }
 static mxArray *rm_copy(const mxArray *a, int single)
 {
     size_t n = mxGetNumberOfElements(a);
-    mxArray *b = rm_buffer(n == 0 ? 1 : n, single);
+    mxArray *b = rm_buffer(n, single);
     for (size_t i = 0; i < n; i++) {
         double x = mxIsSingle(a) != 0 ? (double)((const float *)mxGetData(a))[i]
                                      : ((const double *)mxGetData(a))[i];

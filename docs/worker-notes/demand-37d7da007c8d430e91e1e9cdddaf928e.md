@@ -4,3 +4,4 @@ Regenerate wrappers from the header and run focused checks followed by the proje
 Keep all work local; the launcher handles commits and publication remains forbidden.
 Tests written first; current wrappers are absent. Next generate slice thunks and guarded callbacks.
 Generated all wrappers and callback adapters; implementing input validation before compiling.
+Focused tests exposed covariance rounding; C lints exposed redundant generated casts. Correcting both, then running the full gate.
