@@ -40,7 +40,7 @@ static XLOPER12 *finish(int32_t status, const double *values, size_t count, int 
 }
 enum Shape { factor, solve, logdet, inverse };
 static XLOPER12 *calculate(enum Shape shape, XLOPER12 *a, double dimension, XLOPER12 *b) {
-    if (!isfinite(dimension) || dimension < 1 || dimension > UINT32_MAX || floor(dimension) != dimension) { return error(xlerrNum); }
+    if (!(dimension >= 1 && dimension <= UINT32_MAX) || floor(dimension) != dimension) { return error(xlerrNum); }
     size_t n = (size_t)dimension;
     if (n > (size_t)INT32_MAX / n || n * n > SIZE_MAX / sizeof(XLOPER12)) { return error(xlerrNum); }
     size_t count = n * n, length = shape == solve ? n : count;
