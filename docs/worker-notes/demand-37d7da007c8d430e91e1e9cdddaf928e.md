@@ -10,3 +10,4 @@ Gate stopped at generator complexity lint; refactoring generated-code setup with
 Generator complexity refactored into bounded helpers; checking configured Ruff and nested-function naming.
 Configured MATLAB and Python lints pass; added row-vector single-precision and invalid-callback edge checks.
 Rust tests, docs and configured lints passed; full gate continues through cross-target and language bindings.
+Full gate hit read-only staticcheck cache; rerunning with XDG and Go lint caches under target/.
