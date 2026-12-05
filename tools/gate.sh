@@ -48,6 +48,46 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY_RELEASE'
+import json
+from pathlib import Path
+import re
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("release files: " + message)
+
+
+citation = Path("CITATION.cff").read_text(encoding="utf-8")
+fields = dict(re.findall(r"^([a-z-]+):[ \t]*(.*)$", citation, re.MULTILINE))
+require(fields.get("cff-version") == "1.2.0", "cff-version must be 1.2.0")
+require(bool(fields.get("title")), "CITATION.cff title is required")
+require(fields.get("license") == '"MIT OR Apache-2.0"', "CITATION.cff license must be MIT OR Apache-2.0")
+for field, value in re.findall(
+    r"^[ \t]*(?:-[ \t]+)?(orcid|doi|date-released):[ \t]*(.*)$", citation, re.MULTILINE
+):
+    require(value.strip() == '""', "CITATION.cff " + field + ' must be absent or ""')
+
+title = fields["title"].strip()
+if title.startswith('"'):
+    title = json.loads(title)
+elif title.startswith("'") and title.endswith("'"):
+    title = title[1:-1].replace("''", "'")
+require(bool(title), "CITATION.cff title must not be empty")
+zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+require(isinstance(zenodo, dict), ".zenodo.json must be an object")
+require(zenodo.get("title") == title, ".zenodo.json title must match CITATION.cff")
+require(zenodo.get("license") == "MIT OR Apache-2.0", ".zenodo.json license must be MIT OR Apache-2.0")
+for field in ("doi", "publication_date"):
+    require(zenodo.get(field) == "", ".zenodo.json " + field + " must be empty")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), ".zenodo.json creators must be a nonempty list")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
+PY_RELEASE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
