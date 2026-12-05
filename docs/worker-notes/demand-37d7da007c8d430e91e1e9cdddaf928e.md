@@ -9,3 +9,4 @@ All 25 Rust-bit checks and callback propagation now pass; full gate running, che
 Gate stopped at generator complexity lint; refactoring generated-code setup without changing behavior.
 Generator complexity refactored into bounded helpers; checking configured Ruff and nested-function naming.
 Configured MATLAB and Python lints pass; added row-vector single-precision and invalid-callback edge checks.
+Rust tests, docs and configured lints passed; full gate continues through cross-target and language bindings.

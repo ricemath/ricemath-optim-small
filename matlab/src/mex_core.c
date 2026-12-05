@@ -66,7 +66,6 @@ static mxArray *rm_copy(const mxArray *a, int single)
             mxGetPr(b)[i] = x;
         }
     }
-    mxSetM(b, (mwSize)n);
     return b;
 }
 static mxArray *rm_number(double x, int single)
@@ -78,10 +77,6 @@ static mxArray *rm_number(double x, int single)
         mxGetPr(a)[0] = x;
     }
     return a;
-}
-static double rm_option(const mxArray *a, const char *field)
-{
-    return mxGetScalar(mxGetField(a, 0, field));
 }
 static mxArray *rm_callback(void *data, int slot, const void *x, size_t n, size_t count)
 {

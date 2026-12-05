@@ -159,7 +159,8 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
             lines += [f"        {base} options;"]
             lines += [f"        options.{field} = " +
                       ("" if ft == "double" else "(" + ft + ")") +
-                      f'rm_option(a[{ins[n][0]}], "{field}");' for ft, field in structs[base]]
+                      f'mxGetScalar(mxGetField(a[{ins[n][0]}], 0, "{field}"));'
+                      for ft, field in structs[base]]
             args.append("&options")
         elif "*" not in t:
             cast = "" if t == "double" else "(" + t + ")"
