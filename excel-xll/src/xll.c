@@ -1,6 +1,8 @@
 /* Native cell adapters over the C library; Excel owns all coerced arguments. */
-#include <windef.h>
-#include <winbase.h>
+#include <minwindef.h>
+#include <winnt.h>
+#include <heapapi.h>
+#include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -89,8 +91,9 @@ static XLOPER12 text(const char *source, XCHAR *storage) {
 static int registration(XLOPER12 *module, const char *fn, const char *id, const char *type, const char *help) {
     const char *texts[] = {fn, type, id, "matrix,n,range", "", "ricemath optimsmall", "", "", "", help};
     XCHAR storage[10][256]; XLOPER12 values[10]; XLOPER12 registered = {0}; XLOPER12 *args[11]; args[0] = module;
-    for (size_t i = 0; i < 10; ++i) { values[i] = text(texts[i], storage[i]); args[i + 1] = &values[i]; }
-    values[4].xltype = xltypeNum; values[4].val.num = 1;
+    for (size_t i = 0; i < 10; ++i) { values[i] = text(texts[i], storage[i]);
+        if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
+        args[i + 1] = &values[i]; }
     return Excel12v(xlfRegister, &registered, 11, args) == xlretSuccess && registered.xltype == xltypeNum;
 }
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
@@ -106,8 +109,8 @@ int WINAPI xlAutoOpen(void) {
 }
 __declspec(dllexport) int WINAPI xlAutoClose(void);
 int WINAPI xlAutoClose(void) { release(output); output = NULL; return 1; }
-__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
-XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
+XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static _Thread_local XCHAR storage[256];
     if (action == NULL || action->xltype != xltypeNum || action->val.num != 1) { return error(xlerrValue); }
     result = text("ricemath optimsmall", storage); return &result;

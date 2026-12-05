@@ -1,6 +1,7 @@
 /* Independent Windows host: registration and C ABI bit comparisons. */
-#include <windef.h>
-#include <winbase.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
+#include <errhandlingapi.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -56,12 +57,15 @@ static void compare(const XLOPER12 *result, const double *expected, size_t lengt
 }
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    HMODULE module = LoadLibraryA(argv[1]);
+    WCHAR path[32768]; size_t path_len = strlen(argv[1]);
+    if (path_len >= 32768) { return 2; }
+    for (size_t i = 0; i <= path_len; ++i) { path[i] = (unsigned char)argv[1][i]; }
+    HMODULE module = LoadLibraryW(path);
     if (module == NULL) { printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     int (WINAPI *open_addin)(void); FARPROC proc = symbol(module, "xlAutoOpen"); memcpy((void *)&open_addin, (const void *)&proc, sizeof(proc));
     if (open_addin == NULL) { return 1; } check(open_addin() == 1);
     for (size_t i = 0; i < 4; ++i) { check(registrations[i] == 1); }
-    double matrix[] = {4, 2, 2, 3}; double factor[] = {4, 2, 2, 3};
+    const double matrix[] = {4, 2, 2, 3}; double factor[] = {4, 2, 2, 3};
     double rhs[] = {2, 5}; double inverse[4]; double determinant = 0;
     check(rm_optimsmall_cholesky_factor(factor, 4, 2, NULL) == 0);
     XLOPER12 cells[4] = {0}; XLOPER12 extra[4] = {0};
