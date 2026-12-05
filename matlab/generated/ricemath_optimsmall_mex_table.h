@@ -2,19 +2,19 @@
 #define RM_MAX_ARGS 7
 static double rm_cb_fn1(double x, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 0, &x, 1, 1);
+    const mxArray *a = rm_callback(ctx, 0, &x, 1, 1);
     double value = mxGetScalar(a);
     return value;
 }
 static double rm_cb_n(const double *x, size_t n, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 0, x, n, 1);
+    const mxArray *a = rm_callback(ctx, 0, x, n, 1);
     double value = mxGetScalar(a);
     return value;
 }
 static void rm_cb_vec(const double *x, size_t n, double *out, size_t count, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 0, x, n, count);
+    const mxArray *a = rm_callback(ctx, 0, x, n, count);
     const double *values = mxGetPr(a);
     for (size_t i = 0; i < count; i++) {
         out[i] = values[i];
@@ -22,7 +22,7 @@ static void rm_cb_vec(const double *x, size_t n, double *out, size_t count, void
 }
 static void rm_cb_jac(const double *x, size_t n, double *out, size_t count, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 1, x, n, count);
+    const mxArray *a = rm_callback(ctx, 1, x, n, count);
     const double *values = mxGetPr(a);
     for (size_t i = 0; i < count; i++) {
         out[i] = values[i];
@@ -30,19 +30,19 @@ static void rm_cb_jac(const double *x, size_t n, double *out, size_t count, void
 }
 static float rm_cb_fn1_f32(float x, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 0, &x, 1, 1);
+    const mxArray *a = rm_callback(ctx, 0, &x, 1, 1);
     float value = (float)mxGetScalar(a);
     return value;
 }
 static float rm_cb_n_f32(const float *x, size_t n, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 0, x, n, 1);
+    const mxArray *a = rm_callback(ctx, 0, x, n, 1);
     float value = (float)mxGetScalar(a);
     return value;
 }
 static void rm_cb_vec_f32(const float *x, size_t n, float *out, size_t count, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 0, x, n, count);
+    const mxArray *a = rm_callback(ctx, 0, x, n, count);
     const double *values = mxGetPr(a);
     for (size_t i = 0; i < count; i++) {
         out[i] = (float)values[i];
@@ -50,7 +50,7 @@ static void rm_cb_vec_f32(const float *x, size_t n, float *out, size_t count, vo
 }
 static void rm_cb_jac_f32(const float *x, size_t n, float *out, size_t count, void *ctx)
 {
-    mxArray *a = rm_callback(ctx, 1, x, n, count);
+    const mxArray *a = rm_callback(ctx, 1, x, n, count);
     const double *values = mxGetPr(a);
     for (size_t i = 0; i < count; i++) {
         out[i] = (float)values[i];
