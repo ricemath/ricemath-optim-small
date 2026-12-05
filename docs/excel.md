@@ -144,7 +144,7 @@ Formula | Cell result (spilled values in order; error hover message)
 =OPTIMSMALL.NELDER_MEAD_WORK_LEN(2) | 15.0000000000
 =OPTIMSMALL.POWELL_WORK_LEN(2) | 10.0000000000
 =OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!: InvalidInput (n): must be an integer in 1..4294967295
-=OPTIMSMALL.CHOLESKY_FACTOR({-1},1) | #VALUE!: not_positive_definite: 
+=OPTIMSMALL.CHOLESKY_FACTOR({-1},1) | #VALUE!: not_positive_definite:
 ```
 
 ```ts
@@ -196,7 +196,7 @@ for (const [formula, calculate] of rows) {
         : value;
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    result = error.message;
+    result = error.message.trimEnd();
   }
   console.log(`${formula} | ${result}`);
 }
