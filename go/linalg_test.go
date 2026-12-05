@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"errors"
 	"math"
 	"strconv"
 	"strings"
@@ -11,7 +12,8 @@ import (
 
 func matrixInt(s string) int {
 	n, err := strconv.Atoi(s)
-	if err != nil {
+	// Out-of-range fixture dimensions saturate to int limits for validation.
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		panic(err)
 	}
 	return n
