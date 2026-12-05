@@ -1,9 +1,9 @@
 /* Independent Windows host: registration and C ABI bit comparisons. */
+#include <stddef.h>
 #include <minwindef.h>
 #include <winnt.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
