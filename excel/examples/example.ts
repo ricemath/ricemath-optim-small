@@ -4,15 +4,27 @@ import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 
 const path = process.argv[2];
-if (!path) throw new Error("Usage: node --experimental-strip-types excel/examples/example.ts <wasm>");
+if (!path)
+  throw new Error("Usage: node --experimental-strip-types excel/examples/example.ts <wasm>");
 setEngine(await load(await readFile(path)));
 
 type Cell = number | string | number[][];
 const rows: [string, () => Cell][] = [
-  ["=OPTIMSMALL.CHOLESKY_FACTOR({4,2;2,3},2)", (): Cell =>
-    functions.cholesky_factor([[4, 2], [2, 3]], 2)],
-  ["=OPTIMSMALL.COVARIANCE({1;1},2,1,1,{0},{0;0})", (): Cell =>
-    functions.covariance([[1], [1]], 2, 1, 1, [[0]], [[0], [0]])],
+  [
+    "=OPTIMSMALL.CHOLESKY_FACTOR({4,2;2,3},2)",
+    (): Cell =>
+      functions.cholesky_factor(
+        [
+          [4, 2],
+          [2, 3],
+        ],
+        2,
+      ),
+  ],
+  [
+    "=OPTIMSMALL.COVARIANCE({1;1},2,1,1,{0},{0;0})",
+    (): Cell => functions.covariance([[1], [1]], 2, 1, 1, [[0]], [[0], [0]]),
+  ],
   ["=OPTIMSMALL.LM_WORK_LEN(3,2)", (): Cell => functions.lm_work_len(3, 2)],
   ["=OPTIMSMALL.NELDER_MEAD_WORK_LEN(2)", (): Cell => functions.nelder_mead_work_len(2)],
   ["=OPTIMSMALL.POWELL_WORK_LEN(2)", (): Cell => functions.powell_work_len(2)],
@@ -25,8 +37,13 @@ for (const [formula, calculate] of rows) {
   try {
     const value = calculate();
     result = Array.isArray(value)
-      ? value.flat().map((x: number): string => x.toPrecision(12)).join("; ")
-      : typeof value === "number" ? value.toPrecision(12) : value;
+      ? value
+          .flat()
+          .map((x: number): string => x.toPrecision(12))
+          .join("; ")
+      : typeof value === "number"
+        ? value.toPrecision(12)
+        : value;
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     result = error.message;

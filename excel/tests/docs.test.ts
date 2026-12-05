@@ -33,7 +33,11 @@ await test("Given the document, when the wasm example runs, then every output li
   const text = readFileSync(document, "utf8");
   const result = spawnSync(
     process.execPath,
-    ["--experimental-strip-types", new URL("../examples/example.ts", import.meta.url).pathname, path],
+    [
+      "--experimental-strip-types",
+      new URL("../examples/example.ts", import.meta.url).pathname,
+      path,
+    ],
     { encoding: "utf8", timeout: 10_000 },
   );
   assert.equal(result.status, 0, result.stderr);
@@ -73,7 +77,13 @@ await test("Given the guide, when inspected, then every id and required section 
     assert.ok(text.includes(`| \x60OPTIMSMALL.${fn.id}\x60 |`), `missing function ${fn.id}`);
   }
   for (const section of [
-    "Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example",
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
   ]) {
     assert.ok(text.includes(`\n## ${section}\n`), `missing section ${section}`);
   }
