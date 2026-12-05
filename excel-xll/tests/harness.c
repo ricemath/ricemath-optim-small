@@ -1,5 +1,6 @@
 /* Independent Windows host: registration and C ABI bit comparisons. */
-#include <windows.h>
+#include <windef.h>
+#include <winbase.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -41,15 +42,16 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     check(found); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
 }
 static FARPROC symbol(HMODULE module, const char *name) { FARPROC proc = GetProcAddress(module, name); check(proc != NULL); return proc; }
+static uint64_t bits(double value) { uint64_t word = 0; memcpy(&word, &value, sizeof(word)); return word; }
 static void compare(const XLOPER12 *result, const double *expected, size_t length) {
     check(result != NULL); if (result == NULL) { return; }
-    if (length == 1 && result->xltype == xltypeNum) { check(memcmp(&result->val.num, expected, sizeof(double)) == 0); return; }
+    if (length == 1 && result->xltype == xltypeNum) { check(bits(result->val.num) == bits(*expected)); return; }
     check(result->xltype == xltypeMulti); if (result->xltype != xltypeMulti) { return; }
     check(result->val.array.rows == 1 && result->val.array.columns == (int32_t)length);
     for (size_t i = 0; i < length; ++i) {
         if (i >= (size_t)result->val.array.columns) { break; }
         check(result->val.array.lparray[i].xltype == xltypeNum);
-        check(memcmp(&result->val.array.lparray[i].val.num, &expected[i], sizeof(double)) == 0);
+        check(bits(result->val.array.lparray[i].val.num) == bits(expected[i]));
     }
 }
 int main(int argc, char **argv) {

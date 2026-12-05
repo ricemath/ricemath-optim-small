@@ -4,3 +4,4 @@ Keep changes within the named task paths plus this required progress record.
 Validate with focused builds and the repository gate; record unavailable tools and timings.
 Harness first failed compilation because the ABI header did not exist; now the ABI, four adapters and registration are written. External reference was not read: network and provenance rules prohibit it; no SDK was accessed.
 Windows Rust static library built in 6.33 seconds. Added the four XLL gate stages and began the focused cross-build/lint/Wine route; fixing diagnostics before the full gate.
+Cross compilation passes. Clang initially used incompatible GCC intrinsic headers; removed that include path and corrected strict declaration/pointer-copy warnings. Full gate reached prerequisite regression tests and exposed one failure, under investigation.

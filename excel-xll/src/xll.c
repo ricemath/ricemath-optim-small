@@ -1,5 +1,6 @@
 /* Native cell adapters over the C library; Excel owns all coerced arguments. */
-#include <windows.h>
+#include <windef.h>
+#include <winbase.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
