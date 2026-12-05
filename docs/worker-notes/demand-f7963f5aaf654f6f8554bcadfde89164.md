@@ -3,3 +3,5 @@ I will read the repository plan and provenance rules before inspecting implement
 I will run the focused XLL checks and the declared project gate, preserving the assigned branch.
 Reproducing the exact clang-tidy command; both files already include stddef.h after Windows headers, so I will test putting the standard header first.
 Moved stddef.h before all Windows headers in both XLL translation units. Focused clang-tidy passes; the full gate has passed initial regression, fixture, spec, Rust lint and C lint checks.
+Focused clang-tidy completed successfully with LLVM 21.1.8. Workspace tests and doctests passed; the gate is now running no_std and cross-language checks.
+Full gate stopped at Go staticcheck because its default cache is read-only. Rerunning with writable process-local XDG and golangci cache paths under target/; source checks remain unchanged.
