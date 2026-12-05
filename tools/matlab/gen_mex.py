@@ -111,7 +111,7 @@ def inputs(fn: tuple) -> list[tuple[str, str]]:
 def slice_thunk(fn: tuple, structs: dict) -> list[str]:
     """Generate both precisions with C-owned scratch and MATLAB-owned results."""
     name, _, params, _, twin, _, _ = fn
-    ins = dict((n, (i, t)) for i, (t, n) in enumerate(inputs(fn)))
+    ins = {n: (i, t) for i, (t, n) in enumerate(inputs(fn))}
     lines = [f"static mxArray *rm_slice_{name}(const mxArray **a, int single, int *status,",
              "    rm_optimsmall_error_detail *d)", "{"]
     for suffix, plist in (("_f32", twin), ("", params)):
