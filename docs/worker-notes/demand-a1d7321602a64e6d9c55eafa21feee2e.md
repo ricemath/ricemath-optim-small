@@ -10,3 +10,7 @@ Runtime test covers actual wasm loading, all associations, successful calls and 
 Gate reached Go lint then failed because staticcheck cache is read-only outside checkout. Retrying with XDG_CACHE_HOME in target; no project rules or tools changed.
 All five focused tests pass with real wasm in 0.56 seconds; task files total exactly 400 lines. Cache override lets the full gate pass Go lint.
 Built add-in with wasm and verified compiled module imports plus every localhost manifest URL resolves inside dist. Full gate continues through Go cross builds.
+Diff against dependency head contains only five named new files, generated metadata and required worker notes. Microsoft documentation was not fetched because network access is forbidden for this session.
+Final: all 15 Excel Node tests pass in 0.63 seconds; metadata, manifest, strict TypeScript, eslint, prettier and wasm-inclusive build pass.
+Full gate cannot reach GATE GREEN: unchanged excel-xll/src/xll.c:19 and excel-xll/tests/harness.c:24 fail misc-include-cleaner for size_t. Those paths and tools/gate.sh match dependency head and are outside scope; no checks weakened.
+Stopped with all requested implementation and tests written; remaining gate blocker belongs to unchanged XLL code. No git writes, push, publication or network access performed.
