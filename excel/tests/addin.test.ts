@@ -61,7 +61,7 @@ await test("Given invalid manifest resources or namespace, when checked, then re
   const original = readFileSync(file, "utf8");
   run(root, "check-manifest");
   for (const [text, pattern] of [
-    [original.replace("OPTIMSMALL", "WRONG"), /namespace/i],
+    [original.replaceAll("OPTIMSMALL", "WRONG"), /namespace/i],
     [original.replace("functions.html", "missing.html"), /missing.html/],
     [original.replace("</OfficeApp>", "</Broken>"), /XML/i],
   ] as const) {
