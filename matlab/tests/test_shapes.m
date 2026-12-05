@@ -3,6 +3,7 @@ function test_shapes()
     %
     %   Copyright (c) 2026 Kevin J. Rice
 end
+
 %!test
 %! p = "ricemath.optimsmall.";
 %! o = ricemath.optimsmall.options_default();
