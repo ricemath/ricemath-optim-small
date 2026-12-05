@@ -64,7 +64,11 @@ export function cholesky_inverse(l: number[][], n: number, out: number[][]): num
  */
 export function cholesky_rank1_update(l: number[][], n: number, v: number[][]): number[][] {
   return call((): number[][] => {
-    const result = engine().f64.choleskyRank1Update(dimension(n), range(l, n * n, "l"), range(v, n, "v"));
+    const result = engine().f64.choleskyRank1Update(
+      dimension(n),
+      range(l, n * n, "l"),
+      range(v, n, "v"),
+    );
     return [[...result.factor, ...result.v]];
   });
 }
@@ -80,10 +84,19 @@ export function cholesky_rank1_update(l: number[][], n: number, v: number[][]): 
  * @param work Scratch-space range in caller units; at least n*n+n entries, values ignored.
  * @returns Covariance in parameter-product units, row by row as a column.
  */
-export function covariance(jac: number[][], m: number, n: number, cost: number, cov: number[][], work: number[][]): number[][] {
+export function covariance(
+  jac: number[][],
+  m: number,
+  n: number,
+  cost: number,
+  cov: number[][],
+  work: number[][],
+): number[][] {
   return call((): number[][] => {
-    dimension(m); dimension(n);
-    range(cov, n * n, "cov"); range(work, n * n + n, "work");
+    dimension(m);
+    dimension(n);
+    range(cov, n * n, "cov");
+    range(work, n * n + n, "work");
     return column(engine().f64.covariance(m, n, cost, range(jac, m * n, "jac")));
   });
 }
@@ -98,10 +111,18 @@ export function covariance(jac: number[][], m: number, n: number, cost: number, 
  * @param work Scratch-space range in caller units; at least n*n+n entries, values ignored.
  * @returns Unscaled covariance in inverse normal-matrix units, row by row as a column.
  */
-export function covariance_unscaled(jac: number[][], m: number, n: number, cov: number[][], work: number[][]): number[][] {
+export function covariance_unscaled(
+  jac: number[][],
+  m: number,
+  n: number,
+  cov: number[][],
+  work: number[][],
+): number[][] {
   return call((): number[][] => {
-    dimension(m); dimension(n);
-    range(cov, n * n, "cov"); range(work, n * n + n, "work");
+    dimension(m);
+    dimension(n);
+    range(cov, n * n, "cov");
+    range(work, n * n + n, "work");
     return column(engine().f64.covarianceUnscaled(m, n, range(jac, m * n, "jac")));
   });
 }
@@ -116,7 +137,8 @@ export function covariance_unscaled(jac: number[][], m: number, n: number, cov: 
  */
 export function standard_errors(cov: number[][], n: number, se: number[][]): number[][] {
   return call((): number[][] => {
-    dimension(n); range(se, n, "se");
+    dimension(n);
+    range(se, n, "se");
     return column(engine().f64.standardErrors(n, range(cov, n * n, "cov")));
   });
 }
@@ -131,7 +153,8 @@ export function standard_errors(cov: number[][], n: number, se: number[][]): num
  */
 export function correlation(cov: number[][], n: number, corr: number[][]): number[][] {
   return call((): number[][] => {
-    dimension(n); range(corr, n * n, "corr");
+    dimension(n);
+    range(corr, n * n, "corr");
     return column(engine().f64.correlation(n, range(cov, n * n, "cov")));
   });
 }
@@ -153,7 +176,9 @@ function count(value: number | bigint): number | string {
  * @returns Dimensionless entry count, or decimal digit text above 2^53.
  */
 export function lm_work_len(m: number, n: number): number | string {
-  return call((): number | string => count(engine().f64.lmWorkLen(workspaceDimension(m), workspaceDimension(n))));
+  return call((): number | string =>
+    count(engine().f64.lmWorkLen(workspaceDimension(m), workspaceDimension(n))),
+  );
 }
 
 /**
@@ -164,7 +189,9 @@ export function lm_work_len(m: number, n: number): number | string {
  * @returns Dimensionless entry count, or decimal digit text above 2^53.
  */
 export function lm_robust_work_len(m: number, n: number): number | string {
-  return call((): number | string => count(engine().f64.lmRobustWorkLen(workspaceDimension(m), workspaceDimension(n))));
+  return call((): number | string =>
+    count(engine().f64.lmRobustWorkLen(workspaceDimension(m), workspaceDimension(n))),
+  );
 }
 
 /**
