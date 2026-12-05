@@ -134,7 +134,7 @@ def slice_callback(ctype: str, name: str, ins: dict, suffix: str) -> tuple[list[
     if name == "jacobian":
         return [], "rm_cb_jac" + suffix
     second = "a[1]" if "jacobian" in ins else "NULL"
-    lines = [f"        rm_context ctx = {{{{a[{ins[name][0]}], {second}}}, single}};"]
+    lines = [f"        rm_context ctx = {{{{a[{ins[name][0]}], {second}}}, single, NULL}};"]
     return lines, "rm_cb_" + base_of(ctype).removeprefix(PREFIX).replace("fn_", "")
 
 
@@ -183,6 +183,9 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
                     n == "x" and not name.startswith(("powell", "nelder", "levenberg"))):
                 outputs.append(n)
     lines += [f"        *status = (int){PREFIX}{name}{suffix}({', '.join(args)});"]
+    if any(n == "ctx" for _, n in plist):
+        lines += ["        if (ctx.answer != NULL) {", "            mxDestroyArray(ctx.answer);",
+                  "        }"]
     return lines, arrays, outputs
 
 
@@ -224,9 +227,7 @@ def callbacks() -> list[str]:
             vector = kind in {"vec", "jac"}
             args = f"{typ} x" if kind == "fn1" else f"const {typ} *x, size_t n"
             args += f", {typ} *out, size_t count" if vector else ""
-            lines += ["/* The C callback ABI requires void *ctx, even when only read. */",
-                      "// cppcheck-suppress constParameterCallback",
-                      f"static {'void' if vector else typ} rm_cb_{kind}{suffix}({args}, void *ctx)",
+            lines += [f"static {'void' if vector else typ} rm_cb_{kind}{suffix}({args}, void *ctx)",
                       "{", f"    mxArray *a = rm_callback(ctx, {slot}, " +
                       ("&x, 1" if kind == "fn1" else "x, n") +
                       (", count);" if vector else ", 1);")]
@@ -236,7 +237,6 @@ def callbacks() -> list[str]:
                           f"        out[i] = {'(float)' if suffix else ''}values[i];", "    }"]
             else:
                 lines += [f"    {typ} value = {'(float)' if suffix else ''}mxGetScalar(a);"]
-            lines += ["    mxDestroyArray(a);"]
             lines += [] if vector else ["    return value;"]
             lines += ["}"]
     return lines

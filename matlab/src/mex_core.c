@@ -45,6 +45,7 @@ static mxArray *rm_make_struct(const rm_value *v)
 typedef struct rm_context {
     const mxArray *handles[2];
     int single;
+    mxArray *answer;
 } rm_context;
 static mxArray *rm_buffer(size_t n, int single)
 {
@@ -78,20 +79,24 @@ static mxArray *rm_number(double x, int single)
     }
     return a;
 }
-static mxArray *rm_callback(const void *data, int slot, const void *x, size_t n, size_t count)
+static mxArray *rm_callback(void *data, int slot, const void *x, size_t n, size_t count)
 {
-    const rm_context *ctx = (const rm_context *)data;
+    rm_context *ctx = (rm_context *)data;
+    /* The context owns the latest answer until the next callback or call cleanup. */
+    if (ctx->answer != NULL) {
+        mxDestroyArray(ctx->answer);
+        ctx->answer = NULL;
+    }
     mxArray *arg = rm_buffer(n, ctx->single);
     size_t width = ctx->single != 0 ? sizeof(float) : sizeof(double);
     (void)memcpy(mxGetData(arg), x, n * width);
     mxArray *rhs[3] = {mxDuplicateArray(ctx->handles[slot]), arg,
                        mxCreateDoubleScalar((double)count)};
-    mxArray *answer = NULL;
-    (void)mexCallMATLAB(1, &answer, 3, rhs, "feval");
+    (void)mexCallMATLAB(1, &ctx->answer, 3, rhs, "feval");
     for (int i = 0; i < 3; i++) {
         mxDestroyArray(rhs[i]);
     }
-    return answer;
+    return ctx->answer;
 }
 #include "ricemath_optimsmall_mex_table.h"
 static int rm_bad(const char *name, const char *what)
