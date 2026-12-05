@@ -3,7 +3,6 @@ function test_shapes()
     %
     %   Copyright (c) 2026 Kevin J. Rice
 end
-
 %!test
 %! p = "ricemath.optimsmall.";
 %! o = ricemath.optimsmall.options_default();
@@ -52,7 +51,6 @@ end
 %!   y = feval([p name{1}], args{:}, 0, 1, o);
 %!   assert(num2hex(y.value), num2hex(0));
 %! end
-
 %!test
 %! calls = {@() ricemath.optimsmall.cholesky_factor([1; 2], 2), ...
 %!          @() ricemath.optimsmall.golden(@(x) error("user:sentinel", "kept"), ...
@@ -65,7 +63,6 @@ end
 %!     assert(err.identifier, ids{k});
 %!   end
 %! end
-
 %!test
 %! y = ricemath.optimsmall.cholesky_solve(single([2 0 0 3]), 2, single([4 9]));
 %! assert(isa(y, "single") && isequal(y, single([1; 1])));
