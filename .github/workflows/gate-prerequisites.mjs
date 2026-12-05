@@ -109,15 +109,20 @@ for (const workflow of [undefined, '', `steps:\n  - uses: actions/checkout@${'a'
     assert.doesNotMatch(result.output, /SKIPPED|GATE GREEN|gate: ERROR:/);
   });
 }
-test('Given gate steps, when inspected, then only repository file guards and Excel prerequisites may skip', () => {
-  const [existing, excel] = gate.split('\nJS_TOOLS=');
+test('Given gate steps, when inspected, then only repository file guards and Excel and XLL prerequisites may skip', () => {
+  const [existing, addins] = gate.split('\nJS_TOOLS=');
+  const [excel, xll] = (addins ?? '').split('\nXLL_CC=');
   assert.ok(excel, 'Excel gate steps must exist');
+  assert.ok(xll, 'XLL gate steps must exist');
   const skips = existing.split('\n').filter((line) => line.includes('SKIPPED'));
   assert.equal(skips.length, 3);
   for (const line of skips) assert.match(line, /no C files|no JavaScript files|WebAssembly module file/);
   const excelSkips = excel.split('\n').filter((line) => line.includes('SKIPPED'));
   assert.equal(excelSkips.length, 8);
   for (const line of excelSkips) assert.match(line, /^ +echo "SKIPPED: (?:node or excel\/tools\/addin\.mjs is missing|@types\/node is missing; Excel test types|tsc is missing|eslint or typescript-eslint is missing|prettier is missing|node or excel\/manifest\.xml is missing|node or WebAssembly module file is missing; Excel tests|node, tsc or excel\/tools\/addin\.mjs is missing)"$/);
+  const xllSkips = xll.split('\n').filter((line) => line.includes('SKIPPED'));
+  assert.equal(xllSkips.length, 5);
+  for (const line of xllSkips) assert.match(line, /echo "SKIPPED: (?:XLL compiler \$XLL_CC is missing|XLL Rust target \$XLL_TARGET is missing|clang-tidy is missing; XLL|cppcheck is missing; XLL|wine is missing; XLL harness)"; (?:return 1; )?fi$/);
   assert.doesNotMatch(gate, /\b(?:if|elif) have(?:_go)?\b|\bhave(?:_go)?\(\)|CGO_ENABLED=0 go test/);
 });
 test('Given the complete gate, when bash parses it, then every step has valid syntax', () => {
