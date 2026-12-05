@@ -1,0 +1,4 @@
+Repair the two reported generator lint findings without changing wrapper behavior.
+Inspect slice_locals and extract focused helpers to reduce cognitive complexity.
+Replace the redundant f-string, verify generated output stays identical, and run the project gate.
+Keep changes within the generator and this required work note; leave the task plan unchanged.
