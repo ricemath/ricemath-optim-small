@@ -1,4 +1,5 @@
 /* Native cell adapters over the C library; Excel owns all coerced arguments. */
+/* Keep stddef.h before Windows headers so include-cleaner sees the size_t provider. */
 #include <stddef.h>
 #include <minwindef.h>
 #include <winnt.h>
