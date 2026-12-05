@@ -1,14 +1,12 @@
 import { load } from "../../wasm/js/optim-small.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
-
 declare const Office: { onReady(callback: () => Promise<void>): Promise<void> };
 declare const CustomFunctions: {
   associate(id: string, fn: unknown): void;
   Error: new (code: string, message: string) => Error;
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
-
 export const registrations = {
   CHOLESKY_FACTOR: functions.cholesky_factor,
   CHOLESKY_SOLVE: functions.cholesky_solve,
@@ -24,7 +22,6 @@ export const registrations = {
   NELDER_MEAD_WORK_LEN: functions.nelder_mead_work_len,
   POWELL_WORK_LEN: functions.powell_work_len,
 };
-
 void Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_optim_small_wasm.wasm", import.meta.url));
   if (!response.ok)

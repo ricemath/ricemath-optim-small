@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-
 const excel = new URL("../", import.meta.url);
 function sandbox(): string {
   const root = mkdtempSync(join(tmpdir(), "optimsmall-addin-"));
@@ -79,7 +78,6 @@ await test("Given registration, when mapped, then exactly the metadata ids assoc
   );
   assert.deepEqual(mapped.sort(), data.functions.map((fn): string => fn.id).sort());
 });
-
 await test(
   "Given Office ready, when wasm loads, then all functions register and errors map",
   {
