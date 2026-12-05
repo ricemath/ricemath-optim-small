@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- localhost is a sideload placeholder; serve the build output root over HTTPS. -->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xsi:type="TaskPaneApp">
+  <Id>c552748e-451b-4589-abe3-9d186c871bce</Id>
+  <Version>0.1.0.0</Version>
+  <ProviderName>ricemath</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="OPTIMSMALL" />
+  <Description DefaultValue="Small dense optimization functions." />
+  <Hosts><Host Name="Workbook" /></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.1">
+      <Set Name="CustomFunctionsRuntime" MinVersion="1.1" />
+      <Set Name="SharedRuntime" MinVersion="1.1" />
+  </Sets></Requirements>
+  <DefaultSettings><SourceLocation DefaultValue="https://localhost:3000/excel/src/functions.html" /></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+    xsi:type="VersionOverridesV1_0">
+    <Requirements>
+      <bt:Sets DefaultMinVersion="1.1">
+        <bt:Set Name="CustomFunctionsRuntime" MinVersion="1.1" />
+        <bt:Set Name="SharedRuntime" MinVersion="1.1" />
+      </bt:Sets>
+    </Requirements>
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <Runtimes><Runtime resid="Page.Url" lifetime="long" /></Runtimes>
+        <AllFormFactors>
+          <ExtensionPoint xsi:type="CustomFunctions">
+            <Script><SourceLocation resid="Script.Url" /></Script>
+            <Page><SourceLocation resid="Page.Url" /></Page>
+            <Metadata><SourceLocation resid="Metadata.Url" /></Metadata>
+            <Namespace resid="Functions.Namespace" />
+          </ExtensionPoint>
+        </AllFormFactors>
+      </Host>
+    </Hosts>
+    <Resources><bt:Urls>
+        <bt:Url id="Page.Url" DefaultValue="https://localhost:3000/excel/src/functions.html" />
+        <bt:Url id="Script.Url" DefaultValue="https://localhost:3000/excel/src/register.js" />
+        <bt:Url id="Metadata.Url" DefaultValue="https://localhost:3000/excel/generated/functions.json" />
+    </bt:Urls>
+      <bt:ShortStrings><bt:String id="Functions.Namespace" DefaultValue="OPTIMSMALL" /></bt:ShortStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
