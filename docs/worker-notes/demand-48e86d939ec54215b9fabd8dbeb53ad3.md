@@ -3,3 +3,4 @@ I will verify the harness and lint checks, run the project gate, and record miss
 The task plan stays fixed; no Git writes, publication, service access, or SDK files will be used.
 Reproduced prerequisite test 43 failure (13 skip lines counted as eight Excel lines); separated XLL checks while preserving all existing assertions.
 All 57 prerequisite regression tests now pass; the focused XLL build/lint/Wine stages are running with installed platform tools.
+Focused XLL static library/build/lint stages passed (4 s, 4 s, 6 s); Wine failed before startup because /run/user/1000 is read-only. Retrying with a checkout-local XDG_RUNTIME_DIR.
