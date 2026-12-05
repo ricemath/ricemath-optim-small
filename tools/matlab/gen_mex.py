@@ -157,7 +157,7 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
             args.append("&result")
         elif n == "options":
             lines += [f"        {base} options;"]
-            lines += [f'        options.{field} = ' +
+            lines += [f"        options.{field} = " +
                       ("" if ft == "double" else "(" + ft + ")") +
                       f'rm_option(a[{ins[n][0]}], "{field}");' for ft, field in structs[base]]
             args.append("&options")
@@ -191,12 +191,12 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             fields = structs[next(base_of(t) for t, n in plist if n == "out")]
             names = ", ".join('"' + n + '"' for _, n in fields)
             lines += [f"        const char *names[] = {{{names}}};",
-                      "        mxArray *answer = "
-                      f"mxCreateStructMatrix(1, 1, {len(fields)}, names);"]
+                      ("        mxArray *answer = "
+                       f"mxCreateStructMatrix(1, 1, {len(fields)}, names);")]
             for ft, field in fields:
                 cast = "" if ft == "double" else "(double)"
-                lines += [f'        mxSetField(answer, 0, "{field}", '
-                          f'rm_number({cast}result.{field}, single));']
+                lines += [(f'        mxSetField(answer, 0, "{field}", '
+                           f'rm_number({cast}result.{field}, single));')]
             for n in outputs:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
