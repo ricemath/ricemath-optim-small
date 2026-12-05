@@ -26,8 +26,9 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (error) {
     if (!(error instanceof OptimSmallError)) throw error;
+    const kind = error.status & 255;
     const code =
-      error.status === STATUS.INVALID_INPUT || error.status === STATUS.NON_FINITE_VALUE
+      kind === STATUS.INVALID_INPUT || kind === STATUS.NON_FINITE_VALUE
         ? ExcelErrorCode.num
         : ExcelErrorCode.value;
     throw errorFactory(code, error.message);
