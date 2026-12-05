@@ -6,3 +6,4 @@ Moved stddef.h before all Windows headers in both XLL translation units. Focused
 Focused clang-tidy completed successfully with LLVM 21.1.8. Workspace tests and doctests passed; the gate is now running no_std and cross-language checks.
 Full gate stopped at Go staticcheck because its default cache is read-only. Rerunning with writable process-local XDG and golangci cache paths under target/; source checks remain unchanged.
 The rerun reached Go static analysis with writable caches after repeating the earlier checks successfully. No additional source changes were needed.
+Go static analysis reported zero issues and Go race tests passed. The full gate is progressing through cross builds; waiting for binding and XLL checks.
