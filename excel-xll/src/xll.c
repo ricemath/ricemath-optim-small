@@ -1,5 +1,7 @@
 /* Native cell adapters over the C library; Excel owns all coerced arguments. */
 #include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <math.h>
 #include <string.h>
 #include "xll_abi.h"
@@ -12,7 +14,7 @@ static int Excel12v(int fn, XLOPER12 *out, int count, XLOPER12 **args) { return 
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
 static void release(void *memory) { if (memory != NULL) { (void)HeapFree(GetProcessHeap(), 0, memory); } }
 static double *range(XLOPER12 *input, size_t needed) {
-    XLOPER12 multi = {0}, type = {.val.w = xltypeMulti, .xltype = xltypeInt};
+    XLOPER12 multi = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {input, &type};
     if (input == NULL || Excel12v(xlCoerce, &multi, 2, args) != xlretSuccess) { return NULL; }
     double *values = NULL;
@@ -43,8 +45,8 @@ static XLOPER12 *calculate(enum Shape shape, XLOPER12 *a, double dimension, XLOP
     if (!(dimension >= 1 && dimension <= UINT32_MAX) || floor(dimension) != dimension) { return error(xlerrNum); }
     size_t n = (size_t)dimension;
     if (n > (size_t)INT32_MAX / n || n * n > SIZE_MAX / sizeof(XLOPER12)) { return error(xlerrNum); }
-    size_t count = n * n, length = shape == solve ? n : count;
-    double *matrix = range(a, count), *other = NULL, value = 0;
+    size_t count = n * n; size_t length = shape == solve ? n : count;
+    double *matrix = range(a, count); double *other = NULL; double value = 0;
     if (matrix == NULL) { return error(xlerrNum); }
     if (shape == solve || shape == inverse) { other = range(b, length); }
     if ((shape == solve || shape == inverse) && other == NULL) { release(matrix); return error(xlerrNum); }
@@ -55,7 +57,9 @@ static XLOPER12 *calculate(enum Shape shape, XLOPER12 *a, double dimension, XLOP
         case logdet: status = rm_optimsmall_cholesky_logdet(matrix, count, n, &value, NULL); break;
         case inverse: status = rm_optimsmall_cholesky_inverse(matrix, count, n, other, length, NULL); break;
     }
-    XLOPER12 *answer = finish(status, shape == logdet ? &value : (other == NULL ? matrix : other), length, shape == logdet);
+    const double *numbers = other == NULL ? matrix : other;
+    if (shape == logdet) { numbers = &value; }
+    XLOPER12 *answer = finish(status, numbers, length, shape == logdet);
     release(other); release(matrix); return answer;
 }
 #define ARGS_factor XLOPER12 *a, double n
@@ -83,14 +87,14 @@ static XLOPER12 text(const char *source, XCHAR *storage) {
 #define TYPE_inverse TYPE_solve
 static int registration(XLOPER12 *module, const char *fn, const char *id, const char *type, const char *help) {
     const char *texts[] = {fn, type, id, "matrix,n,range", "", "ricemath optimsmall", "", "", "", help};
-    XCHAR storage[10][256]; XLOPER12 values[10], registered = {0}, *args[11]; args[0] = module;
+    XCHAR storage[10][256]; XLOPER12 values[10]; XLOPER12 registered = {0}; XLOPER12 *args[11]; args[0] = module;
     for (size_t i = 0; i < 10; ++i) { values[i] = text(texts[i], storage[i]); args[i + 1] = &values[i]; }
     values[4].xltype = xltypeNum; values[4].val.num = 1;
     return Excel12v(xlfRegister, &registered, 11, args) == xlretSuccess && registered.xltype == xltypeNum;
 }
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
-    FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12"); memcpy(&callback, &address, sizeof(callback));
+    FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12"); memcpy((void *)&callback, (const void *)&address, sizeof(callback));
     if (callback == NULL) { return 0; }
     XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
