@@ -1,5 +1,6 @@
 /* Independent Windows host: registration and C ABI bit comparisons. */
 #include <minwindef.h>
+#include <winnt.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
 #include <stddef.h>
@@ -37,7 +38,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
         if (equal_text(args[3], names[i])) {
             ++registrations[i]; found = 1; check(equal_text(args[2], types[i]));
             check(equal_text(args[6], "ricemath optimsmall"));
-            check(args[10]->val.str[0] > 0);
+            check(args[9]->val.str[0] > 0);
         }
     }
     check(found); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
