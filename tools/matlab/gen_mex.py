@@ -166,7 +166,7 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
                               "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
                               "out": "v_n * v_n" if name == "cholesky_inverse" else "1",
                               "work": work}[n]
-                    init = f"rm_buffer(len_{n}, single)"
+                    init = f"rm_buffer(len_{n} == 0 ? 1 : len_{n}, single)"
                 lines += [f"        size_t len_{n} = {length};", f"        mxArray *{var} = {init};"]
                 args.append(f"({typ} *)mxGetData({var})")
                 arrays.append(n)
@@ -191,11 +191,36 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
     return [*lines, "}"]
 
 
+def callbacks() -> list[str]:
+    """Generate synchronous adapters; the MATLAB handle catches every user error."""
+    lines = []
+    for suffix, typ in (("", "double"), ("_f32", "float")):
+        for kind, slot in (("fn1", 0), ("n", 0), ("vec", 0), ("jac", 1)):
+            vector = kind in {"vec", "jac"}
+            args = f"{typ} x" if kind == "fn1" else f"const {typ} *x, size_t n"
+            args += f", {typ} *out, size_t count" if vector else ""
+            lines += [f"static {'void' if vector else typ} rm_cb_{kind}{suffix}({args}, void *ctx)",
+                      "{", f"    mxArray *a = rm_callback(ctx, {slot}, " +
+                      ("&x, 1" if kind == "fn1" else "x, n") +
+                      (", count);" if vector else ", 1);")]
+            if vector:
+                lines += ["    const double *values = mxGetPr(a);",
+                          "    for (size_t i = 0; i < count; i++) {",
+                          f"        out[i] = ({typ})values[i];", "    }"]
+            else:
+                lines += [f"    {typ} value = ({typ})mxGetScalar(a);"]
+            lines += ["    mxDestroyArray(a);"]
+            lines += [] if vector else ["    return value;"]
+            lines += ["}"]
+    return lines
+
+
 def table(funcs: list, structs: dict) -> str:
     """Return the text of the gateway table header."""
     bound = [f for f in funcs if f[5]]
     nargs = [len(inputs(f)) for f in bound]
     lines = [f"/* {NOTE} */", f"#define RM_MAX_ARGS {max([*nargs, 1])}"]
+    lines += callbacks()
     for f in bound:
         if f[5] == "slice":
             lines += slice_thunk(f, structs)
