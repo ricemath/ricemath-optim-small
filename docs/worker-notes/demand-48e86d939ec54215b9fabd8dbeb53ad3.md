@@ -6,3 +6,5 @@ All 57 prerequisite regression tests now pass; the focused XLL build/lint/Wine s
 Focused XLL static library/build/lint stages passed (4 s, 4 s, 6 s); Wine failed before startup because /run/user/1000 is read-only. Retrying with a checkout-local XDG_RUNTIME_DIR.
 A checkout-local XDG_RUNTIME_DIR did not redirect Wine: startup remains blocked by the sandbox read-only runtime path. Full project gate is running; no platform checks were weakened.
 Full gate has passed prerequisite regressions, workflow/release/fixture/spec checks, formatting, Rust/C/JavaScript/Python/shell lint, Rust tests/docs, and the no_std build; Go checks are next.
+Full gate stopped in Go staticcheck because its default cache is read-only; rerunning with XDG_CACHE_HOME inside target/task-cache, with no repository gate change.
+The local cache override resolved Go linting (zero issues); the rerun is now executing Go race tests and will continue through bindings and XLL stages.
