@@ -1,4 +1,5 @@
 /* Independent Windows host: registration and C ABI bit comparisons. */
+/* Keep stddef.h before Windows headers so include-cleaner sees the size_t provider. */
 #include <stddef.h>
 #include <minwindef.h>
 #include <winnt.h>

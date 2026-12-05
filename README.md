@@ -137,6 +137,8 @@ It is not published; see [docs/c-api.md](docs/c-api.md).
 The crate `wasm/` builds a WebAssembly module with a small JavaScript wrapper that calls every function in f64 and f32.
 It is not published. How to build it and call it from Node: [docs/wasm.md](docs/wasm.md).
 
+- [Excel add-in](docs/excel.md)
+
 ## Python
 
 The package `python/ricemath_optim_small` uses standard-library ctypes to call the C library in f64 and f32.
