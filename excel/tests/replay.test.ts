@@ -17,7 +17,10 @@ const bound = table.filter((entry: RegExpMatchArray): boolean => !/:[SVR]\b/.tes
 
 function coverage(exports: object): void {
   for (const entry of bound) {
-    assert.ok(entry[1] && Object.hasOwn(exports, entry[2] ?? ""), `missing custom function for ${entry[1]}`);
+    assert.ok(
+      entry[1] && Object.hasOwn(exports, entry[2] ?? ""),
+      `missing custom function for ${entry[1]}`,
+    );
   }
 }
 
@@ -50,7 +53,10 @@ await test("Given wrapper members, when coverage runs, then every non-callback m
   for (const entry of bound) {
     const exports = { ...functions };
     Reflect.deleteProperty(exports, entry[2] ?? "");
-    assert.throws((): void => coverage(exports), new RegExp(`missing custom function for ${entry[1] ?? ""}`));
+    assert.throws(
+      (): void => coverage(exports),
+      new RegExp(`missing custom function for ${entry[1] ?? ""}`),
+    );
   }
 });
 
@@ -66,7 +72,11 @@ await test("Given native R lines, when replayed, then Excel returns equal bits o
     const args = numbers(row[4] ?? "-");
     const label = `${name} ${row[3] ?? ""} row ${replayed}`;
     if (Number(row[6]) !== 0) {
-      assert.throws((): unknown => invoke(name, args), (Number(row[6]) & 255) <= 2 ? /#NUM!/ : /#VALUE!/, label);
+      assert.throws(
+        (): unknown => invoke(name, args),
+        (Number(row[6]) & 255) <= 2 ? /#NUM!/ : /#VALUE!/,
+        label,
+      );
     } else {
       const result = invoke(name, args);
       const values = typeof result === "number" ? [result] : (result as number[][]).flat();
@@ -75,7 +85,9 @@ await test("Given native R lines, when replayed, then Excel returns equal bits o
     replayed++;
   }
   assert.ok(replayed > 0);
-  console.log(`Excel replayed ${replayed} f64 R lines; callback rows not bound: ${JSON.stringify([...unbound])}`);
+  console.log(
+    `Excel replayed ${replayed} f64 R lines; callback rows not bound: ${JSON.stringify([...unbound])}`,
+  );
 });
 
 await test("Given fixture tables, when read, then headers and absent fields are preserved", async (): Promise<void> => {
@@ -86,7 +98,12 @@ await test("Given fixture tables, when read, then headers and absent fields are 
 });
 
 await test("Given workspace dimensions, when called, then counts and invalid inputs are preserved", (): void => {
-  for (const name of ["lm_work_len", "lm_robust_work_len", "nelder_mead_work_len", "powell_work_len"]) {
+  for (const name of [
+    "lm_work_len",
+    "lm_robust_work_len",
+    "nelder_mead_work_len",
+    "powell_work_len",
+  ]) {
     for (const n of [0, 1, 2, 100]) {
       const args = name.startsWith("lm_") ? [n + 1, n] : [n];
       assert.equal(invoke(name, args), module.f64.call(name, args)[0]);

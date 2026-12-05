@@ -24,7 +24,8 @@ export async function results(): Promise<string[][]> {
   const rows = lines.filter((line: string): boolean => line.startsWith("R\t"));
   assert.equal(lines.at(-1), `END ${rows.length}`);
   assert.ok(rows.length > 0, "native results must contain R lines");
-  return rows.map((line: string): string[] => line.split("\t"))
+  return rows
+    .map((line: string): string[] => line.split("\t"))
     .filter((row: string[]): boolean => row[1] === "f64");
 }
 
@@ -32,15 +33,22 @@ export async function fixtures(): Promise<Record<string, string>[]> {
   const rows: Record<string, string>[] = [];
   for (const folder of ["fixtures", "data"]) {
     const root = new URL(`../../../tests/${folder}/`, import.meta.url);
-    for (const file of (await readdir(root)).filter((name: string): boolean => name.endsWith(".tsv"))) {
-      const lines = (await readFile(new URL(file, root), "utf8")).split(/\r?\n/)
+    for (const file of (await readdir(root)).filter((name: string): boolean =>
+      name.endsWith(".tsv"),
+    )) {
+      const lines = (await readFile(new URL(file, root), "utf8"))
+        .split(/\r?\n/)
         .filter((line: string): boolean => line.length > 0 && !line.startsWith("#"));
       const header = lines.shift()?.split("\t");
       assert.ok(header);
       for (const line of lines) {
         const fields = line.split("\t");
         assert.equal(fields.length, header.length, file);
-        rows.push(Object.fromEntries(header.map((key: string, i: number): [string, string] => [key, fields[i] ?? "-"])));
+        rows.push(
+          Object.fromEntries(
+            header.map((key: string, i: number): [string, string] => [key, fields[i] ?? "-"]),
+          ),
+        );
       }
     }
   }
