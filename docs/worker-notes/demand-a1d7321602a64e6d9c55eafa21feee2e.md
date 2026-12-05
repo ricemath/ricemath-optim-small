@@ -7,3 +7,4 @@ Failing tests recorded; metadata generator and runtime implemented. Fixing manif
 Build emits the repository layout and skips absent wasm explicitly. Mutation test now changes the actual namespace resource, not only the display name.
 Focused tests, strict type check, eslint and prettier pass. Full gate running; adding real wasm runtime registration coverage under mocked Office globals.
 Runtime test covers actual wasm loading, all associations, successful calls and NUM/VALUE errors; trimmed spacing to keep the 400-line limit.
+Gate reached Go lint then failed because staticcheck cache is read-only outside checkout. Retrying with XDG_CACHE_HOME in target; no project rules or tools changed.
