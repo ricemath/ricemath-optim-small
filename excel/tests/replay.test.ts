@@ -47,9 +47,17 @@ function invoke(name: string, args: number[]): unknown {
   return (fn as (...values: unknown[]) => unknown)(...given);
 }
 
-await test("Given wrapper members, when coverage runs, then every non-callback member is bound", (): void => {
+await test("Given wrapper members, when coverage runs, then every non-callback member is bound", async (): Promise<void> => {
   assert.equal(table.length, Object.keys(module.f64).length - 1);
   coverage(functions);
+  const docs = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
+  for (const entry of bound) {
+    assert.equal(
+      docs.split(`@customfunction ${(entry[2] ?? "").toUpperCase()}\n`).length,
+      2,
+      entry[1],
+    );
+  }
   for (const entry of bound) {
     const exports = { ...functions };
     Reflect.deleteProperty(exports, entry[2] ?? "");
