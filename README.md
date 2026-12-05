@@ -1,5 +1,26 @@
 # ricemath-optim-small
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-05 06:15:17 UTC
+Development branch: `dev-001`
+Commits main..dev-001: 69
+Commits to the 500 close: 431
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 69 | 3 | 2 | 1 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- `OPTIM-EXCEL-4-EXCEL-DOCUMENT-EXAMPLE-AND-README`
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
+
 Rust optimization for engineers and scientists: golden-section and Brent scalar minimization,
 Nelder-Mead and Powell derivative-free minimization, and Levenberg-Marquardt nonlinear least squares,
 with caller-defined units for parameters, objective values, and residuals.
