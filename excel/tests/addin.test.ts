@@ -19,15 +19,21 @@ function run(root: string, ...args: string[]): string {
   return result.stdout;
 }
 function fails(root: string, command: string, pattern: RegExp): void {
-  const result = spawnSync(process.execPath, [join(root, "excel/tools/addin.mjs"), command, "--check"], {
-    encoding: "utf8",
-  });
+  const result = spawnSync(
+    process.execPath,
+    [join(root, "excel/tools/addin.mjs"), command, "--check"],
+    {
+      encoding: "utf8",
+    },
+  );
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, pattern);
 }
 await test("Given metadata, when checked, then all 13 functions match JSDoc", (): void => {
   run(sandbox(), "functions-json", "--check");
-  const data = JSON.parse(readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8")) as {
+  const data = JSON.parse(
+    readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
+  ) as {
     functions: { id: string }[];
   };
   assert.equal(data.functions.length, 13);
@@ -40,7 +46,13 @@ await test("Given changed param text, when checked, then the function is named",
   fails(root, "functions-json", /CHOLESKY_FACTOR.*line/);
   writeFileSync(file, original.replace(/@param a .*/, "@param a"));
   fails(root, "functions-json", /cholesky_factor.*param a/i);
-  writeFileSync(file, original.replace("Factors a symmetric positive definite matrix, preserving its upper triangle.", ""));
+  writeFileSync(
+    file,
+    original.replace(
+      "Factors a symmetric positive definite matrix, preserving its upper triangle.",
+      "",
+    ),
+  );
   fails(root, "functions-json", /cholesky_factor.*description/i);
 });
 await test("Given invalid manifest resources or namespace, when checked, then rejected", (): void => {
@@ -57,16 +69,13 @@ await test("Given invalid manifest resources or namespace, when checked, then re
     fails(root, "check-manifest", pattern);
   }
 });
-await test("Given registration, when ready, then exactly the metadata ids associate", async (): Promise<void> => {
-  const ids: string[] = [];
-  Object.assign(globalThis, {
-    Office: { onReady: (ready: () => Promise<void>): Promise<void> => ready() },
-    CustomFunctions: { associate: (id: string): void => { ids.push(id); }, Error, ErrorCode: {} },
-    fetch: (): Promise<Response> => Promise.resolve(new Response(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]))),
-  });
-  // The minimal module cannot initialize the wrapper; map coverage is also checked without Excel.
+await test("Given registration, when mapped, then exactly the metadata ids associate", (): void => {
   const source = readFileSync(new URL("../src/register.ts", import.meta.url), "utf8");
-  const data = JSON.parse(readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8")) as { functions: { id: string }[] };
-  const mapped = [...source.matchAll(/^  ([A-Z0-9_]+): functions\./gm)].map((match): string | undefined => match[1]);
+  const data = JSON.parse(
+    readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
+  ) as { functions: { id: string }[] };
+  const mapped = [...source.matchAll(/^  ([A-Z0-9_]+): functions\./gm)].map(
+    (match): string | undefined => match[1],
+  );
   assert.deepEqual(mapped.sort(), data.functions.map((fn): string => fn.id).sort());
 });
