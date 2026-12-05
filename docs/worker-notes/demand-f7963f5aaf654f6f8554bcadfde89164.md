@@ -9,3 +9,4 @@ The rerun reached Go static analysis with writable caches after repeating the ea
 Go static analysis reported zero issues and Go race tests passed. The full gate is progressing through cross builds; waiting for binding and XLL checks.
 C smoke (265 checks), Python (198 tests), Perl (509 tests), Octave, and all 10 Excel Node tests passed. The gate reached the XLL Windows cross-build; remaining checks are XLL analysis and Wine harness.
 XLL cross-build, clang-tidy and cppcheck passed. Wine failed before loading the harness because /run/user/1000 is read-only; rerunning with a writable XDG_RUNTIME_DIR under target/.
+Final full gate rerun uses writable cache and runtime directories only as environment variables; repository configuration is unchanged.
