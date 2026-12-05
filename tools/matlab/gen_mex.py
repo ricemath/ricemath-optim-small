@@ -224,7 +224,9 @@ def callbacks() -> list[str]:
             vector = kind in {"vec", "jac"}
             args = f"{typ} x" if kind == "fn1" else f"const {typ} *x, size_t n"
             args += f", {typ} *out, size_t count" if vector else ""
-            lines += [f"static {'void' if vector else typ} rm_cb_{kind}{suffix}({args}, void *ctx)",
+            lines += ["/* The C callback ABI requires void *ctx, even when only read. */",
+                      "// cppcheck-suppress constParameterCallback",
+                      f"static {'void' if vector else typ} rm_cb_{kind}{suffix}({args}, void *ctx)",
                       "{", f"    mxArray *a = rm_callback(ctx, {slot}, " +
                       ("&x, 1" if kind == "fn1" else "x, n") +
                       (", count);" if vector else ", 1);")]
