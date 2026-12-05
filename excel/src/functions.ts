@@ -53,3 +53,163 @@ export function cholesky_inverse(l: number[][], n: number, out: number[][]): num
     return column(engine().f64.choleskyInverse(n, range(l, n * n, "l")));
   });
 }
+
+/**
+ * Updates a lower factor for L L^T + v v^T and overwrites the vector.
+ * @customfunction CHOLESKY_RANK1_UPDATE
+ * @param l Lower factor in factor units, row by row; at least n*n entries, positive pivots.
+ * @param n Dimensionless integer, 1..4294967295.
+ * @param v Finite vector in factor units; at least n entries, row by row.
+ * @returns One row: factor entries in factor units, then modified v entries in factor units.
+ */
+export function cholesky_rank1_update(l: number[][], n: number, v: number[][]): number[][] {
+  return call((): number[][] => {
+    const result = engine().f64.choleskyRank1Update(
+      dimension(n),
+      range(l, n * n, "l"),
+      range(v, n, "v"),
+    );
+    return [[...result.factor, ...result.v]];
+  });
+}
+
+/**
+ * Computes the covariance scaled by twice the cost divided by m minus n.
+ * @customfunction COVARIANCE
+ * @param jac Jacobian in residual units per parameter unit; at least m*n row-major entries.
+ * @param m Dimensionless residual count, integer n+1..4294967295.
+ * @param n Dimensionless parameter count, integer 1..4294967295.
+ * @param cost Half the squared residual norm, finite and nonnegative, in squared residual units.
+ * @param cov Output-space range in parameter-product units; at least n*n entries, values ignored.
+ * @param work Scratch-space range in caller units; at least n*n+n entries, values ignored.
+ * @returns Covariance in parameter-product units, row by row as a column.
+ */
+export function covariance(
+  jac: number[][],
+  m: number,
+  n: number,
+  cost: number,
+  cov: number[][],
+  work: number[][],
+): number[][] {
+  return call((): number[][] => {
+    dimension(m);
+    dimension(n);
+    range(cov, n * n, "cov");
+    range(work, n * n + n, "work");
+    return column(engine().f64.covariance(m, n, cost, range(jac, m * n, "jac")));
+  });
+}
+
+/**
+ * Computes the unscaled inverse normal matrix for known residual standard deviations.
+ * @customfunction COVARIANCE_UNSCALED
+ * @param jac Jacobian in residual units per parameter unit; at least m*n row-major entries.
+ * @param m Dimensionless residual count, integer n..4294967295.
+ * @param n Dimensionless parameter count, integer 1..4294967295.
+ * @param cov Output-space range in inverse normal-matrix units; at least n*n entries, values ignored.
+ * @param work Scratch-space range in caller units; at least n*n+n entries, values ignored.
+ * @returns Unscaled covariance in inverse normal-matrix units, row by row as a column.
+ */
+export function covariance_unscaled(
+  jac: number[][],
+  m: number,
+  n: number,
+  cov: number[][],
+  work: number[][],
+): number[][] {
+  return call((): number[][] => {
+    dimension(m);
+    dimension(n);
+    range(cov, n * n, "cov");
+    range(work, n * n + n, "work");
+    return column(engine().f64.covarianceUnscaled(m, n, range(jac, m * n, "jac")));
+  });
+}
+
+/**
+ * Takes the square roots of covariance diagonal entries.
+ * @customfunction STANDARD_ERRORS
+ * @param cov Covariance in parameter-product units; at least n*n row-major entries, finite nonnegative diagonal.
+ * @param n Dimensionless parameter count, integer 1..4294967295.
+ * @param se Output-space range in parameter units; at least n entries, values ignored.
+ * @returns Standard errors in parameter units, as a column.
+ */
+export function standard_errors(cov: number[][], n: number, se: number[][]): number[][] {
+  return call((): number[][] => {
+    dimension(n);
+    range(se, n, "se");
+    return column(engine().f64.standardErrors(n, range(cov, n * n, "cov")));
+  });
+}
+
+/**
+ * Normalizes covariance entries to correlations with unit diagonal.
+ * @customfunction CORRELATION
+ * @param cov Covariance in parameter-product units; at least n*n row-major entries, finite positive diagonal.
+ * @param n Dimensionless parameter count, integer 1..4294967295.
+ * @param corr Output-space range, dimensionless; at least n*n entries, values ignored.
+ * @returns Dimensionless correlations, row by row as a column.
+ */
+export function correlation(cov: number[][], n: number, corr: number[][]): number[][] {
+  return call((): number[][] => {
+    dimension(n);
+    range(corr, n * n, "corr");
+    return column(engine().f64.correlation(n, range(cov, n * n, "cov")));
+  });
+}
+
+function workspaceDimension(n: number): number {
+  dimension(n === 0 ? 1 : n);
+  return n;
+}
+
+function count(value: number | bigint): number | string {
+  return typeof value === "bigint" ? value.toString() : value;
+}
+
+/**
+ * Returns the workspace length for Levenberg-Marquardt.
+ * @customfunction LM_WORK_LEN
+ * @param m Dimensionless residual count, integer 0..4294967295.
+ * @param n Dimensionless parameter count, integer 0..4294967295.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function lm_work_len(m: number, n: number): number | string {
+  return call((): number | string =>
+    count(engine().f64.lmWorkLen(workspaceDimension(m), workspaceDimension(n))),
+  );
+}
+
+/**
+ * Returns the workspace length for robust Levenberg-Marquardt.
+ * @customfunction LM_ROBUST_WORK_LEN
+ * @param m Dimensionless residual count, integer 0..4294967295.
+ * @param n Dimensionless parameter count, integer 0..4294967295.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function lm_robust_work_len(m: number, n: number): number | string {
+  return call((): number | string =>
+    count(engine().f64.lmRobustWorkLen(workspaceDimension(m), workspaceDimension(n))),
+  );
+}
+
+/**
+ * Returns the workspace length for the Nelder-Mead simplex method.
+ * @customfunction NELDER_MEAD_WORK_LEN
+ * @param n Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function nelder_mead_work_len(n: number): number | string {
+  return call((): number | string => count(engine().f64.nelderMeadWorkLen(workspaceDimension(n))));
+}
+
+/**
+ * Returns the workspace length for Powell's direction-set method.
+ * @customfunction POWELL_WORK_LEN
+ * @param n Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function powell_work_len(n: number): number | string {
+  return call((): number | string => count(engine().f64.powellWorkLen(workspaceDimension(n))));
+}
