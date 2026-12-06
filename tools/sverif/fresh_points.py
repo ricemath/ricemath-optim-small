@@ -8,9 +8,10 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
-def reference(fn: str, p: float, q: float, dtype: type, fo: object) -> tuple:
+def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple:
     """Evaluate scalar-family definitions and independent derivative/root routes."""
     mp, np = fo.mp, fo.np
     scipy = importlib.import_module("scipy")
