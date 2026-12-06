@@ -33,7 +33,8 @@ end
 %!     elseif k == 3
 %!       assert(~isempty(strfind(err.message, 'limit reached after')));
 %!     else
-%!       assert(err.index, uint64(0)); assert(err.message, 'matrix not positive definite at column 0');
+%!       assert(err.index, uint64(0));
+%!       assert(err.message, 'matrix not positive definite at column 0');
 %!     end
 %!   end
 %! end

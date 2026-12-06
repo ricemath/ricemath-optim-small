@@ -28,7 +28,8 @@ function test_replay()
         end
         count = count + 1;
         id = str2double(row{3});
-        [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator, row{16});
+        name = row{16};
+        [args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
         seen(id + 1, 1 + strcmp(row{2}, 'f32')) = 1;
         try
             compare(row, name, args, evaluations);
@@ -58,10 +59,7 @@ function compare(row, name, args, evaluations)
     else
         assert(isempty(r));
         assert(err.status, status);
-        field = row{8};
-        if strcmp(field, '-')
-            field = '';
-        end
+        field = strrep(row{8}, '-', '');
         assert(err.field, field);
         assert(err.set, str2double(row{9}));
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
@@ -128,7 +126,7 @@ function v = flatten(r, name)
     end
 end
 
-function [name, args, evaluations] = arguments(id, a, problem, precision, evaluator, name)
+function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
     cls = 'double';
     if strcmp(precision, 'f32')
         cls = 'single';
@@ -184,7 +182,7 @@ function args = other_arguments(id, a, cls, fun, res, jac)
         if id == 5
             args{end + 1} = a(3);
         end
-    elseif any(id == [12 13 14 25 30 31])
+    elseif any(id == [12 13 14 25 30 31 32])
         args = num2cell(double(a));
     elseif id == 24
         n = double(a(4));
@@ -199,8 +197,6 @@ function args = other_arguments(id, a, cls, fun, res, jac)
                 options(a(2:8))};
     elseif id == 29
         args = {cls};
-    elseif id == 32
-        args = {};
     else
         args = {a(2:end), double(a(1))};
     end
