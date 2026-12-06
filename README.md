@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-05 18:29:36 UTC
+Updated: 2026-12-06 05:50:28 UTC
 Development branch: `dev-001`
-Commits main..dev-001: 70
-Commits to the 500 close: 430
+Commits main..dev-001: 73
+Commits to the 500 close: 427
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 70 | 3 | 2 | 1 |
+| 73 | 3 | 2 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `OPTIM-EXCEL-4-EXCEL-DOCUMENT-EXAMPLE-AND-README`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -138,6 +138,7 @@ The crate `wasm/` builds a WebAssembly module with a small JavaScript wrapper th
 It is not published. How to build it and call it from Node: [docs/wasm.md](docs/wasm.md).
 
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 
 ## Python
 
