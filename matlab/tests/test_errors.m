@@ -1,0 +1,23 @@
+% TEST_ERRORS  C statuses have throwing and two-output forms in both precisions.
+%   Copyright (c) 2026 Kevin J. Rice
+
+%!test
+%! % Given each fixture error kind, when called in either form, then details agree.
+%! for cls = {'double', 'single'}
+%!   cast = str2func(cls{1}); o = ricemath.optimsmall.options_default(cls{1});
+%!   o.max_evals = cast(1);
+%!   calls = {@() ricemath.optimsmall.cholesky_factor(cast([1; 2]), 2), ...
+%!            @() ricemath.optimsmall.golden(@(x) NaN, cast(0), cast(1), o), ...
+%!            @() ricemath.optimsmall.golden(@(x) cast(1000), cast(0), cast(4), o), ...
+%!            @() ricemath.optimsmall.cholesky_factor(cast(-1), 1)};
+%!   kinds = {'invalid_input', 'non_finite_value', 'iteration_limit', ...
+%!            'not_positive_definite'};
+%!   for k = 1:numel(calls)
+%!     [r, err] = calls{k}(); assert(isempty(r)); thrown = [];
+%!     assert(err.kind_name, kinds{k}); assert(mod(err.status, 256), k);
+%!     try calls{k}(); catch thrown; end
+%!     assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
+%!     assert(thrown.message, err.message); fields = {'field', 'found', 'best', 'index'};
+%!     assert(isfield(err, fields{k}));
+%!   end
+%! end

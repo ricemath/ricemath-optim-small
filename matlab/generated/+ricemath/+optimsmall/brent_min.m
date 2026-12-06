@@ -1,4 +1,4 @@
-function result = brent_min(f, a, b, options)
+function [result, err] = brent_min(f, a, b, options)
     % BRENT_MIN  Minimizes by Brent's method.
     %   RESULT = ricemath.optimsmall.brent_min(f, a, b, options)
     %
@@ -9,11 +9,16 @@ function result = brent_min(f, a, b, options)
     %     options: real number
     %   Outputs:
     %     result: column vector, or result struct including the best x column vector
+    %     err: C error detail, or [] on success
     %   Errors:
     %     ricemath:optimsmall:invalid_input: bad argument or sizes that differ
     %     ricemath:optimsmall:<kind name>: a C status
     %
     %   Copyright (c) 2026 Kevin J. Rice
 
-    result = ricemath_optimsmall_call('brent_min', f, a, b, options);
+    if nargout < 2
+        result = ricemath_optimsmall_call('brent_min', f, a, b, options);
+    else
+        [result, err] = ricemath_optimsmall_call('brent_min', f, a, b, options);
+    end
 end

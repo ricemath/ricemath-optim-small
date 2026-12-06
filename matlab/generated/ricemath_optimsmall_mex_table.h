@@ -154,9 +154,9 @@ static mxArray *rm_slice_golden(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
         mxSetField(answer, 0, "lo", rm_number((double)result.lo, single));
         mxSetField(answer, 0, "hi", rm_number((double)result.hi, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         return answer;
     }
     else {
@@ -182,9 +182,9 @@ static mxArray *rm_slice_golden(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "value", rm_number(result.value, single));
         mxSetField(answer, 0, "lo", rm_number(result.lo, single));
         mxSetField(answer, 0, "hi", rm_number(result.hi, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         return answer;
     }
 }
@@ -214,9 +214,9 @@ static mxArray *rm_slice_brent_min(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
         mxSetField(answer, 0, "lo", rm_number((double)result.lo, single));
         mxSetField(answer, 0, "hi", rm_number((double)result.hi, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         return answer;
     }
     else {
@@ -242,9 +242,9 @@ static mxArray *rm_slice_brent_min(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "value", rm_number(result.value, single));
         mxSetField(answer, 0, "lo", rm_number(result.lo, single));
         mxSetField(answer, 0, "hi", rm_number(result.hi, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         return answer;
     }
 }
@@ -276,7 +276,7 @@ static mxArray *rm_slice_bracket_min(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "fa", rm_number((double)result.fa, single));
         mxSetField(answer, 0, "fb", rm_number((double)result.fb, single));
         mxSetField(answer, 0, "fc", rm_number((double)result.fc, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         return answer;
     }
     else {
@@ -304,7 +304,7 @@ static mxArray *rm_slice_bracket_min(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "fa", rm_number(result.fa, single));
         mxSetField(answer, 0, "fb", rm_number(result.fb, single));
         mxSetField(answer, 0, "fc", rm_number(result.fc, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         return answer;
     }
 }
@@ -495,10 +495,10 @@ static mxArray *rm_slice_nelder_mead(const mxArray **a, int single, int *status,
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -526,10 +526,10 @@ static mxArray *rm_slice_nelder_mead(const mxArray **a, int single, int *status,
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -561,10 +561,10 @@ static mxArray *rm_slice_powell(const mxArray **a, int single, int *status,
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -592,10 +592,10 @@ static mxArray *rm_slice_powell(const mxArray **a, int single, int *status,
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -628,10 +628,10 @@ static mxArray *rm_slice_levenberg_marquardt(const mxArray **a, int single, int 
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -660,10 +660,10 @@ static mxArray *rm_slice_levenberg_marquardt(const mxArray **a, int single, int 
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -696,10 +696,10 @@ static mxArray *rm_slice_levenberg_marquardt_fd(const mxArray **a, int single, i
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -728,10 +728,10 @@ static mxArray *rm_slice_levenberg_marquardt_fd(const mxArray **a, int single, i
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -1058,10 +1058,10 @@ static mxArray *rm_slice_levenberg_marquardt_weighted(const mxArray **a, int sin
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_weights);
@@ -1093,10 +1093,10 @@ static mxArray *rm_slice_levenberg_marquardt_weighted(const mxArray **a, int sin
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_weights);
@@ -1132,10 +1132,10 @@ static mxArray *rm_slice_levenberg_marquardt_robust(const mxArray **a, int singl
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -1166,10 +1166,10 @@ static mxArray *rm_slice_levenberg_marquardt_robust(const mxArray **a, int singl
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
@@ -1205,10 +1205,10 @@ static mxArray *rm_slice_nelder_mead_bounded(const mxArray **a, int single, int 
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_lower);
@@ -1242,10 +1242,10 @@ static mxArray *rm_slice_nelder_mead_bounded(const mxArray **a, int single, int 
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_lower);
@@ -1283,10 +1283,10 @@ static mxArray *rm_slice_powell_bounded(const mxArray **a, int single, int *stat
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number((double)result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_lower);
@@ -1320,10 +1320,10 @@ static mxArray *rm_slice_powell_bounded(const mxArray **a, int single, int *stat
         const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
         mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
         mxSetField(answer, 0, "value", rm_number(result.value, single));
-        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, single));
-        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, single));
-        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, single));
-        mxSetField(answer, 0, "stop", rm_number((double)result.stop, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
         (void)mxAddField(answer, "x");
         mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_lower);
