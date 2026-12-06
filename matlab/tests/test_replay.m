@@ -9,8 +9,7 @@ function test_replay()
     cargo = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
              fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small-wasm ' ...
              '--example fixture_results -- '];
-    text = run([cargo '--details']);
-    lines = strsplit(strtrim(text), '\n');
+    lines = strsplit(strtrim(run([cargo '--details'])), '\n');
     evaluator = callbacks(root, cargo);
     assert(numel(lines) >= numel(base));
     assert(strcmp(base{end}, sprintf('END %d', numel(base) - 1)));
@@ -24,14 +23,13 @@ function test_replay()
         if k < numel(base)
             assert(strncmp(lines{k}, base{k}, numel(base{k})));
         end
-        id = str2double(row{3});
-        name = row{16};
-        [args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
-        seen(id + 1, 1 + strcmp(row{2}, 'f32')) = 1;
+        seen(str2double(row{3}) + 1, 1 + strcmp(row{2}, 'f32')) = 1;
         try
-            compare(row, name, args, evaluations);
+            [args, evaluations] = arguments(str2double(row{3}), decode(row{5}), ...
+                                            row{4}, row{2}, evaluator);
+            compare(row, row{16}, args, evaluations);
         catch err
-            differences{end + 1} = sprintf('line %d, %s: %s', k, name, err.message);
+            differences{end + 1} = sprintf('line %d, %s: %s', k, row{16}, err.message);
         end
     end
     count = numel(lines) - 1;
@@ -60,14 +58,12 @@ function compare(row, name, args, evaluations)
         assert(err.field, strrep(row{8}, '-', ''));
         assert(err.set, str2double(row{9}));
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
-        for k = 1:5
-            assert(isfield(err, fields{k}), logical(bitget(err.set, k)));
-            if bitget(err.set, k)
-                if k < 4
-                    assert(err.(fields{k}), uint64(str2double(row{9 + k})));
-                else
-                    assert(num2hex(err.(fields{k})), row{9 + k});
-                end
+        assert(ismember(fields, fieldnames(err)), logical(bitget(err.set, 1:5)));
+        for k = find(bitget(err.set, 1:5))
+            if k < 4
+                assert(err.(fields{k}), uint64(str2double(row{9 + k})));
+            else
+                assert(num2hex(err.(fields{k})), row{9 + k});
             end
         end
         assert(err.reason, row{15});
