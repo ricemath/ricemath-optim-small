@@ -1,7 +1,9 @@
 //! Native results of supported base and matrix fixture rows: `R` lines, then `END <count>`.
 //! Columns: type, function, problem, arguments, results (16 hex digits of `to_bits`), status, detail field.
 use core::cell::Cell;
+use core::ffi::CStr;
 use ricemath_optim_small::{Float, Options};
+use ricemath_optim_small_capi as c;
 use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::Write;
 
@@ -314,15 +316,54 @@ fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
             })
         })
 }
+fn additional() -> impl Iterator<Item = (bool, &'static str, Call)> {
+    [false, true].into_iter().flat_map(|single| {
+        let o = precision!(single, row_options(&|_| "-"));
+        macro_rules! coverage { ($(($func:expr, $args:expr, $problem:expr, $error:expr)),* $(,)?) => {
+            vec![$((single, "binding coverage", Call {
+                func: $func, args: $args, problem: $problem, error: $error,
+            })),*]
+        }; }
+        coverage![
+            (12, vec![3.0], "-", None), (13, vec![3.0], "-", None),
+            (14, vec![3.0, 2.0], "-", None), (25, vec![3.0, 2.0], "-", None),
+            (15, vec![0.0; 4], "sphere3", None), (16, vec![0.0; 2], "parabola", None),
+            (17, vec![0.0; 4], "sphere3", None),
+            (24, cat!([0.0, 1.0, 2.0, 2.0, 1.0, 1.0], &o), "rosen_ls", Some("InvalidInput")),
+            (26, cat!([0.0, 1.0, 2.0, 0.0, 1.0], &o), "rosen_ls", Some("InvalidInput")),
+            (27, cat!([0.0], &o, [0.0, 0.0]), "sphere3", Some("InvalidInput")),
+            (28, cat!([0.0], &o, [0.0, 0.0]), "sphere3", Some("InvalidInput")),
+            (29, vec![], "-", None), (30, vec![513.0], "-", None),
+            (31, vec![513.0], "-", None), (32, vec![], "-", None),
+        ]
+    })
+}
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
-    invoke(single, c.func, &c.args, buf)
+    buf.clear();
+    match c.func {
+        29 => buf.extend(precision!(single, row_options(&|_| "-"))),
+        30 => buf.push(f64::from(c::rm_optimsmall_error_kind(513))),
+        31 | 32 => {
+            let ptr = match c.func {
+                31 => c::rm_optimsmall_error_kind_name(513),
+                _ => c::rm_optimsmall_version(),
+            };
+            // SAFETY: metadata exports return static nul-terminated strings.
+            let text = unsafe { CStr::from_ptr(ptr) };
+            buf.extend(text.to_bytes().iter().copied().map(f64::from));
+        }
+        _ => return invoke(single, c.func, &c.args, buf),
+    }
+    Ok(())
 }
 fn run() -> Result<(), String> {
     let mut out = std::io::stdout().lock();
+    let details = std::env::args().any(|a| a == "--details");
     let mut count = 0_usize;
     let mut buf = Vec::new();
-    for (single, line, c) in entries() {
+    let extra = additional().filter(|_| details);
+    for (single, line, c) in entries().chain(extra) {
         let result = execute(single, &c, &mut buf);
         if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
             continue; // caller buffer lengths need the wire extension
@@ -338,7 +379,7 @@ fn run() -> Result<(), String> {
             {
                 let detail = f.detail();
                 // SAFETY: detail.field is a live, nul-terminated C character array.
-                let field = unsafe { core::ffi::CStr::from_ptr(detail.field.as_ptr()) };
+                let field = unsafe { CStr::from_ptr(detail.field.as_ptr()) };
                 (detail.code, field.to_string_lossy().into_owned())
             }
             (r, e) => return Err(format!("{line}: got {r:?}, row error {e:?}")),
@@ -346,16 +387,73 @@ fn run() -> Result<(), String> {
         let field = if field.is_empty() { "-".into() } else { field };
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
+        let tail = if details {
+            let meta = "options_default,error_kind,error_kind_name,version".split(',');
+            let name = FUNCTION_NAMES
+                .iter()
+                .filter_map(|n| n.to_str().ok())
+                .chain(meta)
+                .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
+                .unwrap_or("unknown");
+            let detail = if let Err(Fault::Core(f)) = &result {
+                let d = f.detail();
+                // SAFETY: the C detail contains a nul-terminated reason array.
+                let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
+                let counts = [u64::from(d.set), d.expected, d.found, d.index]
+                    .map(|n| n.to_string())
+                    .join("\t");
+                let values = hex(&[d.expected_value, d.found_value]).replace(',', "\t");
+                format!("{counts}\t{values}\t{}", reason.to_string_lossy())
+            } else {
+                "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
+            };
+            format!("\t{detail}\t{name}")
+        } else {
+            String::new()
+        };
         writeln!(
             out,
-            "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}"
+            "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}{tail}"
         )
         .map_err(|e| e.to_string())?;
         count += 1;
     }
     writeln!(out, "END {count}").map_err(|e| e.to_string())
 }
+fn callback_source() -> String {
+    let text = include_str!("fixture_results.rs");
+    let (_, body) = text.split_once("const EXP_Y").unwrap_or_default();
+    let (body, _) = body.split_once("std::thread_local!").unwrap_or_default();
+    [
+        "use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y",
+        body,
+        r#"fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
+ let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
+ let mut y = vec![T::ZERO; out.len()];
+ match mode { 1 => resid(p, &x, &mut y), 2 => jac(p, &x, &mut y),
+ 3 => y[0] = T::from_len(rows_of(p)),
+ _ => y[0] = if x.len()==1 {scalar(p,x[0])} else {nvar(p,&x)} }
+ for (a,b) in out.iter_mut().zip(y) { *a=b.to_f64(); }
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
+ single: i32, x: *const f64, n: usize, out: *mut f64, m: usize) {
+ // SAFETY: the gateway owns the C string and both arrays.
+ let p = unsafe { CStr::from_ptr(p).to_str().unwrap() };
+ // SAFETY: the gateway owns disjoint arrays of n readable and m writable elements.
+ let (x,out) = unsafe {
+   (std::slice::from_raw_parts(x,n), std::slice::from_raw_parts_mut(out,m)) };
+ if single != 0 {evaluate::<f32>(p,mode,x,out)} else {evaluate::<f64>(p,mode,x,out)}
+}
+"#,
+    ]
+    .concat()
+}
 fn main() -> Result<(), String> {
+    if std::env::args().any(|a| a == "--callback-source") {
+        return write!(std::io::stdout().lock(), "{}", callback_source())
+            .map_err(|e| e.to_string());
+    }
     run()
 }
 

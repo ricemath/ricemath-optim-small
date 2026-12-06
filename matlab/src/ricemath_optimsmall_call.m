@@ -1,9 +1,6 @@
-function result = ricemath_optimsmall_call(name, varargin)
-    % RICEMATH_OPTIMSMALL_CALL  Call one function of the C library through the MEX gateway.
-    %   A trailing 'single' or 'double' selects the f32 or the f64 export; a single input
-    %   selects the f32 export. Errors: ricemath:optimsmall:invalid_input, or
-    %   ricemath:optimsmall:<kind name> for a C status.
-    %
+function [result, err] = ricemath_optimsmall_call(name, varargin)
+    % RICEMATH_OPTIMSMALL_CALL  Call the C library through the MEX gateway.
+    %   Single inputs or a trailing 'single' select f32; 'double' selects f64.
     %   Copyright (c) 2026 Kevin J. Rice
     id = 'ricemath:optimsmall:invalid_input';
     use_single = 0;
@@ -31,14 +28,62 @@ function result = ricemath_optimsmall_call(name, varargin)
         args{k} = double(args{k});
     end
     try
-        result = ricemath_optimsmall_mex('call', name, double(use_single), args{:});
-    catch err
+        [result, detail] = ricemath_optimsmall_mex('call', name, double(use_single), args{:});
+    catch thrown
         for k = 1:numel(checks)
             checks{k}();
         end
-        rethrow(err);
+        rethrow(thrown);
     end
     for k = 1:numel(checks)
         checks{k}();
+    end
+    err = [];
+    if detail.status == 0
+        return
+    end
+    err = describe(detail, result, nargout);
+    result = [];
+end
+
+function err = describe(detail, result, outputs)
+    err = detail;
+    err.kind_name = ricemath.optimsmall.error_kind_name(detail.status);
+    names = {'expected', 'found', 'index', 'expected_value', 'found_value'};
+    err = rmfield(err, names(~logical(bitget(detail.set, 1:5))));
+    switch mod(detail.status, 256)
+        case 1
+            message = sprintf('invalid input %s: %s', detail.field, detail.reason);
+        case 2
+            message = sprintf('non-finite function value at the start (%d evaluations)', ...
+                              detail.found);
+        case 3
+            err.best = result;
+            if isfield(result, 'fb')
+                result.value = result.fb;
+                result.iterations = detail.found;
+            end
+            message = sprintf(['limit reached after %d iterations and %d evaluations, ' ...
+                               'best value %s'], result.iterations, result.evaluations, ...
+                              number_text(result.value));
+        case 4
+            message = sprintf('matrix not positive definite at column %d', detail.index);
+        otherwise
+            message = detail.reason;
+    end
+    err.message = message;
+    if outputs < 2
+        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
+    end
+end
+
+function text = number_text(value)
+    text = sprintf('%.17g', double(value));
+    for digits = 1:16
+        candidate = sprintf('%.*g', digits, double(value));
+        parsed = cast(str2double(candidate), class(value));
+        if numel(candidate) < numel(text) && strcmp(num2hex(parsed), num2hex(value))
+            text = candidate;
+        end
     end
 end
