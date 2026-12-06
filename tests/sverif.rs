@@ -1,0 +1,173 @@
+//! Independent SVERIF probes and reproducible failures; oracle data is generated.
+mod common;
+use ricemath_optim_small::Float;
+#[test]
+fn fresh_oracle_both_types() {
+    check::<f64>(false);
+    check::<f32>(false);
+}
+fn check<T: Float>(extreme: bool) {
+    for line in include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .skip(1)
+    {
+        let c: Vec<_> = line.split('\t').collect();
+        if c[1]
+            != if T::MANTISSA_DIGITS == 53 {
+                "f64"
+            } else {
+                "f32"
+            }
+        {
+            continue;
+        }
+        if (c[0] == "correlation_extreme") != extreme {
+            continue;
+        }
+        let number = |i: usize| c[i].parse::<f64>().unwrap();
+        let (p, q) = (T::from_f64(number(2)), T::from_f64(number(3)));
+        let actual = run(c[0], p, q).to_f64();
+        let (oracle, bound) = (number(4), number(6));
+        assert!((actual - oracle).abs() <= bound, "{line}: got {actual}");
+        if c[5] != "-" {
+            let cross = number(5);
+            assert!(
+                (actual - cross).abs() <= bound + (cross - oracle).abs(),
+                "{line}"
+            );
+        }
+    }
+}
+macro_rules! first {
+    ($a:ident; $call:expr) => {{
+        $call.unwrap();
+        $a[0]
+    }};
+}
+fn run<T: Float>(name: &str, p: T, q: T) -> T {
+    use ricemath_optim_small::diff::*;
+    use ricemath_optim_small::{bracket_min, brent_min, golden};
+    let options = options::<T>();
+    let f = |x: T| (x - p) * (x - p);
+    let mut out = [p; 4];
+    match name {
+        "golden" => golden(f, p - T::TWO, p + T::TWO, &options).unwrap().x,
+        "brent_min" => brent_min(f, p - T::TWO, p + T::TWO, &options).unwrap().x,
+        "bracket_min" => {
+            let b = bracket_min(f, p - T::TWO, p - T::ONE, &options).unwrap();
+            assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
+            assert!(b.fb <= b.fa && b.fb <= b.fc);
+            assert_eq!(b.fb, f(b.b));
+            T::ZERO
+        }
+        "gradient_fd" => first!(out; gradient_fd(|v|v[0]*v[0],&mut [p],&mut out)),
+        "gradient_richardson" => first!(out; gradient_richardson(|v|v[0]*v[0],&mut [p],&mut out)),
+        "derivative_richardson" => derivative_richardson(|v| v * v, p).unwrap().0,
+        "jacobian_fd" => {
+            first!(out; jacobian_fd(|v,r|r[0]=v[0]*v[0],&mut [p],&[p*p],&mut out,&mut [T::ZERO]))
+        }
+        "hessian_fd" => first!(out; hessian_fd(|v|v[0]*v[0],&mut [p],&mut out)),
+        _ => matrix_or_fit(name, p, q),
+    }
+}
+fn options<T: Float>() -> ricemath_optim_small::Options<T> {
+    let mut o = ricemath_optim_small::Options::default();
+    o.xtol_abs = T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e-7 } else { 1e-4 });
+    o.xtol_rel = o.xtol_abs;
+    o
+}
+fn matrix_or_fit<T: Float>(name: &str, p: T, q: T) -> T {
+    use ricemath_optim_small::{covariance::*, linalg::*};
+    let mut out = [p; 4];
+    let mut work = [T::ZERO; 2];
+    match name {
+        "cholesky_factor" => first!(out; cholesky_factor(&mut out,1)),
+        "cholesky_solve" => {
+            out[0] = q;
+            first!(out; cholesky_solve(&[p],1,&mut out))
+        }
+        "cholesky_logdet" => cholesky_logdet(&[p], 1).unwrap(),
+        "cholesky_inverse" => first!(out; cholesky_inverse(&[p],1,&mut out)),
+        "cholesky_rank1_update" => first!(out; cholesky_rank1_update(&mut out,1,&mut [q])),
+        "covariance" => first!(out; covariance(&[p;3],3,1,q,&mut out,&mut work)),
+        "covariance_unscaled" => first!(out; covariance_unscaled(&[p;3],3,1,&mut out,&mut work)),
+        "standard_errors" => first!(out; standard_errors(&[p],1,&mut out)),
+        "correlation_extreme" => {
+            correlation(&[p, q, q, p], 2, &mut out).unwrap();
+            out[1]
+        }
+        "correlation" => first!(out; correlation(&[p],1,&mut out)),
+        _ => fit(name, p, q),
+    }
+}
+fn fit<T: Float>(name: &str, p: T, q: T) -> T {
+    use ricemath_optim_small::{lm::*, nelder_mead::*, powell::*};
+    let o = options::<T>();
+    let mut x = [q];
+    let mut w = [T::ZERO; 64];
+    let f = |v: &[T]| (v[0] - p) * (v[0] - p);
+    let r = |v: &[T], r: &mut [T]| r.fill(v[0] - p);
+    let j = |_: &[T], j: &mut [T]| j.fill(T::ONE);
+    let (lo, hi) = ([p - T::ONE], [p + T::ONE]);
+    match name {
+        "nelder_mead" => first!(x; nelder_mead(f,&mut x,&o,&mut w)),
+        "powell" => first!(x; powell(f,&mut x,&o,&mut w)),
+        "nelder_mead_bounded" => first!(x; nelder_mead_bounded(f,&mut x,&lo,&hi,&o,&mut w)),
+        "powell_bounded" => first!(x; powell_bounded(f,&mut x,&lo,&hi,&o,&mut w)),
+        "levenberg_marquardt" => first!(x; levenberg_marquardt(r,j,&mut x,3,&o,&mut w)),
+        "levenberg_marquardt_fd" => first!(x; levenberg_marquardt_fd(r,&mut x,3,&o,&mut w)),
+        "levenberg_marquardt_weighted" => {
+            first!(x; levenberg_marquardt_weighted(r,j,&[p,q,T::ONE],&mut x,3,&o,&mut w))
+        }
+        "levenberg_marquardt_robust" => {
+            for loss in [
+                Loss::Linear,
+                Loss::SoftL1,
+                Loss::Huber,
+                Loss::Cauchy,
+                Loss::Arctan,
+            ] {
+                x[0] = q;
+                first!(x; levenberg_marquardt_robust(r,j,loss,T::ONE,&mut x,3,&o,&mut w));
+                assert!((x[0] - p).abs() <= T::TWO * o.xtol_abs * (T::ONE + p));
+            }
+            x[0]
+        }
+        _ => {
+            let n = format!("{:.0}", (p.to_f64() * 4.0).floor())
+                .parse::<usize>()
+                .unwrap()
+                + 1;
+            T::from_len(match name {
+                "nelder_mead_work_len" => nelder_mead_work_len(n),
+                "powell_work_len" => powell_work_len(n),
+                "lm_work_len" => lm_work_len(3, n),
+                "lm_robust_work_len" => lm_robust_work_len(3, n),
+                _ => panic!("unknown function {name}"),
+            })
+        }
+    }
+}
+#[test]
+#[ignore = "SVERIF F1: correlation overflows for finite large diagonal products"]
+fn sverif_f1_correlation_large_diagonals() {
+    check::<f64>(true);
+}
+#[test]
+#[ignore = "SVERIF F1: correlation underflows or overflows finite diagonal products"]
+fn sverif_f1_correlation_f32() {
+    check::<f32>(true);
+}
+#[test]
+fn fixture_route_guard() {
+    common::replay::<f64, _>("cholesky_solve", |c| {
+        let (n, mut a, mut b) = c.cholesky();
+        ricemath_optim_small::cholesky_factor(&mut a, n)?;
+        ricemath_optim_small::cholesky_solve(&a, n, &mut b)?;
+        Ok(common::Outcome {
+            values: b,
+            evals: None,
+        })
+    });
+}
