@@ -109,24 +109,17 @@ static int rm_arg_ok(char kind, double x)
     const double hi = (kind == 'i') ? 2147483647.0 : 4294967295.0;
     return kind == 'd' || (x >= ((kind == 'i') ? -hi - 1.0 : 0.0) && x <= hi && floor(x) == x);
 }
-static int rm_call_one(const rm_entry *e, const double *a, int single, rm_value *v)
+static int rm_call_one(const rm_entry *e, const double *a, int single, rm_value *v,
+                       rm_optimsmall_error_detail *d)
 {
-    rm_optimsmall_error_detail d;
-    (void)memset(&d, 0, sizeof d);
     for (int j = 0; j < e->nargs; j++) {
         if (rm_arg_ok(e->kinds[j], a[j]) == 0) {
             return rm_bad(e->name, "argument is not an integer in range");
         }
     }
-    int status = e->call(a, single, v, &d);
-    if (status != 0) {
-        char id[96];
-        const char *kind = rm_optimsmall_error_kind_name(status);
-        (void)snprintf(id, sizeof id, "ricemath:optimsmall:%s", kind);
-        mexErrMsgIdAndTxt(id, "%s: %s (%s)", kind, d.reason, d.field);
-    }
-    return status;
+    return e->call(a, single, v, d);
 }
+
 static int rm_shape(const rm_entry *e, const mxArray *prhs[],
                     const mxArray **shape, size_t *count)
 {
@@ -149,7 +142,8 @@ static int rm_shape(const rm_entry *e, const mxArray *prhs[],
     }
     return 0;
 }
-static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxArray **result)
+static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxArray **result,
+                    rm_optimsmall_error_detail *d)
 {
     mxArray *output = *result;
     for (size_t k = 0; k < count; k++) {
@@ -158,8 +152,9 @@ static int rm_apply(const rm_entry *e, const mxArray *prhs[], size_t count, mxAr
         for (int j = 0; j < e->nargs; j++) {
             a[j] = mxGetPr(prhs[3 + j])[(mxGetNumberOfElements(prhs[3 + j]) == 1) ? 0 : k];
         }
-        if (rm_call_one(e, a, mxGetScalar(prhs[2]) != 0.0, &v) != 0) {
-            return 1;
+        int status = rm_call_one(e, a, mxGetScalar(prhs[2]) != 0.0, &v, d);
+        if (status != 0) {
+            return status;
         }
         if (v.kind == RM_VAL_NUM) {
             mxGetPr(output)[k] = v.num;
@@ -200,7 +195,42 @@ static int rm_input_ok(char kind, const mxArray *a)
     }
     return n == 1 && rm_arg_ok(kind, mxGetScalar(a));
 }
-static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
+static mxArray *rm_detail(int status, const rm_optimsmall_error_detail *d)
+{
+    const char *names[] = {"status", "field", "reason", "set", "expected", "found",
+                           "index", "expected_value", "found_value"};
+    mxArray *s = mxCreateStructMatrix(1, 1, 9, names);
+    mxSetField(s, 0, "status", mxCreateDoubleScalar((double)status));
+    mxSetField(s, 0, "field", mxCreateString(d->field));
+    mxSetField(s, 0, "reason", mxCreateString(d->reason));
+    mxSetField(s, 0, "set", mxCreateDoubleScalar((double)d->set));
+    const uint64_t counts[] = {d->expected, d->found, d->index};
+    for (int i = 0; i < 3; i++) {
+        mxArray *v = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+        ((uint64_t *)mxGetData(v))[0] = counts[i];
+        mxSetFieldByNumber(s, 0, i + 4, v);
+    }
+    mxSetField(s, 0, "expected_value", mxCreateDoubleScalar(d->expected_value));
+    mxSetField(s, 0, "found_value", mxCreateDoubleScalar(d->found_value));
+    return s;
+}
+static int rm_finish(mxArray *plhs[], int nlhs, mxArray *answer, int status,
+                     const rm_optimsmall_error_detail *d)
+{
+    if (nlhs > 1) {
+        plhs[1] = rm_detail(status, d);
+    } else if (status != 0) {
+        char id[96];
+        mxDestroyArray(answer);
+        (void)snprintf(id, sizeof id, "ricemath:optimsmall:%s",
+                       rm_optimsmall_error_kind_name(status));
+        mexErrMsgIdAndTxt(id, "%s: %s", d->field, d->reason);
+        return status;
+    }
+    plhs[0] = answer;
+    return status;
+}
+static int rm_call(mxArray *plhs[], int nlhs, int nrhs, const mxArray *prhs[])
 {
     char name[64];
     const rm_entry *e = NULL;
@@ -223,16 +253,7 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
         rm_optimsmall_error_detail detail = {0};
         mxArray *answer = rm_slice_call(name, prhs + 3, mxGetScalar(prhs[2]) != 0.0,
                                        &status, &detail);
-        if (status != 0) {
-            char id[96];
-            mxDestroyArray(answer);
-            (void)snprintf(id, sizeof id, "ricemath:optimsmall:%s",
-                           rm_optimsmall_error_kind_name(status));
-            mexErrMsgIdAndTxt(id, "%s: %s", detail.field, detail.reason);
-            return status;
-        }
-        plhs[0] = answer;
-        return 0;
+        return rm_finish(plhs, nlhs, answer, status, &detail);
     }
     const mxArray *shape = NULL;
     size_t count = 1;
@@ -243,17 +264,17 @@ static int rm_call(mxArray *plhs[], int nrhs, const mxArray *prhs[])
     mxArray *result = mxCreateNumericArray((shape == NULL) ? 2 : mxGetNumberOfDimensions(shape),
                                            (shape == NULL) ? one : mxGetDimensions(shape),
                                            mxDOUBLE_CLASS, mxREAL);
-    if (rm_apply(e, prhs, count, &result) != 0) {
-        mxDestroyArray(result);
-        return 1;
-    }
-    plhs[0] = result;
-    return 0;
+    rm_optimsmall_error_detail detail = {0};
+    int status = rm_apply(e, prhs, count, &result, &detail);
+    return rm_finish(plhs, nlhs, result, status, &detail);
 }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char command[16];
-    (void)nlhs;
+    if (nlhs > 2) {
+        (void)rm_bad("call", "at most two outputs expected");
+        return;
+    }
     if (nrhs < 1 || mxGetString(prhs[0], command, sizeof command) != 0) {
         (void)rm_bad("ricemath_optimsmall_mex", "command name expected");
     } else if (strcmp(command, "version") == 0) {
@@ -264,7 +285,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
         }
     } else if (strcmp(command, "call") == 0) {
-        (void)rm_call(plhs, nrhs, prhs);
+        (void)rm_call(plhs, nlhs, nrhs, prhs);
     } else {
         (void)rm_bad(command, "unknown command");
     }
