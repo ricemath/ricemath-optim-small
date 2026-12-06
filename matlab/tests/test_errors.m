@@ -10,7 +10,7 @@ end
 %!   o.max_evals = cast(1);
 %!   calls = {@() ricemath.optimsmall.cholesky_factor(cast([1; 2]), 2), ...
 %!            @() ricemath.optimsmall.golden(@(x) NaN, cast(0), cast(1), o), ...
-%!            @() ricemath.optimsmall.golden(@(x) (x-2).^2, cast(0), cast(4), o), ...
+%!            @() ricemath.optimsmall.golden(@(x) cast(1000), cast(0), cast(4), o), ...
 %!            @() ricemath.optimsmall.cholesky_factor(cast(-1), 1)};
 %!   kinds = {'invalid_input', 'non_finite_value', 'iteration_limit', ...
 %!            'not_positive_definite'};
@@ -31,7 +31,7 @@ end
 %!       message = sprintf('non-finite function value at the start (%d evaluations)', err.found);
 %!       assert(err.message, message);
 %!     elseif k == 3
-%!       assert(~isempty(strfind(err.message, 'limit reached after')));
+%!       assert(~isempty(regexp(err.message, 'best value 1000$', 'once')));
 %!     else
 %!       assert(err.index, uint64(0));
 %!       assert(err.message, 'matrix not positive definite at column 0');
