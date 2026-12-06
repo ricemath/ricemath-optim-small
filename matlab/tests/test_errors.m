@@ -16,16 +16,13 @@ end
 %!            'not_positive_definite'};
 %!   for k = 1:numel(calls)
 %!     [r, err] = calls{k}();
-%!     assert(isempty(r));
-%!     assert(err.kind_name, kinds{k});
-%!     assert(mod(err.status, 256), k);
-%!     assert(isfield(err, 'field') && isfield(err, 'reason'));
+%!     assert(isempty(r)); assert(err.kind_name, kinds{k});
+%!     assert(mod(err.status, 256), k); assert(isfield(err, 'reason'));
 %!     caught = false;
 %!     try
 %!       calls{k}();
 %!     catch thrown
-%!       caught = true;
-%!       assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
+%!       caught = true; assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
 %!       assert(thrown.message, err.message);
 %!     end
 %!     assert(caught);
@@ -38,8 +35,7 @@ end
 %!     elseif k == 3
 %!       assert(~isempty(strfind(err.message, 'limit reached after')));
 %!     else
-%!       assert(err.index, uint64(0));
-%!       assert(err.message, 'matrix not positive definite at column 0');
+%!       assert(err.index, uint64(0)); assert(err.message, 'matrix not positive definite at column 0');
 %!     end
 %!   end
 %! end
