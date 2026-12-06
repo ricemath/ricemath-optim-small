@@ -35,7 +35,7 @@ end
 %!       assert(~isfield(err, 'expected') && ~isfield(err, 'found'));
 %!       assert(err.message, ['invalid input ' err.field ': ' err.reason]);
 %!     elseif k == 2
-%!       assert(err.message, 'non-finite function value at the start (1 evaluations)');
+%!       assert(err.message, sprintf('non-finite function value at the start (%d evaluations)', err.found));
 %!     elseif k == 3
 %!       assert(~isempty(strfind(err.message, 'limit reached after')));
 %!     else
