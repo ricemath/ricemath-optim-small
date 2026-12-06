@@ -146,6 +146,8 @@ The package `python/ricemath_optim_small` uses standard-library ctypes to call t
 It is not published and has no wheel. Setup and a checked example: [docs/python.md](docs/python.md).
 The dist `perl/` (`Math::RiceMath::OptimSmall`) uses FFI::Platypus to call the C library. It is not on CPAN. Setup and a checked example: [docs/perl.md](docs/perl.md).
 
+- MATLAB and Octave functions through a MEX gateway; not published. Setup, package and a checked example: [docs/matlab.md](docs/matlab.md).
+
 ## Citations and licence
 
 The [specs](spec/) record all method citations below as `read: none`, `locator: missing`.
