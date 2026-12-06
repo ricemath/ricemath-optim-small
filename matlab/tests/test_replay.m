@@ -4,6 +4,7 @@ function test_replay()
     %   Copyright (c) 2026 Kevin J. Rice
     path = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
     assert(~isempty(path), 'RICEMATH_OPTIM_SMALL_RESULTS must name native results');
+    evaluator = callbacks();
     base = strsplit(strtrim(fileread(path)), '\n');
     root = fullfile(fileparts(which('test_replay')), '..', '..');
     command = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
@@ -25,7 +26,7 @@ function test_replay()
         assert(strncmp(lines{k}, base{k}, numel(base{k})));
         count = count + 1;
         id = str2double(row{3});
-        [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2});
+        [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
         seen(end + 1) = id;
         try
             compare(row, name, args, evaluations);
@@ -115,7 +116,7 @@ function v = flatten(r, name)
     end
 end
 
-function [name, args, evaluations] = arguments(id, a, problem, precision)
+function [name, args, evaluations] = arguments(id, a, problem, precision, evaluator)
     % Translate the stable native argument protocol to generated wrapper signatures.
     names = {'golden', 'brent_min', 'bracket_min', 'cholesky_factor', ...
              'cholesky_solve', 'covariance', 'gradient_fd', 'jacobian_fd', ...
@@ -131,10 +132,10 @@ function [name, args, evaluations] = arguments(id, a, problem, precision)
     end
     a = feval(cls, a);
     calls = 0;
-    fun = @ObjectiveCounted;
-    res = @ResidualCounted;
+    fun = @Invoke;
+    res = @Residual;
     evaluations = @Count;
-    jac = @(x) jacobian(problem, x);
+    jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), rows_of(problem) * numel(x));
     if id <= 2
         args = {fun, a(2), a(3), options(a(4:10))};
     elseif any(id == [8 9])
@@ -169,14 +170,14 @@ function [name, args, evaluations] = arguments(id, a, problem, precision)
         n = calls;
     end
 
-    function y = ObjectiveCounted(x)
+    function y = Invoke(x)
         calls = calls + 1;
-        y = objective(problem, x);
+        y = evaluator(problem, 0, double(x), isa(x, 'single'), 1);
     end
 
-    function y = ResidualCounted(x)
+    function y = Residual(x)
         calls = calls + 1;
-        y = residual(problem, x);
+        y = evaluator(problem, 1, double(x), isa(x, 'single'), rows_of(problem));
     end
 
 end
@@ -187,112 +188,86 @@ function o = options(a)
     o = cell2struct(num2cell(a), fields, 1);
 end
 
-function y = objective(p, x)
-    % Match the native problem definitions and their arithmetic order.
-    c = @(v) cast(v, class(x));
-    z = [x(:); c([NaN; NaN; NaN])];
-    a = z(1);
-    switch p
-        case 'parabola'
-            y = (a - c(2)) * (a - c(2));
-        case 'cosine'
-            y = cos(a);
-        case 'exp_lin'
-            y = exp(a) - c(2) * a;
-        case 'recip'
-            y = a + c(1) / a;
-        case 'offset'
-            y = c(1000) + (a - c(0.3)) * (a - c(0.3));
-        case 'far'
-            y = (a - c(1000.25)) * (a - c(1000.25));
-        case 'edge'
-            y = a;
-        otherwise
-            y = multivariate(p, x);
-    end
+function m = rows_of(p)
+    % The native problem definitions fix residual dimensions.
+    names = {'rosen_ls', 'exp_fit', 'quad_fit', 'circle'};
+    counts = [2 8 6 6];
+    m = counts(strcmp(p, names));
 end
 
-function y = multivariate(p, x)
-    % Multivariate definitions share the native arithmetic order.
-    c = @(v) cast(v, class(x));
-    z = [x(:); c([NaN; NaN; NaN])];
-    a = z(1);
-    b = z(2);
-    d = z(3);
-    switch p
-        case 'sphere3'
-            y = (a - c(1))^2 + (b + c(2))^2 + (d - c(0.5))^2;
-        case 'rosenbrock'
-            y = c(100) * ((b - a * a) * (b - a * a)) + (c(1) - a) * (c(1) - a);
-        case 'beale'
-            u = c(1.5) - a + a * b;
-            v = c(2.25) - a + a * (b * b);
-            w = c(2.625) - a + a * (b * b * b);
-            y = u * u + v * v + w * w;
-        case 'booth'
-            u = a + c(2) * b - c(7);
-            v = c(2) * a + b - c(5);
-            y = u * u + v * v;
-        case 'ellipse4'
-            y = c(0);
-            weights = c([1 10 100 1000]);
-            centers = c([1 -1 2 0.5]);
-            for k = 1:4
-                y = y + weights(k) * ((x(k) - centers(k)) * (x(k) - centers(k)));
-            end
-        case 'far2'
-            y = (a - c(100.5)) * (a - c(100.5)) + c(2) * ((b + c(50.25)) * (b + c(50.25)));
-        case 'offset2'
-            y = c(100) + ((a - c(0.5)) * (a - c(0.5)) + (b - c(0.25)) * (b - c(0.25)));
-        otherwise
-            y = c(NaN);
-    end
+function evaluator = callbacks()
+    % Compile only problem arithmetic: no solver is called by the reference callbacks.
+    root = fullfile(fileparts(which('test_replay')), '..', '..');
+    folder = tempname();
+    mkdir(folder);
+    source = fileread(fullfile(root, 'wasm', 'examples', 'fixture_results.rs'));
+    at = strfind(source, 'fn count(');
+    source = source(1:at(1) - 1);
+    source = strrep(source, 'use ricemath_optim_small::{Float, Options};', ...
+                    'use ricemath_optim_small::Float;');
+    source = strrep(source, ...
+                    'use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};', '');
+    source = [source native_source()];
+    write_source(fullfile(folder, 'callback.rs'), source);
+    write_source(fullfile(folder, 'callback.c'), mex_source());
+    libs = dir(fullfile(root, 'target', 'debug', 'deps', 'libricemath_optim_small-*.rlib'));
+    assert(~isempty(libs), 'Build the native fixture producer first');
+    command = ['nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
+               '-L dependency="' libs(1).folder '" --extern ricemath_optim_small="' ...
+               fullfile(libs(1).folder, libs(1).name) '" "' ...
+               fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"'];
+    [status, text] = system(command);
+    assert(status == 0, text);
+    command = ['TMPDIR="' folder '" mkoctfile --mex "' fullfile(folder, 'callback.c') ...
+               '" -L"' folder '" -lcallback -Wl,-rpath,"' folder '" -o "' ...
+               fullfile(folder, 'replay_callback.mex') '"'];
+    [status, text] = system(command);
+    assert(status == 0, text);
+    addpath(folder);
+    evaluator = @replay_callback;
 end
 
-function r = residual(p, x)
-    % Constants and operation order are the native producer's problem definitions.
-    c = @(v) cast(v, class(x));
-    switch p
-        case 'rosen_ls'
-            r = [c(10) * (x(2) - x(1) * x(1)); c(1) - x(1)];
-        case 'exp_fit'
-            t = c((0:7)');
-            r = x(1) * exp(x(2) * t) - c([2.05; 1.18; 0.75; 0.43; 0.29; 0.15; 0.10; 0.06]);
-        case 'quad_fit'
-            t = c((0:5)');
-            r = x(1) + t .* (x(2) + t * x(3)) - c([1.1; 1.9; 3.2; 4.8; 7.1; 9.9]);
-        case 'circle'
-            points = c([4 2.1; 3.1 4.2; 1 5; -1.9 2.9; -2.1 0.8; 1.2 -1]);
-            dx = points(:, 1) - x(1);
-            dy = points(:, 2) - x(2);
-            r = sqrt(dx .* dx + dy .* dy) - x(3);
-        otherwise
-            r = c(NaN);
-    end
+function write_source(path, source)
+    % These temporary compiler inputs contain problem definitions, never fixture values.
+    file = fopen(path, 'w');
+    assert(file >= 0);
+    cleanup = onCleanup(@() fclose(file));
+    fprintf(file, '%s', source);
 end
 
-function j = jacobian(p, x)
-    % Return the Jacobian as a row-major column vector for the C ABI.
-    c = @(v) cast(v, class(x));
-    switch p
-        case 'rosen_ls'
-            j = c([-20 * x(1); 10; -1; 0]);
-        case 'exp_fit'
-            t = c((0:7)');
-            e = exp(x(2) * t);
-            j = reshape([e x(1) * t .* e]', [], 1);
-        case 'quad_fit'
-            t = c((0:5)');
-            j = reshape([c(ones(6, 1)) t t .* t]', [], 1);
-        case 'circle'
-            points = c([4 2.1; 3.1 4.2; 1 5; -1.9 2.9; -2.1 0.8; 1.2 -1]);
-            dx = points(:, 1) - x(1);
-            dy = points(:, 2) - x(2);
-            d = sqrt(dx .* dx + dy .* dy);
-            j = reshape([-dx ./ d -dy ./ d -c(ones(6, 1))]', [], 1);
-        otherwise
-            j = c(NaN);
-    end
+function source = native_source()
+    % The reference evaluator uses the crate's libm Float operations, never its solvers.
+    source = strjoin({ ...
+                      'fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {' ...
+                      ' let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();' ...
+                      ' let mut y = vec![T::ZERO; out.len()];' ...
+                      ' match mode { 1 => resid(p, &x, &mut y), 2 => jac(p, &x, &mut y),' ...
+                      ' _ => y[0] = if x.len()==1 {scalar(p,x[0])} else {nvar(p,&x)} }' ...
+                      ' for (a,b) in out.iter_mut().zip(y) { *a=b.to_f64(); }' ...
+                      '}' ...
+                      '#[unsafe(no_mangle)]' ...
+                      'pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,' ...
+                      ' single: i32, x: *const f64, n: usize, out: *mut f64, m: usize) {' ...
+                      ' // SAFETY: the MEX gateway owns the C string and the n/m element arrays.' ...
+                      ' let (p,x,out) = unsafe { (core::ffi::CStr::from_ptr(p).to_str().unwrap(),' ...
+                      ' std::slice::from_raw_parts(x,n),std::slice::from_raw_parts_mut(out,m)) };' ...
+                      ' if single != 0 {evaluate::<f32>(p,mode,x,out)} else {evaluate::<f64>(p,mode,x,out)}' ...
+                      '}'}, newline);
+end
+
+function source = mex_source()
+    % This temporary MEX adapter passes doubles to the precision-aware Rust evaluator.
+    source = strjoin({ ...
+                      '#include "mex.h"' ...
+                      '#include <stdint.h>' ...
+                      'extern void replay(const char*,uint32_t,int,const double*,size_t,double*,size_t);' ...
+                      'void mexFunction(int nlhs,mxArray **out,int nrhs,const mxArray **in) {' ...
+                      ' (void)nlhs; (void)nrhs; char *p=mxArrayToString(in[0]);' ...
+                      ' size_t n=mxGetNumberOfElements(in[2]), m=(size_t)mxGetScalar(in[4]);' ...
+                      ' out[0]=mxCreateDoubleMatrix(m,1,mxREAL);' ...
+                      ' replay(p,(uint32_t)mxGetScalar(in[1]),(int)mxGetScalar(in[3]),' ...
+                      ' mxGetPr(in[2]),n,mxGetPr(out[0]),m); mxFree(p);' ...
+                      '}'}, newline);
 end
 
 %!test
