@@ -32,3 +32,5 @@ Started an exact 22-mutation rerun with one worker and cleared wrapper settings 
 - 2026-12-06T15:43:56Z launcher: no commit for 60 s; 904 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, src/brent.rs, tests/mutants_3_diff_lm.rs.
 The restarted gate passed lint checks again and is rebuilding workspace tests with the validation workaround; exact mutation rerun is active.
 The first focused sweep ended with 7 caught, 3 equivalent survivors, and 14 infrastructure-unviable builds; the serial rerun confirmed the golden endpoint-order equivalent.
+The serial rerun exposed a locator mistake: Brent line 81 is the interpolation-denominator sign, not the previous-step test. At q=0 the strict acceptance test fails either way, so it is equivalent.
+Corrected the report to 14 killable and 8 equivalent mutations, and removed the unrelated Brent test; src is unchanged.

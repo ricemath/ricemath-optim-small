@@ -1,11 +1,12 @@
-Previously not caught: 22; killed by this row: 15; equivalent: 7.
+Previously not caught: 22; killed by this row: 14; equivalent: 8.
 
 The counts cover the 22 mutations in the work packet. Locations refer to the
-production lines, which this row does not change. One Brent boundary already had
-coverage; this row adds both signs of the previous step and a positive vertex.
+production lines, which this row does not change. The Brent denominator boundary is also equivalent: its zero denominator
+prevents acceptance of the parabolic step.
 
 | Equivalent location | Mutation | Code fact that makes it equivalent |
 | --- | --- | --- |
+| `src/brent.rs:81:18`, `Search<T>::trial` | `>` to `>=` | At a zero interpolation denominator `q`, the strict parabolic-size test fails for either sign of zero (or is unordered for infinite `e`), so the golden fallback overwrites the intermediate values. |
 | `src/brent.rs:195:25`, `brent_min` | `<` to `<=` | Finite equal endpoints return `InvalidInput` before the endpoint ordering comparison. |
 | `src/golden.rs:86:33`, `golden` | `<` to `<=` | Finite equal endpoints return `InvalidInput` before the endpoint ordering comparison. |
 | `src/diff.rs:379:51`, `hessian_fd` | `+` to `*` | Both sample indices are `i`, so the second `set` in `hessian_sample` overwrites the changed first coordinate before the callback. |
@@ -14,11 +15,10 @@ coverage; this row adds both signs of the previous step and a positive vertex.
 | `src/diff.rs:380:51`, `hessian_fd` | `-` to `/` | Both sample indices are `i`, so the second `set` in `hessian_sample` overwrites the changed first coordinate before the callback, even if division yields infinity or NaN. |
 | `src/lm.rs:447:26`, `loss_terms` | `>` to `>=` | At `z = 1` both Huber branches return exactly `(1, 1)` in both float types. |
 
-The remaining mutations are checked by these regressions (Given / When / Then):
+The remaining fourteen mutations are checked by these regressions (Given / When / Then):
 
 | Location and mutation | Test | Observable criterion |
 | --- | --- | --- |
-| `brent.rs:81:18`, `>` to `>=` | `src/brent.rs`, `either_sign_of_previous_step_at_tolerance_skips_positive_vertex` | Given a previous step of either sign exactly at tolerance, when a positive parabolic vertex is available, then the golden direction is selected. |
 | `covariance.rs:171:32`, `<` to `<=` | `zero_variance_has_zero_standard_error_with_its_sign` | Given signed zero variances, when standard errors are computed, then both zeros and the output tail retain their bits. |
 | `diff.rs:110:32`, `||` to `&&`; `diff.rs:172:28`, `||` to `&&` | `richardson_rejects_each_single_nonfinite_sample_and_restores_bits` | Given exactly one nonfinite sample at any of the four calls, when either Richardson API runs, then it returns the first pair's error count and restores input bits. |
 | `diff.rs:159:20`, `*` to `+` or `/`; `diff.rs:160:10`, `==` to `!=` | `scalar_richardson_samples_scale_with_coordinate_units`; `scalar_richardson_quintic_at_zero_and_nonunit_scale` | Given a fourfold coordinate scaling or a zero coordinate, when a derivative is sampled, then sample coordinates scale fourfold and the exact polynomial derivative meets its bound. |
