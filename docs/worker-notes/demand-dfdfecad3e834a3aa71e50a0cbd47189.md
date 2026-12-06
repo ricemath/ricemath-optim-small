@@ -9,3 +9,5 @@ The required worker record is an additional file mandated by the session instruc
 - 2026-12-06T20:33:15Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-dfdfecad3e834a3aa71e50a0cbd47189.md.
 
 2026-12-06: Wrote the D1-D7 checklist before any test execution; disclosed declaration-filter exposure and the mandated extra work record. Next: structural validation and gate.
+
+2026-12-06: Structural validation passed: 94 unique Given/When/Then criteria, 149 lines, every spec item named. Gate prerequisites, fixture manifest, specs, docs and initial clippy checks passed; gate continues.
