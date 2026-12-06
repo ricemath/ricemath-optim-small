@@ -58,7 +58,10 @@ static void compare(const XLOPER12 *result, const double *expected, size_t lengt
     }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include)
-#include "docs.c" // NOLINT(bugprone-suspicious-include): compile document checks with the host helpers.
+/* The gate compiles one host translation unit, including its document checks. */
+#define HARNESS_DOCS "docs.c"
+#include HARNESS_DOCS
+#undef HARNESS_DOCS
 int main(int argc, char **argv) {
     if (argc < 3) { return 2; }
     WCHAR path[32768]; size_t path_len = strlen(argv[1]);
