@@ -11,7 +11,8 @@ end
 %! addpath(fullfile(root, 'matlab', 'pkg'));
 %! old_path = path();
 %! old_dir = pwd();
-%! c0 = onCleanup(@() cellfun(@(f) f(), {@() cd(old_dir), @() path(old_path)}, 'UniformOutput', false));
+%! restore = {@() cd(old_dir), @() path(old_path)};
+%! c0 = onCleanup(@() cellfun(@(f) f(), restore, 'UniformOutput', false));
 %! [before, before_arch] = pkg('prefix');
 %! tmp = tempname();
 %! mkdir(tmp);
