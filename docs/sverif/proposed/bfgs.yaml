@@ -1,0 +1,27 @@
+name: bfgs
+module: bfgs
+status: proposed
+row: OPTIM-BFGS
+items: [bfgs, bfgs_work_len]
+signatures: |
+  pub fn bfgs<T, F, G>(f: F, grad: G, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub fn bfgs_work_len(n: usize) -> usize
+summary: "Quasi-Newton minimisation with a caller gradient and a dense inverse-Hessian update"
+fixture: ../data/bfgs.tsv bfgs
+formula: "Direction d = -H g; step by line_search_backtracking; update H with s = x1 - x0, y = g1 - g0 when s.y > 0, else skip"
+range_note: "x not empty and finite; work length from bfgs_work_len (n by n matrix plus vectors); IterationLimit writes the best point"
+citations:
+  - source: "Nocedal and Wright (book), quasi-Newton methods"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath minimum of smooth convex test functions at 70 digits"
+    test: tests/bfgs.rs
+  - route: X
+    what: "scipy minimize BFGS, value only"
+    test: tests/bfgs.rs
+  - route: P
+    what: "gradient norm below tolerance; quadratic solved in at most n + 1 steps with exact line search test; counts as the mirror"
+    test: tests/bfgs.rs
+types: [f32, f64]
