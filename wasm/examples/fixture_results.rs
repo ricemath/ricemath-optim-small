@@ -346,18 +346,13 @@ fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
         29 => buf.extend(precision!(single, row_options(&|_| "-"))),
         30 => buf.push(f64::from(c::rm_optimsmall_error_kind(513))),
         31 | 32 => {
-            let ptr = if c.func == 31 {
-                c::rm_optimsmall_error_kind_name(513)
-            } else {
-                c::rm_optimsmall_version()
+            let ptr = match c.func {
+                31 => c::rm_optimsmall_error_kind_name(513),
+                _ => c::rm_optimsmall_version(),
             };
             // SAFETY: metadata exports return static nul-terminated strings.
-            buf.extend(
-                unsafe { CStr::from_ptr(ptr) }
-                    .to_bytes()
-                    .iter()
-                    .map(|b| f64::from(*b)),
-            );
+            let text = unsafe { CStr::from_ptr(ptr) };
+            buf.extend(text.to_bytes().iter().copied().map(f64::from));
         }
         _ => return invoke(single, c.func, &c.args, buf),
     }
@@ -447,10 +442,10 @@ pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
  // SAFETY: the gateway owns the C string and both arrays.
  let p = unsafe { CStr::from_ptr(p).to_str().unwrap() };
  // SAFETY: x and out have n and m elements, owned by the gateway.
- let (x,out) = unsafe { (std::slice::from_raw_parts(x,n),
- std::slice::from_raw_parts_mut(out,m)) };
- if single != 0 {evaluate::<f32>(p,mode,x,out)}
- else {evaluate::<f64>(p,mode,x,out)}
+ let x = unsafe { std::slice::from_raw_parts(x,n) };
+ // SAFETY: out has m writable elements owned by the gateway.
+ let out = unsafe { std::slice::from_raw_parts_mut(out,m) };
+ if single != 0 {evaluate::<f32>(p,mode,x,out)} else {evaluate::<f64>(p,mode,x,out)}
 }
 "#
     )
