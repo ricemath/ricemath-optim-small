@@ -144,3 +144,61 @@ fn robust_workspace_exact_length_is_accepted() {
     assert_eq!((fit.iterations, fit.evaluations, fit.jacobians), (1, 3, 1));
     assert_eq!(x, [2.0]);
 }
+
+#[test]
+fn robust_pass_limit_is_checked_at_equality() {
+    let mut x = [0.0_f64];
+    let mut work = vec![0.0; lm_robust_work_len(1, 1)];
+    let mut options = Options::default();
+    options.max_iter = 1;
+    options.gtol = 0.5;
+    let result = levenberg_marquardt_robust(
+        |v, r| r[0] = v[0] - 2.0,
+        |_, j| j[0] = 1.0,
+        Loss::Huber,
+        1.0,
+        &mut x,
+        1,
+        &options,
+        &mut work,
+    );
+    assert!(matches!(
+        result,
+        Err(Error::IterationLimit {
+            iterations: 1,
+            evaluations: 4,
+            ..
+        })
+    ));
+    assert!(x[0] > 1.9 && x[0] < 2.0);
+}
+
+#[test]
+fn failed_lm_factorization_updates_damping_before_retry() {
+    // A nonfinite Jacobian is permitted by the callback type. The finite second
+    // column supplies damping; the first column makes every factorization fail.
+    // Scratch exposes the second diagonal of A + mu I on the final retry.
+    let mut x = [0.0_f64; 2];
+    let mut work = [0.0; 22];
+    let mut options = Options::default();
+    options.max_iter = 4;
+    let result = ricemath_optim_small::levenberg_marquardt(
+        |_, r| r.fill(1.0),
+        |_, j| j.copy_from_slice(&[f64::NAN, 1.0, f64::NAN, 0.0]),
+        &mut x,
+        2,
+        &options,
+        &mut work,
+    );
+    assert!(matches!(
+        result,
+        Err(Error::IterationLimit {
+            iterations: 4,
+            evaluations: 1,
+            ..
+        })
+    ));
+    // Initial damping is 0.001; retries multiply it by 2, then 4, then 8.
+    assert!((work[15] - 1.064).abs() < 1e-14);
+    assert_eq!(x, [0.0, 0.0]);
+}
