@@ -11,3 +11,5 @@ Added tests for the robust outer-pass limit and repeated failed LM factorization
 All initial integration tests passed; production source remains untouched.
 Nine tests passed, including damping growth and the robust pass-limit equality. Added a coordinate-unit scaling check to distinguish otherwise accurate Richardson step mutations.
 The unrestricted sweep is expensive (762 mutations rebuilding all integration tests); I am verifying the listed mutations with the new integration suite and existing private unit tests first.
+Recorded seven code-equivalent mutations and mapped the other fifteen to observable regressions in the report.
+Added a private Brent test for both signs of a previous step exactly at tolerance; no production line changed.
