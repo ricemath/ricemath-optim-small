@@ -52,3 +52,4 @@ Checked the structured final mutation outcomes against the report: every survivo
 The final gate rerun passed linting and is compiling workspace tests after restoring the original Brent source; caches now write under target/.
 The final gate rerun passed both Rust test modes, doctests, documentation, and the microcontroller build and is now retrying Go linting with writable caches.
 - 2026-12-06T15:59:07Z launcher: no commit for 60 s; 1815 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
+Go linting now passes with zero issues using the writable cache; the gate has reached race tests, benchmarks, cross-builds, and binding validation.
