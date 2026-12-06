@@ -110,46 +110,20 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
     res = @(x) Invoke(x, 1, rows_of(problem));
     evaluations = @Count;
     jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), rows_of(problem) * numel(x));
-    if id <= 2
-        args = {fun, a(2), a(3), options(a(4:10))};
-    elseif any(id == [8 9])
-        args = {fun, a(9:end), options(a(2:8))};
-    elseif any(id == [6 15 16 17])
-        args = {fun, a(2:end)};
-    elseif id == 7
-        n = double(a(2));
-        args = {res, a(3:2 + n), a(3 + n:end)};
-    elseif id == 10
-        args = {res, jac, a(11:end), double(a(3)), options(a(4:10))};
-    elseif id == 11
-        args = {res, a(10:end), double(a(2)), options(a(3:9))};
-    elseif any(id == [4 20])
-        n = double(a(2));
-        args = {a(3:2 + n), double(a(1)), a(3 + n:end)};
-    elseif any(id == [5 21])
-        first = 3 + double(id == 5);
-        args = {a(first:end), double(a(1)), double(a(2))};
-        if id == 5
-            args{end + 1} = a(3);
-        end
-    elseif any(id == [12 13 14 25 30 31 32])
-        args = num2cell(double(a));
-    elseif id == 24
-        n = double(a(4));
-        args = {res, jac, a(5:4 + n), a(12 + n:end), double(a(3)), ...
-                options(a(5 + n:11 + n))};
-    elseif id == 26
-        args = {res, jac, double(a(4)), a(5), a(13:end), double(a(3)), options(a(6:12))};
-    elseif any(id == [27 28])
-        n = double(a(9));
-        m = double(a(10 + n));
-        args = {fun, a(10:9 + n), a(11 + n:10 + n + m), a(11 + n + m:end), ...
-                options(a(2:8))};
-    elseif id == 29
-        args = {cls};
-    else
-        args = {a(2:end), double(a(1))};
-    end
+    % Each wire ID selects one public signature; shared signatures share a builder.
+    route = [1 1 1 14 7 8 3 4 2 2 5 6 9 9 9 3 3 3 14 14 7 8 14 14 10 9 11 12 12 13 9 9 9];
+    builders = {@() {fun, a(2), a(3), options(a(4:10))}, ...
+                @() {fun, a(9:end), options(a(2:8))}, @() {fun, a(2:end)}, ...
+                @() {res, a(3:2 + double(a(2))), a(3 + double(a(2)):end)}, ...
+                @() {res, jac, a(11:end), double(a(3)), options(a(4:10))}, ...
+                @() {res, a(10:end), double(a(2)), options(a(3:9))}, ...
+                @() {a(3:2 + double(a(2))), double(a(1)), a(3 + double(a(2)):end)}, ...
+                @() covariance_arguments(a, id), @() num2cell(double(a)), ...
+                @() {res, jac, a(5:4 + double(a(4))), a(12 + double(a(4)):end), ...
+                     double(a(3)), options(a(5 + double(a(4)):11 + double(a(4))))}, ...
+                @() {res, jac, double(a(4)), a(5), a(13:end), double(a(3)), options(a(6:12))}, ...
+                @() bounded_arguments(a, fun), @() {cls}, @() {a(2:end), double(a(1))}};
+    args = builders{route(id + 1)}();
 
     function n = Count()
         n = calls;
@@ -160,6 +134,19 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
         y = evaluator(problem, mode, double(x), isa(x, 'single'), m);
     end
 
+end
+
+function args = covariance_arguments(a, id)
+    args = {a(3 + double(id == 5):end), double(a(1)), double(a(2))};
+    if id == 5
+        args{end + 1} = a(3);
+    end
+end
+
+function args = bounded_arguments(a, fun)
+    n = double(a(9));
+    m = double(a(10 + n));
+    args = {fun, a(10:9 + n), a(11 + n:10 + n + m), a(11 + n + m:end), options(a(2:8))};
 end
 
 function o = options(a)
