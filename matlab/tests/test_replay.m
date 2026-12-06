@@ -51,7 +51,7 @@ function compare(row, name, args, evaluations)
     status = str2double(row{7});
     if status == 0
         assert(isempty(err));
-        values = flatten(r, name);
+        values = flatten(r);
         if any(strcmp(name, {'gradient_fd', 'jacobian_fd', 'gradient_richardson', 'hessian_fd'}))
             values = [evaluations(); values];
         end
@@ -74,7 +74,7 @@ function compare(row, name, args, evaluations)
         assert(err.reason, row{15});
         values = [];
         if status == 3
-            values = flatten(err.best, name);
+            values = flatten(err.best);
         end
     end
     expected = decode(row{6});
@@ -95,22 +95,13 @@ function v = decode(text)
     end
 end
 
-function v = flatten(r, name)
+function v = flatten(r)
     if ~isstruct(r)
         v = double(r(:));
         return
     end
-    if strcmp(name, 'bracket_min')
-        fields = {'a', 'b', 'c', 'fa', 'fb', 'fc', 'evaluations'};
-    elseif strcmp(name, 'options_default')
-        fields = {'xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', ...
-                  'max_iter', 'max_evals'};
-    elseif any(strcmp(name, {'golden', 'brent_min'}))
-        fields = {'x', 'value', 'lo', 'hi', 'iterations', 'evaluations', 'stop'};
-    else
-        fields = {'value', 'iterations', 'evaluations', 'jacobians', 'stop', 'x'};
-    end
-    parts = cellfun(@(f) double(r.(f)(:)), fields, 'UniformOutput', false);
+    % The gateway creates fields in the C result order, including x last for minima.
+    parts = cellfun(@(v) double(v(:)), struct2cell(r), 'UniformOutput', false);
     v = vertcat(parts{:});
 end
 
@@ -121,13 +112,13 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
     calls = 0;
     fun = @(x) Invoke(x, 0, 1);
     res = @(x) Invoke(x, 1, rows_of(problem));
-    evaluations = @() calls;
+    evaluations = @Count;
     jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), rows_of(problem) * numel(x));
     if id <= 2
         args = {fun, a(2), a(3), options(a(4:10))};
     elseif any(id == [8 9])
         args = {fun, a(9:end), options(a(2:8))};
-    elseif any(id == [6 15 17])
+    elseif any(id == [6 15 16 17])
         args = {fun, a(2:end)};
     elseif id == 7
         n = double(a(2));
@@ -136,8 +127,6 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
         args = {res, jac, a(11:end), double(a(3)), options(a(4:10))};
     elseif id == 11
         args = {res, a(10:end), double(a(2)), options(a(3:9))};
-    elseif id == 16
-        args = {fun, a(2)};
     elseif any(id == [4 20])
         n = double(a(2));
         args = {a(3:2 + n), double(a(1)), a(3 + n:end)};
@@ -166,6 +155,10 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
         args = {a(2:end), double(a(1))};
     end
 
+    function n = Count()
+        n = calls;
+    end
+
     function y = Invoke(x, mode, m)
         calls = calls + 1;
         y = evaluator(problem, mode, double(x), isa(x, 'single'), m);
@@ -190,8 +183,8 @@ function evaluator = callbacks(root, cargo)
     write_source(fullfile(folder, 'callback.rs'), run([cargo '--callback-source']));
     write_source(fullfile(folder, 'callback.c'), mex_source());
     records = strsplit(strtrim(run(['nice -n 10 cargo build --offline --locked -j 2 ' ...
-        '--message-format=json --manifest-path "' fullfile(root, 'Cargo.toml') ...
-        '" -p ricemath-optim-small'])), '\n');
+                                    '--message-format=json --manifest-path "' fullfile(root, 'Cargo.toml') ...
+                                    '" -p ricemath-optim-small'])), '\n');
     for k = 1:numel(records)
         record = jsondecode(records{k});
         if isfield(record, 'target') && strcmp(record.target.name, 'ricemath_optim_small')
