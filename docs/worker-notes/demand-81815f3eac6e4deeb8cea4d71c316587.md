@@ -30,3 +30,4 @@ The gate is rerunning after successful isolated wasm doctest validation; the foc
 - 2026-12-06T15:42:24Z launcher: no commit for 60 s; 811 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, src/brent.rs, tests/mutants_3_diff_lm.rs.
 Started an exact 22-mutation rerun with one worker and cleared wrapper settings to avoid infrastructure-unviable parallel builds.
 - 2026-12-06T15:43:56Z launcher: no commit for 60 s; 904 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, src/brent.rs, tests/mutants_3_diff_lm.rs.
+The restarted gate passed lint checks again and is rebuilding workspace tests with the validation workaround; exact mutation rerun is active.
