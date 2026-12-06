@@ -84,7 +84,6 @@ function err = describe(detail, result)
 end
 
 function finish(err, outputs)
-    % Only a C status in the one-output form raises an exception.
     if outputs < 2
         error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
     end
