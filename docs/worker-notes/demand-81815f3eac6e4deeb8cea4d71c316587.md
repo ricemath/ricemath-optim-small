@@ -23,3 +23,6 @@ Stopped the 762-mutation final sweep because its observed rebuild rate exceeds t
 All 10 integration tests, 24 private unit tests, and current clippy passed. The gate's workspace tests passed, but wasm rustdoc failed to locate the C API crate artifact.
 Investigating a validation-only toolchain environment workaround; protected production and build files remain unchanged.
 Testing the wasm doctest with Cargo compiler-wrapper settings cleared through environment variables; this changes no repository configuration.
+Structured mutation outcomes show several infrastructure-unviable builds, three caught Richardson mutations, and one expected equivalent Hessian survivor so far.
+Checking compiler invocation details to separate toolchain artifact failures from mutation test results.
+The wasm doctest passes with compiler-wrapper settings cleared. Restarted the full gate with that environment-only workaround.
