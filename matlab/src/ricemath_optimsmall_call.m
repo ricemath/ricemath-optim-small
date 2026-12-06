@@ -73,8 +73,8 @@ function err = describe(detail, result)
                 result.iterations = detail.found;
             end
             message = sprintf(['limit reached after %d iterations and %d evaluations, ' ...
-                               'best value %.17g'], result.iterations, result.evaluations, ...
-                              double(result.value));
+                               'best value %s'], result.iterations, result.evaluations, ...
+                              number_text(result.value));
         case 4
             message = sprintf('matrix not positive definite at column %d', detail.index);
         otherwise
@@ -87,5 +87,16 @@ function finish(err, outputs)
     % Only a C status in the one-output form raises an exception.
     if outputs < 2
         error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
+    end
+end
+
+function text = number_text(value)
+    % Choose the shortest significant-digit text that round-trips in the result type.
+    for digits = 1:17
+        text = sprintf('%.*g', digits, double(value));
+        parsed = cast(str2double(text), class(value));
+        if strcmp(num2hex(parsed), num2hex(value))
+            return
+        end
     end
 end
