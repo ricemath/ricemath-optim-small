@@ -38,3 +38,4 @@ No further source changes are needed. The retry covers infrastructure-unviable c
 Direct mutation output showed cargo-mutants narrows only the test phase with trailing arguments, while its build phase still compiles every test. Restarted with --cargo-arg=--test=mutants_3_diff_lm so both phases compile only the targeted integration suite.
 The gate's workspace tests passed again. Waiting for the remaining gate stages and the mutation run that now narrows both build and execution.
 - 2026-12-06T15:49:41Z launcher: no commit for 60 s; 1248 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
+The narrowed run now catches golden's one-finite-value mutation, zero-variance rejection, and Richardson's one-nonfinite-sample mutation; both endpoint sorting and Brent denominator survivors match the report.
