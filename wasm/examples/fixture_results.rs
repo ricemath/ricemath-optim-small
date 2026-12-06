@@ -314,74 +314,58 @@ fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
             })
         })
 }
-// Additional calls in the detail stream cover every binding, including functions without fixtures.
-fn additional() -> Vec<(bool, &'static str, Call)> {
-    [false, true]
-        .into_iter()
-        .flat_map(|single| {
-            let o = precision!(single, row_options(&|_| "-"));
-            let cases = vec![
-                (12, vec![3.0], "-", None),
-                (13, vec![3.0], "-", None),
-                (14, vec![3.0, 2.0], "-", None),
-                (25, vec![3.0, 2.0], "-", None),
-                (15, vec![0.0, 0.0, 0.0, 0.0], "sphere3", None),
-                (16, vec![0.0, 0.0], "parabola", None),
-                (17, vec![0.0, 0.0, 0.0, 0.0], "sphere3", None),
-                (
-                    24,
-                    cat!([0.0, 1.0, 2.0, 2.0, 1.0, 1.0], &o),
-                    "rosen_ls",
-                    Some("InvalidInput"),
-                ),
-                (
-                    26,
-                    cat!([0.0, 1.0, 2.0, 0.0, 1.0], &o),
-                    "rosen_ls",
-                    Some("InvalidInput"),
-                ),
-                (
-                    27,
-                    cat!([0.0], &o, [0.0, 0.0]),
-                    "sphere3",
-                    Some("InvalidInput"),
-                ),
-                (
-                    28,
-                    cat!([0.0], &o, [0.0, 0.0]),
-                    "sphere3",
-                    Some("InvalidInput"),
-                ),
-                (29, vec![], "-", None),
-                (30, vec![513.0], "-", None),
-                (31, vec![513.0], "-", None),
-                (32, vec![], "-", None),
-            ];
-            cases.into_iter().map(move |(func, args, problem, error)| {
-                (
-                    single,
-                    "binding coverage",
-                    Call {
-                        func,
-                        args,
-                        problem,
-                        error,
-                    },
-                )
-            })
+// The detail stream also covers bindings without fixture rows.
+fn additional() -> impl Iterator<Item = (bool, &'static str, Call)> {
+    [false, true].into_iter().flat_map(|single| {
+        let o = precision!(single, row_options(&|_| "-"));
+        let mut calls = Vec::new();
+        for (func, args) in [
+            (12, vec![3.0]),
+            (13, vec![3.0]),
+            (14, vec![3.0, 2.0]),
+            (25, vec![3.0, 2.0]),
+            (29, vec![]),
+            (30, vec![513.0]),
+            (31, vec![513.0]),
+            (32, vec![]),
+        ] {
+            calls.push((func, args, "-", None));
+        }
+        for func in [15, 16, 17] {
+            let (n, p) = if func == 16 {
+                (2, "parabola")
+            } else {
+                (4, "sphere3")
+            };
+            calls.push((func, vec![0.0; n], p, None));
+        }
+        for (func, args, p) in [
+            (24, cat!([0.0, 1.0, 2.0, 2.0, 1.0, 1.0], &o), "rosen_ls"),
+            (26, cat!([0.0, 1.0, 2.0, 0.0, 1.0], &o), "rosen_ls"),
+            (27, cat!([0.0], &o, [0.0, 0.0]), "sphere3"),
+            (28, cat!([0.0], &o, [0.0, 0.0]), "sphere3"),
+        ] {
+            calls.push((func, args, p, Some("InvalidInput")));
+        }
+        calls.into_iter().map(move |(func, args, problem, error)| {
+            (
+                single,
+                "binding coverage",
+                Call {
+                    func,
+                    args,
+                    problem,
+                    error,
+                },
+            )
         })
-        .collect()
+    })
 }
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
-    if c.func < 29 {
-        return invoke(single, c.func, &c.args, buf);
-    }
     buf.clear();
     match c.func {
-        29 => {
-            buf.extend(precision!(single, row_options(&|_| "-")));
-        }
+        29 => buf.extend(precision!(single, row_options(&|_| "-"))),
         30 => buf.push(f64::from(
             ricemath_optim_small_capi::rm_optimsmall_error_kind(513),
         )),
@@ -391,7 +375,7 @@ fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
             } else {
                 ricemath_optim_small_capi::rm_optimsmall_version()
             };
-            // SAFETY: these metadata exports return live static nul-terminated strings.
+            // SAFETY: metadata exports return static nul-terminated strings.
             buf.extend(
                 unsafe { core::ffi::CStr::from_ptr(ptr) }
                     .to_bytes()
@@ -399,7 +383,7 @@ fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
                     .map(|b| f64::from(*b)),
             );
         }
-        _ => return Err(Fault::BadCall("unknown coverage function")),
+        _ => return invoke(single, c.func, &c.args, buf),
     }
     Ok(())
 }
@@ -408,7 +392,7 @@ fn run() -> Result<(), String> {
     let details = std::env::args().any(|a| a == "--details");
     let mut count = 0_usize;
     let mut buf = Vec::new();
-    let extra = if details { additional() } else { Vec::new() };
+    let extra = additional().filter(|_| details);
     for (single, line, c) in entries().chain(extra) {
         let result = execute(single, &c, &mut buf);
         if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
@@ -430,46 +414,42 @@ fn run() -> Result<(), String> {
             }
             (r, e) => return Err(format!("{line}: got {r:?}, row error {e:?}")),
         };
-        let detail = match &result {
-            Err(Fault::Core(f)) => {
-                let d = f.detail();
-                // SAFETY: the C detail contains a nul-terminated reason array.
-                let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
-                format!(
-                    "{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
-                    d.set,
-                    d.expected,
-                    d.found,
-                    d.index,
-                    d.expected_value.to_bits(),
-                    d.found_value.to_bits(),
-                    reason.to_string_lossy()
-                )
-            }
-            _ => "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into(),
-        };
         let field = if field.is_empty() { "-".into() } else { field };
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
         let tail = if details {
-            let name = usize::try_from(c.func)
-                .ok()
-                .and_then(|id| FUNCTION_NAMES.get(id))
-                .and_then(|name| name.to_str().ok())
-                .or_else(|| {
-                    const META: [&str; 4] = [
-                        "options_default",
-                        "error_kind",
-                        "error_kind_name",
-                        "version",
-                    ];
-                    c.func
-                        .checked_sub(29)
-                        .and_then(|id| usize::try_from(id).ok())
-                        .and_then(|id| META.get(id).copied())
-                })
+            let meta = [
+                "options_default",
+                "error_kind",
+                "error_kind_name",
+                "version",
+            ];
+            let name = FUNCTION_NAMES
+                .iter()
+                .filter_map(|n| n.to_str().ok())
+                .chain(meta)
+                .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
                 .unwrap_or("unknown");
-            format!("\t{detail}\t{name}")
+            let d = match &result {
+                Err(Fault::Core(f)) => f.detail(),
+                _ => ricemath_optim_small_capi::RmOptimsmallErrorDetail::default(),
+            };
+            // SAFETY: the C detail contains a nul-terminated reason array.
+            let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
+            let reason = if reason.is_empty() {
+                "-".into()
+            } else {
+                reason.to_string_lossy()
+            };
+            format!(
+                "\t{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{reason}\t{name}",
+                d.set,
+                d.expected,
+                d.found,
+                d.index,
+                d.expected_value.to_bits(),
+                d.found_value.to_bits()
+            )
         } else {
             String::new()
         };
@@ -484,19 +464,14 @@ fn run() -> Result<(), String> {
 }
 fn callback_source() -> String {
     let text = include_str!("fixture_results.rs");
-    let source = text.split("fn count(").next().unwrap_or("");
-    let mut source = source
-        .replace(
-            "use ricemath_optim_small::{Float, Options};",
-            "use ricemath_optim_small::Float;",
-        )
-        .replace(
-            "use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};",
-            "",
-        )
-        .replace("use std::io::Write;", "")
-        .replace("fn rows_of", "pub fn rows_of")
-        .replace("fn residual_values", "pub fn residual_values");
+    let body = text
+        .split("const EXP_Y")
+        .nth(1)
+        .unwrap_or("")
+        .split("std::thread_local!")
+        .next()
+        .unwrap_or("");
+    let mut source = format!("use ricemath_optim_small::Float;\nconst EXP_Y{body}");
     source.push_str(
         r#"
 fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
