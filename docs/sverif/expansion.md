@@ -52,7 +52,7 @@ Draft specs are in `docs/sverif/proposed/`. Each line says what must be decided 
 3. #5 `covariance_weighted` (`proposed/covariance_weighted.yaml`): decide whether the scale factor uses `sum w r^2 / (m - n)` and the error for a zero weight.
 4. #6 `hessian_fd_from_gradient` (`proposed/hessian_gradient_fd.yaml`): decide whether the result is symmetrised by averaging.
 5. #12 `line_search_backtracking` (`proposed/line_search_backtracking.yaml`): decide Armijo only or Armijo and Wolfe; decide the options field for `c1`.
-6. #8 `bfgs` (`proposed/bfgs.yaml`): decide the work layout (n by n matrix) and the stop rule; needs #12 and a read of the book (owner adds the source row to `PROVENANCE.md` first).
+6. #8 `bfgs`: decide the work layout (n by n matrix) and the stop rule; needs #12 and a read of the book (owner adds the source row to `PROVENANCE.md` first).
 7. #4 `weights_from_sigma`: decide the error for `sigma <= 0`.
 8. #3 `levenberg_marquardt_robust_fd`: decide whether #2 and #3 share one row.
 9. #13 `fit_statistics`: decide the owning crate.
