@@ -95,6 +95,7 @@ int main(int argc, char **argv) {
     proc = symbol(module, "xll_cholesky_inverse"); memcpy((void *)&three, (const void *)&proc, sizeof(proc)); if (three == NULL) { return 1; }
     compare(three(&input, 2, &other), inverse, 4); check(three(&input, 0, &other)->val.err == xlerrNum);
     replay(module, argv[2]);
+    if (failures == 0) { replay_examples(module); }
     check(coercions > 0 && frees > 0);
     check(FreeLibrary(module) != 0); printf("XLL: thirteen registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
     return failures == 0 ? 0 : 1;
