@@ -430,14 +430,14 @@ fn callback_source() -> String {
     let text = include_str!("fixture_results.rs");
     let (_, body) = text.split_once("const EXP_Y").unwrap_or_default();
     let (body, _) = body.split_once("std::thread_local!").unwrap_or_default();
-    let mut source =
-        format!("use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y{body}");
-    source.push_str(
+    format!(
+        "use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y{body}{}",
         r#"
 fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
  let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
  let mut y = vec![T::ZERO; out.len()];
  match mode { 1 => resid(p, &x, &mut y), 2 => jac(p, &x, &mut y),
+ 3 => y[0] = T::from_len(rows_of(p)),
  _ => y[0] = if x.len()==1 {scalar(p,x[0])} else {nvar(p,&x)} }
  for (a,b) in out.iter_mut().zip(y) { *a=b.to_f64(); }
 }
@@ -452,9 +452,8 @@ pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
  if single != 0 {evaluate::<f32>(p,mode,x,out)}
  else {evaluate::<f64>(p,mode,x,out)}
 }
-"#,
-    );
-    source
+"#
+    )
 }
 fn main() -> Result<(), String> {
     if std::env::args().any(|a| a == "--callback-source") {
