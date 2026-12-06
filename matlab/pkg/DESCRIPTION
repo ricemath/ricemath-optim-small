@@ -1,0 +1,9 @@
+Name: ricemath-optimsmall
+Version: 0.1.0
+Date: 2026-12-06
+Title: Small optimization routines
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Description: Scalar and multivariate minimizers, least squares, Cholesky and finite-difference helpers; each call returns the bits of the Rust core.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
