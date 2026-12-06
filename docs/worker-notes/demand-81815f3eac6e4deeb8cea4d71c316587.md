@@ -64,3 +64,4 @@ Redirecting temporary compilation fixed the space failure: Go cross-builds, C sm
 - 2026-12-06T16:06:54Z launcher: no commit for 62 s; 2281 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
 WebAssembly checks, all 198 Python tests, all 509 Perl tests, and MATLAB linting passed; the gate is in its final native/add-in checks.
 MATLAB/Octave tests and all 19 Excel Node tests passed. The gate is completing add-in/native packaging checks; source remains unchanged and the row totals 339 lines including notes.
+- 2026-12-06T16:07:56Z launcher: about 60 s to the time limit of 40 minutes; 2343 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
