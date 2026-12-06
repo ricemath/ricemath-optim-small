@@ -6,13 +6,12 @@ function test_replay()
     started = tic();
     base = strsplit(strtrim(fileread(path)), '\n');
     root = fullfile(fileparts(which('test_replay')), '..', '..');
-    command = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
-               fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small-wasm ' ...
-               '--example fixture_results -- --details'];
-    [status, text] = system(command);
-    assert(status, 0);
+    cargo = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
+             fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small-wasm ' ...
+             '--example fixture_results -- '];
+    text = run([cargo '--details']);
     lines = strsplit(strtrim(text), '\n');
-    evaluator = callbacks(root);
+    evaluator = callbacks(root, cargo);
     assert(numel(lines) >= numel(base));
     assert(strcmp(base{end}, sprintf('END %d', numel(base) - 1)));
     differences = {};
@@ -79,12 +78,10 @@ function compare(row, name, args, evaluations)
             values = flatten(err.best, name);
         end
     end
+    expected = decode(row{6});
     if strcmp(name, 'cholesky_rank1_update') && status == 0
-        expected = decode(row{6});
-        % The native protocol also includes v, which the wrapper uses only as scratch.
+        % The native protocol includes v, which the wrapper uses only as scratch.
         expected = expected(1:numel(r));
-    else
-        expected = decode(row{6});
     end
     if strcmp(name, 'derivative_richardson') && status == 0
         values = [values; evaluations()];
@@ -120,10 +117,8 @@ function v = flatten(r, name)
     else
         fields = {'value', 'iterations', 'evaluations', 'jacobians', 'stop', 'x'};
     end
-    v = [];
-    for k = 1:numel(fields)
-        v = [v; double(r.(fields{k})(:))];
-    end
+    parts = cellfun(@(f) double(r.(f)(:)), fields, 'UniformOutput', false);
+    v = vertcat(parts{:});
 end
 
 function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
@@ -213,15 +208,10 @@ function m = rows_of(p)
     m = counts(strcmp(p, names));
 end
 
-function evaluator = callbacks(root)
+function evaluator = callbacks(root, cargo)
     folder = tempname(fullfile(root, 'target'));
     mkdir(folder);
-    command = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
-               fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small-wasm ' ...
-               '--example fixture_results -- --callback-source'];
-    [status, source] = system(command);
-    assert(status == 0, source);
-    write_source(fullfile(folder, 'callback.rs'), source);
+    write_source(fullfile(folder, 'callback.rs'), run([cargo '--callback-source']));
     write_source(fullfile(folder, 'callback.c'), mex_source());
     target = fullfile(root, 'target', 'debug');
     command = ['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
@@ -229,15 +219,18 @@ function evaluator = callbacks(root)
                '" --extern ricemath_optim_small="' ...
                fullfile(target, 'libricemath_optim_small.rlib') '" "' ...
                fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"'];
-    [status, text] = system(command);
-    assert(status == 0, text);
+    run(command);
     command = ['TMPDIR="' folder '" mkoctfile --mex "' fullfile(folder, 'callback.c') ...
                '" -L"' folder '" -lcallback -Wl,-rpath,"' folder '" -o "' ...
                fullfile(folder, 'replay_callback.mex') '"'];
-    [status, text] = system(command);
-    assert(status == 0, text);
+    run(command);
     addpath(folder);
     evaluator = @replay_callback;
+end
+
+function text = run(command)
+    [status, text] = system(command);
+    assert(status == 0, text);
 end
 
 function write_source(path, source)
