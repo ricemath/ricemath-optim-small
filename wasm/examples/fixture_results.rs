@@ -465,7 +465,50 @@ fn run() -> Result<(), String> {
     }
     writeln!(out, "END {count}").map_err(|e| e.to_string())
 }
+fn callback_source() -> String {
+    let text = include_str!("fixture_results.rs");
+    let source = text.split("fn count(").next().unwrap_or("");
+    let mut source = source
+        .replace(
+            "use ricemath_optim_small::{Float, Options};",
+            "use ricemath_optim_small::Float;",
+        )
+        .replace(
+            "use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};",
+            "",
+        )
+        .replace("use std::io::Write;", "")
+        .replace("fn rows_of", "pub fn rows_of")
+        .replace("fn residual_values", "pub fn residual_values");
+    source.push_str(
+        r#"
+fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
+ let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
+ let mut y = vec![T::ZERO; out.len()];
+ match mode { 1 => resid(p, &x, &mut y), 2 => jac(p, &x, &mut y),
+ _ => y[0] = if x.len()==1 {scalar(p,x[0])} else {nvar(p,&x)} }
+ for (a,b) in out.iter_mut().zip(y) { *a=b.to_f64(); }
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
+ single: i32, x: *const f64, n: usize, out: *mut f64, m: usize) {
+ // SAFETY: the gateway owns the C string and both arrays.
+ let p = unsafe { core::ffi::CStr::from_ptr(p).to_str().unwrap() };
+ // SAFETY: x and out have n and m elements, owned by the gateway.
+ let (x,out) = unsafe { (std::slice::from_raw_parts(x,n),
+ std::slice::from_raw_parts_mut(out,m)) };
+ if single != 0 {evaluate::<f32>(p,mode,x,out)}
+ else {evaluate::<f64>(p,mode,x,out)}
+}
+"#,
+    );
+    source
+}
 fn main() -> Result<(), String> {
+    if std::env::args().any(|a| a == "--callback-source") {
+        print!("{}", callback_source());
+        return Ok(());
+    }
     run()
 }
 
