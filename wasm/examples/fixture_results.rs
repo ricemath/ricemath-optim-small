@@ -1,7 +1,9 @@
 //! Native results of supported base and matrix fixture rows: `R` lines, then `END <count>`.
 //! Columns: type, function, problem, arguments, results (16 hex digits of `to_bits`), status, detail field.
 use core::cell::Cell;
+use core::ffi::CStr;
 use ricemath_optim_small::{Float, Options};
+use ricemath_optim_small_capi as c;
 use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::Write;
 
@@ -342,18 +344,16 @@ fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     buf.clear();
     match c.func {
         29 => buf.extend(precision!(single, row_options(&|_| "-"))),
-        30 => buf.push(f64::from(
-            ricemath_optim_small_capi::rm_optimsmall_error_kind(513),
-        )),
+        30 => buf.push(f64::from(c::rm_optimsmall_error_kind(513))),
         31 | 32 => {
             let ptr = if c.func == 31 {
-                ricemath_optim_small_capi::rm_optimsmall_error_kind_name(513)
+                c::rm_optimsmall_error_kind_name(513)
             } else {
-                ricemath_optim_small_capi::rm_optimsmall_version()
+                c::rm_optimsmall_version()
             };
             // SAFETY: metadata exports return static nul-terminated strings.
             buf.extend(
-                unsafe { core::ffi::CStr::from_ptr(ptr) }
+                unsafe { CStr::from_ptr(ptr) }
                     .to_bytes()
                     .iter()
                     .map(|b| f64::from(*b)),
@@ -385,7 +385,7 @@ fn run() -> Result<(), String> {
             {
                 let detail = f.detail();
                 // SAFETY: detail.field is a live, nul-terminated C character array.
-                let field = unsafe { core::ffi::CStr::from_ptr(detail.field.as_ptr()) };
+                let field = unsafe { CStr::from_ptr(detail.field.as_ptr()) };
                 (detail.code, field.to_string_lossy().into_owned())
             }
             (r, e) => return Err(format!("{line}: got {r:?}, row error {e:?}")),
@@ -404,7 +404,7 @@ fn run() -> Result<(), String> {
             let detail = if let Err(Fault::Core(f)) = &result {
                 let d = f.detail();
                 // SAFETY: the C detail contains a nul-terminated reason array.
-                let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
+                let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
                 macro_rules! fields {
                     () => {
                         format!(
@@ -438,8 +438,8 @@ fn run() -> Result<(), String> {
 }
 fn callback_source() -> String {
     let text = include_str!("fixture_results.rs");
-    let body = text.split_once("const EXP_Y").unwrap().1;
-    let body = body.split_once("std::thread_local!").unwrap().0;
+    let (_, body) = text.split_once("const EXP_Y").unwrap();
+    let (body, _) = body.split_once("std::thread_local!").unwrap();
     let mut source = format!("use ricemath_optim_small::Float;\nconst EXP_Y{body}");
     source.push_str(
         r#"
@@ -454,7 +454,7 @@ fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
 pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
  single: i32, x: *const f64, n: usize, out: *mut f64, m: usize) {
  // SAFETY: the gateway owns the C string and both arrays.
- let p = unsafe { core::ffi::CStr::from_ptr(p).to_str().unwrap() };
+ let p = unsafe { CStr::from_ptr(p).to_str().unwrap() };
  // SAFETY: x and out have n and m elements, owned by the gateway.
  let (x,out) = unsafe { (std::slice::from_raw_parts(x,n),
  std::slice::from_raw_parts_mut(out,m)) };
