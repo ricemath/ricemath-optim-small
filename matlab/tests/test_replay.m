@@ -16,7 +16,6 @@ function test_replay()
     assert(strcmp(base{end}, sprintf('END %d', numel(base) - 1)));
     differences = {};
     seen = zeros(33, 2);
-    count = 0;
     for k = 1:numel(lines)
         row = strsplit(lines{k}, '\t', 'collapsedelimiters', false);
         if ~strcmp(row{1}, 'R')
@@ -25,7 +24,6 @@ function test_replay()
         if k < numel(base)
             assert(strncmp(lines{k}, base{k}, numel(base{k})));
         end
-        count = count + 1;
         id = str2double(row{3});
         name = row{16};
         [args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
@@ -36,6 +34,7 @@ function test_replay()
             differences{end + 1} = sprintf('line %d, %s: %s', k, name, err.message);
         end
     end
+    count = numel(lines) - 1;
     fprintf('MATLAB replay: %d lines, %d differences, %.3f seconds\n', ...
             count, numel(differences), toc(started));
     for k = 1:min(10, numel(differences))
@@ -96,13 +95,10 @@ function v = decode(text)
 end
 
 function v = flatten(r)
-    if ~isstruct(r)
-        v = double(r(:));
-        return
+    if isstruct(r)
+        r = cell2mat(cellfun(@(v) double(v(:)), struct2cell(r), 'UniformOutput', false));
     end
-    % The gateway creates fields in the C result order, including x last for minima.
-    parts = cellfun(@(v) double(v(:)), struct2cell(r), 'UniformOutput', false);
-    v = vertcat(parts{:});
+    v = double(r(:));
 end
 
 function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
@@ -239,9 +235,6 @@ end
 %!test
 %! % Given no results variable, when replay starts, then its failure names the variable.
 %! saved = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
-%! unwind_protect
-%!   unsetenv('RICEMATH_OPTIM_SMALL_RESULTS');
-%!   fail('test_replay()', 'RICEMATH_OPTIM_SMALL_RESULTS');
-%! unwind_protect_cleanup
-%!   setenv('RICEMATH_OPTIM_SMALL_RESULTS', saved);
-%! end_unwind_protect
+%! cleanup = onCleanup(@() setenv('RICEMATH_OPTIM_SMALL_RESULTS', saved));
+%! unsetenv('RICEMATH_OPTIM_SMALL_RESULTS');
+%! fail('test_replay()', 'RICEMATH_OPTIM_SMALL_RESULTS');

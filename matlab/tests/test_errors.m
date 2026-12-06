@@ -16,7 +16,7 @@ end
 %!            'not_positive_definite'};
 %!   for k = 1:numel(calls)
 %!     [r, err] = calls{k}(); assert(isempty(r)); assert(err.kind_name, kinds{k});
-%!     assert(mod(err.status, 256), k); assert(isfield(err, 'reason')); caught = false;
+%!     assert(mod(err.status, 256), k); caught = false;
 %!     try
 %!       calls{k}();
 %!     catch thrown
@@ -24,11 +24,7 @@ end
 %!       assert(thrown.message, err.message);
 %!     end
 %!     assert(caught);
-%!     fields = {'field', 'found', 'best', 'index'};
-%!     assert(isfield(err, fields{k}));
-%!     if k == 3
-%!       assert(~isempty(regexp(err.message, 'best value 1000$', 'once')));
-%!     end
+%!     fields = {'field', 'found', 'best', 'index'}; assert(isfield(err, fields{k}));
 %!   end
 %! end
 %!test

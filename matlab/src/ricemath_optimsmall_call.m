@@ -45,12 +45,11 @@ function [result, err] = ricemath_optimsmall_call(name, varargin)
     if detail.status == 0
         return
     end
-    err = describe(detail, result);
+    err = describe(detail, result, nargout);
     result = [];
-    finish(err, nargout);
 end
 
-function err = describe(detail, result)
+function err = describe(detail, result, outputs)
     % Convert presence bits and preserve the core Display wording.
     err = detail;
     err.kind_name = ricemath.optimsmall.error_kind_name(detail.status);
@@ -77,6 +76,9 @@ function err = describe(detail, result)
             message = detail.reason;
     end
     err.message = message;
+    if outputs < 2
+        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
+    end
 end
 
 function text = number_text(value)
@@ -87,11 +89,5 @@ function text = number_text(value)
         if numel(candidate) < numel(text) && strcmp(num2hex(parsed), num2hex(value))
             text = candidate;
         end
-    end
-end
-
-function finish(err, outputs)
-    if outputs < 2
-        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
     end
 end
