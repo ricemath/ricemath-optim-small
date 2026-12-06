@@ -4,11 +4,8 @@ use ricemath_optim_small::Float;
 use ricemath_optim_small::covariance::correlation;
 #[test]
 fn fresh_oracle_both_types() {
-    verify::<f64>();
-    verify::<f32>();
-}
-fn verify<T: Float>() {
-    check::<T>(false);
+    check::<f64>(false);
+    check::<f32>(false);
 }
 fn check<T: Float>(extreme: bool) {
     for line in include_str!("sverif/generated/fresh_points.tsv")
@@ -157,6 +154,10 @@ fn fit<T: Float>(name: &str, p: T, q: T) -> T {
 #[ignore = "SVERIF F1: correlation overflows for finite large diagonal products"]
 fn sverif_f1_correlation_large_diagonals() {
     check::<f64>(true);
+}
+#[test]
+#[ignore = "SVERIF F1: correlation underflows or overflows finite diagonal products"]
+fn sverif_f1_correlation_f32() {
     check::<f32>(true);
 }
 #[test]
