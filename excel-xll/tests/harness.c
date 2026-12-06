@@ -204,5 +204,51 @@ static void replay(HMODULE module, const char *path) {
         if (count != 8 || strcmp(fields[0], "R") != 0) { ++failures; continue; }
         ++rows; replay_line(module, fields, &checked, &skipped, &differences);
     }
-    check(fer
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 3619 bytes)
+    check(ferror(file) == 0); check(fclose(file) == 0); check(end == rows && checked > 0);
+    printf("XLL replay: %u rows, %u f64 replayed, %u unregistered f64 skipped, %u differences\n", rows, checked, skipped, differences);
+}
+
+#include "docs.c" // NOLINT(bugprone-suspicious-include): compile document checks with the host helpers.
+int main(int argc, char **argv) {
+    if (argc < 3) { return 2; }
+    WCHAR path[32768]; size_t path_len = strlen(argv[1]);
+    if (path_len >= 32768) { return 2; }
+    for (size_t i = 0; i <= path_len; ++i) { path[i] = (unsigned char)argv[1][i]; }
+    HMODULE module = LoadLibraryW(path);
+    if (module == NULL) { printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
+    int (WINAPI *open_addin)(void); FARPROC proc = symbol(module, "xlAutoOpen"); memcpy((void *)&open_addin, (const void *)&proc, sizeof(proc));
+    if (open_addin == NULL) { return 1; } check(open_addin() == 1);
+    for (size_t i = 0; i < 13; ++i) { check(registrations[i] == 1); }
+    const double matrix[] = {4, 2, 2, 3}; double factor[] = {4, 2, 2, 3};
+    double rhs[] = {2, 5}; double inverse[4]; double determinant = 0;
+    check(rm_optimsmall_cholesky_factor(factor, 4, 2, NULL) == 0);
+    XLOPER12 cells[4] = {0}; XLOPER12 extra[4] = {0};
+    XLOPER12 input = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
+    XLOPER12 other = {.val.array = {extra, 1, 2}, .xltype = xltypeMulti};
+    for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = matrix[i]; extra[i].xltype = xltypeNum; }
+    XLOPER12 *(WINAPI *two)(XLOPER12 *, double);
+    XLOPER12 *(WINAPI *three)(XLOPER12 *, double, XLOPER12 *);
+    proc = symbol(module, "xll_cholesky_factor"); memcpy((void *)&two, (const void *)&proc, sizeof(proc)); if (two == NULL) { return 1; }
+    compare(two(&input, 2), factor, 4);
+    check(two(&input, 0)->val.err == xlerrNum); check(two(&input, 1.5)->xltype == xltypeErr);
+    check(two(&input, 4294967296.0)->val.err == xlerrNum);
+    cells[0].val.num = -1; check(two(&input, 2)->val.err == xlerrValue);
+    for (size_t i = 0; i < 4; ++i) { cells[i].val.num = factor[i]; }
+    extra[0].val.num = rhs[0]; extra[1].val.num = rhs[1];
+    check(rm_optimsmall_cholesky_solve(factor, 4, 2, rhs, 2, NULL) == 0);
+    proc = symbol(module, "xll_cholesky_solve"); memcpy((void *)&three, (const void *)&proc, sizeof(proc)); if (three == NULL) { return 1; }
+    compare(three(&input, 2, &other), rhs, 2); check(three(&input, 0, &other)->val.err == xlerrNum);
+    other.val.array.columns = 1; check(three(&input, 2, &other)->val.err == xlerrNum); other.val.array.columns = 4;
+    check(rm_optimsmall_cholesky_logdet(factor, 4, 2, &determinant, NULL) == 0);
+    proc = symbol(module, "xll_cholesky_logdet"); memcpy((void *)&two, (const void *)&proc, sizeof(proc)); if (two == NULL) { return 1; }
+    compare(two(&input, 2), &determinant, 1); check(two(&input, 0)->val.err == xlerrNum);
+    check(rm_optimsmall_cholesky_inverse(factor, 4, 2, inverse, 4, NULL) == 0);
+    proc = symbol(module, "xll_cholesky_inverse"); memcpy((void *)&three, (const void *)&proc, sizeof(proc)); if (three == NULL) { return 1; }
+    compare(three(&input, 2, &other), inverse, 4); check(three(&input, 0, &other)->val.err == xlerrNum);
+    replay(module, argv[2]);
+    if (failures == 0) { replay_examples(module); }
+    if (failures == 0) { docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md"); }
+    check(coercions > 0 && frees > 0);
+    check(FreeLibrary(module) != 0); printf("XLL: thirteen registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
+    return failures == 0 ? 0 : 1;
+}
