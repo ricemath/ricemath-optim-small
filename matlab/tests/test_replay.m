@@ -4,7 +4,6 @@ function test_replay()
     %   Copyright (c) 2026 Kevin J. Rice
     path = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
     assert(~isempty(path), 'RICEMATH_OPTIM_SMALL_RESULTS must name native results');
-    evaluator = callbacks();
     base = strsplit(strtrim(fileread(path)), '\n');
     root = fullfile(fileparts(which('test_replay')), '..', '..');
     command = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
@@ -13,6 +12,7 @@ function test_replay()
     [status, text] = system(command);
     assert(status, 0);
     lines = strsplit(strtrim(text), '\n');
+    evaluator = callbacks(root);
     assert(numel(lines), numel(base));
     differences = {};
     seen = [];
@@ -195,10 +195,9 @@ function m = rows_of(p)
     m = counts(strcmp(p, names));
 end
 
-function evaluator = callbacks()
+function evaluator = callbacks(root)
     % Compile only problem arithmetic: no solver is called by the reference callbacks.
-    root = fullfile(fileparts(which('test_replay')), '..', '..');
-    folder = tempname();
+    folder = tempname(fullfile(root, 'target'));
     mkdir(folder);
     source = fileread(fullfile(root, 'wasm', 'examples', 'fixture_results.rs'));
     at = strfind(source, 'fn count(');
@@ -210,11 +209,31 @@ function evaluator = callbacks()
     source = [source native_source()];
     write_source(fullfile(folder, 'callback.rs'), source);
     write_source(fullfile(folder, 'callback.c'), mex_source());
-    libs = dir(fullfile(root, 'target', 'debug', 'deps', 'libricemath_optim_small-*.rlib'));
-    assert(~isempty(libs), 'Build the native fixture producer first');
-    command = ['nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
-               '-L dependency="' libs(1).folder '" --extern ricemath_optim_small="' ...
-               fullfile(libs(1).folder, libs(1).name) '" "' ...
+    command = ['nice -n 10 cargo build --offline --locked -j 2 --message-format=json ' ...
+               '--manifest-path "' fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small'];
+    [status, text] = system(command);
+    assert(status == 0, text);
+    records = strsplit(strtrim(text), '\n');
+    links = '';
+    core = '';
+    for k = 1:numel(records)
+        record = jsondecode(records{k});
+        if ~isfield(record, 'filenames')
+            continue
+        end
+        for j = 1:numel(record.filenames)
+            file = record.filenames{j};
+            if ~isempty(regexp(file, '[.]rlib$', 'once'))
+                links = [links ' -L dependency="' fileparts(file) '"'];
+                if strcmp(record.target.name, 'ricemath_optim_small')
+                    core = file;
+                end
+            end
+        end
+    end
+    assert(~isempty(core));
+    command = ['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
+               links ' --extern ricemath_optim_small="' core '" "' ...
                fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"'];
     [status, text] = system(command);
     assert(status == 0, text);
