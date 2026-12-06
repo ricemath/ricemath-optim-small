@@ -1,7 +1,6 @@
 //! Independent SVERIF probes and reproducible failures; oracle data is generated.
 mod common;
 use ricemath_optim_small::Float;
-use ricemath_optim_small::covariance::correlation;
 #[test]
 fn fresh_oracle_both_types() {
     check::<f64>(false);
