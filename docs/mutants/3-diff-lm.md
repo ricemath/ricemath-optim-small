@@ -40,3 +40,8 @@ both were caught, giving 24 tested, 16 caught, eight equivalent survivors,
 zero unviable builds and zero timeouts. Each survivor is in the table above.
 The unrestricted 762-mutation command was attempted before and after the tests;
 its baselines passed, but the sweeps were stopped to fit the session time limit.
+
+The gate passed all stages preceding its final XLL Wine harness, where Wine
+failed to create its server directory under read-only `/run/user/1000`.
+Consequently this session did not obtain `GATE GREEN`; the final Wine harness
+and a complete unrestricted mutation sweep remain unverified.

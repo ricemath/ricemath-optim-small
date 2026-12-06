@@ -65,3 +65,4 @@ Redirecting temporary compilation fixed the space failure: Go cross-builds, C sm
 WebAssembly checks, all 198 Python tests, all 509 Perl tests, and MATLAB linting passed; the gate is in its final native/add-in checks.
 MATLAB/Octave tests and all 19 Excel Node tests passed. The gate is completing add-in/native packaging checks; source remains unchanged and the row totals 339 lines including notes.
 - 2026-12-06T16:07:56Z launcher: about 60 s to the time limit of 40 minutes; 2343 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
+Final: all tests and the report are written; focused verification caught all 14 killable packet mutants and documented all eight equivalents. The gate passed every preceding stage but its final Wine harness failed because /run/user/1000 is read-only; no GATE GREEN was obtained. The unrestricted 762-mutation sweeps remain incomplete.
