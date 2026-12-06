@@ -36,3 +36,4 @@ The serial rerun exposed a locator mistake: Brent line 81 is the interpolation-d
 Corrected the report to 14 killable and 8 equivalent mutations, and removed the unrelated Brent test; src is unchanged.
 No further source changes are needed. The retry covers infrastructure-unviable cases and the gate is still running workspace checks.
 Direct mutation output showed cargo-mutants narrows only the test phase with trailing arguments, while its build phase still compiles every test. Restarted with --cargo-arg=--test=mutants_3_diff_lm so both phases compile only the targeted integration suite.
+The gate's workspace tests passed again. Waiting for the remaining gate stages and the mutation run that now narrows both build and execution.
