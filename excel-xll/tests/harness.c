@@ -58,7 +58,7 @@ static void compare(const XLOPER12 *result, const double *expected, size_t lengt
     }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): reuse fixture replay with the host helpers.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): compile document checks with the host helpers.
+#include "docs.c"
 int main(int argc, char **argv) {
     if (argc < 3) { return 2; }
     WCHAR path[32768]; size_t path_len = strlen(argv[1]);
