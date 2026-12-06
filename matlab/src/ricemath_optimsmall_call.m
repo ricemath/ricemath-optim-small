@@ -47,7 +47,9 @@ function [result, err] = ricemath_optimsmall_call(name, varargin)
     end
     err = describe(detail, result);
     result = [];
-    finish(err, nargout);
+    if nargout < 2
+        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
+    end
 end
 
 function err = describe(detail, result)
@@ -81,12 +83,6 @@ function err = describe(detail, result)
             message = detail.reason;
     end
     err.message = message;
-end
-
-function finish(err, outputs)
-    if outputs < 2
-        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
-    end
 end
 
 function text = number_text(value)

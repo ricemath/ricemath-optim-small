@@ -318,47 +318,23 @@ fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
 fn additional() -> impl Iterator<Item = (bool, &'static str, Call)> {
     [false, true].into_iter().flat_map(|single| {
         let o = precision!(single, row_options(&|_| "-"));
-        let mut calls = Vec::new();
-        for (func, args) in [
-            (12, vec![3.0]),
-            (13, vec![3.0]),
-            (14, vec![3.0, 2.0]),
-            (25, vec![3.0, 2.0]),
-            (29, vec![]),
-            (30, vec![513.0]),
-            (31, vec![513.0]),
-            (32, vec![]),
-        ] {
-            calls.push((func, args, "-", None));
-        }
-        for func in [15, 16, 17] {
-            let (n, p) = if func == 16 {
-                (2, "parabola")
-            } else {
-                (4, "sphere3")
-            };
-            calls.push((func, vec![0.0; n], p, None));
-        }
-        for (func, args, p) in [
-            (24, cat!([0.0, 1.0, 2.0, 2.0, 1.0, 1.0], &o), "rosen_ls"),
-            (26, cat!([0.0, 1.0, 2.0, 0.0, 1.0], &o), "rosen_ls"),
-            (27, cat!([0.0], &o, [0.0, 0.0]), "sphere3"),
-            (28, cat!([0.0], &o, [0.0, 0.0]), "sphere3"),
-        ] {
-            calls.push((func, args, p, Some("InvalidInput")));
-        }
-        calls.into_iter().map(move |(func, args, problem, error)| {
-            (
-                single,
-                "binding coverage",
-                Call {
-                    func,
-                    args,
-                    problem,
-                    error,
-                },
-            )
-        })
+        macro_rules! coverage { ($(($func:expr, $args:expr, $problem:expr, $error:expr)),* $(,)?) => {
+            vec![$((single, "binding coverage", Call {
+                func: $func, args: $args, problem: $problem, error: $error,
+            })),*]
+        }; }
+        coverage![
+            (12, vec![3.0], "-", None), (13, vec![3.0], "-", None),
+            (14, vec![3.0, 2.0], "-", None), (25, vec![3.0, 2.0], "-", None),
+            (15, vec![0.0; 4], "sphere3", None), (16, vec![0.0; 2], "parabola", None),
+            (17, vec![0.0; 4], "sphere3", None),
+            (24, cat!([0.0, 1.0, 2.0, 2.0, 1.0, 1.0], &o), "rosen_ls", Some("InvalidInput")),
+            (26, cat!([0.0, 1.0, 2.0, 0.0, 1.0], &o), "rosen_ls", Some("InvalidInput")),
+            (27, cat!([0.0], &o, [0.0, 0.0]), "sphere3", Some("InvalidInput")),
+            (28, cat!([0.0], &o, [0.0, 0.0]), "sphere3", Some("InvalidInput")),
+            (29, vec![], "-", None), (30, vec![513.0], "-", None),
+            (31, vec![513.0], "-", None), (32, vec![], "-", None),
+        ]
     })
 }
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
@@ -430,26 +406,24 @@ fn run() -> Result<(), String> {
                 .chain(meta)
                 .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
                 .unwrap_or("unknown");
-            let d = match &result {
-                Err(Fault::Core(f)) => f.detail(),
-                _ => ricemath_optim_small_capi::RmOptimsmallErrorDetail::default(),
-            };
-            // SAFETY: the C detail contains a nul-terminated reason array.
-            let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
-            let reason = if reason.is_empty() {
-                "-".into()
+            let detail = if let Err(Fault::Core(f)) = &result {
+                let d = f.detail();
+                // SAFETY: the C detail contains a nul-terminated reason array.
+                let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
+                format!(
+                    "{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
+                    d.set,
+                    d.expected,
+                    d.found,
+                    d.index,
+                    d.expected_value.to_bits(),
+                    d.found_value.to_bits(),
+                    reason.to_string_lossy()
+                )
             } else {
-                reason.to_string_lossy()
+                "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
             };
-            format!(
-                "\t{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{reason}\t{name}",
-                d.set,
-                d.expected,
-                d.found,
-                d.index,
-                d.expected_value.to_bits(),
-                d.found_value.to_bits()
-            )
+            format!("\t{detail}\t{name}")
         } else {
             String::new()
         };
