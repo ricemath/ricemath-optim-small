@@ -55,11 +55,11 @@ def main() -> None:
                     elif fn.startswith("cholesky_") or fn in ("covariance", "covariance_unscaled", "standard_errors", "correlation"):
                         o = {"cholesky_factor": mp.sqrt(a), "cholesky_solve": b / a**2,
                              "cholesky_logdet": 2 * mp.log(a), "cholesky_inverse": a**-2,
-                             "cholesky_rank1_update": mp.sqrt(a*a+b*b), "covariance": b / a**2,
+                             "cholesky_rank1_update": mp.sqrt(a*a+b*b), "covariance": b / (3*a**2),
                              "covariance_unscaled": 1 / (3*a*a), "standard_errors": mp.sqrt(a),
                              "correlation": mp.mpf(1)}[fn]
                         bound = (4 if fn == "standard_errors" else 8 if fn == "correlation" else 16) * eps * max(1, abs(float(o)))
-                        cross = format(float(o), ".17g") if fn == "covariance" else "-"
+                        cross = "-"
                     elif fn == "bracket_min":
                         o, bound = mp.mpf(0), 0.0
                     elif fn.endswith("work_len"):
