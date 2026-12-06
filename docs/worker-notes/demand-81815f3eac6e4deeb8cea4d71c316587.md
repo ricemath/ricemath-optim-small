@@ -18,3 +18,5 @@ Waiting for mutation and gate builds; the report and all tests are now written, 
 The focused mutation baseline passed. Started the requested final unrestricted sweep on the completed tests, using two workers under the repository CPU rule.
 - 2026-12-06T15:36:55Z launcher: no commit for 60 s; 482 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, src/brent.rs, tests/mutants_3_diff_lm.rs.
 Both mutation sweeps and the gate remain active; no new failures have been reported, but rebuilds are slow.
+The gate completed its Rust test build in five minutes; the final unrestricted mutation baseline passed.
+Stopped the 762-mutation final sweep because its observed rebuild rate exceeds the session limit; prioritizing all listed mutation verdicts and a completed gate.
