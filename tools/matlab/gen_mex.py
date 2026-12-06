@@ -285,18 +285,21 @@ def wrapper(fn: tuple, notice: str) -> str:
     optional = bool(twin) and not names
     names = ["cls"] if optional else names
     shown = ", ".join(names)
-    lines = [f"function result = {name}({shown})", f"% {name.upper()}  {doc}"]
+    lines = [f"function [result, err] = {name}({shown})", f"% {name.upper()}  {doc}"]
     lines += [f"%   RESULT = ricemath.optimsmall.{name}({shown})", "%", "%   Inputs:"]
     unit = "'double' (default) or 'single' (selects the f32 export)"
     input_docs = [f"%     {n}: {unit if n == 'cls' else 'real number'}" for n in names]
     lines += input_docs or ["%     none"]
-    lines += ["%   Outputs:", f"%     result: {DOC[mode]}", "%   Errors:"]
+    lines += ["%   Outputs:", f"%     result: {DOC[mode]}", "%     err: C error detail, or [] on success", "%   Errors:"]
     lines += ["%     ricemath:optimsmall:invalid_input: bad argument or sizes that differ"]
     lines += ["%     ricemath:optimsmall:<kind name>: a C status", "%", f"%   {notice}", ""]
     if optional:
         lines += ["    if nargin < 1", "        cls = 'double';", "    end"]
     call = "".join(", " + n for n in names)
-    lines += [f"    result = ricemath_optimsmall_call('{name}'{call});", "end"]
+    lines += ["    if nargout < 2",
+              f"        result = ricemath_optimsmall_call('{name}'{call});",
+              "    else", f"        [result, err] = ricemath_optimsmall_call('{name}'{call});",
+              "    end", "end"]
     return "\n".join("    " + x if x.startswith("%") else x for x in lines) + "\n"
 
 

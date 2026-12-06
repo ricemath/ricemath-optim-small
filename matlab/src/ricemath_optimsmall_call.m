@@ -1,4 +1,4 @@
-function result = ricemath_optimsmall_call(name, varargin)
+function [result, err] = ricemath_optimsmall_call(name, varargin)
     % RICEMATH_OPTIMSMALL_CALL  Call one function of the C library through the MEX gateway.
     %   A trailing 'single' or 'double' selects the f32 or the f64 export; a single input
     %   selects the f32 export. Errors: ricemath:optimsmall:invalid_input, or
@@ -31,14 +31,50 @@ function result = ricemath_optimsmall_call(name, varargin)
         args{k} = double(args{k});
     end
     try
-        result = ricemath_optimsmall_mex('call', name, double(use_single), args{:});
-    catch err
+        [result, detail] = ricemath_optimsmall_mex('call', name, double(use_single), args{:});
+    catch thrown
         for k = 1:numel(checks)
             checks{k}();
         end
-        rethrow(err);
+        rethrow(thrown);
     end
     for k = 1:numel(checks)
         checks{k}();
     end
+    err = [];
+    if detail.status ~= 0
+        err = Describe(detail, result);
+        result = [];
+        if nargout < 2
+            error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
+        end
+    end
+end
+
+function err = Describe(detail, result)
+    % Convert presence bits and preserve the core Display wording.
+    err = detail;
+    err.kind_name = ricemath.optimsmall.error_kind_name(detail.status);
+    names = {'expected', 'found', 'index', 'expected_value', 'found_value'};
+    for k = 1:numel(names)
+        if ~bitget(detail.set, k)
+            err = rmfield(err, names{k});
+        end
+    end
+    switch mod(detail.status, 256)
+        case 1
+            message = sprintf('invalid input %s: %s', detail.field, detail.reason);
+        case 2
+            message = sprintf('non-finite function value at the start (%d evaluations)', ...
+                              detail.found);
+        case 3
+            message = sprintf(['limit reached after %d iterations and %d evaluations, ' ...
+                               'best value %.17g'], result.iterations, result.evaluations, ...
+                              double(result.value));
+        case 4
+            message = sprintf('matrix not positive definite at column %d', detail.index);
+        otherwise
+            message = detail.reason;
+    end
+    err.message = message;
 end
