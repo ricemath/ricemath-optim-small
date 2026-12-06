@@ -27,3 +27,4 @@ Structured mutation outcomes show several infrastructure-unviable builds, three 
 Checking compiler invocation details to separate toolchain artifact failures from mutation test results.
 The wasm doctest passes with compiler-wrapper settings cleared. Restarted the full gate with that environment-only workaround.
 The gate is rerunning after successful isolated wasm doctest validation; the focused mutation run continues through the expected Hessian equivalents.
+- 2026-12-06T15:42:24Z launcher: no commit for 60 s; 811 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, src/brent.rs, tests/mutants_3_diff_lm.rs.
