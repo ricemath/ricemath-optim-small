@@ -11,6 +11,8 @@ fn equal_extrapolation_does_not_start_an_extra_line_search() {
     options.ftol_abs = 0.0;
     options.max_iter = 1;
     let mut runs = Vec::new();
+    // The second scale is exactly 2^1021: all objective levels stay finite,
+    // but doubling the minimum value overflows. The plateau makes ft = fs exact.
     for scale in [1.0_f64, f64::from_bits(2044_u64 << 52)] {
         let mut x = [0.0; 2];
         let mut work = vec![0.0; powell_work_len(2)];
@@ -38,7 +40,18 @@ fn equal_extrapolation_does_not_start_an_extra_line_search() {
         assert_eq!(iterations, 1);
         assert_eq!(value.to_bits(), (5.0 * scale).to_bits());
         assert_eq!(usize::try_from(evaluations).unwrap(), samples.len());
-        runs.push((x, samples));
+        let extrapolated = samples.last().unwrap();
+        assert!(extrapolated.iter().all(|v| (*v - 1.0).abs() >= 0.25));
+        // Both coordinate searches improve the value, then the equal-valued
+        // extrapolation must be the final callback before the outer limit.
+        assert!(x.iter().all(|v| (*v - 1.0).abs() < 0.25));
+        runs.push((
+            x.map(f64::to_bits),
+            samples
+                .into_iter()
+                .map(|v| v.map(f64::to_bits))
+                .collect::<Vec<_>>(),
+        ));
     }
     assert_eq!(runs[0], runs[1]);
 }
