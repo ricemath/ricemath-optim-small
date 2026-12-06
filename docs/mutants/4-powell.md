@@ -26,3 +26,14 @@ reduce temporary build storage. The focused regression tests pass in less
 than 0.01 seconds; the fixture replay covers 54 value rows and six error rows.
 The full-suite mutation run reports `src/powell.rs:241:15`, `<` to `<=`,
 as `CaughtMutant` (successful build, failing test phase).
+
+The complete run was resumed with `--iterate` after temporary-storage
+exhaustion: 129 previously caught or unviable variants were excluded,
+and all 14 remaining variants were caught (exit status 0).
+No surviving or timed-out mutant was reported.
+
+The gate passed every step before its final XLL Wine harness, then failed
+because Wine could not create `/run/user/1000/wine` on the read-only runtime
+filesystem. Writable caches and temporary directories resolved earlier
+build-environment failures, but did not resolve Wine's runtime path.
+This environment therefore did not produce `GATE GREEN`.
