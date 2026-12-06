@@ -2,38 +2,33 @@
 
 ## Status
 
-The XLL supports **64-bit Excel for Windows only**. It is not signed and is not
-published. Owner decision D55: this add-in is never code-signed. The build has no
-signing step or certificate placeholder.
+The XLL supports **64-bit Excel for Windows only**. It is not signed or published.
+Owner decision D55: never code-sign this add-in; the build has no signing step or certificate placeholder.
 
 ## Which route
 
-The [Office.js add-in](excel.md) supports web, Mac and Windows where Excel offers
-custom functions and a shared runtime; it needs an HTTPS server. The XLL needs no
-web server and avoids JavaScript/wasm transport on Windows desktop, making it
-faster for large sheets; timings depend on the workbook and host. Both use
-`OPTIMSMALL.<ID>` names. Load only one route per Excel session.
+The [Office.js add-in](excel.md) supports web, Mac and Windows where Excel offers custom
+functions and a shared runtime; it needs HTTPS. The XLL needs no web server and avoids
+JavaScript/wasm transport on Windows desktop, making it faster for large sheets (timings vary).
+Both use `OPTIMSMALL.<ID>` names. Load only one route per Excel session.
 
 ## Functions
 
-All arithmetic is double precision (`f64`). Units belong to the caller: `A` is
-matrix units, `B` right-hand-side units, `R` residual units and `U_i` parameter
-units. Counts are dimensionless integers. The exports below belong to the
-[C library](c-api.md). LM, Nelder-Mead and Powell entries return workspace lengths;
-use the C API for solvers requiring callbacks, which worksheet functions cannot accept.
+Arithmetic is double precision (`f64`); units belong to the caller: `A` matrix units,
+`B` right-hand-side units, `R` residual units, `U_i` parameter units; counts are dimensionless integers.
+The exports belong to the [C library](c-api.md). LM, Nelder-Mead and Powell entries return
+workspace lengths; use the C API for solvers requiring callbacks, which worksheets cannot accept.
 
-Ranges flatten row by row; inputs are copied, leaving worksheet cells unchanged.
-Output and scratch ranges require finite numeric placeholders; their values are
-ignored. Entry counts below are minima; excess entries are ignored. Array results
-occupy one row in row-major order; rank-one update appends its modified scratch
-vector. Scalars occupy one cell. Leave sufficient adjacent cells for results.
+Ranges flatten row by row; copied inputs leave worksheet cells unchanged. Output and scratch
+ranges require finite numeric placeholders whose values are ignored. Counts below are minima;
+excess entries are ignored. Arrays occupy one row in row-major order; rank-one update appends
+its modified vector. Scalars occupy one cell. Leave sufficient adjacent cells for results.
 
 Dimensions are integers in `0..4294967295`; matrix operations require `n >= 1`.
-Rank-one update and covariance also require `n <= 32767`. Other matrix operations
-require `n*n <= 2147483647`; covariance also requires `m*n <= 2147483647`.
-Memory and worksheet limits still apply. Workspace helpers accept zero dimensions
-but reject conservative bounds `m*n + 4*m + 2*n*n + 5*n + 1 > 2^53-1`
-(`m = 0` for one-argument helpers), keeping returned counts exact.
+Rank-one update and covariance also require `n <= 32767`; other matrix operations require
+`n*n <= 2147483647`, covariance also `m*n <= 2147483647`. Memory and worksheet limits apply.
+Workspace helpers accept zero dimensions but reject `m*n + 4*m + 2*n*n + 5*n + 1 > 2^53-1`
+(`m = 0` for one-argument helpers), keeping counts exact.
 
 | Excel name | Arguments in order, units and required lengths | C function |
 |---|---|---|
@@ -94,10 +89,9 @@ These are **owner steps**, not gate actions:
    **Excel Add-ins > Go > Browse**, select the XLL and enable its checkbox.
 4. Enter an example formula below. Load only one OPTIMSMALL add-in.
 
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an
-unsigned add-in. Verify its origin before accepting it. Unblock removes the
-downloaded-file mark; a trusted folder alone may not. Neither overrides
-organizational policy, which may prevent loading. There is no certificate to install.
+The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in.
+Verify its origin before accepting it. Unblock removes the downloaded-file mark; a trusted folder
+alone may not. Organizational policy may prevent loading. There is no certificate to install.
 
 ## The declarations
 
@@ -138,18 +132,16 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 ```
 
 The prefix is isolated in `target/xll/wine`; overrides disable Mono and HTML.
-The default guide path is `docs/excel-xll.md`, relative to this folder. An optional
-argument after `tests/fixtures` selects a document copy: changing an example line
-must produce a nonzero exit and print that line. The gate must end with `GATE GREEN`.
+The guide defaults to `docs/excel-xll.md`, relative to this folder. An optional argument after
+`tests/fixtures` selects a copy: changing an example line must fail and print that line.
+The gate must end with `GATE GREEN`.
 
 ## Example
 
 Three results cover linalg, covariance and LM; a fourth shows an invalid dimension.
-Numbers use `%.12g` (12 significant digits, trailing zeros omitted). The command
-above reproduces them; registration/replay summaries are outside the checked block.
-These are demonstration inputs, not oracle fixtures. Formulas use English Excel
-separators: commas between arguments/array columns, semicolons between array rows.
-Adapt to your locale. Result semicolons separate entries of the single output row.
+Numbers use `%.12g` (12 significant digits, trailing zeros omitted); summaries are outside the block.
+These demonstration inputs are not oracle fixtures. Adapt English Excel separators to your locale:
+commas separate arguments/array columns; semicolons separate array rows and output entries.
 
 <!-- expected output of the XLL harness example -->
 ```text
