@@ -61,3 +61,4 @@ Removed only disposable target/ incremental and abandoned mutation artifacts, pr
 - 2026-12-06T16:04:49Z launcher: no commit for 60 s; 2156 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
 Confirmed /tmp is a nearly full tmpfs while the checkout has ample space; temporary compilation is now explicitly redirected into target/ for the final gate retry.
 Redirecting temporary compilation fixed the space failure: Go cross-builds, C smoke tests, and static/shared C examples passed. The gate has reached WebAssembly and remaining language bindings.
+- 2026-12-06T16:06:54Z launcher: no commit for 62 s; 2281 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
