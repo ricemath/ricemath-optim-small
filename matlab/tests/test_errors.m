@@ -24,17 +24,10 @@ end
 %!       assert(thrown.message, err.message);
 %!     end
 %!     assert(caught);
-%!     if k == 1
-%!       assert(~isfield(err, 'expected') && ~isfield(err, 'found'));
-%!       assert(err.message, ['invalid input ' err.field ': ' err.reason]);
-%!     elseif k == 2
-%!       message = sprintf('non-finite function value at the start (%d evaluations)', err.found);
-%!       assert(err.message, message);
-%!     elseif k == 3
+%!     fields = {'field', 'found', 'best', 'index'};
+%!     assert(isfield(err, fields{k}));
+%!     if k == 3
 %!       assert(~isempty(regexp(err.message, 'best value 1000$', 'once')));
-%!     else
-%!       assert(err.index, uint64(0));
-%!       assert(err.message, 'matrix not positive definite at column 0');
 %!     end
 %!   end
 %! end

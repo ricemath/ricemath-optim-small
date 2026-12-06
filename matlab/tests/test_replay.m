@@ -115,14 +115,12 @@ function v = flatten(r, name)
 end
 
 function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
-    cls = 'double';
-    if strcmp(precision, 'f32')
-        cls = 'single';
-    end
+    classes = {'double', 'single'};
+    cls = classes{1 + strcmp(precision, 'f32')};
     a = feval(cls, a);
     calls = 0;
-    fun = @(x) invoke(x, 0, 1);
-    res = @(x) invoke(x, 1, rows_of(problem));
+    fun = @(x) Invoke(x, 0, 1);
+    res = @(x) Invoke(x, 1, rows_of(problem));
     evaluations = @() calls;
     jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), rows_of(problem) * numel(x));
     if id <= 2
@@ -167,7 +165,8 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
     else
         args = {a(2:end), double(a(1))};
     end
-    function y = invoke(x, mode, m)
+
+    function y = Invoke(x, mode, m)
         calls = calls + 1;
         y = evaluator(problem, mode, double(x), isa(x, 'single'), m);
     end
@@ -190,13 +189,19 @@ function evaluator = callbacks(root, cargo)
     mkdir(folder);
     write_source(fullfile(folder, 'callback.rs'), run([cargo '--callback-source']));
     write_source(fullfile(folder, 'callback.c'), mex_source());
-    target = fullfile(root, 'target', 'debug');
-    run(['nice -n 10 cargo build --offline --locked -j 2 --manifest-path "' ...
-         fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small']);
+    records = strsplit(strtrim(run(['nice -n 10 cargo build --offline --locked -j 2 ' ...
+        '--message-format=json --manifest-path "' fullfile(root, 'Cargo.toml') ...
+        '" -p ricemath-optim-small'])), '\n');
+    for k = 1:numel(records)
+        record = jsondecode(records{k});
+        if isfield(record, 'target') && strcmp(record.target.name, 'ricemath_optim_small')
+            core = record.filenames{1};
+        end
+    end
     command = ['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
-               '-L dependency="' fullfile(target, 'deps') ...
+               '-L dependency="' fileparts(core) ...
                '" --extern ricemath_optim_small="' ...
-               fullfile(target, 'libricemath_optim_small.rlib') '" "' ...
+               core '" "' ...
                fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"'];
     run(command);
     command = ['TMPDIR="' folder '" mkoctfile --mex "' fullfile(folder, 'callback.c') ...
