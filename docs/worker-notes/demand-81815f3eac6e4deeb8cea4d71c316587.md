@@ -45,3 +45,5 @@ The full unrestricted sweeps were attempted and their baselines passed, but were
 - 2026-12-06T15:52:51Z launcher: no commit for 60 s; 1438 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
 The gate passed no_std host tests, documentation, and the microcontroller build; it has reached Go and the binding checks. New tests also passed in no_std mode.
 - 2026-12-06T15:54:28Z launcher: no commit for 63 s; 1535 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
+The gate reached Go linting and failed because Staticcheck tried to write a read-only external cache. Restarted with XDG_CACHE_HOME under target/gate-cache so cache writes stay in the checkout.
+All packet mutation outcomes are already verified; eight survivors are documented equivalents.
