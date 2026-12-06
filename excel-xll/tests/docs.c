@@ -37,29 +37,29 @@ static int docs_examples(HMODULE module, char lines[4][512]) {
     }
     return 1;
 }
-static int docs_line(FILE *file, char *line, size_t capacity, size_t *number) {
+static int docs_line(FILE *file, char *line, size_t capacity, unsigned *number) {
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
     ++*number;
     size_t length = strcspn(line, "\r\n");
-    if (length == capacity - 1) { printf("Document line %zu is too long\n", *number); return 0; }
+    if (length == capacity - 1) { printf("Document line %u is too long\n", *number); return 0; }
     line[length] = '\0'; return 1;
 }
-static int docs_output(FILE *file, const char lines[4][512], size_t *number) {
+static int docs_output(FILE *file, const char lines[4][512], unsigned *number) {
     char actual[2048];
     for (size_t i = 0; i < 6; ++i) {
         const char *expected = i == 0 ? "```text" : (i == 5 ? "```" : lines[i - 1]);
         if (!docs_line(file, actual, sizeof(actual), number)) {
-            printf("Document line %zu: expected [%s], got end of file\n", *number + 1, expected); return 0;
+            printf("Document line %u: expected [%s], got end of file\n", *number + 1, expected); return 0;
         }
         if (strcmp(actual, expected) != 0) {
-            printf("Document line %zu: expected [%s], got [%s]\n", *number, expected, actual); return 0;
+            printf("Document line %u: expected [%s], got [%s]\n", *number, expected, actual); return 0;
         }
     }
     return 1;
 }
 static int docs_contents(FILE *file, const char lines[4][512]) {
     unsigned found[sizeof(names) / sizeof(*names)] = {0};
-    char line[2048]; size_t number = 0; unsigned blocks = 0;
+    char line[2048]; unsigned number = 0; unsigned blocks = 0;
     while (docs_line(file, line, sizeof(line), &number)) {
         for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
             char row[128]; (void)snprintf(row, sizeof(row), "| `%s` |", names[i]);
