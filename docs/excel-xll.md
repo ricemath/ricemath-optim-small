@@ -2,33 +2,32 @@
 
 ## Status
 
-The XLL supports **64-bit Excel for Windows only**. It is not signed or published.
-Owner decision D55: never code-sign this add-in; the build has no signing step or certificate placeholder.
+The XLL supports **64-bit Excel for Windows only**. It is not signed or published. Owner decision D55: never
+code-sign this add-in; the build has no signing step or certificate placeholder.
 
 ## Which route
 
-The [Office.js add-in](excel.md) supports web, Mac and Windows where Excel offers custom
-functions and a shared runtime; it needs HTTPS. The XLL needs no web server and avoids
-JavaScript/wasm transport on Windows desktop, making it faster for large sheets (timings vary).
-Both use `OPTIMSMALL.<ID>` names. Load only one route per Excel session.
+The [Office.js add-in](excel.md) supports web, Mac and Windows where Excel offers custom functions and a
+shared runtime; it needs HTTPS. The XLL needs no web server and avoids JavaScript/wasm transport on Windows
+desktop, making it faster for large sheets (timings vary). Both use `OPTIMSMALL.<ID>` names. Load only one
+route per Excel session.
 
 ## Functions
 
-Arithmetic is double precision (`f64`); units belong to the caller: `A` matrix units,
-`B` right-hand-side units, `R` residual units, `U_i` parameter units; counts are dimensionless integers.
-The exports belong to the [C library](c-api.md). LM, Nelder-Mead and Powell entries return
-workspace lengths; use the C API for solvers requiring callbacks, which worksheets cannot accept.
+Arithmetic is double precision (`f64`); units belong to the caller: `A` matrix units, `B` right-hand-side
+units, `R` residual units, `U_i` parameter units; counts are dimensionless integers. The exports belong to the
+[C library](c-api.md). LM, Nelder-Mead and Powell entries return workspace lengths; use the C API for solvers
+requiring callbacks, which worksheets cannot accept.
 
-Ranges flatten row by row; copied inputs leave worksheet cells unchanged. Output and scratch
-ranges require finite numeric placeholders whose values are ignored. Counts below are minima;
-excess entries are ignored. Arrays occupy one row in row-major order; rank-one update appends
-its modified vector. Scalars occupy one cell. Leave sufficient adjacent cells for results.
+Ranges flatten row by row; copied inputs leave worksheet cells unchanged. Output and scratch ranges require
+finite numeric placeholders whose values are ignored. Counts below are minima; excess entries are ignored.
+Arrays occupy one row in row-major order; rank-one update appends its modified vector. Scalars occupy one
+cell. Leave sufficient adjacent cells for results.
 
-Dimensions are integers in `0..4294967295`; matrix operations require `n >= 1`.
-Rank-one update and covariance also require `n <= 32767`; other matrix operations require
-`n*n <= 2147483647`, covariance also `m*n <= 2147483647`. Memory and worksheet limits apply.
-Workspace helpers accept zero dimensions but reject `m*n + 4*m + 2*n*n + 5*n + 1 > 2^53-1`
-(`m = 0` for one-argument helpers), keeping counts exact.
+Dimensions are integers in `0..4294967295`; matrix operations require `n >= 1`. Rank-one update and covariance
+also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, covariance also `m*n <=
+2147483647`. Memory and worksheet limits apply. Workspace helpers accept zero dimensions but reject `m*n + 4*m
++ 2*n*n + 5*n + 1 > 2^53-1` (`m = 0` for one-argument helpers), keeping counts exact.
 
 | Excel name | Arguments in order, units and required lengths | C function |
 |---|---|---|
@@ -46,8 +45,8 @@ Workspace helpers accept zero dimensions but reject `m*n + 4*m + 2*n*n + 5*n + 1
 | `OPTIMSMALL.NELDER_MEAD_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_nelder_mead_work_len` |
 | `OPTIMSMALL.POWELL_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_powell_work_len` |
 
-No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`,
-`xltypeMulti = 64`, `xltypeInt = 2048`; errors: `xlerrValue = 15`, `xlerrNum = 36` (not cell inputs).
+No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`, `xltypeMulti =
+64`, `xltypeInt = 2048`; errors: `xlerrValue = 15`, `xlerrNum = 36` (not cell inputs).
 
 ## Errors
 
@@ -56,14 +55,14 @@ No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xl
 | Invalid dimension, inadequate/non-numeric range, C `INVALID_INPUT` / `NON_FINITE_VALUE`, or allocation failure reading an input range | `#NUM!` |
 | Other C error (including a matrix that is not positive definite), or result allocation failure | `#VALUE!` |
 
-Classification uses `rm_optimsmall_error_kind`: invalid input is kind 1,
-non-finite value kind 2. Cells contain no C error detail or Office.js hover message.
+Classification uses `rm_optimsmall_error_kind`: invalid input is kind 1, non-finite value kind 2. Cells
+contain no C error detail or Office.js hover message.
 
 ## Build
 
 From the checkout root, run `nice -n 10 tools/gate.sh`. The owner installs mingw-w64
-(`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate.
-Missing tools print `SKIPPED`, leaving compatibility unverified. Static C-library commands:
+(`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate. Missing tools
+print `SKIPPED`, leaving compatibility unverified. Static C-library commands:
 
 ```sh
 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi
@@ -86,17 +85,17 @@ These are **owner steps**, not gate actions:
    **Excel Add-ins > Go > Browse**, select the XLL and enable its checkbox.
 4. Enter an example formula below. Load only one OPTIMSMALL add-in.
 
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in.
-Verify its origin before accepting it. Unblock removes the downloaded-file mark; a trusted folder
-alone may not. Organizational policy may prevent loading. There is no certificate to install.
+The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in. Verify its
+origin before accepting it. Unblock removes the downloaded-file mark; a trusted folder alone may not.
+Organizational policy may prevent loading. There is no certificate to install.
 
 ## The declarations
 
-`excel-xll/src/xll_abi.h` holds original minimal Excel C declarations under `MIT OR Apache-2.0`.
-No Microsoft SDK file is in the tree, used or fetched. The header states external reference text
-was not read; these declarations are not copied from a reference or SDK. No external citation is added.
-Compile-time checks pin pointers to 8 bytes, UTF-16 `XCHAR` to 2, `XLOPER12` to 32, its type offset
-to 24; the 24-byte union reserves ABI space. Wine checks registration/dispatch; owners check Excel installation.
+`excel-xll/src/xll_abi.h` holds original minimal Excel C declarations under `MIT OR Apache-2.0`. No Microsoft
+SDK file is in the tree, used or fetched. The header states external reference text was not read; these
+declarations are not copied from a reference or SDK. No external citation is added. Compile-time checks pin
+pointers to 8 bytes, UTF-16 `XCHAR` to 2, `XLOPER12` to 32, its type offset to 24; the 24-byte union reserves
+ABI space. Wine checks registration/dispatch; owners check Excel installation.
 
 ## Lint and tests
 
@@ -110,30 +109,29 @@ The gate uses mingw-w64 gcc for the XLL and harness with:
 -Icapi/include -Iexcel-xll/src
 ```
 
-It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and
-`cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`.
-Missing analyzers print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or
-`// cppcheck-suppress <id> ; <reason>` at the affected code.
-The Wine host checks thirteen registrations, invalid inputs, and bit equality with C and native Rust fixtures.
-Included `excel-xll/tests/docs.c` requires one table row per id, compares live UDF output with the marked
-block, and prints the first differing line (expected/actual). Missing documents/incomplete blocks fail. Run:
+It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and `cppcheck --platform=win64
+--enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. Missing analyzers
+print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>` at
+the affected code. The Wine host checks thirteen registrations, invalid inputs, and bit equality with C and
+native Rust fixtures. Included `excel-xll/tests/docs.c` requires one table row per id, compares live UDF
+output with the marked block, and prints the first differing line (expected/actual). Missing
+documents/incomplete blocks fail. Run:
 
 ```sh
 cargo run --offline --locked -j 2 --quiet -p ricemath-optim-small-wasm --example fixture_results > target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_optimsmall.xll target/xll/fixture_results.tsv tests/fixtures
 ```
 
-The prefix is isolated in `target/xll/wine`; overrides disable Mono and HTML.
-The guide defaults to `docs/excel-xll.md`, relative to this folder. An optional argument after
-`tests/fixtures` selects a copy: changing an example line must fail and print that line.
-The gate must end with `GATE GREEN`.
+The prefix is isolated in `target/xll/wine`; overrides disable Mono and HTML. The guide defaults to
+`docs/excel-xll.md`, relative to this folder. An optional argument after `tests/fixtures` selects a copy:
+changing an example line must fail and print that line. The gate must end with `GATE GREEN`.
 
 ## Example
 
-Three results cover linalg, covariance and LM; a fourth shows an invalid dimension.
-Numbers use `%.12g` (12 significant digits, trailing zeros omitted); summaries are outside the block.
-These demonstration inputs are not oracle fixtures. Adapt English Excel separators to your locale:
-commas separate arguments/array columns; semicolons separate array rows and output entries.
+Three results cover linalg, covariance and LM; a fourth shows an invalid dimension. Numbers use `%.12g` (12
+significant digits, trailing zeros omitted); summaries are outside the block. These demonstration inputs are
+not oracle fixtures. Adapt English Excel separators to your locale: commas separate arguments/array columns;
+semicolons separate array rows and output entries.
 
 <!-- expected output of the XLL harness example -->
 ```text
