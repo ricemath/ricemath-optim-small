@@ -17,3 +17,4 @@ The focused mutation run and gate are still building; direct regression tests ha
 Waiting for mutation and gate builds; the report and all tests are now written, with 264 lines in the new test/report files.
 The focused mutation baseline passed. Started the requested final unrestricted sweep on the completed tests, using two workers under the repository CPU rule.
 - 2026-12-06T15:36:55Z launcher: no commit for 60 s; 482 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, src/brent.rs, tests/mutants_3_diff_lm.rs.
+Both mutation sweeps and the gate remain active; no new failures have been reported, but rebuilds are slow.
