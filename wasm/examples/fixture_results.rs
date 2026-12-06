@@ -394,12 +394,7 @@ fn run() -> Result<(), String> {
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
         let tail = if details {
-            let meta = [
-                "options_default",
-                "error_kind",
-                "error_kind_name",
-                "version",
-            ];
+            let meta = "options_default,error_kind,error_kind_name,version".split(',');
             let name = FUNCTION_NAMES
                 .iter()
                 .filter_map(|n| n.to_str().ok())
@@ -410,16 +405,21 @@ fn run() -> Result<(), String> {
                 let d = f.detail();
                 // SAFETY: the C detail contains a nul-terminated reason array.
                 let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
-                format!(
-                    "{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
-                    d.set,
-                    d.expected,
-                    d.found,
-                    d.index,
-                    d.expected_value.to_bits(),
-                    d.found_value.to_bits(),
-                    reason.to_string_lossy()
-                )
+                macro_rules! fields {
+                    () => {
+                        format!(
+                            "{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
+                            d.set,
+                            d.expected,
+                            d.found,
+                            d.index,
+                            d.expected_value.to_bits(),
+                            d.found_value.to_bits(),
+                            reason.to_string_lossy()
+                        )
+                    };
+                }
+                fields!()
             } else {
                 "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
             };
@@ -438,13 +438,8 @@ fn run() -> Result<(), String> {
 }
 fn callback_source() -> String {
     let text = include_str!("fixture_results.rs");
-    let body = text
-        .split("const EXP_Y")
-        .nth(1)
-        .unwrap_or("")
-        .split("std::thread_local!")
-        .next()
-        .unwrap_or("");
+    let body = text.split_once("const EXP_Y").unwrap().1;
+    let body = body.split_once("std::thread_local!").unwrap().0;
     let mut source = format!("use ricemath_optim_small::Float;\nconst EXP_Y{body}");
     source.push_str(
         r#"
