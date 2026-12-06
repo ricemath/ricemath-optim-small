@@ -16,14 +16,11 @@ end
 %!            'not_positive_definite'};
 %!   for k = 1:numel(calls)
 %!     [r, err] = calls{k}(); assert(isempty(r)); assert(err.kind_name, kinds{k});
-%!     assert(mod(err.status, 256), k); caught = false;
-%!     try
-%!       calls{k}();
-%!     catch thrown
-%!       caught = true; assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
-%!       assert(thrown.message, err.message);
-%!     end
-%!     assert(caught);
+%!     assert(mod(err.status, 256), k); thrown = [];
+%!     try calls{k}(); catch thrown; end
+%!     assert(isstruct(thrown));
+%!     assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
+%!     assert(thrown.message, err.message);
 %!     fields = {'field', 'found', 'best', 'index'}; assert(isfield(err, fields{k}));
 %!   end
 %! end

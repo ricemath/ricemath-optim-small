@@ -105,11 +105,12 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
     classes = {'double', 'single'};
     cls = classes{1 + strcmp(precision, 'f32')};
     a = feval(cls, a);
+    m = evaluator(problem, 3, [], strcmp(precision, 'f32'), 1);
     calls = 0;
     fun = @(x) Invoke(x, 0, 1);
-    res = @(x) Invoke(x, 1, rows_of(problem));
+    res = @(x) Invoke(x, 1, m);
     evaluations = @Count;
-    jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), rows_of(problem) * numel(x));
+    jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), m * numel(x));
     % Each wire ID selects one public signature; shared signatures share a builder.
     route = [1 1 1 14 7 8 3 4 2 2 5 6 9 9 9 3 3 3 14 14 7 8 14 14 10 9 11 12 12 13 9 9 9];
     builders = {@() {fun, a(2), a(3), options(a(4:10))}, ...
@@ -154,12 +155,6 @@ function o = options(a)
     o = cell2struct(num2cell(a), fields, 1);
 end
 
-function m = rows_of(p)
-    names = {'rosen_ls', 'exp_fit', 'quad_fit', 'circle'};
-    counts = [2 8 6 6];
-    m = counts(strcmp(p, names));
-end
-
 function evaluator = callbacks(root, cargo)
     folder = tempname(fullfile(root, 'target'));
     mkdir(folder);
@@ -177,8 +172,7 @@ function evaluator = callbacks(root, cargo)
     end
     command = ['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
                '-L dependency="' fileparts(core) ...
-               '" --extern ricemath_optim_small="' ...
-               core '" "' ...
+               '" --extern ricemath_optim_small="' core '" "' ...
                fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"'];
     run(command);
     command = ['TMPDIR="' folder '" mkoctfile --mex "' fullfile(folder, 'callback.c') ...
