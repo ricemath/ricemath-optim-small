@@ -405,21 +405,11 @@ fn run() -> Result<(), String> {
                 let d = f.detail();
                 // SAFETY: the C detail contains a nul-terminated reason array.
                 let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
-                macro_rules! fields {
-                    () => {
-                        format!(
-                            "{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
-                            d.set,
-                            d.expected,
-                            d.found,
-                            d.index,
-                            d.expected_value.to_bits(),
-                            d.found_value.to_bits(),
-                            reason.to_string_lossy()
-                        )
-                    };
-                }
-                fields!()
+                let counts = [u64::from(d.set), d.expected, d.found, d.index]
+                    .map(|n| n.to_string())
+                    .join("\t");
+                let values = hex(&[d.expected_value, d.found_value]).replace(',', "\t");
+                format!("{counts}\t{values}\t{}", reason.to_string_lossy())
             } else {
                 "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
             };
@@ -438,9 +428,10 @@ fn run() -> Result<(), String> {
 }
 fn callback_source() -> String {
     let text = include_str!("fixture_results.rs");
-    let (_, body) = text.split_once("const EXP_Y").unwrap();
-    let (body, _) = body.split_once("std::thread_local!").unwrap();
-    let mut source = format!("use ricemath_optim_small::Float;\nconst EXP_Y{body}");
+    let (_, body) = text.split_once("const EXP_Y").unwrap_or_default();
+    let (body, _) = body.split_once("std::thread_local!").unwrap_or_default();
+    let mut source =
+        format!("use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y{body}");
     source.push_str(
         r#"
 fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {

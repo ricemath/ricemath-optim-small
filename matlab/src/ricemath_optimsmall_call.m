@@ -55,11 +55,7 @@ function err = describe(detail, result)
     err = detail;
     err.kind_name = ricemath.optimsmall.error_kind_name(detail.status);
     names = {'expected', 'found', 'index', 'expected_value', 'found_value'};
-    for k = 1:numel(names)
-        if ~bitget(detail.set, k)
-            err = rmfield(err, names{k});
-        end
-    end
+    err = rmfield(err, names(~logical(bitget(detail.set, 1:5))));
     switch mod(detail.status, 256)
         case 1
             message = sprintf('invalid input %s: %s', detail.field, detail.reason);
