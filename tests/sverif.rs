@@ -8,6 +8,9 @@ fn fresh_oracle_both_types() {
     verify::<f32>();
 }
 fn verify<T: Float>() {
+    check::<T>(false);
+}
+fn check<T: Float>(extreme: bool) {
     for line in include_str!("sverif/generated/fresh_points.tsv")
         .lines()
         .filter(|l| !l.starts_with('#'))
@@ -21,6 +24,9 @@ fn verify<T: Float>() {
                 "f32"
             }
         {
+            continue;
+        }
+        if (c[0] == "correlation_extreme") != extreme {
             continue;
         }
         let number = |i: usize| c[i].parse::<f64>().unwrap();
@@ -91,6 +97,10 @@ fn matrix_or_fit<T: Float>(name: &str, p: T, q: T) -> T {
         "covariance" => first!(out; covariance(&[p;3],3,1,q,&mut out,&mut work)),
         "covariance_unscaled" => first!(out; covariance_unscaled(&[p;3],3,1,&mut out,&mut work)),
         "standard_errors" => first!(out; standard_errors(&[p],1,&mut out)),
+        "correlation_extreme" => {
+            correlation(&[p, q, q, p], 2, &mut out).unwrap();
+            out[1]
+        }
         "correlation" => first!(out; correlation(&[p],1,&mut out)),
         _ => fit(name, p, q),
     }
@@ -146,9 +156,8 @@ fn fit<T: Float>(name: &str, p: T, q: T) -> T {
 #[test]
 #[ignore = "SVERIF F1: correlation overflows for finite large diagonal products"]
 fn sverif_f1_correlation_large_diagonals() {
-    let mut out = [0.0; 4];
-    correlation(&[1e200_f64, 5e199, 5e199, 1e200], 2, &mut out).unwrap();
-    assert!((out[1] - 0.5).abs() <= 8.0 * f64::EPSILON, "{out:?}");
+    check::<f64>(true);
+    check::<f32>(true);
 }
 #[test]
 fn fixture_route_guard() {
