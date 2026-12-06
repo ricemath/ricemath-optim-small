@@ -58,8 +58,7 @@ function compare(row, name, args, evaluations)
     else
         assert(isempty(r));
         assert(err.status, status);
-        field = strrep(row{8}, '-', '');
-        assert(err.field, field);
+        assert(err.field, strrep(row{8}, '-', ''));
         assert(err.set, str2double(row{9}));
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
         for k = 1:5
@@ -86,13 +85,7 @@ function compare(row, name, args, evaluations)
     if strcmp(name, 'derivative_richardson') && status == 0
         values = [values; evaluations()];
     end
-    actual = num2hex(double(values(:)));
-    expected = num2hex(expected);
-    assert(isequal(size(actual), size(expected)), 'result lengths differ');
-    if ~isequal(actual, expected)
-        index = find(any(actual ~= expected, 2), 1);
-        error('bits at %d: %s != %s', index, actual(index, :), expected(index, :));
-    end
+    assert(num2hex(double(values(:))), num2hex(expected));
 end
 
 function v = decode(text)
@@ -128,9 +121,9 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
     end
     a = feval(cls, a);
     calls = 0;
-    fun = @Invoke;
-    res = @Residual;
-    evaluations = @Count;
+    fun = @(x) invoke(x, 0, 1);
+    res = @(x) invoke(x, 1, rows_of(problem));
+    evaluations = @() calls;
     jac = @(x) evaluator(problem, 2, double(x), isa(x, 'single'), rows_of(problem) * numel(x));
     if id <= 2
         args = {fun, a(2), a(3), options(a(4:10))};
@@ -147,28 +140,7 @@ function [args, evaluations] = arguments(id, a, problem, precision, evaluator)
         args = {res, a(10:end), double(a(2)), options(a(3:9))};
     elseif id == 16
         args = {fun, a(2)};
-    else
-        args = other_arguments(id, a, cls, fun, res, jac);
-    end
-
-    function n = Count()
-        n = calls;
-    end
-
-    function y = Invoke(x)
-        calls = calls + 1;
-        y = evaluator(problem, 0, double(x), isa(x, 'single'), 1);
-    end
-
-    function y = Residual(x)
-        calls = calls + 1;
-        y = evaluator(problem, 1, double(x), isa(x, 'single'), rows_of(problem));
-    end
-
-end
-
-function args = other_arguments(id, a, cls, fun, res, jac)
-    if any(id == [4 20])
+    elseif any(id == [4 20])
         n = double(a(2));
         args = {a(3:2 + n), double(a(1)), a(3 + n:end)};
     elseif any(id == [5 21])
@@ -195,6 +167,11 @@ function args = other_arguments(id, a, cls, fun, res, jac)
     else
         args = {a(2:end), double(a(1))};
     end
+    function y = invoke(x, mode, m)
+        calls = calls + 1;
+        y = evaluator(problem, mode, double(x), isa(x, 'single'), m);
+    end
+
 end
 
 function o = options(a)
@@ -214,6 +191,8 @@ function evaluator = callbacks(root, cargo)
     write_source(fullfile(folder, 'callback.rs'), run([cargo '--callback-source']));
     write_source(fullfile(folder, 'callback.c'), mex_source());
     target = fullfile(root, 'target', 'debug');
+    run(['nice -n 10 cargo build --offline --locked -j 2 --manifest-path "' ...
+         fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small']);
     command = ['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
                '-L dependency="' fullfile(target, 'deps') ...
                '" --extern ricemath_optim_small="' ...
@@ -230,7 +209,7 @@ end
 
 function text = run(command)
     [status, text] = system(command);
-    assert(status == 0, text);
+    assert(status == 0, ['Native command failed: ' text]);
 end
 
 function write_source(path, source)
