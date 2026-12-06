@@ -19,3 +19,8 @@ count. Thus the exact-arithmetic equivalence argument in the earlier
 The regression compares sample coordinates by their bits, checks the exact
 minimum value, iteration limit and count against actual callbacks, and
 replays the existing Powell reference fixtures through `common::replay`.
+
+Validation uses cargo-mutants 27.1.0 and two jobs to follow the repository
+CPU limit. Debug information and incremental compilation are disabled to
+reduce temporary build storage. The focused regression tests pass in less
+than 0.01 seconds; the fixture replay covers 54 value rows and six error rows.
