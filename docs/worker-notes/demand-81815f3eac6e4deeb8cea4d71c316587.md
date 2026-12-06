@@ -22,3 +22,4 @@ The gate completed its Rust test build in five minutes; the final unrestricted m
 Stopped the 762-mutation final sweep because its observed rebuild rate exceeds the session limit; prioritizing all listed mutation verdicts and a completed gate.
 All 10 integration tests, 24 private unit tests, and current clippy passed. The gate's workspace tests passed, but wasm rustdoc failed to locate the C API crate artifact.
 Investigating a validation-only toolchain environment workaround; protected production and build files remain unchanged.
+Testing the wasm doctest with Cargo compiler-wrapper settings cleared through environment variables; this changes no repository configuration.
