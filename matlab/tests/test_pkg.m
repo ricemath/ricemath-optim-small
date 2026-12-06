@@ -9,6 +9,9 @@ end
 %! here = fileparts(which('test_pkg'));
 %! root = fullfile(here, '..', '..');
 %! addpath(fullfile(root, 'matlab', 'pkg'));
+%! old_path = path();
+%! old_dir = pwd();
+%! c0 = onCleanup(@() restore_state(old_dir, old_path));
 %! [before, before_arch] = pkg('prefix');
 %! tmp = tempname();
 %! mkdir(tmp);
@@ -27,3 +30,9 @@ end
 %! assert(ricemath.optimsmall.nelder_mead_work_len(3), 25);
 %! pkg('unload', 'ricemath-optimsmall');
 %! pkg('uninstall', 'ricemath-optimsmall');
+
+function restore_state(old_dir, old_path)
+    % RESTORE_STATE  Return to the folder and path that pkg install may have changed.
+    cd(old_dir);
+    path(old_path);
+end
