@@ -79,7 +79,13 @@ function compare(row, name, args, evaluations)
             values = flatten(err.best, name);
         end
     end
-    assert(num2hex(double(values(:))), num2hex(decode(row{6})));
+    actual = num2hex(double(values(:)));
+    expected = num2hex(decode(row{6}));
+    assert(isequal(size(actual), size(expected)), 'result lengths differ');
+    if ~isequal(actual, expected)
+        index = find(any(actual ~= expected, 2), 1);
+        error('bits at %d: %s != %s', index, actual(index, :), expected(index, :));
+    end
 end
 
 function v = decode(text)
@@ -125,9 +131,9 @@ function [name, args, evaluations] = arguments(id, a, problem, precision)
     end
     a = feval(cls, a);
     calls = 0;
-    fun = @objective_counted;
-    res = @residual_counted;
-    evaluations = @() calls;
+    fun = @ObjectiveCounted;
+    res = @ResidualCounted;
+    evaluations = @Count;
     jac = @(x) jacobian(problem, x);
     if id <= 2
         args = {fun, a(2), a(3), options(a(4:10))};
@@ -159,12 +165,16 @@ function [name, args, evaluations] = arguments(id, a, problem, precision)
         args = {a(2:end), double(a(1))};
     end
 
-    function y = objective_counted(x)
+    function n = Count()
+        n = calls;
+    end
+
+    function y = ObjectiveCounted(x)
         calls = calls + 1;
         y = objective(problem, x);
     end
 
-    function y = residual_counted(x)
+    function y = ResidualCounted(x)
         calls = calls + 1;
         y = residual(problem, x);
     end

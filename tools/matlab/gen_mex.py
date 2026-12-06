@@ -208,7 +208,7 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             for ft, field in fields:
                 cast = "" if ft == "double" else "(double)"
                 lines += [(f'        mxSetField(answer, 0, "{field}", '
-                           f'rm_number({cast}result.{field}, single));')]
+                           f'rm_number({cast}result.{field}, {"single" if ft in ("double", "float") else "0"}));')]
             for n in outputs:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
