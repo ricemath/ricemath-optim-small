@@ -20,3 +20,5 @@ The required worker record is an additional file mandated by the session instruc
 - 2026-12-06T20:38:19Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/sverif/dod.md, docs/worker-notes/demand-dfdfecad3e834a3aa71e50a0cbd47189.md.
 
 2026-12-06: Go race tests and one-pass benchmarks passed for pure Go and cgo; gate is building cross-platform targets.
+
+2026-12-06: C smoke checks (265), wasm build/example, Python ctypes tests (198) and Perl tests (509) passed; MATLAB/Excel gate stages remain.
