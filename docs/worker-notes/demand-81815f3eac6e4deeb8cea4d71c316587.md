@@ -20,3 +20,5 @@ The focused mutation baseline passed. Started the requested final unrestricted s
 Both mutation sweeps and the gate remain active; no new failures have been reported, but rebuilds are slow.
 The gate completed its Rust test build in five minutes; the final unrestricted mutation baseline passed.
 Stopped the 762-mutation final sweep because its observed rebuild rate exceeds the session limit; prioritizing all listed mutation verdicts and a completed gate.
+All 10 integration tests, 24 private unit tests, and current clippy passed. The gate's workspace tests passed, but wasm rustdoc failed to locate the C API crate artifact.
+Investigating a validation-only toolchain environment workaround; protected production and build files remain unchanged.
