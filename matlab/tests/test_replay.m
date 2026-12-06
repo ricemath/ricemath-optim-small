@@ -45,7 +45,9 @@ function compare(row, name, args)
         assert(isempty(r));
         assert(err.status, status);
         field = row{8};
-        if strcmp(field, '-'), field = ''; end
+        if strcmp(field, '-')
+            field = '';
+        end
         assert(err.field, field);
         assert(err.set, str2double(row{9}));
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
@@ -106,7 +108,9 @@ function [name, args] = arguments(id, a, problem, precision)
              'covariance_unscaled', 'standard_errors', 'correlation'};
     name = names{id + 1};
     cls = 'double';
-    if strcmp(precision, 'f32'), cls = 'single'; end
+    if strcmp(precision, 'f32')
+        cls = 'single';
+    end
     a = feval(cls, a);
     fun = @(x) objective(problem, x);
     res = @(x) residual(problem, x);
@@ -119,18 +123,20 @@ function [name, args] = arguments(id, a, problem, precision)
         args = {fun, a(2:end)};
     elseif id == 7
         n = double(a(2));
-        args = {res, a(3:2+n), a(3+n:end)};
+        args = {res, a(3:2 + n), a(3 + n:end)};
     elseif id == 10
         args = {res, jac, a(11:end), double(a(3)), options(a(4:10))};
     elseif id == 11
         args = {res, a(10:end), double(a(2)), options(a(3:9))};
     elseif any(id == [4 20])
         n = double(a(2));
-        args = {a(3:2+n), double(a(1)), a(3+n:end)};
+        args = {a(3:2 + n), double(a(1)), a(3 + n:end)};
     elseif any(id == [5 21])
         first = 3 + double(id == 5);
         args = {a(first:end), double(a(1)), double(a(2))};
-        if id == 5, args{end+1} = a(3); end
+        if id == 5
+            args{end + 1} = a(3);
+        end
     elseif any(id == [12 13 14])
         args = num2cell(double(a));
     elseif id == 16
@@ -150,30 +156,61 @@ function y = objective(p, x)
     % Match the native problem definitions and their arithmetic order.
     c = @(v) cast(v, class(x));
     z = [x(:); c([NaN; NaN; NaN])];
-    a = z(1); b = z(2); d = z(3);
+    a = z(1);
     switch p
-        case 'parabola', y = (a-c(2)) * (a-c(2));
-        case 'cosine', y = cos(a);
-        case 'exp_lin', y = exp(a) - c(2)*a;
-        case 'recip', y = a + c(1)/a;
-        case 'offset', y = c(1000) + (a-c(0.3)) * (a-c(0.3));
-        case 'far', y = (a-c(1000.25)) * (a-c(1000.25));
-        case 'edge', y = a;
-        case 'sphere3', y = (a-c(1))^2 + (b+c(2))^2 + (d-c(0.5))^2;
-        case 'rosenbrock', y = c(100)*((b-a*a)*(b-a*a)) + (c(1)-a)*(c(1)-a);
+        case 'parabola'
+            y = (a - c(2)) * (a - c(2));
+        case 'cosine'
+            y = cos(a);
+        case 'exp_lin'
+            y = exp(a) - c(2) * a;
+        case 'recip'
+            y = a + c(1) / a;
+        case 'offset'
+            y = c(1000) + (a - c(0.3)) * (a - c(0.3));
+        case 'far'
+            y = (a - c(1000.25)) * (a - c(1000.25));
+        case 'edge'
+            y = a;
+        otherwise
+            y = multivariate(p, x);
+    end
+end
+
+function y = multivariate(p, x)
+    % Multivariate definitions share the native arithmetic order.
+    c = @(v) cast(v, class(x));
+    z = [x(:); c([NaN; NaN; NaN])];
+    a = z(1);
+    b = z(2);
+    d = z(3);
+    switch p
+        case 'sphere3'
+            y = (a - c(1))^2 + (b + c(2))^2 + (d - c(0.5))^2;
+        case 'rosenbrock'
+            y = c(100) * ((b - a * a) * (b - a * a)) + (c(1) - a) * (c(1) - a);
         case 'beale'
-            u = c(1.5)-a+a*b; v = c(2.25)-a+a*(b*b); w = c(2.625)-a+a*(b*b*b);
-            y = u*u + v*v + w*w;
+            u = c(1.5) - a + a * b;
+            v = c(2.25) - a + a * (b * b);
+            w = c(2.625) - a + a * (b * b * b);
+            y = u * u + v * v + w * w;
         case 'booth'
-            u = a+c(2)*b-c(7); v = c(2)*a+b-c(5); y = u*u + v*v;
+            u = a + c(2) * b - c(7);
+            v = c(2) * a + b - c(5);
+            y = u * u + v * v;
         case 'ellipse4'
-            y = c(0); weights = c([1 10 100 1000]); centers = c([1 -1 2 0.5]);
+            y = c(0);
+            weights = c([1 10 100 1000]);
+            centers = c([1 -1 2 0.5]);
             for k = 1:4
-                y = y + weights(k)*((x(k)-centers(k))*(x(k)-centers(k)));
+                y = y + weights(k) * ((x(k) - centers(k)) * (x(k) - centers(k)));
             end
-        case 'far2', y = (a-c(100.5))*(a-c(100.5)) + c(2)*((b+c(50.25))*(b+c(50.25)));
-        case 'offset2', y = c(100) + ((a-c(0.5))*(a-c(0.5)) + (b-c(0.25))*(b-c(0.25)));
-        otherwise, y = c(NaN);
+        case 'far2'
+            y = (a - c(100.5)) * (a - c(100.5)) + c(2) * ((b + c(50.25)) * (b + c(50.25)));
+        case 'offset2'
+            y = c(100) + ((a - c(0.5)) * (a - c(0.5)) + (b - c(0.25)) * (b - c(0.25)));
+        otherwise
+            y = c(NaN);
     end
 end
 
@@ -181,18 +218,21 @@ function r = residual(p, x)
     % Constants and operation order are the native producer's problem definitions.
     c = @(v) cast(v, class(x));
     switch p
-        case 'rosen_ls', r = [c(10)*(x(2)-x(1)*x(1)); c(1)-x(1)];
+        case 'rosen_ls'
+            r = [c(10) * (x(2) - x(1) * x(1)); c(1) - x(1)];
         case 'exp_fit'
             t = c((0:7)');
-            r = x(1)*exp(x(2)*t) - c([2.05; 1.18; 0.75; 0.43; 0.29; 0.15; 0.10; 0.06]);
+            r = x(1) * exp(x(2) * t) - c([2.05; 1.18; 0.75; 0.43; 0.29; 0.15; 0.10; 0.06]);
         case 'quad_fit'
             t = c((0:5)');
-            r = x(1) + t.*(x(2)+t*x(3)) - c([1.1; 1.9; 3.2; 4.8; 7.1; 9.9]);
+            r = x(1) + t .* (x(2) + t * x(3)) - c([1.1; 1.9; 3.2; 4.8; 7.1; 9.9]);
         case 'circle'
             points = c([4 2.1; 3.1 4.2; 1 5; -1.9 2.9; -2.1 0.8; 1.2 -1]);
-            dx = points(:, 1)-x(1); dy = points(:, 2)-x(2);
-            r = sqrt(dx.*dx+dy.*dy)-x(3);
-        otherwise, r = c(NaN);
+            dx = points(:, 1) - x(1);
+            dy = points(:, 2) - x(2);
+            r = sqrt(dx .* dx + dy .* dy) - x(3);
+        otherwise
+            r = c(NaN);
     end
 end
 
@@ -200,17 +240,23 @@ function j = jacobian(p, x)
     % Return the Jacobian as a row-major column vector for the C ABI.
     c = @(v) cast(v, class(x));
     switch p
-        case 'rosen_ls', j = c([-20*x(1); 10; -1; 0]);
+        case 'rosen_ls'
+            j = c([-20 * x(1); 10; -1; 0]);
         case 'exp_fit'
-            t = c((0:7)'); e = exp(x(2)*t);
-            j = reshape([e x(1)*t.*e]', [], 1);
+            t = c((0:7)');
+            e = exp(x(2) * t);
+            j = reshape([e x(1) * t .* e]', [], 1);
         case 'quad_fit'
-            t = c((0:5)'); j = reshape([c(ones(6, 1)) t t.*t]', [], 1);
+            t = c((0:5)');
+            j = reshape([c(ones(6, 1)) t t .* t]', [], 1);
         case 'circle'
             points = c([4 2.1; 3.1 4.2; 1 5; -1.9 2.9; -2.1 0.8; 1.2 -1]);
-            dx = points(:, 1)-x(1); dy = points(:, 2)-x(2); d = sqrt(dx.*dx+dy.*dy);
-            j = reshape([-dx./d -dy./d -c(ones(6, 1))]', [], 1);
-        otherwise, j = c(NaN);
+            dx = points(:, 1) - x(1);
+            dy = points(:, 2) - x(2);
+            d = sqrt(dx .* dx + dy .* dy);
+            j = reshape([-dx ./ d -dy ./ d -c(ones(6, 1))]', [], 1);
+        otherwise
+            j = c(NaN);
     end
 end
 
