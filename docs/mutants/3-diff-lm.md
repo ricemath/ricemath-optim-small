@@ -30,3 +30,13 @@ The remaining fourteen mutations are checked by these regressions (Given / When 
 Integration tests above are in `tests/mutants_3_diff_lm.rs`. Their numbers are
 exact mathematical cases, not fixture additions. The same file also replays the
 existing Cholesky fixtures and checks acceptance of an exact robust workspace.
+
+Validation: cargo-mutants 27.1.0 tested the listed locations using only
+`tests/mutants_3_diff_lm.rs` for both compilation and execution
+(`-C=--test=mutants_3_diff_lm`, two workers and two jobserver tasks).
+All fourteen non-equivalent packet mutations were caught. The location filter
+also selected `linalg.rs:95:32`, `-` to `/`, and `lm.rs:337:21`, `*` to `+`;
+both were caught, giving 24 tested, 16 caught, eight equivalent survivors,
+zero unviable builds and zero timeouts. Each survivor is in the table above.
+The unrestricted 762-mutation command was attempted before and after the tests;
+its baselines passed, but the sweeps were stopped to fit the session time limit.
