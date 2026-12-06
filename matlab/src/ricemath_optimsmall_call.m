@@ -42,16 +42,17 @@ function [result, err] = ricemath_optimsmall_call(name, varargin)
         checks{k}();
     end
     err = [];
-    if detail.status ~= 0
-        err = Describe(detail, result);
-        result = [];
-        if nargout < 2
-            error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
-        end
+    if detail.status == 0
+        return
+    end
+    err = describe(detail, result);
+    result = [];
+    if nargout < 2
+        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
     end
 end
 
-function err = Describe(detail, result)
+function err = describe(detail, result)
     % Convert presence bits and preserve the core Display wording.
     err = detail;
     err.kind_name = ricemath.optimsmall.error_kind_name(detail.status);
@@ -68,6 +69,11 @@ function err = Describe(detail, result)
             message = sprintf('non-finite function value at the start (%d evaluations)', ...
                               detail.found);
         case 3
+            err.best = result;
+            if isfield(result, 'fb')
+                result.value = result.fb;
+                result.iterations = detail.found;
+            end
             message = sprintf(['limit reached after %d iterations and %d evaluations, ' ...
                                'best value %.17g'], result.iterations, result.evaluations, ...
                               double(result.value));
