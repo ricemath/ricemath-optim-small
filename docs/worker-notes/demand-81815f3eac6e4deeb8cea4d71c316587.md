@@ -26,3 +26,4 @@ Testing the wasm doctest with Cargo compiler-wrapper settings cleared through en
 Structured mutation outcomes show several infrastructure-unviable builds, three caught Richardson mutations, and one expected equivalent Hessian survivor so far.
 Checking compiler invocation details to separate toolchain artifact failures from mutation test results.
 The wasm doctest passes with compiler-wrapper settings cleared. Restarted the full gate with that environment-only workaround.
+The gate is rerunning after successful isolated wasm doctest validation; the focused mutation run continues through the expected Hessian equivalents.
