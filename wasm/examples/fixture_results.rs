@@ -452,7 +452,24 @@ fn run() -> Result<(), String> {
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
         let tail = if details {
-            format!("\t{detail}")
+            let name = usize::try_from(c.func)
+                .ok()
+                .and_then(|id| FUNCTION_NAMES.get(id))
+                .and_then(|name| name.to_str().ok())
+                .or_else(|| {
+                    const META: [&str; 4] = [
+                        "options_default",
+                        "error_kind",
+                        "error_kind_name",
+                        "version",
+                    ];
+                    c.func
+                        .checked_sub(29)
+                        .and_then(|id| usize::try_from(id).ok())
+                        .and_then(|id| META.get(id).copied())
+                })
+                .unwrap_or("unknown");
+            format!("\t{detail}\t{name}")
         } else {
             String::new()
         };
