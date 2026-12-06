@@ -29,10 +29,7 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: object) -> tuple:
     elif fn == "hessian_fd":
         o, bound, cross = mp.diff(lambda z: z * z, a, 2), 16 * eps**0.5, "2"
     elif fn.startswith("cholesky_") or fn in (
-        "covariance",
-        "covariance_unscaled",
-        "standard_errors",
-        "correlation",
+        "covariance", "covariance_unscaled", "standard_errors", "correlation",
     ):
         o = {
             "cholesky_factor": mp.sqrt(a),
@@ -113,17 +110,16 @@ def main() -> None:
                 assert abs(stationary - a) < mp.mpf("1e-60")
                 for fn in functions:
                     o, cross, bound = reference(fn, p, q, dtype, fo)
-                    rows.append(
-                        [
-                            fn,
-                            "f64" if dtype is np.float64 else "f32",
-                            format(p, ".17g"),
-                            format(q, ".17g"),
-                            format(float(o), ".17g"),
-                            cross,
-                            format(bound, ".17g"),
-                        ]
-                    )
+                    rows.append([fn, "f64" if dtype is np.float64 else "f32",
+                                 *[format(v, ".17g") for v in (p, q, o)],
+                                 cross, format(bound, ".17g")])
+        for raw in (1e-30, 1e30) if dtype is np.float32 else (1e-200, 1e200):
+            p, q = float(dtype(raw)), float(dtype(raw / 2))
+            with mp.workdps(70):
+                o = mp.mpf(q) / mp.sqrt(mp.mpf(p) ** 2)
+            rows.append(["correlation_extreme", "f64" if dtype is np.float64 else "f32",
+                         *[format(v, ".17g") for v in (p, q, float(o))], "-",
+                         format(8 * float(np.finfo(dtype).eps), ".17g")])
     dest = ROOT / "tests/sverif/generated/fresh_points.tsv"
     with dest.open("w", encoding="utf-8", newline="") as stream:
         stream.write(
