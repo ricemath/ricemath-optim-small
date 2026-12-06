@@ -47,3 +47,4 @@ The gate passed no_std host tests, documentation, and the microcontroller build;
 - 2026-12-06T15:54:28Z launcher: no commit for 63 s; 1535 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
 The gate reached Go linting and failed because Staticcheck tried to write a read-only external cache. Restarted with XDG_CACHE_HOME under target/gate-cache so cache writes stay in the checkout.
 All packet mutation outcomes are already verified; eight survivors are documented equivalents.
+Checked the structured final mutation outcomes against the report: every survivor's exact location is documented; totals are 24 tested, 16 caught, 8 equivalent, no unviable or timeout results.
