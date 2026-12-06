@@ -1,0 +1,26 @@
+name: brent_min_bounded
+module: brent
+status: proposed
+row: OPTIM-BRENT-BOUNDED
+items: [brent_min_bounded]
+signatures: |
+  pub fn brent_min_bounded<T, F>(f: F, a: T, b: T, options: &Options<T>) -> Result<Minimum<T>, Error<T>>
+summary: "Minimum of a 1-D function on a closed interval, with no bracket step"
+fixture: ../data/brent_bounded.tsv brent_min_bounded
+formula: "Brent's golden and parabolic steps on [a, b]; the first point is a + c (b - a) with c the golden fraction; evaluations stay inside the interval"
+range_note: "a < b, both finite, else InvalidInput; the minimum may be at an end; IterationLimit as in brent_min"
+citations:
+  - source: "Brent (1973, book)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath minimum of smooth functions on an interval, both precisions"
+    test: tests/brent_bounded.rs
+  - route: X
+    what: "scipy minimize_scalar method bounded, called for the value only"
+    test: tests/brent_bounded.rs
+  - route: P
+    what: "result inside [a, b]; same value as brent_min on a bracket inside the interval"
+    test: tests/brent_bounded.rs
+types: [f32, f64]
