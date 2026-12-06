@@ -7,3 +7,5 @@ Added the integration regressions and started focused tests; existing Brent test
 The Hessian diagonal mutations change a value overwritten before the callback, while endpoint-order ties are rejected before sorting.
 The first focused build rejected a non-exhaustive Options initializer; I changed it to update Options::default() and reran.
 The gate prerequisite tests passed; the full gate is running. The baseline mutation sweep currently confirms the endpoint-sort tie is missed.
+Added tests for the robust outer-pass limit and repeated failed LM factorization, using caller-owned scratch to observe damping retries.
+All initial integration tests passed; production source remains untouched.
