@@ -1,0 +1,26 @@
+name: hessian_gradient_fd
+module: diff
+status: proposed
+row: OPTIM-HESSIAN-FROM-GRADIENT
+items: [hessian_fd_from_gradient]
+signatures: |
+  pub fn hessian_fd_from_gradient<T, G>(grad: G, x: &[T], step: T, hess_out: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+summary: "Hessian by central differences of a caller gradient"
+fixture: ../data/hessian_gradient_fd.tsv hessian_fd_from_gradient
+formula: "Column j is (g(x + h e_j) - g(x - h e_j)) / (2 h); the result is symmetrised as (H + H^T) / 2"
+range_note: "x not empty and finite; step finite and positive; work length 2 n"
+citations:
+  - source: "Nocedal and Wright (book), finite-difference derivatives"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath exact Hessian of test functions at 70 digits"
+    test: tests/hessian_gradient_fd.rs
+  - route: X
+    what: "numpy central differences of the gradient"
+    test: tests/hessian_gradient_fd.rs
+  - route: P
+    what: "exact for a quadratic; result symmetric; agrees with hessian_fd within the step error"
+    test: tests/hessian_gradient_fd.rs
+types: [f32, f64]

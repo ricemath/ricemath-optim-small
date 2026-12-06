@@ -1,0 +1,26 @@
+name: line_search_backtracking
+module: linesearch
+status: proposed
+row: OPTIM-LINE-SEARCH
+items: [line_search_backtracking]
+signatures: |
+  pub fn line_search_backtracking<T, F>(f: F, x: &[T], f_x: T, slope: T, dir: &[T], x_new: &mut [T], options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+summary: "Step length by backtracking until the sufficient-decrease (Armijo) condition holds"
+fixture: ../data/line_search_backtracking.tsv line_search_backtracking
+formula: "Start at t = 1; while f(x + t d) > f(x) + c1 t slope, set t = rho t; return t and x + t d"
+range_note: "slope must be negative, else InvalidInput; IterationLimit when the step falls below the float step floor"
+citations:
+  - source: "Nocedal and Wright (book), line search"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath replay of the same backtracking rule at 70 digits on three functions"
+    test: tests/line_search_backtracking.rs
+  - route: X
+    what: "numpy replay of the rule in float64"
+    test: tests/line_search_backtracking.rs
+  - route: P
+    what: "returned step satisfies the Armijo inequality; the step before it did not"
+    test: tests/line_search_backtracking.rs
+types: [f32, f64]

@@ -1,0 +1,26 @@
+name: covariance_weighted
+module: covariance
+status: proposed
+row: OPTIM-COVARIANCE-WEIGHTED
+items: [covariance_weighted]
+signatures: |
+  pub fn covariance_weighted<T: Float>(jac: &[T], weights: &[T], residual: &[T], m: usize, n: usize, cov_out: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+summary: "Parameter covariance of a weighted least-squares fit"
+fixture: ../data/covariance_weighted.tsv covariance_weighted
+formula: "s2 (J^T W J)^-1 with s2 = sum w r^2 / (m - n); the matrix by Cholesky as in covariance"
+range_note: "m > n, weights finite and nonnegative; a singular normal matrix gives the error of covariance"
+citations:
+  - source: "Textbook linearized covariance of least-squares estimates"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath inverse at 70 digits, three Jacobians, two weight sets"
+    test: tests/covariance_weighted.rs
+  - route: X
+    what: "numpy linalg inverse of J^T W J"
+    test: tests/covariance_weighted.rs
+  - route: P
+    what: "unit weights equal covariance; weights scaled by k leave the result unchanged"
+    test: tests/covariance_weighted.rs
+types: [f32, f64]
