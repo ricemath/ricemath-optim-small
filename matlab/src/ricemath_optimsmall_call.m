@@ -47,7 +47,6 @@ function [result, err] = ricemath_optimsmall_call(name, varargin)
 end
 
 function err = describe(detail, result, outputs)
-    % Convert presence bits and preserve the core Display wording.
     err = detail;
     err.kind_name = ricemath.optimsmall.error_kind_name(detail.status);
     names = {'expected', 'found', 'index', 'expected_value', 'found_value'};

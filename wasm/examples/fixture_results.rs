@@ -316,7 +316,6 @@ fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
             })
         })
 }
-// The detail stream also covers bindings without fixture rows.
 fn additional() -> impl Iterator<Item = (bool, &'static str, Call)> {
     [false, true].into_iter().flat_map(|single| {
         let o = precision!(single, row_options(&|_| "-"));
@@ -428,8 +427,7 @@ fn callback_source() -> String {
     [
         "use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y",
         body,
-        r#"
-fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
+        r#"fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
  let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
  let mut y = vec![T::ZERO; out.len()];
  match mode { 1 => resid(p, &x, &mut y), 2 => jac(p, &x, &mut y),
@@ -442,10 +440,9 @@ pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
  single: i32, x: *const f64, n: usize, out: *mut f64, m: usize) {
  // SAFETY: the gateway owns the C string and both arrays.
  let p = unsafe { CStr::from_ptr(p).to_str().unwrap() };
- // SAFETY: x and out have n and m elements, owned by the gateway.
- let x = unsafe { std::slice::from_raw_parts(x,n) };
- // SAFETY: out has m writable elements owned by the gateway.
- let out = unsafe { std::slice::from_raw_parts_mut(out,m) };
+ // SAFETY: the gateway owns disjoint arrays of n readable and m writable elements.
+ let (x,out) = unsafe {
+   (std::slice::from_raw_parts(x,n), std::slice::from_raw_parts_mut(out,m)) };
  if single != 0 {evaluate::<f32>(p,mode,x,out)} else {evaluate::<f64>(p,mode,x,out)}
 }
 "#,

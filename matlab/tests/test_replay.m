@@ -147,8 +147,7 @@ function args = bounded_arguments(a, fun)
 end
 
 function o = options(a)
-    fields = {'xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'};
-    o = cell2struct(num2cell(a), fields, 1);
+    o = cell2struct(num2cell(a), fieldnames(ricemath.optimsmall.options_default()), 1);
 end
 
 function evaluator = callbacks(root, cargo)
@@ -208,7 +207,5 @@ end
 %! test_replay();
 %!test
 %! % Given no results variable, when replay starts, then its failure names the variable.
-%! saved = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
-%! cleanup = onCleanup(@() setenv('RICEMATH_OPTIM_SMALL_RESULTS', saved));
-%! unsetenv('RICEMATH_OPTIM_SMALL_RESULTS');
-%! fail('test_replay()', 'RICEMATH_OPTIM_SMALL_RESULTS');
+%! key = 'RICEMATH_OPTIM_SMALL_RESULTS'; saved = getenv(key);
+%! cleanup = onCleanup(@() setenv(key, saved)); unsetenv(key); fail('test_replay()', key);
