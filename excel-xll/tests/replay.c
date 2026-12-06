@@ -36,25 +36,25 @@ static XLOPER12 replay_range(XLOPER12 *cells, const double *values, size_t count
 }
 static XLOPER12 *replay_dispatch(FARPROC proc, unsigned id, const double *a, size_t count, double n, XLOPER12 *input, XLOPER12 *other, XLOPER12 *work) {
     if (id == 12 || id == 13) {
-        XLOPER12 *(WINAPI *fn)(double); memcpy(&fn, &proc, sizeof(fn)); return fn(n);
+        XLOPER12 *(WINAPI *fn)(double); memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(n);
     }
     if (id == 14 || id == 25) {
         if (count != 2) { return NULL; }
-        XLOPER12 *(WINAPI *fn)(double, double); memcpy(&fn, &proc, sizeof(fn)); return fn(a[0], a[1]);
+        XLOPER12 *(WINAPI *fn)(double, double); memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(a[0], a[1]);
     }
     if (id == 5) {
         XLOPER12 *(WINAPI *fn)(XLOPER12 *, double, double, double, XLOPER12 *, XLOPER12 *);
-        memcpy(&fn, &proc, sizeof(fn)); return fn(input, a[0], n, a[2], other, work);
+        memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(input, a[0], n, a[2], other, work);
     }
     if (id == 21) {
         XLOPER12 *(WINAPI *fn)(XLOPER12 *, double, double, XLOPER12 *, XLOPER12 *);
-        memcpy(&fn, &proc, sizeof(fn)); return fn(input, a[0], n, other, work);
+        memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(input, a[0], n, other, work);
     }
     if (id == 4 || id == 19 || id == 20 || id == 22 || id == 23) {
         XLOPER12 *(WINAPI *fn)(XLOPER12 *, double, XLOPER12 *);
-        memcpy(&fn, &proc, sizeof(fn)); return fn(input, n, other);
+        memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(input, n, other);
     }
-    XLOPER12 *(WINAPI *fn)(XLOPER12 *, double); memcpy(&fn, &proc, sizeof(fn)); return fn(input, n);
+    XLOPER12 *(WINAPI *fn)(XLOPER12 *, double); memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(input, n);
 }
 static XLOPER12 *replay_call(FARPROC proc, unsigned id, const double *a, size_t count) {
     static XLOPER12 cells[replay_capacity]; static XLOPER12 extras[replay_capacity]; static XLOPER12 scratch[replay_capacity];
@@ -92,13 +92,13 @@ static int replay_equal(const XLOPER12 *value, const double *expected, size_t co
 }
 static void replay_examples(HMODULE module) {
     double matrix[] = {2, 0, 1, 2}; double vector[] = {1, 2}; double expected[6];
-    double update_args[] = {2, 4, 2, 0, 1, 2, 1, 2};
+    const double update_args[] = {2, 4, 2, 0, 1, 2, 1, 2};
     check(rm_optimsmall_cholesky_rank1_update(matrix, 4, 2, vector, 2, NULL) == 0);
     memcpy(expected, matrix, sizeof(matrix)); memcpy(expected + 4, vector, sizeof(vector));
     compare(replay_call(replay_proc(module, 20), 20, update_args, 8), expected, 6);
-    double jac[] = {1, 0, 1, 1, 1, 2}; double cov[4]; double work[6];
-    double scaled_args[] = {3, 2, 0.5, 1, 0, 1, 1, 1, 2};
-    double unit_args[] = {3, 2, 1, 0, 1, 1, 1, 2};
+    const double jac[] = {1, 0, 1, 1, 1, 2}; double cov[4]; double work[6];
+    const double scaled_args[] = {3, 2, 0.5, 1, 0, 1, 1, 1, 2};
+    const double unit_args[] = {3, 2, 1, 0, 1, 1, 1, 2};
     check(rm_optimsmall_covariance(jac, 6, 3, 2, 0.5, cov, 4, work, 6, NULL) == 0);
     compare(replay_call(replay_proc(module, 5), 5, scaled_args, 9), cov, 4);
     check(rm_optimsmall_covariance_unscaled(jac, 6, 3, 2, cov, 4, work, 6, NULL) == 0);
@@ -111,7 +111,7 @@ static void replay_examples(HMODULE module) {
     const unsigned ids[] = {12, 13, 14, 25};
     double sizes[] = {(double)rm_optimsmall_nelder_mead_work_len(3), (double)rm_optimsmall_powell_work_len(3),
         (double)rm_optimsmall_lm_work_len(3, 2), (double)rm_optimsmall_lm_robust_work_len(3, 2)};
-    double dimensions[] = {3, 2};
+    const double dimensions[] = {3, 2};
     for (size_t i = 0; i < 4; ++i) {
         FARPROC proc = replay_proc(module, ids[i]); if (proc == NULL) { continue; }
         compare(replay_call(proc, ids[i], dimensions, i < 2 ? 1 : 2), &sizes[i], 1);
@@ -126,7 +126,7 @@ static void replay_line(HMODULE module, char **fields, unsigned *checked, unsign
     double args[replay_capacity]; double expected[replay_capacity];
     size_t argc = replay_numbers(fields[4], args); size_t count = replay_numbers(fields[5], expected);
     int ok = 0;
-    if (argc != SIZE_MAX && count != SIZE_MAX) { ok = replay_equal(replay_call(proc, id, args, argc), expected, count, atoi(fields[6])); }
+    if (argc != SIZE_MAX && count != SIZE_MAX) { ok = replay_equal(replay_call(proc, id, args, argc), expected, count, (int)strtol(fields[6], NULL, 10)); }
     ++*checked;
     if (!ok) {
         if (*differences < 10) { printf("Replay difference: function %u problem %s row %u\n", id, fields[3], *checked); }
