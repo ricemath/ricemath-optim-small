@@ -320,6 +320,7 @@ fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
 }
 fn run() -> Result<(), String> {
     let mut out = std::io::stdout().lock();
+    let details = std::env::args().any(|a| a == "--details");
     let mut count = 0_usize;
     let mut buf = Vec::new();
     for (single, line, c) in entries() {
@@ -348,18 +349,30 @@ fn run() -> Result<(), String> {
                 let d = f.detail();
                 // SAFETY: the C detail contains a nul-terminated reason array.
                 let reason = unsafe { core::ffi::CStr::from_ptr(d.reason.as_ptr()) };
-                format!("{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}", d.set,
-                    d.expected, d.found, d.index, d.expected_value.to_bits(),
-                    d.found_value.to_bits(), reason.to_string_lossy())
+                format!(
+                    "{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
+                    d.set,
+                    d.expected,
+                    d.found,
+                    d.index,
+                    d.expected_value.to_bits(),
+                    d.found_value.to_bits(),
+                    reason.to_string_lossy()
+                )
             }
             _ => "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into(),
         };
         let field = if field.is_empty() { "-".into() } else { field };
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
+        let tail = if details {
+            format!("\t{detail}")
+        } else {
+            String::new()
+        };
         writeln!(
             out,
-            "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}\t{detail}"
+            "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}{tail}"
         )
         .map_err(|e| e.to_string())?;
         count += 1;
