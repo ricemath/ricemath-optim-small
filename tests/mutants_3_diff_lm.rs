@@ -202,3 +202,31 @@ fn failed_lm_factorization_updates_damping_before_retry() {
     assert!((work[15] - 1.064).abs() < 1e-14);
     assert_eq!(x, [0.0, 0.0]);
 }
+
+#[test]
+fn scalar_richardson_samples_scale_with_coordinate_units() {
+    let mut unit = Vec::new();
+    let mut scaled = Vec::new();
+    let a = derivative_richardson(
+        |v: f64| {
+            unit.push(v);
+            v
+        },
+        1.0,
+    )
+    .unwrap();
+    let b = derivative_richardson(
+        |v: f64| {
+            scaled.push(v);
+            v
+        },
+        4.0,
+    )
+    .unwrap();
+    assert_eq!(a, (1.0, 4));
+    assert_eq!(b, (1.0, 4));
+    assert_eq!(unit.len(), 4);
+    for (u, s) in unit.into_iter().zip(scaled) {
+        assert_eq!((4.0 * u).to_bits(), s.to_bits());
+    }
+}
