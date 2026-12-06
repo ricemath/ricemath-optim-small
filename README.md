@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-06 05:50:28 UTC
+Updated: 2026-12-06 17:33:07 UTC
 Development branch: `dev-001`
-Commits main..dev-001: 73
-Commits to the 500 close: 427
+Commits main..dev-001: 78
+Commits to the 500 close: 422
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 73 | 3 | 2 | 0 |
+| 78 | 2 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `OPTIM-MATLAB-3-ERROR-FORMS-AND-FIXTURE-REPLAY`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
