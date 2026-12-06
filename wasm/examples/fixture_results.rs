@@ -452,10 +452,8 @@ pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
 }
 fn main() -> Result<(), String> {
     if std::env::args().any(|a| a == "--callback-source") {
-        return std::io::stdout()
-            .lock()
-            .write_all(callback_source().as_bytes())
-            .map_err(|e| e.to_string());
+        print!("{}", callback_source());
+        return Ok(());
     }
     run()
 }
