@@ -58,6 +58,7 @@ static void compare(const XLOPER12 *result, const double *expected, size_t lengt
     }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include)
+#include "docs.c" // NOLINT(bugprone-suspicious-include): compile document checks with the host helpers.
 int main(int argc, char **argv) {
     if (argc < 3) { return 2; }
     WCHAR path[32768]; size_t path_len = strlen(argv[1]);
@@ -96,6 +97,7 @@ int main(int argc, char **argv) {
     compare(three(&input, 2, &other), inverse, 4); check(three(&input, 0, &other)->val.err == xlerrNum);
     replay(module, argv[2]);
     if (failures == 0) { replay_examples(module); }
+    if (failures == 0) { docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md"); }
     check(coercions > 0 && frees > 0);
     check(FreeLibrary(module) != 0); printf("XLL: thirteen registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
     return failures == 0 ? 0 : 1;
