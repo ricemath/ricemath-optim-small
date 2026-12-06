@@ -140,7 +140,7 @@ func (s *powellSearch[T]) extrapolate(fs, big T, ib int) bool {
 	return true
 }
 
-func (s *powellSearch[T]) interval(u []T) (T, T, bool) {
+func (s *powellSearch[T]) interval(u []T) (amin, amax T, ok bool) {
 	largest := fromF64[T](math.MaxFloat32)
 	if !is32[T]() {
 		largest = fromF64[T](math.MaxFloat64)
