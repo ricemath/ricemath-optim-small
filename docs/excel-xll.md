@@ -46,9 +46,8 @@ Workspace helpers accept zero dimensions but reject `m*n + 4*m + 2*n*n + 5*n + 1
 | `OPTIMSMALL.NELDER_MEAD_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_nelder_mead_work_len` |
 | `OPTIMSMALL.POWELL_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_powell_work_len` |
 
-No argument takes an enum. Boundary cell types are `xltypeNum = 1`, `xltypeStr = 2`,
-`xltypeErr = 16`, `xltypeMulti = 64`, `xltypeInt = 2048`; error numbers are
-`xlerrValue = 15`, `xlerrNum = 36`. These are adapter details, not cell inputs.
+No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`,
+`xltypeMulti = 64`, `xltypeInt = 2048`; errors: `xlerrValue = 15`, `xlerrNum = 36` (not cell inputs).
 
 ## Errors
 
@@ -62,20 +61,18 @@ non-finite value kind 2. Cells contain no C error detail or Office.js hover mess
 
 ## Build
 
-From the checkout root, run `nice -n 10 tools/gate.sh`. XLL steps need mingw-w64
-(`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine. The owner
-installs these outside the gate. Missing tools print `SKIPPED`; skipped execution
-does not prove Excel compatibility. The gate builds the static C library with:
+From the checkout root, run `nice -n 10 tools/gate.sh`. The owner installs mingw-w64
+(`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate.
+Missing tools print `SKIPPED`, leaving compatibility unverified. Static C-library commands:
 
 ```sh
 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi
 cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs
 ```
 
-It links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` against
-`target/x86_64-pc-windows-gnu/release/libricemath_optim_small_capi.a` and the native
-static libraries in their reported order. Outputs are `target/xll/ricemath_optimsmall.xll`
-and `target/xll/harness.exe`; no separate C-library DLL is needed.
+The gate links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` against
+`target/x86_64-pc-windows-gnu/release/libricemath_optim_small_capi.a` plus reported native libraries in order.
+Outputs: `target/xll/ricemath_optimsmall.xll`, `target/xll/harness.exe`; no C-library DLL needed.
 
 ## Install and unblock
 
@@ -95,14 +92,11 @@ alone may not. Organizational policy may prevent loading. There is no certificat
 
 ## The declarations
 
-`excel-xll/src/xll_abi.h` contains this project's own minimal Excel C interface
-declarations under `MIT OR Apache-2.0`. No Microsoft SDK file is in the tree, used
-or fetched. The header states external reference text was not read during its
-offline implementation; the declarations are not described as copied from a
-public reference or SDK. This guide adds no external citation.
-Compile-time checks pin pointers to 8 bytes, UTF-16 `XCHAR` to 2, `XLOPER12` to 32,
-and its type offset to 24. The 24-byte union reserves public ABI space. Wine checks
-registration and dispatch; installation still requires an owner check in Excel.
+`excel-xll/src/xll_abi.h` holds original minimal Excel C declarations under `MIT OR Apache-2.0`.
+No Microsoft SDK file is in the tree, used or fetched. The header states external reference text
+was not read; these declarations are not copied from a reference or SDK. No external citation is added.
+Compile-time checks pin pointers to 8 bytes, UTF-16 `XCHAR` to 2, `XLOPER12` to 32, its type offset
+to 24; the 24-byte union reserves ABI space. Wine checks registration/dispatch; owners check Excel installation.
 
 ## Lint and tests
 
@@ -120,11 +114,9 @@ It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and
 `cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`.
 Missing analyzers print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or
 `// cppcheck-suppress <id> ; <reason>` at the affected code.
-The Wine host checks thirteen registrations, invalid inputs, and bit equality
-with the C library and native Rust fixture results. Included `excel-xll/tests/docs.c`
-requires one table row per registered id and compares live UDF output with the
-marked block, reporting the first differing line with expected and actual text.
-Missing documents and incomplete blocks fail. From the checkout root:
+The Wine host checks thirteen registrations, invalid inputs, and bit equality with C and native Rust fixtures.
+Included `excel-xll/tests/docs.c` requires one table row per id, compares live UDF output with the marked
+block, and prints the first differing line (expected/actual). Missing documents/incomplete blocks fail. Run:
 
 ```sh
 cargo run --offline --locked -j 2 --quiet -p ricemath-optim-small-wasm --example fixture_results > target/xll/fixture_results.tsv
