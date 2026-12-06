@@ -1,4 +1,15 @@
 /* Check the user guide against registered names and live exported UDF results. */
+static int docs_numbers(char *line, size_t capacity, size_t offset, const XLOPER12 *value, size_t count) {
+    int used = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const XLOPER12 *cell = value->xltype == xltypeMulti ? &value->val.array.lparray[i] : value;
+        if (cell->xltype != xltypeNum) { return 0; }
+        used = snprintf(line + offset, capacity - offset, "%s%.12g", i == 0 ? "" : "; ", cell->val.num);
+        if (used < 0 || (size_t)used >= capacity - offset) { return 0; }
+        offset += (size_t)used;
+    }
+    return 1;
+}
 static int docs_result(char *line, size_t capacity, const char *formula, const XLOPER12 *value) {
     int used = snprintf(line, capacity, "%s | ", formula);
     if (used < 0 || (size_t)used >= capacity || value == NULL) { return 0; }
@@ -13,14 +24,7 @@ static int docs_result(char *line, size_t capacity, const char *formula, const X
         if (value->val.array.rows != 1 || value->val.array.columns < 1 || value->val.array.lparray == NULL) { return 0; }
         count = (size_t)value->val.array.columns;
     } else if (value->xltype != xltypeNum) { return 0; }
-    for (size_t i = 0; i < count; ++i) {
-        const XLOPER12 *cell = value->xltype == xltypeMulti ? &value->val.array.lparray[i] : value;
-        if (cell->xltype != xltypeNum) { return 0; }
-        used = snprintf(line + offset, capacity - offset, "%s%.12g", i == 0 ? "" : "; ", cell->val.num);
-        if (used < 0 || (size_t)used >= capacity - offset) { return 0; }
-        offset += (size_t)used;
-    }
-    return 1;
+    return docs_numbers(line, capacity, offset, value, count);
 }
 static int docs_examples(HMODULE module, char lines[4][512]) {
     static const struct { unsigned id; const char *formula; double args[6]; size_t count; } examples[] = {
@@ -46,8 +50,9 @@ static int docs_line(FILE *file, char *line, size_t capacity, unsigned *number) 
 }
 static int docs_output(FILE *file, const char lines[4][512], unsigned *number) {
     char actual[2048];
+    const char *const expected_lines[] = {"```text", lines[0], lines[1], lines[2], lines[3], "```"};
     for (size_t i = 0; i < 6; ++i) {
-        const char *expected = i == 0 ? "```text" : (i == 5 ? "```" : lines[i - 1]);
+        const char *expected = expected_lines[i];
         if (!docs_line(file, actual, sizeof(actual), number)) {
             printf("Document line %u: expected [%s], got end of file\n", *number + 1, expected); return 0;
         }
