@@ -168,17 +168,21 @@ function [name, args, evaluations] = arguments(id, a, problem, precision, evalua
     else
         args = other_arguments(id, a, cls, fun, res, jac);
     end
+
     function n = Count()
         n = calls;
     end
+
     function y = Invoke(x)
         calls = calls + 1;
         y = evaluator(problem, 0, double(x), isa(x, 'single'), 1);
     end
+
     function y = Residual(x)
         calls = calls + 1;
         y = evaluator(problem, 1, double(x), isa(x, 'single'), rows_of(problem));
     end
+
 end
 
 function args = other_arguments(id, a, cls, fun, res, jac)
