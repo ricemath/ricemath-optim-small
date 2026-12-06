@@ -90,12 +90,12 @@ function finish(err, outputs)
 end
 
 function text = number_text(value)
-    % Choose the shortest significant-digit text that round-trips in the result type.
-    for digits = 1:17
-        text = sprintf('%.*g', digits, double(value));
-        parsed = cast(str2double(text), class(value));
-        if strcmp(num2hex(parsed), num2hex(value))
-            return
+    text = sprintf('%.17g', double(value));
+    for digits = 1:16
+        candidate = sprintf('%.*g', digits, double(value));
+        parsed = cast(str2double(candidate), class(value));
+        if numel(candidate) < numel(text) && strcmp(num2hex(parsed), num2hex(value))
+            text = candidate;
         end
     end
 end
