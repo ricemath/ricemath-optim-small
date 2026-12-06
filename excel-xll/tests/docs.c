@@ -1,10 +1,9 @@
 /* Check the user guide against registered names and live exported UDF results. */
 static int docs_numbers(char *line, size_t capacity, size_t offset, const XLOPER12 *value, size_t count) {
-    int used = 0;
     for (size_t i = 0; i < count; ++i) {
         const XLOPER12 *cell = value->xltype == xltypeMulti ? &value->val.array.lparray[i] : value;
         if (cell->xltype != xltypeNum) { return 0; }
-        used = snprintf(line + offset, capacity - offset, "%s%.12g", i == 0 ? "" : "; ", cell->val.num);
+        int used = snprintf(line + offset, capacity - offset, "%s%.12g", i == 0 ? "" : "; ", cell->val.num);
         if (used < 0 || (size_t)used >= capacity - offset) { return 0; }
         offset += (size_t)used;
     }
