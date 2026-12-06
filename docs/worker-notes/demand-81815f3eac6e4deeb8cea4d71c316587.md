@@ -58,3 +58,4 @@ Cross-build validation is still active with no new errors; all new tests and foc
 - 2026-12-06T16:02:46Z launcher: no commit for 60 s; 2033 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
 About five minutes remain. The gate stopped in Go cross-compilation because the filesystem ran out of space; I will remove disposable build artifacts inside target/ and retry using warmed caches.
 Removed only disposable target/ incremental and abandoned mutation artifacts, preserving the completed structured mutation results. The checkout has ample disk space, so the gate retry redirects temporary compilation directories into target/gate-tmp as well.
+- 2026-12-06T16:04:49Z launcher: no commit for 60 s; 2156 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
