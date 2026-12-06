@@ -22,3 +22,5 @@ The required worker record is an additional file mandated by the session instruc
 2026-12-06: Go race tests and one-pass benchmarks passed for pure Go and cgo; gate is building cross-platform targets.
 
 2026-12-06: C smoke checks (265), wasm build/example, Python ctypes tests (198) and Perl tests (509) passed; MATLAB/Excel gate stages remain.
+
+2026-12-06: Gate reached XLL Wine harness after MATLAB and Excel passed, then Wine failed creating its server directory in a read-only runtime location. Retry with run-local XDG_RUNTIME_DIR; no source changes.
