@@ -24,3 +24,5 @@ Validation uses cargo-mutants 27.1.0 and two jobs to follow the repository
 CPU limit. Debug information and incremental compilation are disabled to
 reduce temporary build storage. The focused regression tests pass in less
 than 0.01 seconds; the fixture replay covers 54 value rows and six error rows.
+The full-suite mutation run reports `src/powell.rs:241:15`, `<` to `<=`,
+as `CaughtMutant` (successful build, failing test phase).
