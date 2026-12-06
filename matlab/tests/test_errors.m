@@ -1,7 +1,5 @@
-function test_errors()
-    % TEST_ERRORS  C statuses have throwing and two-output forms in both precisions.
-    %   Copyright (c) 2026 Kevin J. Rice
-end
+% TEST_ERRORS  C statuses have throwing and two-output forms in both precisions.
+%   Copyright (c) 2026 Kevin J. Rice
 
 %!test
 %! % Given each fixture error kind, when called in either form, then details agree.
