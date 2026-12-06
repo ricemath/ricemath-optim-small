@@ -15,3 +15,4 @@ Recorded seven code-equivalent mutations and mapped the other fifteen to observa
 Added a private Brent test for both signs of a previous step exactly at tolerance; no production line changed.
 The focused mutation run and gate are still building; direct regression tests had passed before the final scaling and Brent additions.
 Waiting for mutation and gate builds; the report and all tests are now written, with 264 lines in the new test/report files.
+The focused mutation baseline passed. Started the requested final unrestricted sweep on the completed tests, using two workers under the repository CPU rule.
