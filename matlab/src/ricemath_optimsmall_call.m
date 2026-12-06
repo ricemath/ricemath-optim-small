@@ -1,9 +1,6 @@
 function [result, err] = ricemath_optimsmall_call(name, varargin)
-    % RICEMATH_OPTIMSMALL_CALL  Call one function of the C library through the MEX gateway.
-    %   A trailing 'single' or 'double' selects the f32 or the f64 export; a single input
-    %   selects the f32 export. Errors: ricemath:optimsmall:invalid_input, or
-    %   ricemath:optimsmall:<kind name> for a C status.
-    %
+    % RICEMATH_OPTIMSMALL_CALL  Call the C library through the MEX gateway.
+    %   Single inputs or a trailing 'single' select f32; 'double' selects f64.
     %   Copyright (c) 2026 Kevin J. Rice
     id = 'ricemath:optimsmall:invalid_input';
     use_single = 0;

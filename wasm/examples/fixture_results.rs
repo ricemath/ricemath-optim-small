@@ -388,30 +388,30 @@ fn run() -> Result<(), String> {
         let field = if field.is_empty() { "-".into() } else { field };
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
-        let tail = if details {
-            let meta = "options_default,error_kind,error_kind_name,version".split(',');
-            let name = FUNCTION_NAMES
-                .iter()
-                .filter_map(|n| n.to_str().ok())
-                .chain(meta)
-                .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
-                .unwrap_or("unknown");
-            let detail = if let Err(Fault::Core(f)) = &result {
-                let d = f.detail();
-                // SAFETY: the C detail contains a nul-terminated reason array.
-                let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
-                let counts = [u64::from(d.set), d.expected, d.found, d.index]
-                    .map(|n| n.to_string())
-                    .join("\t");
-                let values = hex(&[d.expected_value, d.found_value]).replace(',', "\t");
-                format!("{counts}\t{values}\t{}", reason.to_string_lossy())
-            } else {
-                "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
-            };
-            format!("\t{detail}\t{name}")
-        } else {
-            String::new()
-        };
+        let tail = details
+            .then(|| {
+                let meta = "options_default,error_kind,error_kind_name,version".split(',');
+                let name = FUNCTION_NAMES
+                    .iter()
+                    .filter_map(|n| n.to_str().ok())
+                    .chain(meta)
+                    .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
+                    .unwrap_or("unknown");
+                let detail = if let Err(Fault::Core(f)) = &result {
+                    let d = f.detail();
+                    // SAFETY: the C detail contains a nul-terminated reason array.
+                    let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
+                    let counts = [u64::from(d.set), d.expected, d.found, d.index]
+                        .map(|n| n.to_string())
+                        .join("\t");
+                    let values = hex(&[d.expected_value, d.found_value]).replace(',', "\t");
+                    format!("{counts}\t{values}\t{}", reason.to_string_lossy())
+                } else {
+                    "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
+                };
+                format!("\t{detail}\t{name}")
+            })
+            .unwrap_or_default();
         writeln!(
             out,
             "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}{tail}"
@@ -425,8 +425,9 @@ fn callback_source() -> String {
     let text = include_str!("fixture_results.rs");
     let (_, body) = text.split_once("const EXP_Y").unwrap_or_default();
     let (body, _) = body.split_once("std::thread_local!").unwrap_or_default();
-    format!(
-        "use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y{body}{}",
+    [
+        "use ricemath_optim_small::Float; use core::ffi::CStr;\nconst EXP_Y",
+        body,
         r#"
 fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {
  let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();
@@ -447,8 +448,9 @@ pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
  let out = unsafe { std::slice::from_raw_parts_mut(out,m) };
  if single != 0 {evaluate::<f32>(p,mode,x,out)} else {evaluate::<f64>(p,mode,x,out)}
 }
-"#
-    )
+"#,
+    ]
+    .concat()
 }
 fn main() -> Result<(), String> {
     if std::env::args().any(|a| a == "--callback-source") {

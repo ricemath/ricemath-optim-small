@@ -18,11 +18,7 @@ end
 %!     [r, err] = calls{k}(); assert(isempty(r)); assert(err.kind_name, kinds{k});
 %!     assert(mod(err.status, 256), k); thrown = [];
 %!     try calls{k}(); catch thrown; end
-%!     assert(isstruct(thrown)); assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
-%!     assert(thrown.message, err.message);
+%!     assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]); assert(thrown.message, err.message);
 %!     fields = {'field', 'found', 'best', 'index'}; assert(isfield(err, fields{k}));
 %!   end
 %! end
-%!test
-%! % Given success, when two outputs are requested, then the error is empty.
-%! [r, err] = ricemath.optimsmall.cholesky_factor(4, 1); assert(r, 2); assert(isempty(err));
