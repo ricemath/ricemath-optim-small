@@ -3,3 +3,7 @@ I will use repository fixtures and exact mathematical cases, and document equiva
 I will check the available mutation runner, run focused tests, and finish with tools/gate.sh.
 The mutation runner is installed and found 762 mutations; I started it with two workers to obey the repository CPU limit.
 Boundary cases include signed zero, one nonfinite Richardson sample, surplus matrix rows, and damping after rejected LM steps.
+Added the integration regressions and started focused tests; existing Brent tests already exercise the equal-step boundary.
+The Hessian diagonal mutations change a value overwritten before the callback, while endpoint-order ties are rejected before sorting.
+The first focused build rejected a non-exhaustive Options initializer; I changed it to update Options::default() and reran.
+The gate prerequisite tests passed; the full gate is running. The baseline mutation sweep currently confirms the endpoint-sort tie is missed.

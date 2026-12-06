@@ -12,7 +12,10 @@ fn fixture_replay_cholesky() {
         let (n, mut a, mut b) = case.cholesky();
         cholesky_factor(&mut a, n)?;
         ricemath_optim_small::cholesky_solve(&a, n, &mut b)?;
-        Ok(common::Outcome { values: b, evals: None })
+        Ok(common::Outcome {
+            values: b,
+            evals: None,
+        })
     });
 }
 
@@ -23,21 +26,32 @@ fn richardson_rejects_each_single_nonfinite_sample_and_restores_bits() {
             let mut calls = 0;
             let mut x = [-0.0_f64];
             let mut g = [42.0];
-            let result = gradient_richardson(|_| {
-                calls += 1;
-                if calls == bad_call { bad } else { 1.0 }
-            }, &mut x, &mut g);
+            let result = gradient_richardson(
+                |_| {
+                    calls += 1;
+                    if calls == bad_call { bad } else { 1.0 }
+                },
+                &mut x,
+                &mut g,
+            );
             let expected = if bad_call <= 2 { 2 } else { 4 };
-            assert!(matches!(result, Err(Error::NonFiniteValue { evaluations }) if evaluations == expected));
+            assert!(
+                matches!(result, Err(Error::NonFiniteValue { evaluations }) if evaluations == expected)
+            );
             assert_eq!(calls, expected);
             assert_eq!(x[0].to_bits(), (-0.0_f64).to_bits());
             assert_eq!(g, [42.0]);
             calls = 0;
-            let result = derivative_richardson(|_| {
-                calls += 1;
-                if calls == bad_call { bad } else { 1.0 }
-            }, 0.0_f64);
-            assert!(matches!(result, Err(Error::NonFiniteValue { evaluations }) if evaluations == expected));
+            let result = derivative_richardson(
+                |_| {
+                    calls += 1;
+                    if calls == bad_call { bad } else { 1.0 }
+                },
+                0.0_f64,
+            );
+            assert!(
+                matches!(result, Err(Error::NonFiniteValue { evaluations }) if evaluations == expected)
+            );
             assert_eq!(calls, expected);
         }
     }
@@ -77,18 +91,33 @@ fn cholesky_preserves_complete_surplus_rows() {
 fn zero_variance_has_zero_standard_error_with_its_sign() {
     let mut se = [9.0_f64; 3];
     standard_errors(&[0.0, 7.0, 7.0, -0.0], 2, &mut se).unwrap();
-    assert_eq!(se.map(f64::to_bits), [0.0_f64.to_bits(), (-0.0_f64).to_bits(), 9.0_f64.to_bits()]);
+    assert_eq!(
+        se.map(f64::to_bits),
+        [0.0_f64.to_bits(), (-0.0_f64).to_bits(), 9.0_f64.to_bits()]
+    );
 }
 
 #[test]
 fn golden_accepts_one_finite_initial_value_on_either_side() {
-    let options = Options { xtol_abs: 1.0, xtol_rel: 0.0, ..Options::default() };
+    let mut options = Options::default();
+    options.xtol_abs = 1.0;
+    options.xtol_rel = 0.0;
     for finite_left in [false, true] {
         let mut calls = 0;
-        let result = golden(|x: f64| {
-            calls += 1;
-            if (x < 0.5) == finite_left { 7.0 } else { f64::NAN }
-        }, 0.0, 1.0, &options).unwrap();
+        let result = golden(
+            |x: f64| {
+                calls += 1;
+                if (x < 0.5) == finite_left {
+                    7.0
+                } else {
+                    f64::NAN
+                }
+            },
+            0.0,
+            1.0,
+            &options,
+        )
+        .unwrap();
         assert_eq!((calls, result.evaluations, result.iterations), (2, 2, 0));
         assert_eq!(result.value.to_bits(), 7.0_f64.to_bits());
         assert_eq!(result.stop, Stop::Tolerance);
@@ -100,8 +129,17 @@ fn golden_accepts_one_finite_initial_value_on_either_side() {
 fn robust_workspace_exact_length_is_accepted() {
     let mut x = [2.0_f64];
     let mut work = vec![0.0; lm_robust_work_len(1, 1)];
-    let fit = levenberg_marquardt_robust(|_, r| r[0] = 0.0, |_, j| j[0] = 1.0,
-        Loss::Huber, 1.0, &mut x, 1, &Options::default(), &mut work).unwrap();
+    let fit = levenberg_marquardt_robust(
+        |_, r| r[0] = 0.0,
+        |_, j| j[0] = 1.0,
+        Loss::Huber,
+        1.0,
+        &mut x,
+        1,
+        &Options::default(),
+        &mut work,
+    )
+    .unwrap();
     assert_eq!(fit.value.to_bits(), 0.0_f64.to_bits());
     assert_eq!((fit.iterations, fit.evaluations, fit.jacobians), (1, 3, 1));
     assert_eq!(x, [2.0]);
