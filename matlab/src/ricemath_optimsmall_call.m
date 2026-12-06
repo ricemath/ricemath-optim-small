@@ -47,9 +47,7 @@ function [result, err] = ricemath_optimsmall_call(name, varargin)
     end
     err = describe(detail, result);
     result = [];
-    if nargout < 2
-        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
-    end
+    finish(err, nargout);
 end
 
 function err = describe(detail, result)
@@ -83,4 +81,11 @@ function err = describe(detail, result)
             message = detail.reason;
     end
     err.message = message;
+end
+
+function finish(err, outputs)
+    % Only a C status in the one-output form raises an exception.
+    if outputs < 2
+        error(['ricemath:optimsmall:' err.kind_name], '%s', err.message);
+    end
 end
