@@ -26,7 +26,13 @@ fn equal_extrapolation_does_not_start_an_extra_line_search() {
             &options,
             &mut work,
         );
-        let Error::IterationLimit { value, iterations, evaluations, .. } = result.unwrap_err() else {
+        let Error::IterationLimit {
+            value,
+            iterations,
+            evaluations,
+            ..
+        } = result.unwrap_err()
+        else {
             panic!("expected the single-iteration limit");
         };
         assert_eq!(iterations, 1);
@@ -35,4 +41,27 @@ fn equal_extrapolation_does_not_start_an_extra_line_search() {
         runs.push((x, samples));
     }
     assert_eq!(runs[0], runs[1]);
+}
+
+#[test]
+fn replay_powell_reference_values() {
+    let report = common::replay::<f64, _>("powell", |case| {
+        let problem = case.problem().unwrap();
+        let mut x = case.x0::<f64>();
+        if case.variant == "empty_x" {
+            x.clear();
+        }
+        let mut len = powell_work_len(x.len());
+        if case.variant == "short_work" {
+            len = len.saturating_sub(1);
+        }
+        let mut work = vec![0.0; len];
+        let minimum = powell(|v| problem.f(v), &mut x, &case.options(), &mut work)?;
+        x.push(minimum.value);
+        Ok(common::Outcome {
+            values: x,
+            evals: Some(minimum.evaluations),
+        })
+    });
+    assert_eq!((report.rows, report.error_rows), (54, 6));
 }
