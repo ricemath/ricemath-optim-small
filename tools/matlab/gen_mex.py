@@ -206,9 +206,10 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
                       ("        mxArray *answer = "
                        f"mxCreateStructMatrix(1, 1, {len(fields)}, names);")]
             for ft, field in fields:
+                precision = "single" if ft in ("double", "float") else "0"
                 cast = "" if ft == "double" else "(double)"
                 lines += [(f'        mxSetField(answer, 0, "{field}", '
-                           f'rm_number({cast}result.{field}, {"single" if ft in ("double", "float") else "0"}));')]
+                           f'rm_number({cast}result.{field}, {precision}));')]
             for n in outputs:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
