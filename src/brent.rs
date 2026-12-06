@@ -320,4 +320,14 @@ mod tests {
         s.update(0.5, 2.0);
         assert_eq!((s.v, s.fv), (0.5, 2.0));
     }
+
+    #[test]
+    fn either_sign_of_previous_step_at_tolerance_skips_positive_vertex() {
+        for previous in [-0.5, 0.5] {
+            let mut s = parabola(0.125, -2.0, 2.0);
+            s.e = previous;
+            assert!(s.trial(0.0, 0.5, 1.0) < -0.5);
+            assert_eq!(s.e, -2.0);
+        }
+    }
 }
