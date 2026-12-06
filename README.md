@@ -138,6 +138,7 @@ The crate `wasm/` builds a WebAssembly module with a small JavaScript wrapper th
 It is not published. How to build it and call it from Node: [docs/wasm.md](docs/wasm.md).
 
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 
 ## Python
 
