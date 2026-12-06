@@ -4,7 +4,15 @@ function test_replay()
     %   Copyright (c) 2026 Kevin J. Rice
     path = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
     assert(~isempty(path), 'RICEMATH_OPTIM_SMALL_RESULTS must name native results');
-    lines = strsplit(strtrim(fileread(path)), '\n');
+    base = strsplit(strtrim(fileread(path)), '\n');
+    root = fullfile(fileparts(which('test_replay')), '..', '..');
+    command = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
+               fullfile(root, 'Cargo.toml') '" -p ricemath-optim-small-wasm ' ...
+               '--example fixture_results -- --details'];
+    [status, text] = system(command);
+    assert(status, 0);
+    lines = strsplit(strtrim(text), '\n');
+    assert(numel(lines), numel(base));
     differences = {};
     seen = [];
     count = 0;
@@ -14,12 +22,13 @@ function test_replay()
         if ~strcmp(row{1}, 'R')
             continue
         end
+        assert(strncmp(lines{k}, base{k}, numel(base{k})));
         count = count + 1;
         id = str2double(row{3});
-        [name, args] = arguments(id, decode(row{5}), row{4}, row{2});
+        [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2});
         seen(end + 1) = id;
         try
-            compare(row, name, args);
+            compare(row, name, args, evaluations);
         catch err
             differences{end + 1} = sprintf('line %d, %s: %s', k, name, err.message);
         end
@@ -34,13 +43,16 @@ function test_replay()
     assert(all(ismember([0:11 18:23], seen)), 'Bound fixture function has no line');
 end
 
-function compare(row, name, args)
+function compare(row, name, args, evaluations)
     % Compare statuses, present detail fields and all result bits including NaNs.
     [r, err] = feval(['ricemath.optimsmall.' name], args{:});
     status = str2double(row{7});
     if status == 0
         assert(isempty(err));
         values = flatten(r, name);
+        if any(strcmp(name, {'gradient_fd', 'jacobian_fd', 'gradient_richardson', 'hessian_fd'}))
+            values = [evaluations(); values];
+        end
     else
         assert(isempty(r));
         assert(err.status, status);
@@ -97,7 +109,7 @@ function v = flatten(r, name)
     end
 end
 
-function [name, args] = arguments(id, a, problem, precision)
+function [name, args, evaluations] = arguments(id, a, problem, precision)
     % Translate the stable native argument protocol to generated wrapper signatures.
     names = {'golden', 'brent_min', 'bracket_min', 'cholesky_factor', ...
              'cholesky_solve', 'covariance', 'gradient_fd', 'jacobian_fd', ...
@@ -112,8 +124,10 @@ function [name, args] = arguments(id, a, problem, precision)
         cls = 'single';
     end
     a = feval(cls, a);
-    fun = @(x) objective(problem, x);
-    res = @(x) residual(problem, x);
+    calls = 0;
+    fun = @objective_counted;
+    res = @residual_counted;
+    evaluations = @() calls;
     jac = @(x) jacobian(problem, x);
     if id <= 2
         args = {fun, a(2), a(3), options(a(4:10))};
@@ -144,6 +158,17 @@ function [name, args] = arguments(id, a, problem, precision)
     else
         args = {a(2:end), double(a(1))};
     end
+
+    function y = objective_counted(x)
+        calls = calls + 1;
+        y = objective(problem, x);
+    end
+
+    function y = residual_counted(x)
+        calls = calls + 1;
+        y = residual(problem, x);
+    end
+
 end
 
 function o = options(a)
