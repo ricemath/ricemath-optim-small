@@ -15,11 +15,11 @@ end
 %!   kinds = {'invalid_input', 'non_finite_value', 'iteration_limit', ...
 %!            'not_positive_definite'};
 %!   for k = 1:numel(calls)
-%!     [r, err] = calls{k}(); assert(isempty(r)); assert(err.kind_name, kinds{k});
-%!     assert(mod(err.status, 256), k); thrown = [];
+%!     [r, err] = calls{k}(); assert(isempty(r)); thrown = [];
+%!     assert(err.kind_name, kinds{k}); assert(mod(err.status, 256), k);
 %!     try calls{k}(); catch thrown; end
 %!     assert(thrown.identifier, ['ricemath:optimsmall:' kinds{k}]);
-%!     assert(thrown.message, err.message);
-%!     fields = {'field', 'found', 'best', 'index'}; assert(isfield(err, fields{k}));
+%!     assert(thrown.message, err.message); fields = {'field', 'found', 'best', 'index'};
+%!     assert(isfield(err, fields{k}));
 %!   end
 %! end

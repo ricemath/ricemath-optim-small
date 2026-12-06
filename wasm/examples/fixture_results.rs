@@ -387,30 +387,30 @@ fn run() -> Result<(), String> {
         let field = if field.is_empty() { "-".into() } else { field };
         let (ty, id, problem) = (if single { "f32" } else { "f64" }, c.func, c.problem);
         let (args, values) = (hex(&c.args), hex(&buf));
-        let tail = details
-            .then(|| {
-                let meta = "options_default,error_kind,error_kind_name,version".split(',');
-                let name = FUNCTION_NAMES
-                    .iter()
-                    .filter_map(|n| n.to_str().ok())
-                    .chain(meta)
-                    .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
-                    .unwrap_or("unknown");
-                let detail = if let Err(Fault::Core(f)) = &result {
-                    let d = f.detail();
-                    // SAFETY: the C detail contains a nul-terminated reason array.
-                    let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
-                    let counts = [u64::from(d.set), d.expected, d.found, d.index]
-                        .map(|n| n.to_string())
-                        .join("\t");
-                    let values = hex(&[d.expected_value, d.found_value]).replace(',', "\t");
-                    format!("{counts}\t{values}\t{}", reason.to_string_lossy())
-                } else {
-                    "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
-                };
-                format!("\t{detail}\t{name}")
-            })
-            .unwrap_or_default();
+        let tail = if details {
+            let meta = "options_default,error_kind,error_kind_name,version".split(',');
+            let name = FUNCTION_NAMES
+                .iter()
+                .filter_map(|n| n.to_str().ok())
+                .chain(meta)
+                .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
+                .unwrap_or("unknown");
+            let detail = if let Err(Fault::Core(f)) = &result {
+                let d = f.detail();
+                // SAFETY: the C detail contains a nul-terminated reason array.
+                let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
+                let counts = [u64::from(d.set), d.expected, d.found, d.index]
+                    .map(|n| n.to_string())
+                    .join("\t");
+                let values = hex(&[d.expected_value, d.found_value]).replace(',', "\t");
+                format!("{counts}\t{values}\t{}", reason.to_string_lossy())
+            } else {
+                "0\t0\t0\t0\t0000000000000000\t0000000000000000\t-".into()
+            };
+            format!("\t{detail}\t{name}")
+        } else {
+            String::new()
+        };
         writeln!(
             out,
             "R\t{ty}\t{id}\t{problem}\t{args}\t{values}\t{status}\t{field}{tail}"
@@ -451,8 +451,8 @@ pub unsafe extern "C" fn replay(p: *const core::ffi::c_char, mode: u32,
 }
 fn main() -> Result<(), String> {
     if std::env::args().any(|a| a == "--callback-source") {
-        print!("{}", callback_source());
-        return Ok(());
+        return write!(std::io::stdout().lock(), "{}", callback_source())
+            .map_err(|e| e.to_string());
     }
     run()
 }
