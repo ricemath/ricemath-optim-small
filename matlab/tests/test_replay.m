@@ -28,7 +28,7 @@ function test_replay()
         end
         count = count + 1;
         id = str2double(row{3});
-        [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
+        [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator, row{16});
         seen(id + 1, 1 + strcmp(row{2}, 'f32')) = 1;
         try
             compare(row, name, args, evaluations);
@@ -128,18 +128,7 @@ function v = flatten(r, name)
     end
 end
 
-function [name, args, evaluations] = arguments(id, a, problem, precision, evaluator)
-    names = {'golden', 'brent_min', 'bracket_min', 'cholesky_factor', ...
-             'cholesky_solve', 'covariance', 'gradient_fd', 'jacobian_fd', ...
-             'nelder_mead', 'powell', 'levenberg_marquardt', 'levenberg_marquardt_fd', ...
-             'nelder_mead_work_len', 'powell_work_len', 'lm_work_len', ...
-             'gradient_richardson', 'derivative_richardson', 'hessian_fd', ...
-             'cholesky_logdet', 'cholesky_inverse', 'cholesky_rank1_update', ...
-             'covariance_unscaled', 'standard_errors', 'correlation', ...
-             'levenberg_marquardt_weighted', 'lm_robust_work_len', ...
-             'levenberg_marquardt_robust', 'nelder_mead_bounded', 'powell_bounded', ...
-             'options_default', 'error_kind', 'error_kind_name', 'version'};
-    name = names{id + 1};
+function [name, args, evaluations] = arguments(id, a, problem, precision, evaluator, name)
     cls = 'double';
     if strcmp(precision, 'f32')
         cls = 'single';
@@ -281,7 +270,6 @@ function write_source(path, source)
     cleanup = onCleanup(@() fclose(file));
     fprintf(file, '%s', source);
 end
-
 
 function source = mex_source()
     source = strjoin({ ...
