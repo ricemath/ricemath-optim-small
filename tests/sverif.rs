@@ -37,151 +37,82 @@ fn verify<T: Float>() {
         }
     }
 }
+macro_rules! first {
+    ($a:ident; $call:expr) => {{
+        $call.unwrap();
+        $a[0]
+    }};
+}
 fn run<T: Float>(name: &str, p: T, q: T) -> T {
-    use ricemath_optim_small::covariance::*;
-    use ricemath_optim_small::{Options, bracket_min, brent_min, golden};
-    use ricemath_optim_small::{diff::*, linalg::*, lm::*, nelder_mead::*, powell::*};
-    let mut options = Options::default();
-    let tol = T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e-7 } else { 1e-4 });
-    options.xtol_abs = tol;
-    options.xtol_rel = tol;
-    let objective = |x: T| (x - p) * (x - p);
-    let vector = |x: &[T]| objective(x[0]);
-    let residual = |x: &[T], r: &mut [T]| r.fill(x[0] - p);
-    let jac = |_: &[T], j: &mut [T]| j.fill(T::ONE);
-    let mut x = [q];
-    let mut out = [T::ZERO; 4];
-    let mut work = [T::ZERO; 64];
+    use ricemath_optim_small::diff::*;
+    use ricemath_optim_small::{bracket_min, brent_min, golden};
+    let options = options::<T>();
+    let f = |x: T| (x - p) * (x - p);
+    let mut out = [p; 4];
     match name {
-        "golden" => {
-            golden(objective, p - T::TWO, p + T::TWO, &options)
-                .unwrap()
-                .x
-        }
-        "brent_min" => {
-            brent_min(objective, p - T::TWO, p + T::TWO, &options)
-                .unwrap()
-                .x
-        }
+        "golden" => golden(f, p - T::TWO, p + T::TWO, &options).unwrap().x,
+        "brent_min" => brent_min(f, p - T::TWO, p + T::TWO, &options).unwrap().x,
         "bracket_min" => {
-            let b = bracket_min(objective, p - T::TWO, p - T::ONE, &options).unwrap();
+            let b = bracket_min(f, p - T::TWO, p - T::ONE, &options).unwrap();
             assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
             assert!(b.fb <= b.fa && b.fb <= b.fc);
-            assert_eq!(b.fb, objective(b.b));
+            assert_eq!(b.fb, f(b.b));
             T::ZERO
         }
-        "gradient_fd" => {
-            gradient_fd(|v| v[0] * v[0], &mut [p], &mut out).unwrap();
-            out[0]
-        }
-        "gradient_richardson" => {
-            gradient_richardson(|v| v[0] * v[0], &mut [p], &mut out).unwrap();
-            out[0]
-        }
+        "gradient_fd" => first!(out; gradient_fd(|v|v[0]*v[0],&mut [p],&mut out)),
+        "gradient_richardson" => first!(out; gradient_richardson(|v|v[0]*v[0],&mut [p],&mut out)),
         "derivative_richardson" => derivative_richardson(|v| v * v, p).unwrap().0,
         "jacobian_fd" => {
-            jacobian_fd(
-                |v, r| r[0] = v[0] * v[0],
-                &mut [p],
-                &[p * p],
-                &mut out,
-                &mut work,
-            )
-            .unwrap();
-            out[0]
+            first!(out; jacobian_fd(|v,r|r[0]=v[0]*v[0],&mut [p],&[p*p],&mut out,&mut [T::ZERO]))
         }
-        "hessian_fd" => {
-            hessian_fd(|v| v[0] * v[0], &mut [p], &mut out).unwrap();
-            out[0]
-        }
-        "cholesky_factor" => {
-            out[0] = p;
-            cholesky_factor(&mut out, 1).unwrap();
-            out[0]
-        }
+        "hessian_fd" => first!(out; hessian_fd(|v|v[0]*v[0],&mut [p],&mut out)),
+        _ => matrix_or_fit(name, p, q),
+    }
+}
+fn options<T: Float>() -> ricemath_optim_small::Options<T> {
+    let mut o = ricemath_optim_small::Options::default();
+    o.xtol_abs = T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e-7 } else { 1e-4 });
+    o.xtol_rel = o.xtol_abs;
+    o
+}
+fn matrix_or_fit<T: Float>(name: &str, p: T, q: T) -> T {
+    use ricemath_optim_small::{covariance::*, linalg::*};
+    let mut out = [p; 4];
+    let mut work = [T::ZERO; 2];
+    match name {
+        "cholesky_factor" => first!(out; cholesky_factor(&mut out,1)),
         "cholesky_solve" => {
             out[0] = q;
-            cholesky_solve(&[p], 1, &mut out).unwrap();
-            out[0]
+            first!(out; cholesky_solve(&[p],1,&mut out))
         }
         "cholesky_logdet" => cholesky_logdet(&[p], 1).unwrap(),
-        "cholesky_inverse" => {
-            cholesky_inverse(&[p], 1, &mut out).unwrap();
-            out[0]
-        }
-        "cholesky_rank1_update" => {
-            out[0] = p;
-            cholesky_rank1_update(&mut out, 1, &mut [q]).unwrap();
-            out[0]
-        }
-        "covariance" => {
-            covariance(&[p; 3], 3, 1, q, &mut out, &mut work).unwrap();
-            out[0]
-        }
-        "covariance_unscaled" => {
-            covariance_unscaled(&[p; 3], 3, 1, &mut out, &mut work).unwrap();
-            out[0]
-        }
-        "standard_errors" => {
-            standard_errors(&[p], 1, &mut out).unwrap();
-            out[0]
-        }
-        "correlation" => {
-            correlation(&[p], 1, &mut out).unwrap();
-            out[0]
-        }
-        "nelder_mead" => {
-            nelder_mead(vector, &mut x, &options, &mut work).unwrap();
-            x[0]
-        }
-        "powell" => {
-            powell(vector, &mut x, &options, &mut work).unwrap();
-            x[0]
-        }
-        "nelder_mead_bounded" => {
-            nelder_mead_bounded(
-                vector,
-                &mut x,
-                &[p - T::ONE],
-                &[p + T::ONE],
-                &options,
-                &mut work,
-            )
-            .unwrap();
-            x[0]
-        }
-        "powell_bounded" => {
-            powell_bounded(
-                vector,
-                &mut x,
-                &[p - T::ONE],
-                &[p + T::ONE],
-                &options,
-                &mut work,
-            )
-            .unwrap();
-            x[0]
-        }
-        "levenberg_marquardt" => {
-            levenberg_marquardt(residual, jac, &mut x, 3, &options, &mut work).unwrap();
-            x[0]
-        }
-        "levenberg_marquardt_fd" => {
-            levenberg_marquardt_fd(residual, &mut x, 3, &options, &mut work).unwrap();
-            x[0]
-        }
+        "cholesky_inverse" => first!(out; cholesky_inverse(&[p],1,&mut out)),
+        "cholesky_rank1_update" => first!(out; cholesky_rank1_update(&mut out,1,&mut [q])),
+        "covariance" => first!(out; covariance(&[p;3],3,1,q,&mut out,&mut work)),
+        "covariance_unscaled" => first!(out; covariance_unscaled(&[p;3],3,1,&mut out,&mut work)),
+        "standard_errors" => first!(out; standard_errors(&[p],1,&mut out)),
+        "correlation" => first!(out; correlation(&[p],1,&mut out)),
+        _ => fit(name, p, q),
+    }
+}
+fn fit<T: Float>(name: &str, p: T, q: T) -> T {
+    use ricemath_optim_small::{lm::*, nelder_mead::*, powell::*};
+    let o = options::<T>();
+    let mut x = [q];
+    let mut w = [T::ZERO; 64];
+    let f = |v: &[T]| (v[0] - p) * (v[0] - p);
+    let r = |v: &[T], r: &mut [T]| r.fill(v[0] - p);
+    let j = |_: &[T], j: &mut [T]| j.fill(T::ONE);
+    let (lo, hi) = ([p - T::ONE], [p + T::ONE]);
+    match name {
+        "nelder_mead" => first!(x; nelder_mead(f,&mut x,&o,&mut w)),
+        "powell" => first!(x; powell(f,&mut x,&o,&mut w)),
+        "nelder_mead_bounded" => first!(x; nelder_mead_bounded(f,&mut x,&lo,&hi,&o,&mut w)),
+        "powell_bounded" => first!(x; powell_bounded(f,&mut x,&lo,&hi,&o,&mut w)),
+        "levenberg_marquardt" => first!(x; levenberg_marquardt(r,j,&mut x,3,&o,&mut w)),
+        "levenberg_marquardt_fd" => first!(x; levenberg_marquardt_fd(r,&mut x,3,&o,&mut w)),
         "levenberg_marquardt_weighted" => {
-            levenberg_marquardt_weighted(
-                residual,
-                jac,
-                &[p, q, T::ONE],
-                &mut x,
-                3,
-                &options,
-                &mut work,
-            )
-            .unwrap();
-            x[0]
+            first!(x; levenberg_marquardt_weighted(r,j,&[p,q,T::ONE],&mut x,3,&o,&mut w))
         }
         "levenberg_marquardt_robust" => {
             for loss in [
@@ -192,32 +123,23 @@ fn run<T: Float>(name: &str, p: T, q: T) -> T {
                 Loss::Arctan,
             ] {
                 x[0] = q;
-                levenberg_marquardt_robust(
-                    residual,
-                    jac,
-                    loss,
-                    T::ONE,
-                    &mut x,
-                    3,
-                    &options,
-                    &mut work,
-                )
-                .unwrap();
-                assert!((x[0] - p).abs() <= T::TWO * tol * (T::ONE + p));
+                first!(x; levenberg_marquardt_robust(r,j,loss,T::ONE,&mut x,3,&o,&mut w));
+                assert!((x[0] - p).abs() <= T::TWO * o.xtol_abs * (T::ONE + p));
             }
             x[0]
         }
         _ => {
-            let n = (p.to_f64() * 4.0).floor();
-            let n: usize = format!("{n:.0}").parse::<usize>().unwrap() + 1;
-            let length = match name {
+            let n = format!("{:.0}", (p.to_f64() * 4.0).floor())
+                .parse::<usize>()
+                .unwrap()
+                + 1;
+            T::from_len(match name {
                 "nelder_mead_work_len" => nelder_mead_work_len(n),
                 "powell_work_len" => powell_work_len(n),
                 "lm_work_len" => lm_work_len(3, n),
                 "lm_robust_work_len" => lm_robust_work_len(3, n),
                 _ => panic!("unknown function {name}"),
-            };
-            T::from_len(length)
+            })
         }
     }
 }
