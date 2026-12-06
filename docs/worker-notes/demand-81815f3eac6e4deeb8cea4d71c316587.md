@@ -13,3 +13,5 @@ Nine tests passed, including damping growth and the robust pass-limit equality. 
 The unrestricted sweep is expensive (762 mutations rebuilding all integration tests); I am verifying the listed mutations with the new integration suite and existing private unit tests first.
 Recorded seven code-equivalent mutations and mapped the other fifteen to observable regressions in the report.
 Added a private Brent test for both signs of a previous step exactly at tolerance; no production line changed.
+The focused mutation run and gate are still building; direct regression tests had passed before the final scaling and Brent additions.
+Waiting for mutation and gate builds; the report and all tests are now written, with 264 lines in the new test/report files.
