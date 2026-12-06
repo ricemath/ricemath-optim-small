@@ -1,0 +1,26 @@
+name: lm_weighted_fd
+module: lm
+status: proposed
+row: OPTIM-WEIGHTED-LM-FD
+items: [levenberg_marquardt_weighted_fd]
+signatures: |
+  pub fn levenberg_marquardt_weighted_fd<T, R>(residual: R, weights: &[T], x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+summary: "Weighted nonlinear least squares with a finite-difference Jacobian"
+fixture: ../data/lm_weighted_fd.tsv levenberg_marquardt_weighted_fd
+formula: "Weighted LM of lm_weighted with the Jacobian columns from the forward differences of levenberg_marquardt_fd"
+range_note: "Weights as lm_weighted (length m, finite, nonnegative); work length as lm_work_len plus any extra the row states"
+citations:
+  - source: "Madsen, Nielsen and Tingleff (2004)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath weighted normal-equation roots, same fits as lm_weighted"
+    test: tests/lm_weighted_fd.rs
+  - route: X
+    what: "scipy least_squares lm on sqrt(w) r with 2-point Jacobian"
+    test: tests/lm_weighted_fd.rs
+  - route: P
+    what: "unit weights equal levenberg_marquardt_fd; result near the analytic-Jacobian weighted result"
+    test: tests/lm_weighted_fd.rs
+types: [f32, f64]
