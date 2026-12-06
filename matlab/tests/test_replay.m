@@ -3,6 +3,7 @@ function test_replay()
     %   Copyright (c) 2026 Kevin J. Rice
     path = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
     assert(~isempty(path), 'RICEMATH_OPTIM_SMALL_RESULTS must name native results');
+    started = tic();
     base = strsplit(strtrim(fileread(path)), '\n');
     root = fullfile(fileparts(which('test_replay')), '..', '..');
     command = ['nice -n 10 cargo run --offline --locked -j 2 --quiet --manifest-path "' ...
@@ -17,7 +18,6 @@ function test_replay()
     differences = {};
     seen = zeros(33, 2);
     count = 0;
-    started = tic();
     for k = 1:numel(lines)
         row = strsplit(lines{k}, '\t', 'collapsedelimiters', false);
         if ~strcmp(row{1}, 'R')
