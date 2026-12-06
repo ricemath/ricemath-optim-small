@@ -31,22 +31,13 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: object) -> tuple:
     elif fn.startswith("cholesky_") or fn in (
         "covariance", "covariance_unscaled", "standard_errors", "correlation",
     ):
-        o = {
-            "cholesky_factor": mp.sqrt(a),
-            "cholesky_solve": b / a**2,
-            "cholesky_logdet": 2 * mp.log(a),
-            "cholesky_inverse": a**-2,
-            "cholesky_rank1_update": mp.sqrt(a * a + b * b),
-            "covariance": b / (3 * a**2),
-            "covariance_unscaled": 1 / (3 * a * a),
-            "standard_errors": mp.sqrt(a),
-            "correlation": mp.mpf(1),
-        }[fn]
-        bound = (
-            (4 if fn == "standard_errors" else 8 if fn == "correlation" else 16)
-            * eps
-            * max(1, abs(float(o)))
-        )
+        o = {"cholesky_factor": mp.sqrt(a), "cholesky_solve": b / a**2,
+             "cholesky_logdet": 2 * mp.log(a), "cholesky_inverse": a**-2,
+             "cholesky_rank1_update": mp.sqrt(a*a+b*b), "covariance": b / (3*a*a),
+             "covariance_unscaled": 1 / (3*a*a), "standard_errors": mp.sqrt(a),
+             "correlation": mp.mpf(1)}[fn]
+        k = 4 if fn == "standard_errors" else 8 if fn == "correlation" else 16
+        bound = k * eps * max(1, abs(float(o)))
         cross = "-"
     elif fn == "bracket_min":
         o, bound = mp.mpf(0), 0.0
@@ -60,15 +51,21 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: object) -> tuple:
         }[fn]
         bound = 0.0
     else:
-        cross = format(
-            float(
-                scipy.optimize.minimize_scalar(
-                    lambda z, p=p: (z - p) ** 2, bounds=(p - 2, p + 2), method="bounded"
-                ).x
-            ),
-            ".17g",
-        )
+        fit = scipy.optimize.minimize_scalar(
+            lambda z: (z-p)**2, bounds=(p-2, p+2), method="bounded")
+        cross = format(float(fit.x), ".17g")
     return float(o), cross, bound
+
+
+def fixture_inputs(dtype: type) -> set:
+    """Collect rounded scalar and coordinate inputs from both protected fixtures."""
+    used = set()
+    for fixture in (ROOT / "tests/fixtures").glob("cases*.tsv"):
+        lines = (s for s in fixture.read_text().splitlines() if not s.startswith("#"))
+        for row in csv.DictReader(lines, delimiter="\t"):
+            for key in ("a", "b", "x0"):
+                used.update(float(dtype(float(v))) for v in row[key].split(",") if v != "-")
+    return used
 
 
 def main() -> None:
@@ -92,14 +89,7 @@ def main() -> None:
     )
     rows = []
     for dtype in (np.float64, np.float32):
-        used = set()
-        for fixture in (ROOT / "tests/fixtures").glob("cases*.tsv"):
-            lines = (s for s in fixture.read_text().splitlines() if not s.startswith("#"))
-            for row in csv.DictReader(lines, delimiter="\t"):
-                for key in ("a", "b", "x0"):
-                    for value in row[key].split(","):
-                        if value != "-":
-                            used.add(float(dtype(float(value))))
+        used = fixture_inputs(dtype)
         for raw in (0.37109375, 0.81640625, 1.12890625):
             p, q = float(dtype(raw)), float(dtype(raw + 0.21875))
             assert p not in used, "input collides after rounding"
