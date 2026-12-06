@@ -1,5 +1,4 @@
 """Generate supplemental independent SVERIF values; never imports the Rust crate."""
-
 from __future__ import annotations
 
 import argparse
@@ -11,8 +10,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
 def reference(fn: str, p: float, q: float, dtype: type, fo: object) -> tuple:
     """Evaluate scalar-family definitions and independent derivative/root routes."""
     mp, np = fo.mp, fo.np
@@ -55,8 +52,6 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: object) -> tuple:
             lambda z: (z-p)**2, bounds=(p-2, p+2), method="bounded")
         cross = format(float(fit.x), ".17g")
     return float(o), cross, bound
-
-
 def fixture_inputs(dtype: type) -> set:
     """Collect rounded scalar and coordinate inputs from both protected fixtures."""
     used = set()
@@ -66,8 +61,6 @@ def fixture_inputs(dtype: type) -> set:
             for key in ("a", "b", "x0"):
                 used.update(float(dtype(float(v))) for v in row[key].split(",") if v != "-")
     return used
-
-
 def main() -> None:
     """Round inputs before high precision O/S evaluation and check fixture exclusion."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -123,7 +116,5 @@ def main() -> None:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["function", "precision", "p", "q", "oracle", "upstream", "bound"])
         writer.writerows(rows)
-
-
 if __name__ == "__main__":
     main()
