@@ -25,7 +25,7 @@ static size_t replay_numbers(char *text, double *values) {
     size_t count = 0; char *context = NULL;
     for (const char *part = strtok_s(text, ",", &context); part != NULL; part = strtok_s(NULL, ",", &context)) {
         char *end = NULL; uint64_t word = strtoull(part, &end, 16);
-        if (strlen(part) != 16 || end == part || *end != '\0' || count == replay_capacity) { return SIZE_MAX; }
+        if (strlen(part) != 16 || strspn(part, "0123456789abcdefABCDEF") != 16 || end == part || *end != '\0' || count == replay_capacity) { return SIZE_MAX; }
         memcpy(&values[count], &word, sizeof(word)); ++count;
     }
     return count;
