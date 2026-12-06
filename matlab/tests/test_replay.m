@@ -13,7 +13,8 @@ function test_replay()
     assert(status, 0);
     lines = strsplit(strtrim(text), '\n');
     evaluator = callbacks(root);
-    assert(numel(lines), numel(base));
+    assert(numel(lines) >= numel(base));
+    assert(strcmp(base{end}, sprintf('END %d', numel(base) - 1)));
     differences = {};
     seen = [];
     count = 0;
@@ -23,7 +24,9 @@ function test_replay()
         if ~strcmp(row{1}, 'R')
             continue
         end
-        assert(strncmp(lines{k}, base{k}, numel(base{k})));
+        if k < numel(base)
+            assert(strncmp(lines{k}, base{k}, numel(base{k})));
+        end
         count = count + 1;
         id = str2double(row{3});
         [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
@@ -41,7 +44,7 @@ function test_replay()
     end
     assert(strcmp(lines{end}, sprintf('END %d', count)), 'R count differs from END');
     assert(count > 0 && isempty(differences), 'Native replay differs');
-    assert(all(ismember([0:11 18:23], seen)), 'Bound fixture function has no line');
+    assert(all(ismember(0:32, seen)), 'Bound fixture function has no line');
 end
 
 function compare(row, name, args, evaluations)
@@ -86,6 +89,9 @@ function compare(row, name, args, evaluations)
     else
         expected = decode(row{6});
     end
+    if strcmp(name, 'derivative_richardson') && status == 0
+        values = [values; evaluations()];
+    end
     actual = num2hex(double(values(:)));
     expected = num2hex(expected);
     assert(isequal(size(actual), size(expected)), 'result lengths differ');
@@ -111,6 +117,9 @@ function v = flatten(r, name)
     end
     if strcmp(name, 'bracket_min')
         fields = {'a', 'b', 'c', 'fa', 'fb', 'fc', 'evaluations'};
+    elseif strcmp(name, 'options_default')
+        fields = {'xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', ...
+                  'max_iter', 'max_evals'};
     elseif any(strcmp(name, {'golden', 'brent_min'}))
         fields = {'x', 'value', 'lo', 'hi', 'iterations', 'evaluations', 'stop'};
     else
@@ -130,7 +139,10 @@ function [name, args, evaluations] = arguments(id, a, problem, precision, evalua
              'nelder_mead_work_len', 'powell_work_len', 'lm_work_len', ...
              'gradient_richardson', 'derivative_richardson', 'hessian_fd', ...
              'cholesky_logdet', 'cholesky_inverse', 'cholesky_rank1_update', ...
-             'covariance_unscaled', 'standard_errors', 'correlation'};
+             'covariance_unscaled', 'standard_errors', 'correlation', ...
+             'levenberg_marquardt_weighted', 'lm_robust_work_len', ...
+             'levenberg_marquardt_robust', 'nelder_mead_bounded', 'powell_bounded', ...
+             'options_default', 'error_kind', 'error_kind_name', 'version'};
     name = names{id + 1};
     cls = 'double';
     if strcmp(precision, 'f32')
@@ -164,8 +176,23 @@ function [name, args, evaluations] = arguments(id, a, problem, precision, evalua
         if id == 5
             args{end + 1} = a(3);
         end
-    elseif any(id == [12 13 14])
+    elseif any(id == [12 13 14 25 30 31])
         args = num2cell(double(a));
+    elseif id == 24
+        n = double(a(4));
+        args = {res, jac, a(5:4 + n), a(12 + n:end), double(a(3)), ...
+                options(a(5 + n:11 + n))};
+    elseif id == 26
+        args = {res, jac, double(a(4)), a(5), a(13:end), double(a(3)), options(a(6:12))};
+    elseif any(id == [27 28])
+        n = double(a(9));
+        m = double(a(10 + n));
+        args = {fun, a(10:9 + n), a(11 + n:10 + n + m), a(11 + n + m:end), ...
+                options(a(2:8))};
+    elseif id == 29
+        args = {cls};
+    elseif id == 32
+        args = {};
     elseif id == 16
         args = {fun, a(2)};
     else

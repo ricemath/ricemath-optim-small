@@ -314,16 +314,102 @@ fn entries() -> impl Iterator<Item = (bool, &'static str, Call)> {
             })
         })
 }
+// Additional calls in the detail stream cover every binding, including functions without fixtures.
+fn additional() -> Vec<(bool, &'static str, Call)> {
+    [false, true]
+        .into_iter()
+        .flat_map(|single| {
+            let o = precision!(single, row_options(&|_| "-"));
+            let cases = vec![
+                (12, vec![3.0], "-", None),
+                (13, vec![3.0], "-", None),
+                (14, vec![3.0, 2.0], "-", None),
+                (25, vec![3.0, 2.0], "-", None),
+                (15, vec![0.0, 0.0, 0.0, 0.0], "sphere3", None),
+                (16, vec![0.0, 0.0], "parabola", None),
+                (17, vec![0.0, 0.0, 0.0, 0.0], "sphere3", None),
+                (
+                    24,
+                    cat!([0.0, 1.0, 2.0, 2.0, 1.0, 1.0], &o),
+                    "rosen_ls",
+                    Some("InvalidInput"),
+                ),
+                (
+                    26,
+                    cat!([0.0, 1.0, 2.0, 0.0, 1.0], &o),
+                    "rosen_ls",
+                    Some("InvalidInput"),
+                ),
+                (
+                    27,
+                    cat!([0.0], &o, [0.0, 0.0]),
+                    "sphere3",
+                    Some("InvalidInput"),
+                ),
+                (
+                    28,
+                    cat!([0.0], &o, [0.0, 0.0]),
+                    "sphere3",
+                    Some("InvalidInput"),
+                ),
+                (29, vec![], "-", None),
+                (30, vec![513.0], "-", None),
+                (31, vec![513.0], "-", None),
+                (32, vec![], "-", None),
+            ];
+            cases.into_iter().map(move |(func, args, problem, error)| {
+                (
+                    single,
+                    "binding coverage",
+                    Call {
+                        func,
+                        args,
+                        problem,
+                        error,
+                    },
+                )
+            })
+        })
+        .collect()
+}
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
-    invoke(single, c.func, &c.args, buf)
+    if c.func < 29 {
+        return invoke(single, c.func, &c.args, buf);
+    }
+    buf.clear();
+    match c.func {
+        29 => {
+            buf.extend(precision!(single, row_options(&|_| "-")));
+        }
+        30 => buf.push(f64::from(
+            ricemath_optim_small_capi::rm_optimsmall_error_kind(513),
+        )),
+        31 | 32 => {
+            let ptr = if c.func == 31 {
+                ricemath_optim_small_capi::rm_optimsmall_error_kind_name(513)
+            } else {
+                ricemath_optim_small_capi::rm_optimsmall_version()
+            };
+            // SAFETY: these metadata exports return live static nul-terminated strings.
+            buf.extend(
+                unsafe { core::ffi::CStr::from_ptr(ptr) }
+                    .to_bytes()
+                    .iter()
+                    .map(|b| f64::from(*b)),
+            );
+        }
+        _ => return Err(Fault::BadCall("unknown coverage function")),
+    }
+    Ok(())
 }
 fn run() -> Result<(), String> {
     let mut out = std::io::stdout().lock();
     let details = std::env::args().any(|a| a == "--details");
     let mut count = 0_usize;
     let mut buf = Vec::new();
-    for (single, line, c) in entries() {
+    let extra = if details { additional() } else { Vec::new() };
+    for (single, line, c) in entries().chain(extra) {
         let result = execute(single, &c, &mut buf);
         if matches!(result, Err(Fault::BadCall(_))) && c.error.is_some() {
             continue; // caller buffer lengths need the wire extension
