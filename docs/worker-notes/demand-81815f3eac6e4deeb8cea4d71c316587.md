@@ -59,3 +59,5 @@ Cross-build validation is still active with no new errors; all new tests and foc
 About five minutes remain. The gate stopped in Go cross-compilation because the filesystem ran out of space; I will remove disposable build artifacts inside target/ and retry using warmed caches.
 Removed only disposable target/ incremental and abandoned mutation artifacts, preserving the completed structured mutation results. The checkout has ample disk space, so the gate retry redirects temporary compilation directories into target/gate-tmp as well.
 - 2026-12-06T16:04:49Z launcher: no commit for 60 s; 2156 s elapsed. Files changed so far: docs/mutants/3-diff-lm.md, docs/worker-notes/demand-81815f3eac6e4deeb8cea4d71c316587.md, tests/mutants_3_diff_lm.rs.
+Confirmed /tmp is a nearly full tmpfs while the checkout has ample space; temporary compilation is now explicitly redirected into target/ for the final gate retry.
+Redirecting temporary compilation fixed the space failure: Go cross-builds, C smoke tests, and static/shared C examples passed. The gate has reached WebAssembly and remaining language bindings.
