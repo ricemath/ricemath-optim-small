@@ -291,7 +291,8 @@ def wrapper(fn: tuple, notice: str) -> str:
     unit = "'double' (default) or 'single' (selects the f32 export)"
     input_docs = [f"%     {n}: {unit if n == 'cls' else 'real number'}" for n in names]
     lines += input_docs or ["%     none"]
-    lines += ["%   Outputs:", f"%     result: {DOC[mode]}", "%     err: C error detail, or [] on success", "%   Errors:"]
+    lines += ["%   Outputs:", f"%     result: {DOC[mode]}",
+              "%     err: C error detail, or [] on success", "%   Errors:"]
     lines += ["%     ricemath:optimsmall:invalid_input: bad argument or sizes that differ"]
     lines += ["%     ricemath:optimsmall:<kind name>: a C status", "%", f"%   {notice}", ""]
     if optional:

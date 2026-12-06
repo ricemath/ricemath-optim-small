@@ -1,6 +1,5 @@
 function test_replay()
     % TEST_REPLAY  Replay native R rows through the public MATLAB wrappers.
-    %
     %   Copyright (c) 2026 Kevin J. Rice
     path = getenv('RICEMATH_OPTIM_SMALL_RESULTS');
     assert(~isempty(path), 'RICEMATH_OPTIM_SMALL_RESULTS must name native results');
@@ -16,7 +15,7 @@ function test_replay()
     assert(numel(lines) >= numel(base));
     assert(strcmp(base{end}, sprintf('END %d', numel(base) - 1)));
     differences = {};
-    seen = [];
+    seen = zeros(33, 2);
     count = 0;
     started = tic();
     for k = 1:numel(lines)
@@ -30,7 +29,7 @@ function test_replay()
         count = count + 1;
         id = str2double(row{3});
         [name, args, evaluations] = arguments(id, decode(row{5}), row{4}, row{2}, evaluator);
-        seen(end + 1) = id;
+        seen(id + 1, 1 + strcmp(row{2}, 'f32')) = 1;
         try
             compare(row, name, args, evaluations);
         catch err
@@ -44,11 +43,10 @@ function test_replay()
     end
     assert(strcmp(lines{end}, sprintf('END %d', count)), 'R count differs from END');
     assert(count > 0 && isempty(differences), 'Native replay differs');
-    assert(all(ismember(0:32, seen)), 'Bound fixture function has no line');
+    assert(all(seen(:)), 'Bound function has no line in one precision');
 end
 
 function compare(row, name, args, evaluations)
-    % Compare statuses, present detail fields and all result bits including NaNs.
     [r, err] = feval(['ricemath.optimsmall.' name], args{:});
     status = str2double(row{7});
     if status == 0
@@ -85,6 +83,7 @@ function compare(row, name, args, evaluations)
     end
     if strcmp(name, 'cholesky_rank1_update') && status == 0
         expected = decode(row{6});
+        % The native protocol also includes v, which the wrapper uses only as scratch.
         expected = expected(1:numel(r));
     else
         expected = decode(row{6});
@@ -102,7 +101,6 @@ function compare(row, name, args, evaluations)
 end
 
 function v = decode(text)
-    % A dash is absence; conversion through hex2num preserves all 64 bits.
     v = [];
     if ~strcmp(text, '-')
         v = hex2num(char(strsplit(text, ',')));
@@ -110,7 +108,6 @@ function v = decode(text)
 end
 
 function v = flatten(r, name)
-    % Wire order: numeric metadata precedes vector results in the native protocol.
     if ~isstruct(r)
         v = double(r(:));
         return
@@ -132,7 +129,6 @@ function v = flatten(r, name)
 end
 
 function [name, args, evaluations] = arguments(id, a, problem, precision, evaluator)
-    % Translate the stable native argument protocol to generated wrapper signatures.
     names = {'golden', 'brent_min', 'bracket_min', 'cholesky_factor', ...
              'cholesky_solve', 'covariance', 'gradient_fd', 'jacobian_fd', ...
              'nelder_mead', 'powell', 'levenberg_marquardt', 'levenberg_marquardt_fd', ...
@@ -167,7 +163,26 @@ function [name, args, evaluations] = arguments(id, a, problem, precision, evalua
         args = {res, jac, a(11:end), double(a(3)), options(a(4:10))};
     elseif id == 11
         args = {res, a(10:end), double(a(2)), options(a(3:9))};
-    elseif any(id == [4 20])
+    elseif id == 16
+        args = {fun, a(2)};
+    else
+        args = other_arguments(id, a, cls, fun, res, jac);
+    end
+    function n = Count()
+        n = calls;
+    end
+    function y = Invoke(x)
+        calls = calls + 1;
+        y = evaluator(problem, 0, double(x), isa(x, 'single'), 1);
+    end
+    function y = Residual(x)
+        calls = calls + 1;
+        y = evaluator(problem, 1, double(x), isa(x, 'single'), rows_of(problem));
+    end
+end
+
+function args = other_arguments(id, a, cls, fun, res, jac)
+    if any(id == [4 20])
         n = double(a(2));
         args = {a(3:2 + n), double(a(1)), a(3 + n:end)};
     elseif any(id == [5 21])
@@ -193,43 +208,23 @@ function [name, args, evaluations] = arguments(id, a, problem, precision, evalua
         args = {cls};
     elseif id == 32
         args = {};
-    elseif id == 16
-        args = {fun, a(2)};
     else
         args = {a(2:end), double(a(1))};
     end
-
-    function n = Count()
-        n = calls;
-    end
-
-    function y = Invoke(x)
-        calls = calls + 1;
-        y = evaluator(problem, 0, double(x), isa(x, 'single'), 1);
-    end
-
-    function y = Residual(x)
-        calls = calls + 1;
-        y = evaluator(problem, 1, double(x), isa(x, 'single'), rows_of(problem));
-    end
-
 end
 
 function o = options(a)
-    % The first five fields round to the selected precision, counts remain integers.
     fields = {'xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'};
     o = cell2struct(num2cell(a), fields, 1);
 end
 
 function m = rows_of(p)
-    % The native problem definitions fix residual dimensions.
     names = {'rosen_ls', 'exp_fit', 'quad_fit', 'circle'};
     counts = [2 8 6 6];
     m = counts(strcmp(p, names));
 end
 
 function evaluator = callbacks(root)
-    % Compile only problem arithmetic: no solver is called by the reference callbacks.
     folder = tempname(fullfile(root, 'target'));
     mkdir(folder);
     source = fileread(fullfile(root, 'wasm', 'examples', 'fixture_results.rs'));
@@ -239,6 +234,9 @@ function evaluator = callbacks(root)
                     'use ricemath_optim_small::Float;');
     source = strrep(source, ...
                     'use ricemath_optim_small_wasm::{FUNCTION_NAMES, Fault, call};', '');
+    source = strrep(source, 'use std::io::Write;', '');
+    source = strrep(source, 'fn rows_of', 'pub fn rows_of');
+    source = strrep(source, 'fn residual_values', 'pub fn residual_values');
     source = [source native_source()];
     write_source(fullfile(folder, 'callback.rs'), source);
     write_source(fullfile(folder, 'callback.c'), mex_source());
@@ -280,7 +278,6 @@ function evaluator = callbacks(root)
 end
 
 function write_source(path, source)
-    % These temporary compiler inputs contain problem definitions, never fixture values.
     file = fopen(path, 'w');
     assert(file >= 0);
     cleanup = onCleanup(@() fclose(file));
@@ -288,7 +285,6 @@ function write_source(path, source)
 end
 
 function source = native_source()
-    % The reference evaluator uses the crate's libm Float operations, never its solvers.
     source = strjoin({ ...
                       'fn evaluate<T: Float>(p: &str, mode: u32, x: &[f64], out: &mut [f64]) {' ...
                       ' let x: Vec<T> = x.iter().map(|v| T::from_f64(*v)).collect();' ...
@@ -311,7 +307,6 @@ function source = native_source()
 end
 
 function source = mex_source()
-    % This temporary MEX adapter passes doubles to the precision-aware Rust evaluator.
     source = strjoin({ ...
                       '#include "mex.h"' ...
                       '#include <stdint.h>' ...
