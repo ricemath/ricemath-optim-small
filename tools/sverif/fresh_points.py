@@ -89,7 +89,7 @@ def main() -> None:
     mp, np = fo.mp, fo.np
     scipy = importlib.import_module("scipy")
     functions = re.findall(
-        r"^pub fn (\w+)",
+        r"^pub (?:const )?fn (\w+)",
         "\n".join(p.read_text() for p in (ROOT / "src").glob("*.rs")),
         re.MULTILINE,
     )
@@ -108,7 +108,7 @@ def main() -> None:
             assert p not in used, "input collides after rounding"
             assert q not in used, "input collides after rounding"
             with mp.workdps(70):
-                a, b = mp.mpf(p), mp.mpf(q)
+                a = mp.mpf(p)
                 stationary = mp.findroot(lambda z, a=a: 2 * (z - a), (a - 1, a + 1))
                 assert abs(stationary - a) < mp.mpf("1e-60")
                 for fn in functions:
@@ -127,10 +127,12 @@ def main() -> None:
     dest = ROOT / "tests/sverif/generated/fresh_points.tsv"
     with dest.open("w", encoding="utf-8", newline="") as stream:
         stream.write(
-            f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} mpmath {mp.__version__} upstream scipy {scipy.__version__} numpy {np.__version__}\n"
+            f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
+            f"mpmath {mp.__version__} upstream scipy {scipy.__version__} numpy {np.__version__}\n"
         )
         stream.write(
-            "# Supplemental main-range scalar families; boundaries/regimes remain SKIPPED. O/S: 70 digits; X covariance/bracket property-only; other X optimizer values or analytic derivative.\n"
+            "# Supplemental scalar families; boundaries/regimes SKIPPED. O/S: 70 digits; "
+            "X optimizer values or analytic derivative; matrix X unavailable.\n"
         )
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["function", "precision", "p", "q", "oracle", "upstream", "bound"])
