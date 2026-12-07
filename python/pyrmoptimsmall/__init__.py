@@ -22,7 +22,7 @@ except ImportError:
     _native_pyo3 = None
 else:
     # The pyo3 functions raise the classes of _errors.py, so one `except` catches both layers.
-    _native_pyo3._ERRORS = _errors
+    vars(_native_pyo3)["_ERRORS"] = _errors
 # Each public name comes from the pyo3 module when it has it, else from the ctypes layer.
 _PUBLIC = {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
 
