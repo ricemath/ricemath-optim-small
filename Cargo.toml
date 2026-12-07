@@ -9,6 +9,13 @@ readme = "README.md"
 keywords = ["optimization", "nelder-mead", "levenberg-marquardt", "least-squares", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-optim-small-rust"
+include = [
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    # Read by tests/doc_examples.rs (include_str! and the link check) and tests/validation_report.rs.
+    "/docs/guide/**", "/docs/metadata.toml", "/docs/validation-report.json",
+]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
 
