@@ -8,3 +8,4 @@ Plan: make wasm/js an installable npm package @ricemath/optim-small.
 Log:
 - 23:06 read wrapper, gate, fixture_results format (col3 = TABLE index); writing files next
 - 23:07 wrote package.json, load(), build-npm.sh, README, npm.yml, wasm/tests/package.mjs; node --test passes 4/4 in 11 s; running gate next
+- 2026-12-07T23:09:14Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: .github/workflows/npm.yml, .gitignore, docs/worker-notes/demand-8fa3b8e79aa44eefb6a6afacf86634fb.md, wasm/build-npm.sh, wasm/js/README.md, wasm/js/optim-small.d.ts, wasm/js/optim-small.js, wasm/js/package.json, wasm/tests/package.mjs.
