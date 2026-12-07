@@ -400,12 +400,20 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
         center = mp.mpf("0.37109375") + regime * mp.mpf("0.21875")
         for name in ("golden", "brent_min", "bracket_min"):
 
-            def scalar(z: float, regime: int = regime, center: float = float(center)) -> float:
+            def scalar(
+                z: float, regime: int = regime, center: float = float(center), name: str = name
+            ) -> float:
                 d = z - center
+                if regime == 2 and name != "bracket_min":
+                    return 16 + d
                 return 3 + d * d + d**4 / 8 if regime == 1 else d * d + regime * 8
 
-            second = mp.findroot(lambda z: mp.diff(scalar, z), center)
-            assert abs(second - center) < mp.mpf("1e-60")
+            optimum = center - 2 if regime == 2 and name != "bracket_min" else center
+            if optimum == center:
+                second = mp.findroot(lambda z: mp.diff(scalar, z), center)
+                assert abs(second - center) < mp.mpf("1e-60")
+            else:
+                assert mp.diff(scalar, optimum) > 0
             if name == "bracket_min":
                 emit(name, regime, [0], [0], 0)
             else:
@@ -415,7 +423,9 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
                     method="bounded",
                     options={"xatol": 1e-12},
                 )
-                emit(name, regime, [center, scalar(center)], [cross.x, cross.fun], scalar(center))
+                emit(
+                    name, regime, [optimum, scalar(optimum)], [cross.x, cross.fun], scalar(optimum)
+                )
         truth = mp.matrix([center, -mp.mpf("0.421875")])
         target = matrix * truth + noise
         ny = np.array(list(target), dtype=float)

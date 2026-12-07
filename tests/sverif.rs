@@ -446,24 +446,36 @@ fn scalar_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
     let o = options::<T>();
     let f = |x: T| {
         let d = x - center;
-        if regime == T::ONE {
+        if regime == T::TWO && name != "bracket_min" {
+            c(16.0) + d
+        } else if regime == T::ONE {
             c(3.0) + d * d + d * d * d * d / c(8.0)
         } else {
             d * d + regime * c(8.0)
         }
     };
     if name == "bracket_min" {
-        let b = bracket_min(f, center - c(1.75), center - c(0.75), &o).unwrap();
+        let (a, b) = if regime == T::ONE {
+            (center - c(0.75), center - c(1.75))
+        } else {
+            (center - c(1.75), center - c(0.75))
+        };
+        let b = bracket_min(f, a, b, &o).unwrap();
         assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
         assert!(b.fb <= b.fa && b.fb <= b.fc);
         assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
         assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
         return [T::ZERO; 3];
     }
-    let result = if name == "golden" {
-        golden(f, center - T::TWO, center + T::TWO, &o)
+    let (a, b) = if regime == T::ONE {
+        (center + T::TWO, center - T::TWO)
     } else {
-        brent_min(f, center - T::TWO, center + T::TWO, &o)
+        (center - T::TWO, center + T::TWO)
+    };
+    let result = if name == "golden" {
+        golden(f, a, b, &o)
+    } else {
+        brent_min(f, a, b, &o)
     }
     .unwrap();
     assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
