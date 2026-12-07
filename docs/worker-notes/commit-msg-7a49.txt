@@ -1,9 +1,0 @@
-OPTIM-REFACTORY-6-REPLAY: worker notes, no source change
-
-The fix is the deletion of the orphan test file excel-xll/tests/replay.c
-(commit 701d3a1). No build step, include, gate.sh line or baseline entry
-names it, so deleting it changes no product code. harness.c keeps the
-replay code. The owner's answer (night watch 2026-12-07, "Limits: tests
-only") accepts this deletion as the complete fix.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
