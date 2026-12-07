@@ -15,28 +15,21 @@ fn fresh_table_guard() {
             && head.contains("scipy 1.18.1")
             && head.contains("numpy 2.5.5")
     );
-    let rows: Vec<Vec<&str>> = text
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .skip(1)
-        .map(|l| l.split('\t').collect())
-        .collect();
-    assert!(rows.iter().all(|c| c.len() == 7));
-    for group in "golden brent_min bracket_min gradient_fd gradient_richardson derivative_richardson
+    assert!(
+        text.lines()
+            .filter(|l| !l.starts_with('#'))
+            .skip(1)
+            .all(|line| line.split('\t').count() == 7)
+    );
+    require_groups(
+        text,
+        "golden brent_min bracket_min gradient_fd gradient_richardson derivative_richardson
         jacobian_fd hessian_fd cholesky_factor cholesky_solve cholesky_logdet
         cholesky_inverse cholesky_rank1_update covariance covariance_unscaled standard_errors
         correlation nelder_mead powell nelder_mead_bounded powell_bounded levenberg_marquardt
         levenberg_marquardt_fd levenberg_marquardt_weighted levenberg_marquardt_robust
-        nelder_mead_work_len powell_work_len lm_work_len lm_robust_work_len"
-        .split_whitespace()
-    {
-        for precision in ["f64", "f32"] {
-            assert!(
-                rows.iter().any(|c| c[0] == group && c[1] == precision),
-                "missing function group {group} {precision}"
-            );
-        }
-    }
+        nelder_mead_work_len powell_work_len lm_work_len lm_robust_work_len",
+    );
 }
 fn check<T: Float>(extreme: bool) {
     for line in include_str!("sverif/generated/fresh_points.tsv")
@@ -212,19 +205,23 @@ fn fixture_route_guard() {
 #[test]
 fn fresh_boundary_groups_present() {
     let table = include_str!("sverif/generated/fresh_points.tsv");
-    for group in "boundary_gradient_fd boundary_gradient_richardson boundary_derivative_richardson
+    require_groups(
+        table,
+        "boundary_gradient_fd boundary_gradient_richardson boundary_derivative_richardson
         boundary_jacobian_fd boundary_hessian_fd coupled_gradient_fd
         coupled_gradient_richardson coupled_jacobian_fd coupled_hessian_fd coupled_factor
         coupled_solve coupled_inverse coupled_update coupled_logdet coupled_covariance
-        coupled_unscaled coupled_errors coupled_correlation"
-        .split_whitespace()
-    {
+        coupled_unscaled coupled_errors coupled_correlation",
+    );
+}
+
+fn require_groups(table: &str, groups: &str) {
+    for group in groups.split_whitespace() {
         for precision in ["f64", "f32"] {
+            let prefix = format!("{group}\t{precision}\t");
             assert!(
-                table
-                    .lines()
-                    .any(|line| line.starts_with(&format!("{group}\t{precision}\t"))),
-                "missing fresh group {group} {precision}"
+                table.lines().any(|line| line.starts_with(&prefix)),
+                "missing {prefix}"
             );
         }
     }
@@ -315,7 +312,7 @@ fn table_intact(text: &str) -> bool {
     let hash = text
         .lines()
         .filter(|line| !line.starts_with('#'))
-        .flat_map(|line| line.bytes().chain(std::iter::once(b'\n')))
+        .flat_map(|line| line.bytes().chain(core::iter::once(b'\n')))
         .fold(14_695_981_039_346_656_037_u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(1_099_511_628_211)
         });
