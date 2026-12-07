@@ -15,6 +15,7 @@ include = [
     "/CITATION.cff", "/Cargo.toml",
     # Read by tests/doc_examples.rs (include_str! and the link check) and tests/validation_report.rs.
     "/docs/guide/**", "/docs/metadata.toml", "/docs/validation-report.json",
+    "/tools/lint/check_fn_docs.py",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
