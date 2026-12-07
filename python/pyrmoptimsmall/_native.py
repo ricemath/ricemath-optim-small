@@ -16,13 +16,21 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class LibraryNotFoundError(OSError):
-    """The C library is in neither place that `load` looks."""
+    """The C library is in none of the places that `load` looks."""
+
+
+def _library_name() -> str:
+    suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
+    prefix = "" if sys.platform == "win32" else "lib"
+    return f"{prefix}ricemath_optim_small_capi{suffix}"
+
+
+def _wheel_path() -> Path:
+    return Path(__file__).resolve().parent / "_lib" / _library_name()
 
 
 def _default_path() -> Path:
-    suffix = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
-    prefix = "" if sys.platform == "win32" else "lib"
-    return ROOT / "target" / "release" / f"{prefix}ricemath_optim_small_capi{suffix}"
+    return ROOT / "target" / "release" / _library_name()
 
 
 def _record(name: str, fields: list[tuple[str, type]]) -> type[c.Structure]:
@@ -119,11 +127,16 @@ def argtype(kind: str, *, single: bool) -> object:
 
 
 def load() -> c.CDLL:
-    """Return the C library from `RICEMATH_OPTIM_SMALL_LIB`, else the release build."""
+    """Return the C library from `RICEMATH_OPTIM_SMALL_LIB`, the wheel, else the release build."""
     given = os.environ.get(ENV)
-    path = Path(given) if given else _default_path()
+    if given:
+        path = Path(given)
+    else:
+        path = next((p for p in (_wheel_path(), _default_path()) if p.is_file()), _default_path())
     if not path.is_file():
-        message = f"library not found: {ENV}={given!r}; default {_default_path()}"
+        message = (
+            f"library not found: {ENV}={given!r}; wheel {_wheel_path()}; default {_default_path()}"
+        )
         raise LibraryNotFoundError(message)
     lib = c.CDLL(str(path))
     for name, (kinds, restype) in FIXED.items():

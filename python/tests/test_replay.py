@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 import pytest
-import ricemath_optim_small as optim
+import pyrmoptimsmall as optim
 
 if TYPE_CHECKING:
     from collections.abc import Callable

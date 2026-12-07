@@ -4,7 +4,7 @@ import inspect
 import struct
 
 import pytest
-import ricemath_optim_small as optim
+import pyrmoptimsmall as optim
 
 MINIMIZERS = [
     "levenberg_marquardt",

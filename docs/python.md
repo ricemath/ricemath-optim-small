@@ -2,10 +2,25 @@
 
 ## Status
 
-`python/ricemath_optim_small` is a pure-Python binding to the C library.
-It is not published, and no wheel is available. It uses the Python standard
-library only at runtime; the checkout tests use pytest. Both f64 and f32 calls
-are available. No Python extension module is compiled.
+`python/pyrmoptimsmall` is a pure-Python binding to the C library.
+The platform wheel `pyrmoptimsmall` holds the C library in
+`pyrmoptimsmall/_lib/`. It uses the Python standard library only at runtime;
+the checkout tests use pytest. Both f64 and f32 calls are available. No Python
+extension module is compiled.
+
+## Install
+
+```sh
+pip install pyrmoptimsmall
+```
+
+```python
+import pyrmoptimsmall
+```
+
+The wheel needs no runtime dependency. `python/setup.py` builds a wheel from the
+checkout: it runs `cargo build --release --locked -p ricemath-optim-small-capi`
+and puts the shared library in the wheel.
 
 ## Why ctypes
 
@@ -24,7 +39,8 @@ nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-optim-small
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-By default the loader looks in `target/release` relative to the checkout. It
+The loader tries `RICEMATH_OPTIM_SMALL_LIB`, then `_lib/` next to the
+installed package (wheel), then `target/release` relative to the checkout. It
 selects `libricemath_optim_small_capi.so` on Linux,
 `libricemath_optim_small_capi.dylib` on macOS, or
 `ricemath_optim_small_capi.dll` on Windows. To use another build, set
@@ -40,7 +56,7 @@ library raises `LibraryNotFoundError` at import time.
 
 ## API
 
-All names below are exported by `ricemath_optim_small.__all__`. Functions without
+All names below are exported by `pyrmoptimsmall.__all__`. Functions without
 `_f32` use f64. The suffix selects f32 native arrays, options and callbacks;
 returned floating values are Python floats. The work-length helpers in both
 precisions call the same unsuffixed C function.
