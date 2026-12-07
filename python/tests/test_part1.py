@@ -23,9 +23,8 @@ def test_public_contract() -> None:
     definitions = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    exports: list[str] = vars(optim)["__all__"]
-    assert set(exports) - {"__version__"} <= definitions.keys()
-    for name in exports:
+    assert set(optim.__all__) - {"__version__"} <= definitions.keys()
+    for name in optim.__all__:
         definition = definitions.get(name)
         if isinstance(definition, ast.FunctionDef):
             assert list(inspect.signature(getattr(optim, name)).parameters) == [

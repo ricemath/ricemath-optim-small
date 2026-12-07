@@ -164,7 +164,8 @@ def _callback(
         for i, value in enumerate(values if not state else [math.nan] * size):
             out[i] = value
 
-    return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
+    factory: Any = _native.argtype(kind, single=single)
+    return factory({"f1": one, "fn": many, "fv": vector}[kind])
 
 
 def _options(options: object, *, single: bool) -> c.Structure:

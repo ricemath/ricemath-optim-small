@@ -70,11 +70,6 @@ class BinaryDistribution(Distribution):
 class PlatformWheel(bdist_wheel):
     """Write the tag `py3-none-<platform>`: ctypes needs no Python ABI."""
 
-    def finalize_options(self) -> None:
-        """Mark the root as platform specific when the distribution has native parts."""
-        super().finalize_options()
-        self.root_is_pure = not self.distribution.has_ext_modules()
-
     def get_tag(self) -> tuple[str, str, str]:
         """Return the python, ABI and platform tags."""
         _, _, platform = super().get_tag()
