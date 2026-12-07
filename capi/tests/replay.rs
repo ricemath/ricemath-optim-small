@@ -472,3 +472,433 @@ fn replay_slices_f32() {
         single::slices,
     );
 }
+
+/// Oracle replay of the C extension exports (weighted, robust, bounded) on generated data.
+mod extensions {
+    use super::*;
+    use core::ffi::CStr;
+
+    #[derive(Clone, Copy)]
+    struct Ctx {
+        problem: Option<Problem>,
+        model: u8,
+        outliers: bool,
+    }
+    fn model<T: Float>(kind: u8, x: &[T], t: T) -> (T, [T; 2]) {
+        match kind {
+            1 => (x[0] + x[1] * t, [T::ONE, t]),
+            2 => {
+                let e = (x[1] * t).exp();
+                (x[0] * e, [e, x[0] * t * e])
+            }
+            _ => {
+                let d = t - x[1];
+                let e = (-d * d).exp();
+                (x[0] * e, [e, T::TWO * x[0] * d * e])
+            }
+        }
+    }
+    fn kind_of(name: &str) -> u8 {
+        match name {
+            "line" => 1,
+            "decay" => 2,
+            _ => 3,
+        }
+    }
+    fn residual_of<T: Float>(c: Ctx, x: &[T], r: &mut [T]) {
+        if let Some(p) = c.problem {
+            p.residual(x, r);
+            if c.outliers {
+                r[1] = r[1] - T::TWO;
+                let k = r.len() - 2;
+                r[k] = r[k] + T::TWO;
+            }
+            return;
+        }
+        let truth = if c.model == 1 {
+            [1.0, 2.0]
+        } else if c.model == 2 {
+            [2.0, -0.5]
+        } else {
+            [2.0, 1.0]
+        };
+        let truth = [T::from_f64(truth[0]), T::from_f64(truth[1])];
+        for (i, v) in r.iter_mut().enumerate() {
+            let t = T::from_len(i) * T::HALF;
+            let noise = (T::from_len(i % 3) - T::ONE) / T::from_f64(16.0);
+            *v = model(c.model, x, t).0 - (model(c.model, &truth, t).0 + noise);
+        }
+    }
+    fn jacobian_of<T: Float>(c: Ctx, x: &[T], j: &mut [T]) {
+        if let Some(p) = c.problem {
+            p.jacobian(x, j);
+            return;
+        }
+        for (i, row) in j.chunks_exact_mut(2).enumerate() {
+            row.copy_from_slice(&model(c.model, x, T::from_len(i) * T::HALF).1);
+        }
+    }
+    fn rows(name: &str, text: &'static str) -> Vec<BTreeMap<&'static str, &'static str>> {
+        let _ = name;
+        let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+        let head: Vec<_> = lines.next().unwrap().split('\t').collect();
+        lines
+            .map(|l| head.iter().copied().zip(l.split('\t')).collect())
+            .collect()
+    }
+    fn within<T: Float>(label: &str, actual: T, r: &BTreeMap<&str, &str>) -> Check {
+        let n = |k: &str| r[k].parse::<f64>().unwrap();
+        let (a, o, bound) = (actual.to_f64(), n("o"), n("scale") * n("k"));
+        if (a - o).abs() > bound {
+            return Err(format!("{label}: {a} vs oracle {o}, bound {bound}"));
+        }
+        if r.contains_key("x") {
+            let cross = n("x");
+            if (a - cross).abs() > bound + (cross - o).abs() {
+                return Err(format!("{label}: {a} vs route X {cross}"));
+            }
+        }
+        Ok(())
+    }
+    fn error_field(d: &RmOptimsmallErrorDetail) -> String {
+        // SAFETY: the export writes a nul-terminated field name into the fixed array.
+        unsafe { CStr::from_ptr(d.field.as_ptr()) }
+            .to_string_lossy()
+            .into_owned()
+    }
+    fn zero_detail() -> RmOptimsmallErrorDetail {
+        RmOptimsmallErrorDetail {
+            code: 0,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        }
+    }
+    fn tolerance<T: Float>(r: &BTreeMap<&str, &str>, o: &mut Options<T>) {
+        if let Some(t) = r.get("xtol").filter(|t| **t != "-") {
+            o.xtol_abs = T::from_f64(t.parse().unwrap());
+            o.xtol_rel = o.xtol_abs;
+        }
+        if let Some(t) = r.get("ftol").filter(|t| **t != "-" && **t != "0") {
+            o.ftol_abs = T::from_f64(t.parse().unwrap());
+            o.ftol_rel = o.ftol_abs;
+        }
+    }
+    fn evals_ok(r: &BTreeMap<&str, &str>, got: u32) -> Check {
+        let e: u32 = r["evals"].parse().unwrap();
+        if got > (2 * e).max(e + 30) {
+            Err(format!("evaluations {got} for mirror {e}"))
+        } else {
+            Ok(())
+        }
+    }
+    fn expect_invalid(code: i32, d: &RmOptimsmallErrorDetail, field: &str, label: &str) -> Check {
+        same!(code & 255, 1);
+        same!(rm_optimsmall_error_kind(code), 1);
+        same!(d.code, code);
+        if error_field(d) != field {
+            return Err(format!("{label}: field {} not {field}", error_field(d)));
+        }
+        Ok(())
+    }
+    macro_rules! precision {
+        ($m:ident, $t:ty, $suffix:literal, $weighted:ident, $robust:ident, $nm:ident, $pw:ident, $rwl:path) => {
+            mod $m {
+                use super::*;
+                type T = $t;
+                unsafe extern "C" fn fnn(x: *const T, n: usize, ctx: *mut c_void) -> T {
+                    // SAFETY: replay passes a live Ctx and the wrapper a readable slice.
+                    let (c, x) = unsafe { (*ctx.cast::<Ctx>(), core::slice::from_raw_parts(x, n)) };
+                    c.problem.unwrap().f(x)
+                }
+                unsafe extern "C" fn res(
+                    x: *const T,
+                    n: usize,
+                    r: *mut T,
+                    m: usize,
+                    ctx: *mut c_void,
+                ) {
+                    // SAFETY: replay passes a live Ctx; x is readable and r writable for the stated lengths.
+                    let (c, x, r) = unsafe {
+                        (
+                            *ctx.cast::<Ctx>(),
+                            core::slice::from_raw_parts(x, n),
+                            core::slice::from_raw_parts_mut(r, m),
+                        )
+                    };
+                    residual_of(c, x, r);
+                }
+                unsafe extern "C" fn jac(
+                    x: *const T,
+                    n: usize,
+                    j: *mut T,
+                    len: usize,
+                    ctx: *mut c_void,
+                ) {
+                    // SAFETY: replay passes a live Ctx; x is readable and j writable for the stated lengths.
+                    let (c, x, j) = unsafe {
+                        (
+                            *ctx.cast::<Ctx>(),
+                            core::slice::from_raw_parts(x, n),
+                            core::slice::from_raw_parts_mut(j, len),
+                        )
+                    };
+                    jacobian_of(c, x, j);
+                }
+                fn list(s: &str) -> Vec<T> {
+                    if s == "-" || s.is_empty() {
+                        Vec::new()
+                    } else {
+                        s.split(',')
+                            .map(|v| T::from_f64(v.parse().unwrap()))
+                            .collect()
+                    }
+                }
+                fn minimum() -> RmOptimsmallMinimum<T> {
+                    RmOptimsmallMinimum {
+                        value: -9.0,
+                        iterations: 99,
+                        evaluations: 98,
+                        jacobians: 97,
+                        stop: -1,
+                    }
+                }
+                pub(super) fn bounded(file: &'static str, power: bool) -> Check {
+                    let (mut fits, mut errors) = (0, 0);
+                    for r in rows(file, super::data(file, $suffix != "")) {
+                        let label = format!("{file} {} {}", r["problem"], r["variant"]);
+                        let c = Ctx {
+                            problem: Problem::parse(r["problem"]),
+                            model: 0,
+                            outliers: false,
+                        };
+                        let (mut x, lo, hi) = (list(r["x0"]), list(r["lower"]), list(r["upper"]));
+                        let mut o = Options::<T>::default();
+                        tolerance(&r, &mut o);
+                        let co = options_values(&o);
+                        let mut w = vec![
+                            0.0;
+                            if power {
+                                core_api::powell_work_len(x.len())
+                            } else {
+                                core_api::nelder_mead_work_len(x.len())
+                            }
+                        ];
+                        let mut ctx = c;
+                        let mut out = minimum();
+                        let mut d = zero_detail();
+                        // SAFETY: callback, context, buffers and options are live and disjoint for the call.
+                        let code = unsafe {
+                            let f = if power { $pw } else { $nm };
+                            f(
+                                Some(fnn),
+                                core::ptr::from_mut(&mut ctx).cast(),
+                                x.as_mut_ptr(),
+                                x.len(),
+                                lo.as_ptr(),
+                                lo.len(),
+                                hi.as_ptr(),
+                                hi.len(),
+                                &raw const co,
+                                w.as_mut_ptr(),
+                                w.len(),
+                                &raw mut out,
+                                &raw mut d,
+                            )
+                        };
+                        if r["error"] != "-" {
+                            let field = r["error"]
+                                .strip_prefix("InvalidInput:")
+                                .ok_or("error kind")?;
+                            expect_invalid(code, &d, field, &label)?;
+                            errors += 1;
+                            continue;
+                        }
+                        same!(code, 0);
+                        evals_ok(&r, out.evaluations)?;
+                        if r["variant"] == "evaluations" {
+                            continue;
+                        }
+                        let y = if r["variant"] == "f" {
+                            out.value
+                        } else {
+                            x[r["index"].parse::<usize>().unwrap()]
+                        };
+                        within(&label, y, &r)?;
+                        fits += 1;
+                    }
+                    if fits == 0 || errors == 0 {
+                        return Err(format!("{file}: {fits} fits, {errors} errors"));
+                    }
+                    Ok(())
+                }
+                pub(super) fn weighted() -> Check {
+                    let (mut fits, mut errors) = (0, 0);
+                    for r in rows("lm_weighted", super::data("lm_weighted", $suffix != "")) {
+                        let label = format!("weighted {} {}", r["problem"], r["variant"]);
+                        let mut ctx = Ctx {
+                            problem: None,
+                            model: kind_of(r["problem"]),
+                            outliers: false,
+                        };
+                        let (mut x, wt) = (list(r["x0"]), list(r["weights"]));
+                        let mut o = Options::<T>::default();
+                        tolerance(&r, &mut o);
+                        let co = options_values(&o);
+                        let mut w = vec![0.0; core_api::lm_work_len(6, x.len())];
+                        let (mut out, mut d) = (minimum(), zero_detail());
+                        // SAFETY: callbacks, context, buffers and options are live and disjoint for the call.
+                        let code = unsafe {
+                            $weighted(
+                                Some(res),
+                                Some(jac),
+                                core::ptr::from_mut(&mut ctx).cast(),
+                                wt.as_ptr(),
+                                wt.len(),
+                                x.as_mut_ptr(),
+                                x.len(),
+                                6,
+                                &raw const co,
+                                w.as_mut_ptr(),
+                                w.len(),
+                                &raw mut out,
+                                &raw mut d,
+                            )
+                        };
+                        if r["error"] != "-" {
+                            expect_invalid(code, &d, "weights", &label)?;
+                            errors += 1;
+                            continue;
+                        }
+                        same!(code, 0);
+                        evals_ok(&r, out.evaluations)?;
+                        if r["variant"] == "evaluations" {
+                            continue;
+                        }
+                        let i: usize = r["index"].parse().unwrap();
+                        within(&label, if i == 2 { out.value } else { x[i] }, &r)?;
+                        fits += 1;
+                    }
+                    if fits == 0 || errors == 0 {
+                        return Err(format!("weighted: {fits} fits, {errors} errors"));
+                    }
+                    Ok(())
+                }
+                pub(super) fn robust() -> Check {
+                    let (mut fits, mut errors) = (0, 0);
+                    for r in rows("lm_robust", super::data("lm_robust", $suffix != "")) {
+                        let Some(p) = Problem::parse(r["problem"]) else {
+                            continue;
+                        };
+                        let label =
+                            format!("robust {} {} {}", r["loss"], r["problem"], r["outliers"]);
+                        let mut ctx = Ctx {
+                            problem: Some(p),
+                            model: 0,
+                            outliers: r["outliers"] == "2",
+                        };
+                        let mut x: Vec<T> = match r["problem"] {
+                            "exp_fit" => vec![1.0, -0.1],
+                            "quad_fit" => vec![1.0, 0.5, 0.25],
+                            _ => vec![0.0, 0.0, 1.0],
+                        };
+                        let loss = ["linear", "soft_l1", "huber", "cauchy", "arctan"]
+                            .iter()
+                            .position(|l| *l == r["loss"])
+                            .unwrap();
+                        let mut o = Options::<T>::default();
+                        o.xtol_rel =
+                            T::from_f64(if T::MANTISSA_DIGITS == 53 { 1e-9 } else { 1e-4 });
+                        (o.xtol_abs, o.ftol_rel) = (o.xtol_rel, o.xtol_rel);
+                        let co = options_values(&o);
+                        let mut w = vec![0.0; $rwl(p.m(), x.len())];
+                        let (mut out, mut d) = (minimum(), zero_detail());
+                        let scale = T::from_f64(r["f_scale"].parse().unwrap());
+                        // SAFETY: callbacks, context, buffers and options are live and disjoint for the call.
+                        let code = unsafe {
+                            $robust(
+                                Some(res),
+                                Some(jac),
+                                core::ptr::from_mut(&mut ctx).cast(),
+                                u32::try_from(loss).unwrap(),
+                                scale,
+                                x.as_mut_ptr(),
+                                x.len(),
+                                p.m(),
+                                &raw const co,
+                                w.as_mut_ptr(),
+                                w.len(),
+                                &raw mut out,
+                                &raw mut d,
+                            )
+                        };
+                        if r["error"] != "-" {
+                            expect_invalid(code, &d, "f_scale", &label)?;
+                            errors += 1;
+                            continue;
+                        }
+                        same!(code, 0);
+                        evals_ok(&r, out.evaluations)?;
+                        let i: usize = r["i"].parse().unwrap();
+                        within(&label, if i == x.len() { out.value } else { x[i] }, &r)?;
+                        fits += 1;
+                    }
+                    if fits == 0 || errors == 0 {
+                        return Err(format!("robust: {fits} fits, {errors} errors"));
+                    }
+                    Ok(())
+                }
+            }
+        };
+    }
+    precision!(
+        double,
+        f64,
+        "",
+        rm_optimsmall_levenberg_marquardt_weighted,
+        rm_optimsmall_levenberg_marquardt_robust,
+        rm_optimsmall_nelder_mead_bounded,
+        rm_optimsmall_powell_bounded,
+        core_api::lm::lm_robust_work_len
+    );
+    precision!(
+        single,
+        f32,
+        "_f32",
+        rm_optimsmall_levenberg_marquardt_weighted_f32,
+        rm_optimsmall_levenberg_marquardt_robust_f32,
+        rm_optimsmall_nelder_mead_bounded_f32,
+        rm_optimsmall_powell_bounded_f32,
+        core_api::lm::lm_robust_work_len
+    );
+    fn data(name: &str, single: bool) -> &'static str {
+        macro_rules! pick { ($($n:literal),*) => { match (name, single) {
+            $(($n, false) => include_str!(concat!("../../tests/data/", $n, ".tsv")),
+              ($n, true) => include_str!(concat!("../../tests/data/", $n, "_f32.tsv")),)*
+            _ => "",
+        } }; }
+        pick!("lm_weighted", "lm_robust", "nm_bounded", "powell_bounded")
+    }
+    fn done(r: Check) {
+        assert!(r.is_ok(), "{}", r.unwrap_err());
+    }
+    #[test]
+    fn extension_fits_meet_oracle_f64() {
+        done(double::weighted());
+        done(double::robust());
+        done(double::bounded("nm_bounded", false));
+        done(double::bounded("powell_bounded", true));
+    }
+    #[test]
+    fn extension_fits_meet_oracle_f32() {
+        done(single::weighted());
+        done(single::robust());
+        done(single::bounded("nm_bounded", false));
+        done(single::bounded("powell_bounded", true));
+    }
+}

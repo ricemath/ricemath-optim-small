@@ -29,9 +29,33 @@ fn rows_of(p: &str) -> usize {
     match p {
         "rosen_ls" => 2,
         "exp_fit" => 8,
-        "quad_fit" | "circle" => 6,
+        "quad_fit" | "circle" | "line" | "decay" | "gaussian" => 6,
         _ => 0,
     }
+}
+/// Model value and gradient of the weighted-fit problems at `t`.
+fn wmodel<T: Float>(p: &str, x: &[T], t: T) -> (T, [T; 2]) {
+    let (a, b) = (g(x, 0), g(x, 1));
+    match p {
+        "line" => (a + b * t, [T::ONE, t]),
+        "decay" => {
+            let e = (b * t).exp();
+            (a * e, [e, a * t * e])
+        }
+        _ => {
+            let d = t - b;
+            let e = (-(d * d)).exp();
+            (a * e, [e, T::TWO * a * d * e])
+        }
+    }
+}
+fn wtruth<T: Float>(p: &str) -> [T; 2] {
+    let v = match p {
+        "line" => [1.0, 2.0],
+        "decay" => [2.0, -0.5],
+        _ => [2.0, 1.0],
+    };
+    v.map(T::from_f64)
 }
 fn sq<T: Float>(x: T) -> T {
     x * x
@@ -91,6 +115,10 @@ fn resid<T: Float>(p: &str, x: &[T], r: &mut [T]) {
                 let (dx, dy) = (c(px) - x0, c(py) - x1);
                 (dx * dx + dy * dy).sqrt() - x2
             }
+            ("line" | "decay" | "gaussian", _) => {
+                let (t, noise) = (t * T::HALF, (T::from_len(k % 3) - T::ONE) / c(16.0));
+                wmodel(p, x, t).0 - (wmodel(p, &wtruth::<T>(p), t).0 + noise)
+            }
             _ => T::NAN,
         };
     }
@@ -117,6 +145,10 @@ fn jac<T: Float>(p: &str, x: &[T], j: &mut [T]) {
             "exp_fit" => [e, x0 * t * e, T::NAN],
             "quad_fit" => [c(1.0), t, t * t],
             "circle" => [-dx / d, -dy / d, -c(1.0)],
+            "line" | "decay" | "gaussian" => {
+                let [u, v] = wmodel(p, x, t * T::HALF).1;
+                [u, v, T::NAN]
+            }
             _ => [T::NAN; 3],
         };
         row.iter_mut().zip(vals).for_each(|(a, b)| *a = b);
@@ -478,5 +510,229 @@ mod tests {
             checked += 1;
         }
         assert_eq!(checked, 6);
+    }
+
+    fn numbers(text: &str) -> Vec<f64> {
+        list(text)
+    }
+    type Row = std::collections::BTreeMap<&'static str, &'static str>;
+    fn rows(text: &'static str) -> Vec<Row> {
+        let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+        let head: Vec<_> = lines.next().unwrap_or("").split('\t').collect();
+        lines
+            .map(|l| head.iter().copied().zip(l.split('\t')).collect())
+            .collect()
+    }
+    /// Options of a data row: the type defaults, then the row tolerances.
+    fn options_of(single: bool, r: &Row, xtol: Option<f64>) -> Vec<f64> {
+        let mut o = precision!(single, row_options(&|_| "-"));
+        let tol = xtol.or_else(|| r.get("xtol").filter(|t| **t != "-").map(|t| num(t)));
+        if let Some(t) = tol {
+            o[0] = t;
+            o[1] = t;
+        }
+        if let Some(t) = r.get("ftol").filter(|t| **t != "-" && **t != "0") {
+            o[2] = num(t);
+            o[3] = num(t);
+        }
+        o
+    }
+    /// Run one call and return its output, or the field of the core fault.
+    fn run_call(
+        single: bool,
+        func: u32,
+        problem: &'static str,
+        args: Vec<f64>,
+    ) -> Result<Vec<f64>, String> {
+        let mut out = Vec::new();
+        let c = Call {
+            func,
+            args,
+            problem,
+            error: None,
+        };
+        match execute(single, &c, &mut out) {
+            Ok(()) => Ok(out),
+            Err(Fault::Core(f)) => {
+                let d = f.detail();
+                // SAFETY: detail.field is a live, nul-terminated C character array.
+                let field = unsafe { CStr::from_ptr(d.field.as_ptr()) };
+                Err(format!("{}:{}", d.code & 255, field.to_string_lossy()))
+            }
+            Err(Fault::BadCall(_)) => Err("wire".to_string()),
+        }
+    }
+    fn within(label: &str, actual: f64, r: &Row) {
+        let n = |k: &str| num(r[k]);
+        let bound = n("scale") * n("k");
+        assert!(
+            (actual - n("o")).abs() <= bound,
+            "{label}: {actual} vs {}",
+            r["o"]
+        );
+        if r.contains_key("x") {
+            assert!(
+                (actual - n("x")).abs() <= bound + (n("x") - n("o")).abs(),
+                "{label}: route X"
+            );
+        }
+    }
+    fn evals_ok(r: &Row, got: f64) {
+        let e = num(r["evals"]);
+        assert!(
+            got <= (2.0 * e).max(e + 30.0),
+            "evaluations {got} for mirror {e}"
+        );
+    }
+    /// Output layout of a minimum: value, iterations, evaluations, jacobians, stop, then x.
+    fn check_fit(label: &str, out: &[f64], r: &Row, index: usize, value_at: usize) {
+        evals_ok(r, out[2]);
+        if r.get("variant") == Some(&"evaluations") {
+            return;
+        }
+        let actual = if index == value_at {
+            out[0]
+        } else {
+            out[5 + index]
+        };
+        within(label, actual, r);
+    }
+
+    #[test]
+    fn extension_fits_meet_oracle_bounds_in_both_precisions() {
+        let (mut fits, mut errors) = (0, 0);
+        let data = [
+            (
+                false,
+                include_str!("../../tests/data/lm_weighted.tsv"),
+                24_u32,
+            ),
+            (
+                true,
+                include_str!("../../tests/data/lm_weighted_f32.tsv"),
+                24,
+            ),
+            (false, include_str!("../../tests/data/lm_robust.tsv"), 26),
+            (true, include_str!("../../tests/data/lm_robust_f32.tsv"), 26),
+            (false, include_str!("../../tests/data/nm_bounded.tsv"), 27),
+            (
+                true,
+                include_str!("../../tests/data/nm_bounded_f32.tsv"),
+                27,
+            ),
+            (
+                false,
+                include_str!("../../tests/data/powell_bounded.tsv"),
+                28,
+            ),
+            (
+                true,
+                include_str!("../../tests/data/powell_bounded_f32.tsv"),
+                28,
+            ),
+        ];
+        for (single, text, func) in data {
+            for r in rows(text) {
+                let problem = r["problem"];
+                let label = format!(
+                    "{func} {single} {problem} {}",
+                    r.get("variant").unwrap_or(&"-")
+                );
+                let (args, index, value_at, field) = match func {
+                    24 => {
+                        let w = numbers(r["weights"]);
+                        let o = options_of(single, &r, None);
+                        (
+                            cat!([0.0, 1.0, 6.0], lens(&w), o, numbers(r["x0"])),
+                            r["index"].parse().unwrap_or(0),
+                            2,
+                            "weights",
+                        )
+                    }
+                    26 => {
+                        if r["outliers"] == "2" || !matches!(problem, "exp_fit" | "quad_fit") {
+                            continue; // outlier shifts and the circle problem are replayed through the C boundary
+                        }
+                        let loss = ["linear", "soft_l1", "huber", "cauchy", "arctan"]
+                            .iter()
+                            .position(|l| *l == r["loss"])
+                            .unwrap();
+                        let tol = if single { 1e-4 } else { 1e-9 };
+                        let mut o = options_of(single, &r, Some(tol));
+                        o[3] = tol;
+                        let x0 = if problem == "exp_fit" {
+                            vec![1.0, -0.1]
+                        } else {
+                            vec![1.0, 0.5, 0.25]
+                        };
+                        let m = count(rows_of(problem));
+                        let index = r["i"].parse().unwrap();
+                        (
+                            cat!([0.0, 1.0, m, count(loss), num(r["f_scale"])], o, x0.clone()),
+                            index,
+                            x0.len(),
+                            "f_scale",
+                        )
+                    }
+                    _ => {
+                        let x = numbers(r["x0"]);
+                        let o = options_of(single, &r, None);
+                        let full = cat!(
+                            [0.0],
+                            o,
+                            lens(&x),
+                            lens(&numbers(r["lower"])),
+                            numbers(r["upper"])
+                        );
+                        let field = r["error"].strip_prefix("InvalidInput:").unwrap_or("-");
+                        (
+                            full,
+                            r.get("index").and_then(|i| i.parse().ok()).unwrap_or(0),
+                            99,
+                            field,
+                        )
+                    }
+                };
+                match run_call(single, func, problem_static(problem), args) {
+                    Ok(out) => {
+                        assert_eq!(r["error"], "-", "{label}: expected an error");
+                        let value_at = if r.get("variant") == Some(&"f") {
+                            index
+                        } else {
+                            value_at
+                        };
+                        check_fit(&label, &out, &r, index, value_at);
+                        fits += 1;
+                    }
+                    Err(found) => {
+                        assert_ne!(r["error"], "-", "{label}: {found}");
+                        // Caller buffer lengths need the wire extension: the wire rejects them first.
+                        if found != "wire" {
+                            assert_eq!(found, format!("1:{field}"), "{label}");
+                            errors += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(fits > 100, "{fits} fits");
+        assert!(errors > 5, "{errors} errors");
+    }
+    fn problem_static(p: &str) -> &'static str {
+        [
+            "sphere3",
+            "rosenbrock",
+            "beale",
+            "booth",
+            "ellipse4",
+            "exp_fit",
+            "quad_fit",
+            "line",
+            "decay",
+            "gaussian",
+        ]
+        .into_iter()
+        .find(|n| *n == p)
+        .unwrap_or("-")
     }
 }
