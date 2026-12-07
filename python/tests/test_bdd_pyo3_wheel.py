@@ -73,7 +73,7 @@ def test_docs_name_pyo3_and_overhead() -> None:
     """Given docs/python.md, when read, then it names the pyo3 wheel and a call-overhead note."""
     text = (ROOT / "docs" / "python.md").read_text()
     assert "pyrmoptimsmall._native_pyo3" in text
-    assert "call overhead" in text
+    assert "call overhead" in text.lower()
 
 
 def test_public_names_in_both_layers() -> None:
