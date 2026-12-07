@@ -1395,3 +1395,23 @@ All checks passed!
    Compiling pyo3-macros v0.30.1
     Checking pyrmoptimsmall-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work/python/pyo3)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.92s
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work)
+   Compiling pyo3-macros v0.30.1
