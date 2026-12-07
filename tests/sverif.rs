@@ -399,7 +399,13 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
         r.iter().fold(T::ZERO, |s, &r| s + r * r) / T::TWO
     };
     let mut w = [T::ZERO; 128];
-    let weight = c(if regime == T::ZERO { 0.0625 } else if regime == T::ONE { 1.0 } else { 16.0 });
+    let weight = c(if regime == T::ZERO {
+        0.0625
+    } else if regime == T::ONE {
+        1.0
+    } else {
+        16.0
+    });
     let weights = [weight, T::TWO * weight, c(0.5) * weight, weight];
     let result = match name {
         "nelder_mead" => nelder_mead(f, &mut x, &o, &mut w),
@@ -412,14 +418,7 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
             levenberg_marquardt_weighted(residual, jac, &weights, &mut x, 4, &o, &mut w)
         }
         _ => {
-            let loss = match name {
-                "lm_linear" => Loss::Linear,
-                "lm_soft_l1" => Loss::SoftL1,
-                "lm_huber" => Loss::Huber,
-                "lm_cauchy" => Loss::Cauchy,
-                "lm_arctan" => Loss::Arctan,
-                _ => panic!("unknown optimizer {name}"),
-            };
+            let loss = sweep_loss(name);
             levenberg_marquardt_robust(
                 residual,
                 jac,
@@ -468,5 +467,17 @@ fn scalar_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
         assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
         assert_eq!(result.value, f(result.x));
         [result.x, result.value, T::ZERO]
+    }
+}
+
+fn sweep_loss(name: &str) -> ricemath_optim_small::lm::Loss {
+    use ricemath_optim_small::lm::Loss;
+    match name {
+        "lm_linear" => Loss::Linear,
+        "lm_soft_l1" => Loss::SoftL1,
+        "lm_huber" => Loss::Huber,
+        "lm_cauchy" => Loss::Cauchy,
+        "lm_arctan" => Loss::Arctan,
+        _ => panic!("unknown optimizer {name}"),
     }
 }
