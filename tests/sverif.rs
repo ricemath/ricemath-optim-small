@@ -547,3 +547,21 @@ fn sweep_box<T: Float>(center: T, regime: T) -> ([T; 2], [T; 2], [T; 2]) {
         )
     }
 }
+
+#[test]
+fn fresh_weight_rescaling_both_types() {
+    weight_rescaling::<f64>();
+    weight_rescaling::<f32>();
+}
+
+fn weight_rescaling<T: Float>() {
+    let base = optimizer_sweep("lm_weighted", T::ONE);
+    let tolerance = T::from_f64(32.0) * (options::<T>().xtol_abs + T::EPSILON.sqrt());
+    for (regime, scale) in [(T::ZERO, 0.0625), (T::TWO, 16.0)] {
+        let fit = optimizer_sweep("lm_weighted", regime);
+        let translated = fit[0] - (regime - T::ONE) * T::from_f64(0.218_75);
+        assert!((translated - base[0]).abs() <= tolerance);
+        assert!((fit[1] - base[1]).abs() <= tolerance);
+        assert!((fit[2] / T::from_f64(scale) - base[2]).abs() <= tolerance);
+    }
+}
