@@ -1662,3 +1662,16 @@ ok 19 - Given a count above 2^53, when returned, then Excel receives decimal dig
 # duration_ms 1579.759255
 
 == Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work)
+   Compiling ricemath-optim-small-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/capi)
+    Finished `release` profile [optimized] target(s) in 6.25s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/excel-xll/src/xll.c.
+72078 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/excel-xll/tests/harness.c.
