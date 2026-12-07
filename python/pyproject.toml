@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyrmoptimsmall"
+version = "0.1.0"
+description = "Small numerical optimizers (Brent, Nelder-Mead, Powell, Levenberg-Marquardt) over the ricemath-optim-small C library."
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-optim-small-rust"
+
+[tool.setuptools]
+packages = ["pyrmoptimsmall"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+pyrmoptimsmall = ["_lib/*", "py.typed", "*.pyi"]
