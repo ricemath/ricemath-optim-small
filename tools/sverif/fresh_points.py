@@ -208,9 +208,10 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         mp.diff(lambda z, b=b: coupled_objective(z, b), a),
         mp.diff(lambda z, a=a: coupled_objective(a, z), b),
     ]
+    gx = np.array([[4, 1], [1, 6]]) @ [point, float(b)]
     families = {
-        "gradient_fd": (gradient, second_gradient),
-        "gradient_richardson": (gradient, second_gradient),
+        "gradient_fd": (gradient, second_gradient, gx),
+        "gradient_richardson": (gradient, second_gradient, gx),
         "jacobian_fd": (
             [2, 1, 1, -3],
             [
@@ -218,6 +219,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 for f in (lambda x, y: 2 * x + y, lambda x, y: x - 3 * y)
                 for order in ((1, 0), (0, 1))
             ],
+            [2, 1, 1, -3],
         ),
         "hessian_fd": (
             [4, 1, 1, 6],
@@ -225,24 +227,14 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 mp.diff(coupled_objective, (a, b), order)
                 for order in ((2, 0), (1, 1), (1, 1), (0, 2))
             ],
+            [4, 1, 1, 6],
         ),
     }
-    for name, (oracle, second) in families.items():
-        cross = {
-            "gradient_fd": np.array([[4, 1], [1, 6]]) @ [point, float(b)],
-            "gradient_richardson": np.array([[4, 1], [1, 6]]) @ [point, float(b)],
-            "jacobian_fd": [2, 1, 1, -3],
-            "hessian_fd": [4, 1, 1, 6],
-        }[name]
+    for name, (oracle, second, cross) in families.items():
         power = {"gradient_fd": 2 / 3}.get(name, 0.5)
         for index, (o, check, x) in enumerate(zip(oracle, second, cross, strict=True)):
-            emit(
-                "coupled_" + name,
-                point,
-                index,
-                (o, check, x),
-                64 * eps**power * max(1, abs(float(o))),
-            )
+            bound = 64 * eps**power * max(1, abs(float(o)))
+            emit("coupled_" + name, point, index, (o, check, x), bound)
     return rows
 
 
