@@ -329,3 +329,35 @@ fn compute_parameter_covariance_block_1() -> Result<(), ricemath_optim_small::Er
     assert!((cov[0] - 1.0 / 3.0).abs() <= f64::EPSILON);
     Ok::<(), Error<f64>>(())
 }
+
+#[test]
+fn numerical_docs_state_precision_and_units() {
+    // Given numerical functions, when their docs are read, then arithmetic and units are explicit.
+    for source in [
+        include_str!("../src/golden.rs"),
+        include_str!("../src/brent.rs"),
+        include_str!("../src/bracket.rs"),
+        include_str!("../src/nelder_mead.rs"),
+        include_str!("../src/powell.rs"),
+        include_str!("../src/lm.rs"),
+        include_str!("../src/diff.rs"),
+        include_str!("../src/linalg.rs"),
+        include_str!("../src/covariance.rs"),
+    ] {
+        let mut docs = String::new();
+        for line in source.lines() {
+            if let Some(text) = line.strip_prefix("///") {
+                docs.push_str(text);
+                docs.push('\n');
+            } else if line.starts_with("pub fn ") {
+                assert!(docs.contains("`f32`"), "{line}: arithmetic missing");
+                assert!(docs.contains("units"), "{line}: units missing");
+                docs.clear();
+            } else if !line.starts_with("#[") {
+                docs.clear();
+            }
+        }
+        assert!(source.contains("read: none; locator: missing"));
+        assert!(!source.contains("Items to write"));
+    }
+}
