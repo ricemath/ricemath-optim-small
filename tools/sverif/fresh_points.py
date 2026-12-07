@@ -27,7 +27,8 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple
     if fn in ("gradient_fd", "jacobian_fd", "gradient_richardson", "derivative_richardson"):
         o = mp.diff(lambda z: z * z, a)
         bound = 16 * (eps ** (2 / 3) if fn == "gradient_fd" else eps**0.5) * max(1, p)
-        cross = str(2 * p)
+        assert abs(o-2*a) < mp.mpf("1e-60")
+        cross = str(float(np.polynomial.Polynomial([0, 0, 1]).deriv()(p)))
     elif fn == "hessian_fd":
         o, bound, cross = mp.diff(lambda z: z * z, a, 2), 16 * eps**0.5, "2"
     elif fn.startswith("cholesky_") or fn in (
@@ -40,7 +41,10 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple
              "correlation": mp.mpf(1)}[fn]
         k = 4 if fn == "standard_errors" else 8 if fn == "correlation" else 16
         bound = k * eps * max(1, abs(float(o)))
-        cross = "-"
+        second, x = matrix_crosscheck(fn, p, q, fo)
+        assert abs(o-second) <= mp.mpf("1e-60")*max(1, abs(o))
+        assert abs(float(o)-x) <= 64*eps*abs(float(o))
+        cross = format(x, ".17g")
     elif fn == "bracket_min":
         o, bound = mp.mpf(0), 0.0
     elif fn.endswith("work_len"):
@@ -57,10 +61,41 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple
             lambda z: (z-p)**2, bounds=(p-2, p+2), method="bounded")
         cross = format(float(fit.x), ".17g")
     return float(o), cross, bound
+def matrix_crosscheck(fn: str, p: float, q: float, fo: ModuleType) -> tuple:
+    """Solve scalar matrix definitions through independent matrix library operations."""
+    mp, np = fo.mp, fo.np
+    a, b = mp.mpf(p), mp.mpf(q)
+    matrix = mp.matrix([[a*a]])
+    _, triangular = mp.qr(mp.matrix([a, a, a]))
+    variance = 1 / triangular[0, 0]**2
+    second = {
+        "cholesky_factor": lambda: mp.cholesky(mp.matrix([[a]]))[0],
+        "cholesky_solve": lambda: mp.lu_solve(matrix, mp.matrix([b]))[0],
+        "cholesky_logdet": lambda: mp.log(mp.det(matrix)),
+        "cholesky_inverse": lambda: mp.inverse(matrix)[0],
+        "cholesky_rank1_update": lambda: mp.cholesky(matrix+mp.matrix([[b*b]]))[0],
+        "covariance": lambda: b*variance,
+        "covariance_unscaled": lambda: variance,
+        "standard_errors": lambda: mp.findroot(lambda z: z*z-a, (a, 1)),
+        "correlation": lambda: mp.mpf(1),
+    }[fn]()
+    cross = {
+        "cholesky_factor": lambda: np.linalg.cholesky([[p]])[0, 0],
+        "cholesky_solve": lambda: np.linalg.solve([[p*p]], [q])[0],
+        "cholesky_logdet": lambda: np.linalg.slogdet([[p*p]])[1],
+        "cholesky_inverse": lambda: np.linalg.inv([[p*p]])[0, 0],
+        "cholesky_rank1_update": lambda: np.linalg.cholesky([[p*p+q*q]])[0, 0],
+        "covariance": lambda: q*np.linalg.inv(np.array([[p, p, p]])@np.array([[p], [p], [p]]))[0, 0],
+        "covariance_unscaled": lambda: np.linalg.inv(np.array([[p, p, p]])@np.array([[p], [p], [p]]))[0, 0],
+        "standard_errors": lambda: np.sqrt(p),
+        "correlation": lambda: np.corrcoef([[p, q], [p, q]])[0, 0],
+    }[fn]()
+    return second, float(cross)
+
+
 def supplemental(dtype: type, fo: ModuleType) -> list:
     """Use symbolic O, differentiation/linear solves S, and numpy/scipy X."""
     mp, np = fo.mp, fo.np
-    scipy = importlib.import_module("scipy")
     precision = "f64" if dtype is np.float64 else "f32"
     eps = float(np.finfo(dtype).eps)
     rows = []
@@ -68,7 +103,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
     def emit(name: str, p: float, q: float, values: tuple, bound: float) -> None:
         oracle, second, cross = values
         assert abs(oracle - second) <= mp.mpf("1e-60") * max(1, abs(oracle))
-        assert abs(float(oracle) - float(cross)) <= 64 * eps * max(1, abs(float(oracle)))
+        assert abs(float(oracle) - float(cross)) <= 64 * eps * abs(float(oracle))
         rows.append([name, precision, *[format(float(v), ".17g")
                                       for v in (p, q, oracle, cross, bound)]])
 
@@ -132,7 +167,31 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 # Component-relative exploratory envelope, not a spec-bound replacement.
                 bound = 128 * eps * abs(float(o))
                 emit("coupled_" + name, scale, index, (o, check, x), bound)
-        assert scipy.__version__ == "1.18.1"
+
+    for point in (0.37109375, 0.81640625, 1.12890625):
+        a, b = mp.mpf(point), mp.mpf("-0.421875")
+        gradient = [4*a+b, a+6*b]
+        function = lambda x, y: 2*x*x+x*y+3*y*y
+        second_gradient = [mp.diff(lambda z: function(z, b), a),
+                           mp.diff(lambda z: function(a, z), b)]
+        families = {
+            "gradient_fd": (gradient, second_gradient),
+            "gradient_richardson": (gradient, second_gradient),
+            "jacobian_fd": ([2, 1, 1, -3],
+                            [mp.diff(lambda z: 2*z+b, a), mp.diff(lambda z: 2*a+z, b),
+                             mp.diff(lambda z: z-3*b, a), mp.diff(lambda z: a-3*z, b)]),
+            "hessian_fd": ([4, 1, 1, 6],
+                           [mp.diff(function, (a, b), order) for order in
+                            ((2, 0), (1, 1), (1, 1), (0, 2))]),
+        }
+        for name, (oracle, second) in families.items():
+            cross = (np.array([[4, 1], [1, 6]]) @ [point, float(b)]
+                     if name.startswith("gradient") else
+                     [2, 1, 1, -3] if name == "jacobian_fd" else [4, 1, 1, 6])
+            power = 2/3 if name == "gradient_fd" else 0.5
+            for index, (o, check, x) in enumerate(zip(oracle, second, cross, strict=True)):
+                emit("coupled_"+name, point, index, (o, check, x),
+                     64*eps**power*max(1, abs(float(o))))
     return rows
 
 def fixture_inputs(dtype: type) -> set:
