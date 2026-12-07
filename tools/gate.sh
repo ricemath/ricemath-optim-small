@@ -268,11 +268,18 @@ fi
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
+step "Python: pyo3 module python/pyo3 (fmt, clippy with the copied lints, test, build)"
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
+cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+cp python/pyo3/target/release/libpyrmoptimsmall_pyo3.so python/pyrmoptimsmall/_native_pyo3.abi3.so
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+rm -f python/pyrmoptimsmall/_native_pyo3.abi3.so
 step "Python: wheel build, install and replay"
 if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   cmp LICENSE-MIT python/LICENSE-MIT || fail "python/LICENSE-MIT differs from LICENSE-MIT"
