@@ -1347,4 +1347,61 @@ All checks passed!
 == Python: package tests under pytest (ctypes over the C library)
 ........................................................................ [ 34%]
 ........................................................................ [ 69%]
-.............................................................
+..............................................................           [100%]
+206 passed in 6.29s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/OptimSmall/Error.pm syntax OK
+perl/lib/Math/RiceMath/OptimSmall/FFI.pm syntax OK
+perl/lib/Math/RiceMath/OptimSmall.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/OptimSmall/Error.pm source OK
+perl/lib/Math/RiceMath/OptimSmall/FFI.pm source OK
+perl/lib/Math/RiceMath/OptimSmall.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=509,  2 wallclock secs ( 0.09 usr  0.02 sys +  2.22 cusr  0.44 csys =  2.77 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 33 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 33 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 33 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4482 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.02s
