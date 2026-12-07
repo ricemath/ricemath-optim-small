@@ -181,6 +181,9 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 
 /// Computes the correlation matrix `cov_ij / sqrt(cov_ii cov_jj)`, with diagonal 1.
 ///
+/// The denominator is computed as `sqrt(cov_ii) * sqrt(cov_jj)` in the caller's
+/// type to avoid overflow or underflow in the product of the diagonals.
+///
 /// `cov` is the row-major `n` by `n` matrix and `corr` receives `n * n` values.
 ///
 /// # Usage
@@ -232,7 +235,12 @@ pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), 
                 .and_then(|r| r.get(j))
                 .copied()
                 .ok_or_else(|| invalid("cov", "missing column"))?;
-            *out = if i == j { T::ONE } else { c / (di * dj).sqrt() };
+            // Taking roots first keeps the geometric mean in the diagonal range.
+            *out = if i == j {
+                T::ONE
+            } else {
+                c / (di.sqrt() * dj.sqrt())
+            };
         }
     }
     Ok(())
