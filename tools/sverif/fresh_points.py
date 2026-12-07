@@ -301,15 +301,10 @@ def main() -> None:
             p, q = float(dtype(raw)), float(dtype(raw / 2))
             with mp.workdps(70):
                 o = mp.mpf(q) / mp.sqrt(mp.mpf(p) ** 2)
-            rows.append(
-                [
-                    "correlation_extreme",
-                    "f64" if dtype is np.float64 else "f32",
-                    *[format(v, ".17g") for v in (p, q, float(o))],
-                    "-",
-                    format(8 * float(np.finfo(dtype).eps), ".17g"),
-                ]
-            )
+            numbers = [format(v, ".17g") for v in (p, q, float(o))]
+            precision = "f64" if dtype is np.float64 else "f32"
+            bound = format(8 * float(np.finfo(dtype).eps), ".17g")
+            rows.append(["correlation_extreme", precision, *numbers, "-", bound])
     dest = ROOT / "tests/sverif/generated/fresh_points.tsv"
     body = io.StringIO()
     writer = csv.writer(body, delimiter="\t", lineterminator="\n")
