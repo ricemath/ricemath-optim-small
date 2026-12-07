@@ -3,3 +3,4 @@
 Plan: add include list to Cargo.toml (plus docs/guide and docs/metadata.toml read by tests/doc_examples.rs),
 .gitignore line, a gate step for the cargo package list and size, node tests, release.yml with trusted
 publishing, and a checklist section with the proof of a packed-folder cargo test.
+- 2026-12-07T18:28:09Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: .gitignore, Cargo.toml, docs/worker-notes/demand-a6fc728c617b418cafadb64ba03cbcc9.md.
