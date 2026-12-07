@@ -312,14 +312,10 @@ fn coupled<T: Float>(name: &str, p: T) -> [T; 4] {
 }
 
 fn table_intact(text: &str) -> bool {
-    let payload: String = text
+    let hash = text
         .lines()
         .filter(|line| !line.starts_with('#'))
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
-    let hash = payload
-        .bytes()
+        .flat_map(|line| line.bytes().chain(std::iter::once(b'\n')))
         .fold(14_695_981_039_346_656_037_u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(1_099_511_628_211)
         });

@@ -125,9 +125,8 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         oracle, second, cross = values
         assert abs(oracle - second) <= mp.mpf("1e-60") * abs(oracle)
         assert abs(float(oracle) - float(cross)) <= 64 * eps * abs(float(oracle))
-        rows.append(
-            [name, precision, *[format(float(v), ".17g") for v in (p, q, oracle, cross, bound)]]
-        )
+        numbers = [format(float(v), ".17g") for v in (p, q, oracle, cross, bound)]
+        rows.append([name, precision, *numbers])
 
     tiny = float(np.nextafter(dtype(0), dtype(1)))
     large = 2.0 ** (500 if dtype is np.float64 else 100)
@@ -164,6 +163,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         norm = mp.diag([1 / mp.sqrt(a[i, i]) for i in range(2)])
         na, nj = np.array(a.tolist(), dtype=float), np.array(j.tolist(), dtype=float)
         nv = np.array(list(v), dtype=float)
+        nupdated = na + np.outer(nv, nv)
         _, ri = mp.qr(j)
         ri = ri[:2, :2]
         qr_inverse = ri**-1 * (ri.T) ** -1
@@ -178,21 +178,13 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 np.linalg.solve(na, [1, -2]),
             ),
             "inverse": (inv, mp.inverse(a), np.linalg.inv(na)),
-            "update": (
-                update_factor,
-                mp.cholesky(updated),
-                np.linalg.cholesky(na + np.outer(nv, nv)),
-            ),
+            "update": (update_factor, mp.cholesky(updated), np.linalg.cholesky(nupdated)),
             "logdet": (
                 [mp.log(11 * mp.mpf(scale) ** 2)],
                 [mp.log(mp.det(a))],
                 [np.linalg.slogdet(na)[1]],
             ),
-            "covariance": (
-                cov * mp.mpf("1.5"),
-                qr_inverse * mp.mpf("1.5"),
-                np.linalg.inv(nj.T @ nj) * 1.5,
-            ),
+            "covariance": tuple(v * 1.5 for v in (cov, qr_inverse, np.linalg.inv(nj.T @ nj))),
             "unscaled": (cov, qr_inverse, np.linalg.inv(nj.T @ nj)),
             "errors": (
                 [mp.sqrt(4 * mp.mpf(scale)), mp.sqrt(3 * mp.mpf(scale))],
@@ -300,15 +292,9 @@ def main() -> None:
                 assert abs(stationary - a) < mp.mpf("1e-60")
                 for fn in functions:
                     o, cross, bound = reference(fn, p, q, dtype, fo)
-                    rows.append(
-                        [
-                            fn,
-                            "f64" if dtype is np.float64 else "f32",
-                            *[format(v, ".17g") for v in (p, q, o)],
-                            cross,
-                            format(bound, ".17g"),
-                        ]
-                    )
+                    numbers = [format(v, ".17g") for v in (p, q, o)]
+                    precision = "f64" if dtype is np.float64 else "f32"
+                    rows.append([fn, precision, *numbers, cross, format(bound, ".17g")])
         with mp.workdps(100):
             rows.extend(supplemental(dtype, fo))
         for raw in (1e-30, 1e30) if dtype is np.float32 else (1e-200, 1e200):
