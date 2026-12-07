@@ -42,10 +42,9 @@ class BuildWithLibrary(build_py):
     def run(self) -> None:
         """Run cargo, then the normal build, then copy the shared library."""
         manifest = str(ROOT / "Cargo.toml")
-        self.spawn(
-            ["cargo", "build", "--release", "--locked", "--manifest-path", manifest]
-            + ["-p", "ricemath-optim-small-capi"]
-        )
+        package = "ricemath-optim-small-capi"
+        command = ["cargo", "build", "--release", "--locked", "--manifest-path", manifest]
+        self.spawn([*command, "-p", package])
         super().run()
         source = release_folder() / library_name()
         if not source.is_file():
