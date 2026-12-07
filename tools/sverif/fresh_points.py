@@ -132,7 +132,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
 
     def emit(name: str, p: float, q: float, values: tuple, bound: float) -> None:
         oracle, second, cross = values
-        assert abs(oracle - second) <= mp.mpf("1e-60") * max(1, abs(oracle))
+        assert abs(oracle - second) <= mp.mpf("1e-60") * abs(oracle)
         assert abs(float(oracle) - float(cross)) <= 64 * eps * abs(float(oracle))
         rows.append(
             [name, precision, *[format(float(v), ".17g") for v in (p, q, oracle, cross, bound)]]
