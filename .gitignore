@@ -7,3 +7,9 @@ __pycache__/
 .DS_Store
 *.swp
 .codegraph/
+# Copied into the npm package by wasm/build-npm.sh; never committed.
+/wasm/js/optim-small.wasm
+/wasm/js/LICENSE-MIT
+/wasm/js/LICENSE-APACHE
+/wasm/js/NOTICE
+/wasm/js/*.tgz
