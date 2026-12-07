@@ -55,10 +55,12 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
         with:
           command: build
-          args: --release --locked -m python/pyproject.toml -o wheelhouse
+          working-directory: python
+          args: --release --locked -o ../wheelhouse
           manylinux: auto
           # Linux: the build runs in the manylinux container, so the C library is built there too.
           before-script-linux: |
+            cd ..
             cargo build --release --locked -p ricemath-optim-small-capi
             mkdir -p python/pyrmoptimsmall/_lib
             cp target/release/${{ matrix.lib }} python/pyrmoptimsmall/_lib/

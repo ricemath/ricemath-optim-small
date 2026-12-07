@@ -24,8 +24,8 @@ import pyrmoptimsmall
 The wheel needs no runtime dependency. maturin builds the wheel from
 `python/pyproject.toml` (`bindings = "pyo3"`, `module-name =
 "pyrmoptimsmall._native_pyo3"`, abi3): first copy the C library of `capi/` to
-`python/pyrmoptimsmall/_lib/`, then run `maturin build --release --locked -m
-python/pyproject.toml`. `tools/python/wheel_step.sh` (a gate step) does both,
+`python/pyrmoptimsmall/_lib/`, then run `maturin build --release --locked` in
+`python/`. `tools/python/wheel_step.sh` (a gate step) does both,
 installs the wheel in a fresh virtual environment and replays the fixtures
 through the pyo3 module.
 

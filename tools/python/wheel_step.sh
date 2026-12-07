@@ -19,7 +19,7 @@ trap 'rm -rf "$root/python/pyrmoptimsmall/_lib"' EXIT
 cargo build --offline --locked $J --release -p ricemath-optim-small-capi
 cp "target/release/$LIB_NAME" python/pyrmoptimsmall/_lib/
 # shellcheck disable=SC2086 # J is a list of flags.
-maturin build --quiet --release --offline --locked $J -m python/pyproject.toml -o target/wheels
+(cd python && maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 rm -rf python/pyrmoptimsmall/_lib
 shopt -s nullglob
 wheels=(target/wheels/pyrmoptimsmall-0.1.0-cp311-abi3-*.whl)
