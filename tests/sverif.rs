@@ -386,9 +386,8 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
             out.copy_from_slice(&row);
         }
     };
-    let (lo, hi) = ([center - T::TWO, c(-3.0)], [center - c(0.5), c(3.0)]);
+    let (lo, hi, mut x) = sweep_box(center, regime);
     let bounded = name.ends_with("bounded");
-    let mut x = [center - c(1.25), c(0.75)];
     let f = |v: &[T]| {
         if bounded {
             assert!(
@@ -445,33 +444,31 @@ fn scalar_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
     let c = |v| T::from_f64(v);
     let center = c(0.371_093_75) + regime * c(0.218_75);
     let o = options::<T>();
-    {
-        let f = |x: T| {
-            let d = x - center;
-            if regime == T::ONE {
-                c(3.0) + d * d + d * d * d * d / c(8.0)
-            } else {
-                d * d + regime * c(8.0)
-            }
-        };
-        if name == "bracket_min" {
-            let b = bracket_min(f, center - c(1.75), center - c(0.75), &o).unwrap();
-            assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
-            assert!(b.fb <= b.fa && b.fb <= b.fc);
-            assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
-            assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
-            return [T::ZERO; 3];
-        }
-        let result = if name == "golden" {
-            golden(f, center - T::TWO, center + T::TWO, &o)
+    let f = |x: T| {
+        let d = x - center;
+        if regime == T::ONE {
+            c(3.0) + d * d + d * d * d * d / c(8.0)
         } else {
-            brent_min(f, center - T::TWO, center + T::TWO, &o)
+            d * d + regime * c(8.0)
         }
-        .unwrap();
-        assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
-        assert_eq!(result.value, f(result.x));
-        [result.x, result.value, T::ZERO]
+    };
+    if name == "bracket_min" {
+        let b = bracket_min(f, center - c(1.75), center - c(0.75), &o).unwrap();
+        assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
+        assert!(b.fb <= b.fa && b.fb <= b.fc);
+        assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
+        assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
+        return [T::ZERO; 3];
     }
+    let result = if name == "golden" {
+        golden(f, center - T::TWO, center + T::TWO, &o)
+    } else {
+        brent_min(f, center - T::TWO, center + T::TWO, &o)
+    }
+    .unwrap();
+    assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
+    assert_eq!(result.value, f(result.x));
+    [result.x, result.value, T::ZERO]
 }
 
 fn sweep_loss(name: &str) -> ricemath_optim_small::lm::Loss {
@@ -531,5 +528,22 @@ fn fresh_optimizer_table_rejects_mutations() {
             + "\n";
         assert!(!sweep_table_complete(&missing));
         assert!(!sweep_table_complete(&table.replacen(row, "", 1)));
+    }
+}
+
+fn sweep_box<T: Float>(center: T, regime: T) -> ([T; 2], [T; 2], [T; 2]) {
+    let c = |v| T::from_f64(v);
+    if regime == T::ONE {
+        (
+            [center + c(0.5), c(-3.0)],
+            [center + T::TWO, c(3.0)],
+            [center + c(1.25), c(0.75)],
+        )
+    } else {
+        (
+            [center - T::TWO, c(-3.0)],
+            [center - c(0.5), c(3.0)],
+            [center - c(1.25), c(0.75)],
+        )
     }
 }

@@ -298,11 +298,12 @@ def optimizer_reference(
     direct = mp.lu_solve(normal, matrix.T * weights * target)
     bounded = name.endswith("bounded")
     if bounded:
-        direct[0] = center - mp.mpf("0.5")
+        direct[0] = center + (mp.mpf("0.5") if regime == 1 else -mp.mpf("0.5"))
         direct[1] = (matrix.T * target)[1] / normal[1, 1] - normal[1, 0] * direct[0] / normal[1, 1]
         second_y = mp.findroot(lambda y: mp.diff(lambda y: cost(direct[0], y), y), direct[1])
         assert abs(second_y - direct[1]) < mp.mpf("1e-60")
-        assert mp.diff(lambda x: cost(x, direct[1]), direct[0]) < 0
+        slope = mp.diff(lambda x: cost(x, direct[1]), direct[0])
+        assert slope > 0 if regime == 1 else slope < 0
     else:
         seed = direct if loss == "linear" else optimizer_irls(problem, rho, scale, direct, mp)
         stationary = mp.findroot(
@@ -319,11 +320,20 @@ def optimizer_reference(
     return direct, cost(*direct)
 
 
+def optimizer_box(center: float, regime: int) -> list:
+    """Use alternate lower/upper active faces in the independent SciPy check."""
+    return (
+        [(float(center + 0.5), float(center + 2)), (-3, 3)]
+        if regime == 1
+        else [(float(center - 2), float(center - 0.5)), (-3, 3)]
+    )
+
+
 def optimizer_cross(name: str, regime: int, problem: tuple, center: float, fo: ModuleType) -> list:
     """Call SciPy for optimizer-family cross checks, without reading its code."""
     na, ny = problem
-    start = [float(center - 1.25), 0.75]
-    mp, np = fo.mp, fo.np
+    start = [float(center + (1.25 if regime == 1 else -1.25)), 0.75]
+    np = fo.np
     opt = importlib.import_module("scipy.optimize")
     bounded = name.endswith("bounded")
     scale = 0.5 + regime * 0.75
@@ -342,7 +352,7 @@ def optimizer_cross(name: str, regime: int, problem: tuple, center: float, fo: M
             if method == "Nelder-Mead"
             else {"xtol": 1e-11, "ftol": 1e-13}
         )
-        bounds = [(float(center - 2), float(center - mp.mpf("0.5"))), (-3, 3)] if bounded else None
+        bounds = optimizer_box(center, regime) if bounded else None
         fit = opt.minimize(
             lambda x: float(np.sum((na @ x - ny) ** 2) / 2),
             start,
