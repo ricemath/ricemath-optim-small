@@ -43,8 +43,9 @@ SAMPLES = [
 ]
 
 
-def ctypes_error(status: int, bits: int, found: int, index: int, field: str, reason: str):
+def ctypes_error(sample: tuple[int, int, int, int, str, str]) -> _errors.OptimSmallError:
     """Return the error that the ctypes layer raises for one C status and detail."""
+    status, bits, found, index, field, reason = sample
     detail = Detail(code=status, set=bits, found=found, index=index)
     detail.field = field.encode()
     detail.reason = reason.encode()
@@ -87,7 +88,7 @@ def test_status_maps_to_same_class(index: int) -> None:
     """Given a crate error, the pyo3 class, message and fields equal those of the ctypes layer."""
     with pytest.raises(_native_pyo3.OptimSmallError) as info:
         _native_pyo3._raise_sample(index)  # noqa: SLF001
-    same(info.value, ctypes_error(*SAMPLES[index]))
+    same(info.value, ctypes_error(SAMPLES[index]))
 
 
 def test_sample_past_end_raises_nothing() -> None:
@@ -110,7 +111,7 @@ def test_c_status_maps_to_same_class(status: int, field: str, reason: str) -> No
     """Given a C status with no crate error, the pyo3 error equals the ctypes error."""
     with pytest.raises(_native_pyo3.OptimSmallError) as info:
         _native_pyo3._raise_status(status, field, reason)  # noqa: SLF001
-    same(info.value, ctypes_error(status, 0, 0, 0, field, reason))
+    same(info.value, ctypes_error((status, 0, 0, 0, field, reason)))
 
 
 def test_status_zero_raises_nothing() -> None:

@@ -1,4 +1,4 @@
-"""Given the root and the python/pyo3 manifests, verify the workspace exclude and the pyo3 package."""
+"""Given the root and python/pyo3 manifests, verify the workspace exclude and the pyo3 package."""
 
 from __future__ import annotations
 
@@ -31,7 +31,11 @@ def test_workspace_excludes_pyo3() -> None:
     ).stdout
     metadata = json.loads(out)
     names = sorted(p["name"] for p in metadata["packages"])
-    assert names == ["ricemath-optim-small", "ricemath-optim-small-capi", "ricemath-optim-small-wasm"]
+    assert names == [
+        "ricemath-optim-small",
+        "ricemath-optim-small-capi",
+        "ricemath-optim-small-wasm",
+    ]
     roots = sorted(
         Path(p["manifest_path"]).parent.relative_to(ROOT).as_posix() for p in metadata["packages"]
     )
