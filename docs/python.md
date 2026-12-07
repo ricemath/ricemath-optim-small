@@ -2,11 +2,14 @@
 
 ## Status
 
-`python/pyrmoptimsmall` is a pure-Python binding to the C library.
-The platform wheel `pyrmoptimsmall` holds the C library in
-`pyrmoptimsmall/_lib/`. It uses the Python standard library only at runtime;
-the checkout tests use pytest. Both f64 and f32 calls are available. No Python
-extension module is compiled.
+The platform wheel `pyrmoptimsmall` holds two layers: the compiled pyo3 module
+`pyrmoptimsmall._native_pyo3` (abi3, Python 3.11 and newer) and the ctypes layer
+over the C library in `pyrmoptimsmall/_lib/`. The wheel uses the compiled module:
+`import pyrmoptimsmall` takes each public function from
+`pyrmoptimsmall._native_pyo3`, and falls back to the ctypes function only when the
+pyo3 module does not import (for example a checkout without a built module). Both
+layers raise the same error classes. Both f64 and f32 calls are available. The
+checkout tests use pytest.
 
 ## Install
 
@@ -18,9 +21,13 @@ pip install pyrmoptimsmall
 import pyrmoptimsmall
 ```
 
-The wheel needs no runtime dependency. `python/setup.py` builds a wheel from the
-checkout: it runs `cargo build --release --locked -p ricemath-optim-small-capi`
-and puts the shared library in the wheel.
+The wheel needs no runtime dependency. maturin builds the wheel from
+`python/pyproject.toml` (`bindings = "pyo3"`, `module-name =
+"pyrmoptimsmall._native_pyo3"`, abi3): first copy the C library of `capi/` to
+`python/pyrmoptimsmall/_lib/`, then run `maturin build --release --locked` in
+`python/`. `tools/python/wheel_step.sh` (a gate step) does both,
+installs the wheel in a fresh virtual environment and replays the fixtures
+through the pyo3 module.
 
 ## Why ctypes
 
@@ -29,6 +36,17 @@ framework or another numerical implementation. The C library calls the Rust
 core. Python owns the callback references, temporary arrays and error details
 for the duration of each call. See [the C API](c-api.md) for numerical contracts
 and validation order.
+
+## Call overhead: ctypes and pyo3
+
+Each ctypes call converts every argument through ctypes objects, builds the
+`RmOptimsmall*` structures and calls each Python callback through a ctypes
+function pointer. The pyo3 module converts the arguments once in Rust and calls
+the Python callback directly, so its fixed cost per call and per callback is
+lower. The numerical work is the same Rust core in both layers, so the results
+are equal bits; for long runs the callback (your Python function) dominates the
+time in both layers. Public names that the pyo3 module does not export yet use
+the ctypes function.
 
 ## Setup
 

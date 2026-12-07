@@ -116,7 +116,7 @@ test('Given gate steps, when inspected, then only repository file guards and Exc
   assert.ok(xll, 'XLL gate steps must exist');
   const skips = existing.split('\n').filter((line) => line.includes('SKIPPED'));
   assert.equal(skips.length, 4);
-  for (const line of skips) assert.match(line, /no C files|no JavaScript files|WebAssembly module file|setuptools or wheel is not installed/);
+  for (const line of skips) assert.match(line, /no C files|no JavaScript files|WebAssembly module file|maturin is not installed/);
   const excelSkips = excel.split('\n').filter((line) => line.includes('SKIPPED'));
   assert.equal(excelSkips.length, 8);
   for (const line of excelSkips) assert.match(line, /^ +echo "SKIPPED: (?:node or excel\/tools\/addin\.mjs is missing|@types\/node is missing; Excel test types|tsc is missing|eslint or typescript-eslint is missing|prettier is missing|node or excel\/manifest\.xml is missing|node or WebAssembly module file is missing; Excel tests|node, tsc or excel\/tools\/addin\.mjs is missing)"$/);
