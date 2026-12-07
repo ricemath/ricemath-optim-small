@@ -22,37 +22,14 @@ fn fresh_table_guard() {
         .map(|l| l.split('\t').collect())
         .collect();
     assert!(rows.iter().all(|c| c.len() == 7));
-    for group in [
-        "golden",
-        "brent_min",
-        "bracket_min",
-        "gradient_fd",
-        "gradient_richardson",
-        "derivative_richardson",
-        "jacobian_fd",
-        "hessian_fd",
-        "cholesky_factor",
-        "cholesky_solve",
-        "cholesky_logdet",
-        "cholesky_inverse",
-        "cholesky_rank1_update",
-        "covariance",
-        "covariance_unscaled",
-        "standard_errors",
-        "correlation",
-        "nelder_mead",
-        "powell",
-        "nelder_mead_bounded",
-        "powell_bounded",
-        "levenberg_marquardt",
-        "levenberg_marquardt_fd",
-        "levenberg_marquardt_weighted",
-        "levenberg_marquardt_robust",
-        "nelder_mead_work_len",
-        "powell_work_len",
-        "lm_work_len",
-        "lm_robust_work_len",
-    ] {
+    for group in "golden brent_min bracket_min gradient_fd gradient_richardson derivative_richardson
+        jacobian_fd hessian_fd cholesky_factor cholesky_solve cholesky_logdet
+        cholesky_inverse cholesky_rank1_update covariance covariance_unscaled standard_errors
+        correlation nelder_mead powell nelder_mead_bounded powell_bounded levenberg_marquardt
+        levenberg_marquardt_fd levenberg_marquardt_weighted levenberg_marquardt_robust
+        nelder_mead_work_len powell_work_len lm_work_len lm_robust_work_len"
+        .split_whitespace()
+    {
         for precision in ["f64", "f32"] {
             assert!(
                 rows.iter().any(|c| c[0] == group && c[1] == precision),
@@ -235,26 +212,13 @@ fn fixture_route_guard() {
 #[test]
 fn fresh_boundary_groups_present() {
     let table = include_str!("sverif/generated/fresh_points.tsv");
-    for group in [
-        "boundary_gradient_fd",
-        "boundary_gradient_richardson",
-        "boundary_derivative_richardson",
-        "boundary_jacobian_fd",
-        "boundary_hessian_fd",
-        "coupled_gradient_fd",
-        "coupled_gradient_richardson",
-        "coupled_jacobian_fd",
-        "coupled_hessian_fd",
-        "coupled_factor",
-        "coupled_solve",
-        "coupled_inverse",
-        "coupled_update",
-        "coupled_logdet",
-        "coupled_covariance",
-        "coupled_unscaled",
-        "coupled_errors",
-        "coupled_correlation",
-    ] {
+    for group in "boundary_gradient_fd boundary_gradient_richardson boundary_derivative_richardson
+        boundary_jacobian_fd boundary_hessian_fd coupled_gradient_fd
+        coupled_gradient_richardson coupled_jacobian_fd coupled_hessian_fd coupled_factor
+        coupled_solve coupled_inverse coupled_update coupled_logdet coupled_covariance
+        coupled_unscaled coupled_errors coupled_correlation"
+        .split_whitespace()
+    {
         for precision in ["f64", "f32"] {
             assert!(
                 table
@@ -284,7 +248,7 @@ fn boundary<T: Float>(name: &str, p: T, q: T) -> T {
     actual
 }
 
-fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
+fn coupled<T: Float>(name: &str, p: T) -> [T; 4] {
     use ricemath_optim_small::{covariance::*, diff::*, linalg::*};
     if name.ends_with("_fd") || name == "gradient_richardson" {
         let mut x = [p, T::from_f64(-0.421_875)];
@@ -295,29 +259,25 @@ fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
             r[0] = T::TWO * v[0] + v[1];
             r[1] = v[0] - T::from_f64(3.0) * v[1];
         };
-        let count = match name {
+        match name {
             "gradient_fd" => {
                 gradient_fd(f, &mut x, &mut out).unwrap();
-                2
             }
             "gradient_richardson" => {
                 gradient_richardson(f, &mut x, &mut out).unwrap();
-                2
             }
             "hessian_fd" => {
                 hessian_fd(f, &mut x, &mut out).unwrap();
-                4
             }
             "jacobian_fd" => {
                 let mut base = [T::ZERO; 2];
                 residual(&x, &mut base);
                 jacobian_fd(residual, &mut x, &base, &mut out, &mut [T::ZERO; 2]).unwrap();
-                4
             }
             _ => panic!("unknown coupled derivative {name}"),
         };
         assert_eq!(x, saved);
-        return out[..count].to_vec();
+        return out;
     }
     let a = [T::from_f64(4.0) * p, p, p, T::from_f64(3.0) * p];
     let mut l = a;
@@ -326,24 +286,24 @@ fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
     match name {
         "factor" => {
             l[1] = T::ZERO;
-            l.to_vec()
+            l
         }
         "solve" => {
             let mut b = [T::ONE, -T::TWO];
             cholesky_solve(&l, 2, &mut b).unwrap();
-            b.to_vec()
+            [b[0], b[1], T::ZERO, T::ZERO]
         }
         "inverse" => {
             cholesky_inverse(&l, 2, &mut out).unwrap();
-            out.to_vec()
+            out
         }
         "update" => {
             let mut v = [p.sqrt() / T::TWO, -p.sqrt() / T::from_f64(4.0)];
             cholesky_rank1_update(&mut l, 2, &mut v).unwrap();
             l[1] = T::ZERO;
-            l.to_vec()
+            l
         }
-        "logdet" => vec![cholesky_logdet(&l, 2).unwrap()],
+        "logdet" => [cholesky_logdet(&l, 2).unwrap(), T::ZERO, T::ZERO, T::ZERO],
         "covariance" | "unscaled" => {
             let j = [p, T::TWO * p, T::TWO * p, -p, p, p];
             let mut work = [T::ZERO; 6];
@@ -352,15 +312,15 @@ fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
             } else {
                 covariance_unscaled(&j, 3, 2, &mut out, &mut work).unwrap();
             }
-            out.to_vec()
+            out
         }
         "errors" => {
             standard_errors(&a, 2, &mut out).unwrap();
-            out[..2].to_vec()
+            out
         }
         "correlation" => {
             correlation(&a, 2, &mut out).unwrap();
-            out.to_vec()
+            out
         }
         _ => panic!("unknown coupled function {name}"),
     }

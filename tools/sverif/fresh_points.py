@@ -10,9 +10,10 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,7 +110,13 @@ def matrix_crosscheck(fn: str, p: float, q: float, fo: ModuleType) -> tuple:
     return second, float(cross)
 
 
-def emit_matrix(families: dict, scale: float, emit: object, eps: float, np: ModuleType) -> None:
+def emit_matrix(
+    families: dict,
+    scale: float,
+    emit: Callable[[str, float, float, tuple, float], None],
+    eps: float,
+    np: ModuleType,
+) -> None:
     """Emit component-relative exploratory envelopes, without changing spec bounds."""
     for name, (oracle, second, cross) in families.items():
         for index, (o, check, x) in enumerate(
@@ -118,7 +125,7 @@ def emit_matrix(families: dict, scale: float, emit: object, eps: float, np: Modu
             emit("coupled_" + name, scale, index, (o, check, x), 128 * eps * abs(float(o)))
 
 
-def coupled_objective(x: object, y: object) -> object:
+def coupled_objective(x: Any, y: Any) -> Any:
     """Define the coupled polynomial independently of derivative formulas."""
     return 2 * x * x + x * y + 3 * y * y
 
