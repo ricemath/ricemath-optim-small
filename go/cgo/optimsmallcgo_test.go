@@ -420,42 +420,44 @@ var (
 
 func benchmarkSize(b *testing.B, native bool) {
 	for _, c := range rows(b) {
-		if c["function"] == "powell" && c["error"] == "-" {
-			n := len(numbers(c["x0"]))
-			fn := pure.PowellWorkLen
-			if native {
-				fn = PowellWorkLen
-			}
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				benchSize = fn(n)
-			}
-			return
+		if c["function"] != "powell" || c["error"] != "-" {
+			continue
 		}
+		n := len(numbers(c["x0"]))
+		fn := pure.PowellWorkLen
+		if native {
+			fn = PowellWorkLen
+		}
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			benchSize = fn(n)
+		}
+		return
 	}
 	b.Fatal("no powell row")
 }
 
 func benchmarkGolden(b *testing.B, native bool) {
 	for _, c := range rows(b) {
-		if c["function"] == "golden" && c["error"] == "-" {
-			o := options(c)
-			a, z := c.num("a"), c.num("b")
-			f := func(x float64) float64 { return scalarProblem(c["problem"], x) }
-			fn := pure.Golden[float64]
-			if native {
-				fn = Golden
-			}
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				var err error
-				benchScalar, err = fn(f, a, z, &o)
-				if err != nil {
-					b.Fatal(err)
-				}
-			}
-			return
+		if c["function"] != "golden" || c["error"] != "-" {
+			continue
 		}
+		o := options(c)
+		a, z := c.num("a"), c.num("b")
+		f := func(x float64) float64 { return scalarProblem(c["problem"], x) }
+		fn := pure.Golden[float64]
+		if native {
+			fn = Golden
+		}
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			var err error
+			benchScalar, err = fn(f, a, z, &o)
+			if err != nil {
+				b.Fatal(err)
+			}
+		}
+		return
 	}
 	b.Fatal("no golden row")
 }
@@ -463,6 +465,12 @@ func BenchmarkPowellWorkLenGo(b *testing.B)  { benchmarkSize(b, false) }
 func BenchmarkPowellWorkLenCgo(b *testing.B) { benchmarkSize(b, true) }
 func BenchmarkGoldenGo(b *testing.B)         { benchmarkGolden(b, false) }
 func BenchmarkGoldenCgo(b *testing.B)        { benchmarkGolden(b, true) }
+
+// sameError reports whether got and want both hold an error of type *E with equal fields.
+func sameError[E any](got, want error) bool {
+	var g, w *E
+	return errors.As(got, &g) && errors.As(want, &w) && reflect.DeepEqual(*g, *w)
+}
 
 func TestWorkspaceAndErrorRecords(t *testing.T) {
 	for _, c := range rows(t) {
@@ -481,30 +489,26 @@ func TestWorkspaceAndErrorRecords(t *testing.T) {
 	f := func(float64) float64 { return math.NaN() }
 	_, got := Golden(f, 0, 1, nil)
 	_, want := pure.Golden(f, 0, 1, nil)
-	var nf *pure.NonFiniteValueError
-	if !errors.As(got, &nf) || !reflect.DeepEqual(got, want) {
+	if !sameError[pure.NonFiniteValueError](got, want) {
 		t.Fatalf("nonfinite: %v / %v", got, want)
 	}
 	a := []float64{1, 0, 0, -1}
 	b := append([]float64(nil), a...)
 	got, want = CholeskyFactor(a, 2), pure.CholeskyFactor(b, 2)
-	var pivot *pure.NotPositiveDefiniteError
-	if !errors.As(got, &pivot) || !reflect.DeepEqual(got, want) {
+	if !sameError[pure.NotPositiveDefiniteError](got, want) {
 		t.Fatalf("pivot: %v / %v", got, want)
 	}
 	o := pure.Options[float64]{XtolAbs: 1e-8, XtolRel: 1e-8, FtolAbs: 0x1p-52, FtolRel: 0x1p-52, MaxIter: 1, MaxEvals: 100}
 	square := func(x float64) float64 { return x * x }
 	_, got = Golden(square, -1, 2, &o)
 	_, want = pure.Golden(square, -1, 2, &o)
-	var limit *pure.IterationLimitError[float64]
-	if !errors.As(got, &limit) || !reflect.DeepEqual(got, want) {
+	if !sameError[pure.IterationLimitError[float64]](got, want) {
 		t.Fatalf("limit: %v / %v", got, want)
 	}
 	o.MaxIter = 0
 	_, got = Golden(square, -1, 2, &o)
 	_, want = pure.Golden(square, -1, 2, &o)
-	var invalid *pure.InvalidInputError
-	if !errors.As(got, &invalid) || !reflect.DeepEqual(got, want) {
+	if !sameError[pure.InvalidInputError](got, want) {
 		t.Fatalf("option: %v / %v", got, want)
 	}
 }
