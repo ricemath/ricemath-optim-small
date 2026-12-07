@@ -209,7 +209,7 @@ fn to_pyerr<T>(module: &Bound<'_, PyModule>, e: &Error<T>, inputs: &[&str]) -> P
     exception(module, &fault_of(e, inputs)).unwrap_or_else(|err| err)
 }
 
-/// The sample crate errors of `_raise_sample`, with the argument names of a scalar C export.
+/// The sample crate errors of `raise_sample`, with the argument names of a scalar C export.
 fn sample(index: usize) -> Option<Error<f64>> {
     let samples = [
         Error::InvalidInput {
@@ -241,7 +241,7 @@ const SAMPLE_INPUTS: [&str; 7] = ["f", "ctx", "a", "b", "options", "out", "detai
 
 /// Raises the Python error of sample crate error `index`; returns the count past the end.
 #[pyfunction]
-#[pyo3(pass_module, name = "_raise_sample")]
+#[pyo3(pass_module, name = "raise_sample")]
 fn raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> {
     match sample(index) {
         Some(e) => Err(to_pyerr(module, &e, &SAMPLE_INPUTS)),
@@ -251,7 +251,7 @@ fn raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> {
 
 /// Raises the Python error of a C status with no crate error (null pointer, panic, unknown).
 #[pyfunction]
-#[pyo3(pass_module, name = "_raise_status")]
+#[pyo3(pass_module, name = "raise_status")]
 fn raise_status(
     module: &Bound<'_, PyModule>,
     status: i32,

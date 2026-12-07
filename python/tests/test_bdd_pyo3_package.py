@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -19,10 +18,8 @@ def manifest(path: Path) -> dict:
 
 def test_workspace_excludes_pyo3() -> None:
     """Given the root Cargo.toml, when cargo metadata runs, then python/pyo3 is no member."""
-    cargo = shutil.which("cargo")
-    assert cargo, "cargo is not on PATH"
-    out = subprocess.run(  # noqa: S603
-        [cargo, "metadata", "--offline", "--no-deps", "--format-version", "1"],
+    out = subprocess.run(
+        ["/usr/bin/env", "cargo", "metadata", "--offline", "--no-deps", "--format-version", "1"],
         cwd=ROOT,
         capture_output=True,
         check=True,
