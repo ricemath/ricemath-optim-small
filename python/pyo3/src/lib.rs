@@ -7,6 +7,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple, PyType};
 use ricemath_optim_small::Error;
 
+mod pure;
+
 /// The subclasses in the order of `_errors.py`: name, kind, built-in base and doc text.
 #[rustfmt::skip]
 const CLASSES: [(&str, i32, &str, &str); 7] = [
@@ -67,17 +69,24 @@ fn fault_of<T>(e: &Error<T>, inputs: &[&str]) -> Fault<'static> {
     }
 }
 
-/// Makes the Python exception of a fault, with the fields of `OptimSmallError`.
-fn exception(module: &Bound<'_, PyModule>, fault: Fault<'_>) -> PyResult<PyErr> {
+/// Makes the Python exception of a fault, with the fields of `OptimSmallError`. With `shared`,
+/// the classes come from the module set as `_ERRORS` (the package sets `_errors.py` there, so
+/// both layers raise the same classes); otherwise, and when it is not set, from this module.
+fn exception(module: &Bound<'_, PyModule>, fault: Fault<'_>, shared: bool) -> PyResult<PyErr> {
     let (status, field, reason, found, index) = fault;
     let kind = status & 255;
-    let class = match module.getattr("_CLASSES")?.get_item(kind) {
+    let source = match module.getattr("_ERRORS") {
+        Ok(errors) if shared && !errors.is_none() => errors,
+        _ => module.clone().into_any(),
+    };
+    let class = match source.getattr("_CLASSES")?.get_item(kind) {
         Ok(class) => class,
-        Err(_) => module.getattr("UnknownError")?,
+        Err(_) => source.getattr("UnknownError")?,
     };
     let kind_name = usize::try_from(kind).ok().and_then(|k| KIND_NAMES.get(k));
     let kind_name = kind_name.copied().unwrap_or("unknown");
-    let error = class.call1((format!("{kind_name}: {field}: {reason}"),))?;
+    let message = format!("{kind_name}: {field}: {reason}");
+    let error = class.call_method1("__new__", (&class, message))?;
     error.setattr("status", status)?;
     error.setattr("kind", kind)?;
     error.setattr("kind_name", kind_name)?;
@@ -111,7 +120,7 @@ fn sample(index: usize) -> Option<Error<f64>> {
 #[pyo3(pass_module)]
 fn raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> {
     match sample(index) {
-        Some(e) => Err(exception(module, fault_of(&e, &SAMPLE_INPUTS))?),
+        Some(e) => Err(exception(module, fault_of(&e, &SAMPLE_INPUTS), false)?),
         None => Ok(index),
     }
 }
@@ -123,7 +132,7 @@ fn raise_status(m: &Bound<'_, PyModule>, status: i32, field: &str, reason: &str)
     if status == 0 {
         return Ok(());
     }
-    Err(exception(m, (status, field, reason, None, None))?)
+    Err(exception(m, (status, field, reason, None, None), false)?)
 }
 
 /// Makes one exception class with `type(name, bases, {"__doc__": doc, "__module__": ...})`.
@@ -159,8 +168,10 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
         }
     }
     module.add("_CLASSES", classes)?;
+    module.add("_ERRORS", py.None())?;
     module.add_function(wrap_pyfunction!(raise_sample, module)?)?;
-    module.add_function(wrap_pyfunction!(raise_status, module)?)
+    module.add_function(wrap_pyfunction!(raise_status, module)?)?;
+    pure::add(module)
 }
 
 #[cfg(test)]
