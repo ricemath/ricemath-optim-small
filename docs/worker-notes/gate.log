@@ -1405,3 +1405,260 @@ MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 33 file(s) 
 
 == MATLAB: mkoctfile --mex build and Octave tests
     Finished `release` profile [optimized] target(s) in 0.02s
+warning: function /home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/matlab/examples/example.m shadows a core library function
+warning: called from
+    __test__ at line 10 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+test_docs.m: 3 of 3 passed
+test_errors.m: 1 of 1 passed
+test_part1.m: 4 of 4 passed
+warning: load_path: matlab/src: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'matlab/src', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load_path: matlab/generated: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'matlab/generated', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load_path: target/matlab: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'target/matlab', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load_path: matlab/tests: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'matlab/tests', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: doc_cache_create: unusable help text found in file 'ricemath_optimsmall_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+test_pkg.m: 1 of 1 passed
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+warning: function `residual_values` is never used
+   --> /home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/matlab/tests/../../target/oct-O9qs1I/callback.rs:115:4
+    |
+115 | fn residual_values<T: Float>(p: &str, x: &[f64], m: usize) -> Vec<f64> {
+    |    ^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+MATLAB replay: 918 lines, 0 differences, 7.232 seconds
+test_replay.m: 2 of 2 passed
+test_shapes.m: 3 of 3 passed
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given metadata, when checked, then all 13 functions match JSDoc
+ok 1 - Given metadata, when checked, then all 13 functions match JSDoc
+  ---
+  duration_ms: 47.71099
+  type: 'test'
+  ...
+# Subtest: Given changed param text, when checked, then the function is named
+ok 2 - Given changed param text, when checked, then the function is named
+  ---
+  duration_ms: 214.675332
+  type: 'test'
+  ...
+# Subtest: Given invalid manifest resources or namespace, when checked, then rejected
+ok 3 - Given invalid manifest resources or namespace, when checked, then rejected
+  ---
+  duration_ms: 249.626777
+  type: 'test'
+  ...
+# Subtest: Given registration, when mapped, then exactly the metadata ids associate
+ok 4 - Given registration, when mapped, then exactly the metadata ids associate
+  ---
+  duration_ms: 2.807837
+  type: 'test'
+  ...
+# Subtest: Given Office ready, when wasm loads, then all functions register and errors map
+ok 5 - Given Office ready, when wasm loads, then all functions register and errors map
+  ---
+  duration_ms: 77.730018
+  type: 'test'
+  ...
+# Subtest: engine requires initialization
+ok 6 - engine requires initialization
+  ---
+  duration_ms: 3.307913
+  type: 'test'
+  ...
+# Subtest: four custom functions preserve wrapper f64 bits and input ranges
+ok 7 - four custom functions preserve wrapper f64 bits and input ranges
+  ---
+  duration_ms: 10.841339
+  type: 'test'
+  ...
+# Subtest: invalid dimensions and short ranges name their input with NUM
+ok 8 - invalid dimensions and short ranges name their input with NUM
+  ---
+  duration_ms: 2.308641
+  type: 'test'
+  ...
+# Subtest: error factory maps wrapper errors and preserves other exceptions
+ok 9 - error factory maps wrapper errors and preserves other exceptions
+  ---
+  duration_ms: 0.776719
+  type: 'test'
+  ...
+# Subtest: Given the document, when the wasm example runs, then every output line matches
+ok 10 - Given the document, when the wasm example runs, then every output line matches
+  ---
+  duration_ms: 144.263481
+  type: 'test'
+  ...
+# Subtest: Given changed output, when compared, then the differing document line is named
+ok 11 - Given changed output, when compared, then the differing document line is named
+  ---
+  duration_ms: 7.212867
+  type: 'test'
+  ...
+# Subtest: Given the example source, when documented, then the TypeScript block is identical
+ok 12 - Given the example source, when documented, then the TypeScript block is identical
+  ---
+  duration_ms: 0.577861
+  type: 'test'
+  ...
+# Subtest: Given the guide, when inspected, then every id and required section is present
+ok 13 - Given the guide, when inspected, then every id and required section is present
+  ---
+  duration_ms: 0.908949
+  type: 'test'
+  ...
+# Excel replayed 93 f64 R lines; callback rows not bound: [["golden",49],["brent_min",49],["bracket_min",52],["nelder_mead",53],["powell",53],["gradient_fd",37],["jacobian_fd",58],["levenberg_marquardt",19],["levenberg_marquardt_fd",19]]
+# Subtest: Given wrapper members, when coverage runs, then every non-callback member is bound
+ok 14 - Given wrapper members, when coverage runs, then every non-callback member is bound
+  ---
+  duration_ms: 6.336327
+  type: 'test'
+  ...
+# Subtest: Given native R lines, when replayed, then Excel returns equal bits or mapped errors
+ok 15 - Given native R lines, when replayed, then Excel returns equal bits or mapped errors
+  ---
+  duration_ms: 17.316559
+  type: 'test'
+  ...
+# Subtest: Given fixture tables, when read, then headers and absent fields are preserved
+ok 16 - Given fixture tables, when read, then headers and absent fields are preserved
+  ---
+  duration_ms: 22.430895
+  type: 'test'
+  ...
+# Subtest: Given workspace dimensions, when called, then counts and invalid inputs are preserved
+ok 17 - Given workspace dimensions, when called, then counts and invalid inputs are preserved
+  ---
+  duration_ms: 1.756359
+  type: 'test'
+  ...
+# Subtest: Given short output ranges, when called, then the Excel error names the range
+ok 18 - Given short output ranges, when called, then the Excel error names the range
+  ---
+  duration_ms: 0.996918
+  type: 'test'
+  ...
+# Subtest: Given a count above 2^53, when returned, then Excel receives decimal digit text
+ok 19 - Given a count above 2^53, when returned, then Excel receives decimal digit text
+  ---
+  duration_ms: 0.466722
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1579.759255
+
+== Excel: add-in build
