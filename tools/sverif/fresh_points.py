@@ -81,7 +81,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                        "jacobian_fd", "hessian_fd"):
                 order = 2 if fn == "hessian_fd" else 1
                 oracle = mp.mpf(0) if order == 2 else b
-                second = mp.diff(lambda z, b=b: b*z, a, order)
+                second = mp.diff(lambda z, b=b: b*z, a, order, addprec=4096)
                 # Polynomial coefficients provide X without a numerically unresolvable step.
                 cross = np.polynomial.Polynomial([0, slope]).deriv(order)(point)
                 power = 2 / 3 if fn == "gradient_fd" else 0.5
@@ -97,7 +97,8 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         updated = a + v*v.T
         na, nj = np.array(a.tolist(), dtype=float), np.array(j.tolist(), dtype=float)
         nv = np.array(list(v), dtype=float)
-        qi, ri = mp.qr(j)
+        _, ri = mp.qr(j)
+        ri = ri[:2, :2]
         qr_inverse = ri**-1 * (ri.T)**-1
         normal = j.T*j
         det = normal[0, 0]*normal[1, 1] - normal[0, 1]**2
