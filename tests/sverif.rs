@@ -76,7 +76,10 @@ fn run<T: Float>(name: &str, p: T, q: T) -> T {
     let options = options::<T>();
     let f = |x: T| (x - p) * (x - p);
     let mut out = [p; 4];
-    if let Some(function) = name.strip_prefix("boundary_") {
+    if let Some(function) = name
+        .strip_prefix("boundary_")
+        .or_else(|| name.strip_prefix("sweep_"))
+    {
         return boundary(function, p, q);
     }
     if let Some(function) = name.strip_prefix("coupled_") {
@@ -338,4 +341,57 @@ fn fresh_table_rejects_mutations() {
         .join("\n")
         + "\n";
     assert!(!table_intact(&missing));
+}
+
+#[test]
+fn sweep_rows_present_and_pass_in_both_types() {
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    require_groups(
+        table,
+        "sweep_gradient_fd sweep_gradient_richardson sweep_derivative_richardson
+        sweep_jacobian_fd sweep_hessian_fd",
+    );
+    let points = table
+        .lines()
+        .filter(|line| line.starts_with("sweep_gradient_fd\tf64\t"))
+        .count();
+    assert!(points >= 16, "sweep too small: {points}");
+}
+
+#[test]
+fn external_crate_cannot_implement_float() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("sealing_probe");
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    let toml = |name: &str| {
+        format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n\
+             [dependencies]\nricemath-optim-small = {{ path = \"{root}\" }}\n\n[workspace]\n"
+        )
+    };
+    let run = |name: &str, source: &str| {
+        std::fs::write(dir.join("Cargo.toml"), toml(name)).unwrap();
+        std::fs::write(dir.join("src/lib.rs"), source).unwrap();
+        std::process::Command::new(env!("CARGO"))
+            .args(["check", "--offline", "--quiet"])
+            .current_dir(&dir)
+            .env("CARGO_TARGET_DIR", dir.join("target"))
+            .output()
+            .unwrap()
+    };
+    // Control: an external crate that only uses the trait compiles.
+    let ok = run(
+        "sealing_ok",
+        "pub fn two<T: ricemath_optim_small::Float>() -> T { T::TWO }\n",
+    );
+    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    // Probe: an external type that implements the trait must not compile.
+    let bad = run(
+        "sealing_bad",
+        "#[derive(Clone, Copy)]\npub struct Mine;\n\
+         impl ricemath_optim_small::Float for Mine {}\n",
+    );
+    assert!(!bad.status.success(), "external impl of Float compiled");
+    let text = String::from_utf8_lossy(&bad.stderr);
+    assert!(text.contains("Sealed") || text.contains("private"), "{text}");
 }
