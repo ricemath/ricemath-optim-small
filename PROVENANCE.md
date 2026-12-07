@@ -26,3 +26,13 @@ GPL or LGPL code. Their existence may be named; their text and code may not be r
 
 Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
 Numerical Recipes, of `argmin` or of MINPACK while writing this repository. Nothing was downloaded.
+
+The Richardson tables (`tests/data/gradient_richardson*.tsv`) use a separate pinned
+mpmath 1.3.0 oracle (BSD-3-Clause, the same approved mpmath licence). The generator
+calculates derivatives at 70 decimal digits with `mp.diff` and checks them with an
+independent complex-step calculation; it serializes 60 significant decimal digits.
+Inputs are rounded to the target IEEE type first. Python and mpmath versions are
+recorded at generation time; numpy and scipy are not used for these tables.
+No external source text was read for this change; method citations remain
+`read: none`, with locator `missing`. The table and generator hashes are recorded
+in `tests/fixtures/MANIFEST` by `tools/oracle/gen_gradient_richardson.py`.

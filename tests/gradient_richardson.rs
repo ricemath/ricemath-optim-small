@@ -117,7 +117,8 @@ fn replay<T: Float>(data: &str) {
                     problem(fields[1], &sample)
                 },
                 point[j],
-            ).unwrap();
+            )
+            .unwrap();
             assert_eq!(evaluations, 4);
             assert_eq!(scalar.to_f64().to_bits(), value.to_f64().to_bits());
             assert!(
@@ -186,9 +187,14 @@ fn common_reference_problems_replay() {
     common::replay::<f64, _>("gradient_fd", |case| {
         let problem = case.problem().unwrap();
         let mut x = case.x0();
-        if case.variant == "empty_x" { x.clear(); }
+        if case.variant == "empty_x" {
+            x.clear();
+        }
         let mut g = vec![0.0; x.len() - usize::from(case.variant == "short_g")];
         let evaluations = ricemath_optim_small::gradient_fd(|v| problem.f(v), &mut x, &mut g)?;
-        Ok(common::Outcome { values: g, evals: Some(evaluations) })
+        Ok(common::Outcome {
+            values: g,
+            evals: Some(evaluations),
+        })
     });
 }
