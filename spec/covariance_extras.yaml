@@ -6,7 +6,7 @@ row: OPTIM-COVARIANCE-CORRELATION-SE
 items: [covariance_unscaled, standard_errors, correlation]
 signatures: "pub fn covariance_unscaled<T: Float>(jac: &[T], m: usize, n: usize, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>; pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<(), Error<T>>; pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), Error<T>>"
 fixture: ../data/covariance_extras.tsv covariance_unscaled
-formula: "cov = (J^T J)^-1 (covariance steps with s2 = 1); se_i = sqrt(cov_ii); corr_ij = cov_ij / sqrt(cov_ii cov_jj), diagonal 1"
+formula: "cov = (J^T J)^-1 (covariance steps with s2 = 1); se_i = sqrt(cov_ii); corr_ij = cov_ij / sqrt(cov_ii cov_jj), diagonal 1; when the diagonal product is not finite and normal, compute the denominator as sqrt(cov_ii) * sqrt(cov_jj) in T to avoid overflow/underflow"
 range_note: "n >= 1, m >= n; cov diagonal finite and nonnegative for se, positive for correlation; errors name cov"
 citations:
   - source: "Normal-equation covariance of a least-squares fit (task method; no source text read)"
