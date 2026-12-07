@@ -10,7 +10,11 @@ fn fresh_oracle_both_types() {
 fn fresh_table_guard() {
     let text = include_str!("sverif/generated/fresh_points.tsv");
     let head = text.lines().next().unwrap();
-    assert!(head.contains("mpmath 1.4.1") && head.contains("scipy 1.18.1") && head.contains("numpy 2.5.5"));
+    assert!(
+        head.contains("mpmath 1.4.1")
+            && head.contains("scipy 1.18.1")
+            && head.contains("numpy 2.5.5")
+    );
     let rows: Vec<Vec<&str>> = text
         .lines()
         .filter(|l| !l.starts_with('#'))
@@ -231,14 +235,29 @@ fn fixture_route_guard() {
 #[test]
 fn fresh_boundary_groups_present() {
     let table = include_str!("sverif/generated/fresh_points.tsv");
-    for group in ["boundary_gradient_fd", "boundary_gradient_richardson",
-        "boundary_derivative_richardson", "boundary_jacobian_fd", "boundary_hessian_fd",
-        "coupled_factor", "coupled_solve", "coupled_inverse", "coupled_update",
-        "coupled_logdet", "coupled_covariance", "coupled_unscaled", "coupled_errors",
-        "coupled_correlation"] {
+    for group in [
+        "boundary_gradient_fd",
+        "boundary_gradient_richardson",
+        "boundary_derivative_richardson",
+        "boundary_jacobian_fd",
+        "boundary_hessian_fd",
+        "coupled_factor",
+        "coupled_solve",
+        "coupled_inverse",
+        "coupled_update",
+        "coupled_logdet",
+        "coupled_covariance",
+        "coupled_unscaled",
+        "coupled_errors",
+        "coupled_correlation",
+    ] {
         for precision in ["f64", "f32"] {
-            assert!(table.lines().any(|line| line.starts_with(&format!("{group}\t{precision}\t"))),
-                "missing fresh group {group} {precision}");
+            assert!(
+                table
+                    .lines()
+                    .any(|line| line.starts_with(&format!("{group}\t{precision}\t"))),
+                "missing fresh group {group} {precision}"
+            );
         }
     }
 }
@@ -251,7 +270,7 @@ fn boundary<T: Float>(name: &str, p: T, q: T) -> T {
     let actual = match name {
         "gradient_fd" => first!(out; gradient_fd(f, &mut x, &mut out)),
         "gradient_richardson" => first!(out; gradient_richardson(f, &mut x, &mut out)),
-        "derivative_richardson" => derivative_richardson(|z| q*z, p).unwrap().0,
+        "derivative_richardson" => derivative_richardson(|z| q * z, p).unwrap().0,
         "jacobian_fd" => first!(out; jacobian_fd(|v,r| r[0]=q*v[0], &mut x,
             &[q*p], &mut out, &mut [T::ZERO])),
         "hessian_fd" => first!(out; hessian_fd(f, &mut x, &mut out)),
@@ -263,27 +282,33 @@ fn boundary<T: Float>(name: &str, p: T, q: T) -> T {
 
 fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
     use ricemath_optim_small::{covariance::*, linalg::*};
-    let a = [T::from_f64(4.0)*p, p, p, T::from_f64(3.0)*p];
+    let a = [T::from_f64(4.0) * p, p, p, T::from_f64(3.0) * p];
     let mut l = a;
     cholesky_factor(&mut l, 2).unwrap();
     let mut out = [T::ZERO; 4];
     match name {
-        "factor" => { l[1] = T::ZERO; l.to_vec() }
+        "factor" => {
+            l[1] = T::ZERO;
+            l.to_vec()
+        }
         "solve" => {
             let mut b = [T::ONE, -T::TWO];
             cholesky_solve(&l, 2, &mut b).unwrap();
             b.to_vec()
         }
-        "inverse" => { cholesky_inverse(&l, 2, &mut out).unwrap(); out.to_vec() }
+        "inverse" => {
+            cholesky_inverse(&l, 2, &mut out).unwrap();
+            out.to_vec()
+        }
         "update" => {
-            let mut v = [p.sqrt()/T::TWO, -p.sqrt()/T::from_f64(4.0)];
+            let mut v = [p.sqrt() / T::TWO, -p.sqrt() / T::from_f64(4.0)];
             cholesky_rank1_update(&mut l, 2, &mut v).unwrap();
             l[1] = T::ZERO;
             l.to_vec()
         }
         "logdet" => vec![cholesky_logdet(&l, 2).unwrap()],
         "covariance" | "unscaled" => {
-            let j = [p, T::TWO*p, T::TWO*p, -p, p, p];
+            let j = [p, T::TWO * p, T::TWO * p, -p, p, p];
             let mut work = [T::ZERO; 6];
             if name == "covariance" {
                 covariance(&j, 3, 2, T::from_f64(0.75), &mut out, &mut work).unwrap();
@@ -296,7 +321,46 @@ fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
             standard_errors(&a, 2, &mut out).unwrap();
             out[..2].to_vec()
         }
-        "correlation" => { correlation(&a, 2, &mut out).unwrap(); out.to_vec() }
+        "correlation" => {
+            correlation(&a, 2, &mut out).unwrap();
+            out.to_vec()
+        }
         _ => panic!("unknown coupled function {name}"),
     }
+}
+
+fn table_intact(text: &str) -> bool {
+    let payload: String = text
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    let hash = payload
+        .bytes()
+        .fold(14_695_981_039_346_656_037_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(1_099_511_628_211)
+        });
+    text.lines()
+        .any(|line| line == format!("# payload-fnv1a64: {hash:016x}"))
+}
+
+#[test]
+fn fresh_table_rejects_mutations() {
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(table_intact(text));
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let row = lines
+        .iter_mut()
+        .find(|line| line.starts_with("gradient_fd\t"))
+        .unwrap();
+    let mut columns: Vec<String> = row.split('\t').map(str::to_owned).collect();
+    columns[4] = "123".into();
+    *row = columns.join("\t");
+    assert!(!table_intact(&lines.join("\n")));
+    let missing: String = text
+        .lines()
+        .filter(|line| !line.starts_with("cholesky_inverse\t"))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    assert!(!table_intact(&missing));
 }
