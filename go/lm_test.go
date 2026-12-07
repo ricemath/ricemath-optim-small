@@ -7,7 +7,7 @@ import (
 	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
 )
 
-func weightedModel[T Float](name string, x []T, t T) (T, T, T) {
+func weightedModel[T Float](name string, x []T, t T) (value, dScale, dShape T) {
 	switch name {
 	case "line":
 		return x[0] + T(x[1]*t), 1, t
