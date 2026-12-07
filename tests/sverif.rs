@@ -241,6 +241,10 @@ fn fresh_boundary_groups_present() {
         "boundary_derivative_richardson",
         "boundary_jacobian_fd",
         "boundary_hessian_fd",
+        "coupled_gradient_fd",
+        "coupled_gradient_richardson",
+        "coupled_jacobian_fd",
+        "coupled_hessian_fd",
         "coupled_factor",
         "coupled_solve",
         "coupled_inverse",
@@ -281,7 +285,40 @@ fn boundary<T: Float>(name: &str, p: T, q: T) -> T {
 }
 
 fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
-    use ricemath_optim_small::{covariance::*, linalg::*};
+    use ricemath_optim_small::{covariance::*, diff::*, linalg::*};
+    if name.ends_with("_fd") || name == "gradient_richardson" {
+        let mut x = [p, T::from_f64(-0.421875)];
+        let saved = x;
+        let mut out = [T::ZERO; 4];
+        let f = |v: &[T]| T::TWO * v[0] * v[0] + v[0] * v[1] + T::from_f64(3.0) * v[1] * v[1];
+        let residual = |v: &[T], r: &mut [T]| {
+            r[0] = T::TWO * v[0] + v[1];
+            r[1] = v[0] - T::from_f64(3.0) * v[1];
+        };
+        let count = match name {
+            "gradient_fd" => {
+                gradient_fd(f, &mut x, &mut out).unwrap();
+                2
+            }
+            "gradient_richardson" => {
+                gradient_richardson(f, &mut x, &mut out).unwrap();
+                2
+            }
+            "hessian_fd" => {
+                hessian_fd(f, &mut x, &mut out).unwrap();
+                4
+            }
+            "jacobian_fd" => {
+                let mut base = [T::ZERO; 2];
+                residual(&x, &mut base);
+                jacobian_fd(residual, &mut x, &base, &mut out, &mut [T::ZERO; 2]).unwrap();
+                4
+            }
+            _ => panic!("unknown coupled derivative {name}"),
+        };
+        assert_eq!(x, saved);
+        return out[..count].to_vec();
+    }
     let a = [T::from_f64(4.0) * p, p, p, T::from_f64(3.0) * p];
     let mut l = a;
     cholesky_factor(&mut l, 2).unwrap();
@@ -333,8 +370,9 @@ fn table_intact(text: &str) -> bool {
     let payload: String = text
         .lines()
         .filter(|line| !line.starts_with('#'))
-        .map(|line| format!("{line}\n"))
-        .collect();
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n";
     let hash = payload
         .bytes()
         .fold(14_695_981_039_346_656_037_u64, |hash, byte| {
@@ -360,7 +398,8 @@ fn fresh_table_rejects_mutations() {
     let missing: String = text
         .lines()
         .filter(|line| !line.starts_with("cholesky_inverse\t"))
-        .map(|line| format!("{line}\n"))
-        .collect();
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n";
     assert!(!table_intact(&missing));
 }
