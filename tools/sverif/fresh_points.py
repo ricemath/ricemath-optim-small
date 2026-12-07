@@ -114,6 +114,36 @@ def coupled_objective(x: float, y: float) -> float:
     return 2 * x * x + x * y + 3 * y * y
 
 
+def sweep(dtype: type, fo: ModuleType) -> list:
+    """Bounded floating-position sweep: both signs, every fourth binade, two mantissas."""
+    mp, np = fo.mp, fo.np
+    precision = "f64" if dtype is np.float64 else "f32"
+    eps = float(np.finfo(dtype).eps)
+    slope = -1.28125
+    rows = []
+    for e in range(-10, 11, 4):
+        for m in (1.0, 1.390625):
+            for sign in (1.0, -1.0):
+                point = sign * float(dtype(m * 2.0**e))
+                for fn in (
+                    "gradient_fd",
+                    "gradient_richardson",
+                    "derivative_richardson",
+                    "jacobian_fd",
+                    "hessian_fd",
+                ):
+                    order = 2 if fn == "hessian_fd" else 1
+                    oracle = mp.mpf(0) if order == 2 else mp.mpf(slope)
+                    second = mp.diff(lambda z: slope * z, mp.mpf(point), order, addprec=4096)
+                    cross = np.polynomial.Polynomial([0, slope]).deriv(order)(point)
+                    assert abs(oracle - second) <= mp.mpf("1e-60")
+                    assert abs(float(oracle) - float(cross)) <= 64 * eps
+                    bound = 32 * eps ** (2 / 3 if fn == "gradient_fd" else 0.5) * abs(slope)
+                    numbers = [format(float(v), ".17g") for v in (point, slope, oracle, cross, bound)]
+                    rows.append(["sweep_" + fn, precision, *numbers])
+    return rows
+
+
 def supplemental(dtype: type, fo: ModuleType) -> list:
     """Use symbolic O, differentiation/linear solves S, and numpy/scipy X."""
     mp, np = fo.mp, fo.np
@@ -149,30 +179,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 bound = 32 * eps**power * max(1, abs(slope))
                 emit("boundary_" + fn, point, slope, (oracle, second, cross), bound)
 
-    # Bounded floating-position sweep: both signs, every second binade, odd mantissas.
-    sweep = [
-        sign * float(dtype(m * 2.0**e))
-        for e in range(-10, 11, 4)
-        for m in (1.0, 1.390625)
-        for sign in (1.0, -1.0)
-    ]
-    for point in sweep:
-        slope = -1.28125
-        a, b = mp.mpf(point), mp.mpf(slope)
-        for fn in (
-            "gradient_fd",
-            "gradient_richardson",
-            "derivative_richardson",
-            "jacobian_fd",
-            "hessian_fd",
-        ):
-            order = 2 if fn == "hessian_fd" else 1
-            oracle = mp.mpf(0) if order == 2 else b
-            second = mp.diff(lambda z, b=b: b * z, a, order, addprec=4096)
-            cross = np.polynomial.Polynomial([0, slope]).deriv(order)(point)
-            power = 2 / 3 if fn == "gradient_fd" else 0.5
-            bound = 32 * eps**power * max(1, abs(slope))
-            emit("sweep_" + fn, point, slope, (oracle, second, cross), bound)
+    rows.extend(sweep(dtype, fo))
 
     for scale in (2.0**-40, 2.0**40):
         a = mp.matrix([[4, 1], [1, 3]]) * scale
