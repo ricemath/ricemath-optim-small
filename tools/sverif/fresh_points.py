@@ -304,17 +304,17 @@ def optimizer_reference(
         assert abs(second_y - direct[1]) < mp.mpf("1e-60")
         assert mp.diff(lambda x: cost(x, direct[1]), direct[0]) < 0
     else:
+        seed = direct if loss == "linear" else optimizer_irls(problem, rho, scale, direct, mp)
         stationary = mp.findroot(
             lambda x, y: (mp.diff(lambda z: cost(z, y), x), mp.diff(lambda z: cost(x, z), y)),
-            list(direct),
+            list(seed),
         )
         if loss == "linear":
             assert max(abs(v - w) for v, w in zip(direct, stationary, strict=True)) < mp.mpf(
                 "1e-60"
             )
         else:
-            nxt = optimizer_irls(problem, rho, scale, direct, mp)
-            assert max(abs(v - w) for v, w in zip(nxt, stationary, strict=True)) < mp.mpf("1e-60")
+            assert max(abs(v - w) for v, w in zip(seed, stationary, strict=True)) < mp.mpf("1e-60")
         direct = stationary
     return direct, cost(*direct)
 

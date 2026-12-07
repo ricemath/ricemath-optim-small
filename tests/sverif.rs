@@ -9,6 +9,7 @@ fn fresh_oracle_both_types() {
 #[test]
 fn fresh_table_guard() {
     let text = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(table_intact(text));
     let head = text.lines().next().unwrap();
     assert!(
         ["mpmath 1.4.1", "scipy 1.18.1", "numpy 2.5.5"]
@@ -355,6 +356,9 @@ fn fresh_optimizer_groups_present() {
         include_str!("sverif/generated/fresh_points.tsv"),
         SWEEP_GROUPS,
     );
+    assert!(sweep_table_complete(include_str!(
+        "sverif/generated/fresh_points.tsv"
+    )));
 }
 
 fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
@@ -479,5 +483,53 @@ fn sweep_loss(name: &str) -> ricemath_optim_small::lm::Loss {
         "lm_cauchy" => Loss::Cauchy,
         "lm_arctan" => Loss::Arctan,
         _ => panic!("unknown optimizer {name}"),
+    }
+}
+
+fn sweep_table_complete(table: &str) -> bool {
+    SWEEP_GROUPS.split_whitespace().all(|group| {
+        ["f64", "f32"].iter().all(|precision| {
+            (0..3).all(|regime| {
+                let outputs = if group == "sweep_bracket_min" {
+                    1
+                } else if group == "sweep_golden" || group == "sweep_brent_min" {
+                    2
+                } else {
+                    3
+                };
+                (0..outputs).all(|index| {
+                    let prefix = format!("{group}\t{precision}\t{regime}\t{index}\t");
+                    table
+                        .lines()
+                        .filter(|line| line.starts_with(&prefix))
+                        .count()
+                        == 1
+                })
+            })
+        })
+    })
+}
+
+#[test]
+fn fresh_optimizer_table_rejects_mutations() {
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(table_intact(table) && sweep_table_complete(table));
+    for group in SWEEP_GROUPS.split_whitespace() {
+        let prefix = format!("{group}\t");
+        let row = table
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        let mut columns: Vec<_> = row.split('\t').collect();
+        columns[4] = "123";
+        assert!(!table_intact(&table.replacen(row, &columns.join("\t"), 1)));
+        let missing = table
+            .lines()
+            .filter(|line| !line.starts_with(&prefix))
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        assert!(!sweep_table_complete(&missing));
+        assert!(!sweep_table_complete(&table.replacen(row, "", 1)));
     }
 }
