@@ -201,12 +201,10 @@ fn fit<T: Float>(name: &str, p: T, q: T) -> T {
     }
 }
 #[test]
-#[ignore = "SVERIF F1: correlation overflows for finite large diagonal products"]
 fn sverif_f1_correlation_large_diagonals() {
     check::<f64>(true);
 }
 #[test]
-#[ignore = "SVERIF F1: correlation underflows or overflows finite diagonal products"]
 fn sverif_f1_correlation_f32() {
     check::<f32>(true);
 }
