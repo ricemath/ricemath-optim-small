@@ -56,8 +56,8 @@ func centralGradient[T Float](f func([]T) T, x, g []T, richardson bool) (uint32,
 }
 
 // DerivativeRichardson computes d2+(d2-d1)/3 from central steps h and h/2, h=sqrt(cbrt(eps))*abs(x), using sqrt(cbrt(eps)) at zero. The derivative has objective/coordinate units. It returns four calls; errors are InvalidInputError for non-finite x or NonFiniteValueError with calls through the failing pair.
-func DerivativeRichardson[T Float](f func(T) T, x T) (T, uint32, error) {
-	if err := checkFinite("x", x); err != nil {
+func DerivativeRichardson[T Float](f func(T) T, x T) (derivative T, evaluations uint32, err error) {
+	if err = checkFinite("x", x); err != nil {
 		return 0, 0, err
 	}
 	point, g := []T{x}, []T{0}
