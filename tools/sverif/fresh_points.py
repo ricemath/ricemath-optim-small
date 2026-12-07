@@ -521,8 +521,9 @@ def main() -> None:
     dest.write_text(
         f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
         f"mpmath {mp.__version__} upstream scipy {scipy.__version__} numpy {np.__version__}\n"
-        "# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR; "
-        "X: numpy polynomial/linalg and scipy scalar optimizer.\n"
+        "# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR, "
+        "optimizer roots/IRLS/active-face derivatives; "
+        "X: numpy polynomial/linalg and scipy scalar/ND/least-squares optimizers.\n"
         "# Supplemental bounds are exploratory; spec bounds unchanged.\n"
         f"# payload-fnv1a64: {checksum:016x}\n" + payload,
         encoding="utf-8",

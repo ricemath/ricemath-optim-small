@@ -1,5 +1,5 @@
 # generator: tools/sverif/fresh_points.py 2026-12-07 mpmath 1.4.1 upstream scipy 1.18.1 numpy 2.5.5
-# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR; X: numpy polynomial/linalg and scipy scalar optimizer.
+# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR, optimizer roots/IRLS/active-face derivatives; X: numpy polynomial/linalg and scipy scalar/ND/least-squares optimizers.
 # Supplemental bounds are exploratory; spec bounds unchanged.
 # payload-fnv1a64: 309112e92c2ffc6a
 function	precision	p	q	oracle	upstream	bound
