@@ -3,7 +3,7 @@
 //!
 //! Row `FINITE-DIFFERENCES`; validation is in `tests/diff.rs` and `spec/diff.yaml`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -34,6 +34,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `gradient_fd` (index: the component of `g`) and `jacobian_fd` (index: the
 //! row-major entry of `jac`; the test computes `r0` with the problem's residual function).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::error::invalid;
 use crate::{Error, Float};
@@ -54,6 +57,10 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// Computes a fourth-order central-difference gradient by one Richardson step.
 /// Returns `4 * x.len()` evaluations and restores the original bits of `x`.
 /// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Output units are objective units per coordinate unit.
 ///
 /// # Usage
 ///
@@ -125,6 +132,10 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// Computes a fourth-order scalar derivative by one Richardson step.
 /// Returns the derivative and the four function evaluations.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Output units are function units per coordinate unit.
+///
 /// # Usage
 ///
 /// Use for a scalar function that is smooth near `x`; the callback must be finite at
@@ -187,6 +198,9 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 /// The original bits of `x` are restored before returning, including on errors.
 /// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
 /// Extra entries of `g` are unchanged.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -255,6 +269,9 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// `x` must be nonempty and finite, `r0` nonempty, `jac` at least `r0.len() * x.len()`,
 /// and `work` at least `r0.len()`. The callback receives that many work entries.
 /// Extra entries of `jac` and `work` are unchanged.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -336,6 +353,10 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// `h_j = (x_j + h0 * abs(x_j)) - x_j` (use `h0` at zero). Diagonals use
 /// `(f(+) - 2 f(x) + f(-))/h_j²`, mixed entries `(f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)`.
 /// Returns `1 + 2 n²` evaluations; restores `x` exactly, including on errors; leaves extra output.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Entry (i, j) has objective units divided by coordinate i units and coordinate j units.
 ///
 /// # Usage
 ///

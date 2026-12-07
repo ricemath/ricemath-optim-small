@@ -42,6 +42,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`):
 //! use `split_at_mut`, `chunks_exact(n)`, `chunks_exact_mut(n)`, `zip` and `get`. Fixture rows:
 //! `nelder_mead` (index `0..n`: the components of `x`, index `n`: the value).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::error::{Error, invalid};
 use crate::float::Float;
@@ -81,6 +84,9 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// Uses the x and f tolerances and both iteration and evaluation limits.
 /// The best vertex is copied to `x`, including on an iteration limit.
 /// Trial values that are not finite count as positive infinity.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -128,6 +134,10 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
 /// Clips trials and reverses initial steps beyond upper. Uses [`nelder_mead_work_len`].
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
 ///
 /// # Usage
 ///

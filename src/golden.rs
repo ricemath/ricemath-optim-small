@@ -23,6 +23,9 @@
 //! tolerance of it, limited by the resolution of the function values near the minimum. A
 //! minimum at an end of the interval is approached from the inside (the ends are never
 //! evaluated).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use core::cmp::Ordering;
 
@@ -41,6 +44,9 @@ const GOLDEN: f64 = 0.381_966_011_250_105_1;
 /// `1 - g = 0.618...`. The stop rule: `hi - lo <= 2 * options.x_tolerance(xb)`, with `xb` the
 /// better of the two inner points. Uses the fields `xtol_abs`, `xtol_rel`, `max_iter` and
 /// `max_evals` of [`Options`].
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///

@@ -28,6 +28,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `covariance` (`extra` = `m;n;jac row by row;cost`, index: the row-major entry
 //! of `cov`), with six input error rows.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::error::invalid;
 use crate::linalg::{cholesky_factor, cholesky_solve};
@@ -43,6 +46,9 @@ use crate::{Error, Float};
 /// factored by Cholesky. One solve per column gives the row-major covariance.
 /// Only the required prefixes of `jac`, `cov` and `work` are used; no allocation
 /// occurs. Work contents are overwritten.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -99,6 +105,11 @@ pub fn covariance<T: Float>(
 /// `n * n + n` work entries. Inputs are checked in that order. The steps are
 /// those of [`covariance`] with `s^2 = 1`; no allocation occurs.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Entry (i, j) has parameter i units times parameter j units divided by squared residual units.
+/// For unit residual variance, these are covariance units.
+///
 /// # Usage
 ///
 /// Use when the residual standard deviations are known, so `s^2` is 1; supply a row-major `m` by `n` Jacobian, `m >= n`, with `cov.len() >= n * n` and `work.len() >= n * n + n`. A zero Jacobian column makes `J^T J` singular.
@@ -137,6 +148,9 @@ pub fn covariance_unscaled<T: Float>(
 /// Computes the standard errors `se_i = sqrt(cov_ii)` of a covariance matrix.
 ///
 /// `cov` is the row-major `n` by `n` matrix and `se` receives `n` values.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -186,9 +200,12 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 ///
 /// `cov` is the row-major `n` by `n` matrix and `corr` receives `n * n` values.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
-/// Use after [`covariance_unscaled`] or [`covariance`]; supply the row-major `n` by `n` matrix and `n * n` output slots. The result is unitless.
+/// Use after [`covariance_unscaled`] or [`covariance`]; supply the row-major `n` by `n` matrix and `n * n` output slots. Output units are dimensionless.
 ///
 /// # Errors
 ///

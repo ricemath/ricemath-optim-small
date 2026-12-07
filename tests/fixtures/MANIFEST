@@ -4,3 +4,6 @@
 d7f18961028827384336f062f7508a9038d68aa872c70f04a641ff1a4205e354  0  tools/oracle/formulas.py
 4991b29b8abf4f4ca3e01fb148e109b3e053c2c90db6aecca699a6e2080cb7a1  0  tools/oracle/mirror.py
 a04a68fdedc164cd26536be5120ae03244fc5fa3862cb0d41d80a46244e3166a  0  tools/oracle/gen_fixtures.py
+09b5051049aa0ef12166bf77d0cf5705a6d58116644d10b94d32eda6c753918e  0  tools/oracle/gen_gradient_richardson.py
+6188be6570abf9ec543c1748912737a70884f0b12014c5ddba20f2a6701e3d32  13  tests/data/gradient_richardson.tsv
+72f87aa863157c4ae44facf1cdb4dbb779b385e48d0727c710fd55f676400d6e  13  tests/data/gradient_richardson_f32.tsv

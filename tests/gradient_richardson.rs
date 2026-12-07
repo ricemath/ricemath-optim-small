@@ -1,4 +1,6 @@
 //! Richardson gradient and scalar derivative behavior.
+mod common;
+
 use ricemath_optim_small::diff::{derivative_richardson, gradient_richardson};
 use ricemath_optim_small::{Error, Float};
 
@@ -55,6 +57,9 @@ fn invalid_inputs_are_rejected_before_calls() {
 }
 
 fn replay<T: Float>(data: &str) {
+    // Given generated references, when replayed, then metadata and both estimates agree.
+    assert!(data.contains("mpmath 1.3.0; calculation 70 digits; output 60 significant digits"));
+    assert!(data.contains("cross: complex-step at 1e-30"));
     let mut rows = 0;
     for line in data.lines().filter(|line| !line.starts_with('#')).skip(1) {
         let fields: Vec<_> = line.split('\t').collect();
@@ -70,7 +75,7 @@ fn replay<T: Float>(data: &str) {
             let mut g = vec![T::ZERO; x.len()];
             assert_eq!(
                 gradient_richardson(|v| problem(fields[1], v), &mut x, &mut g).unwrap(),
-                4 * u32::try_from(x.len()).unwrap()
+                fields[4].parse::<u32>().unwrap()
             );
             continue;
         }
@@ -82,6 +87,10 @@ fn replay<T: Float>(data: &str) {
         let expected: Vec<f64> = fields[4].split(',').map(|v| v.parse().unwrap()).collect();
         let bounds: Vec<f64> = fields[5].split(',').map(|v| v.parse().unwrap()).collect();
         let scale: Vec<f64> = fields[6].split(',').map(|v| v.parse().unwrap()).collect();
+        let cross: Vec<f64> = fields[7].split(',').map(|v| v.parse().unwrap()).collect();
+        for (oracle, check) in expected.iter().zip(&cross) {
+            assert!((oracle - check).abs() <= 1e-14 * (1.0 + oracle.abs()));
+        }
         let mut x = point.clone();
         let original = bits(&x);
         let mut got = vec![T::NAN; x.len()];
@@ -101,6 +110,17 @@ fn replay<T: Float>(data: &str) {
         );
         for (j, value) in got.iter().enumerate() {
             let p = indices.iter().position(|i| *i == j).unwrap();
+            let (scalar, evaluations) = derivative_richardson(
+                |coordinate| {
+                    let mut sample = point.clone();
+                    sample[j] = coordinate;
+                    problem(fields[1], &sample)
+                },
+                point[j],
+            )
+            .unwrap();
+            assert_eq!(evaluations, 4);
+            assert_eq!(scalar.to_f64().to_bits(), value.to_f64().to_bits());
             assert!(
                 (value.to_f64() - expected[p]).abs() <= bounds[p] * T::EPSILON.to_f64() * scale[p],
                 "{line}"
@@ -108,7 +128,7 @@ fn replay<T: Float>(data: &str) {
         }
         rows += 1;
     }
-    assert_eq!(rows, 3);
+    assert_eq!(rows, 6);
 }
 
 fn error_row<T: Float>(name: &str) {
@@ -160,4 +180,21 @@ fn problem<T: Float>(name: &str, x: &[T]) -> T {
 fn replay_oracle_tables() {
     replay::<f64>(include_str!("data/gradient_richardson.tsv"));
     replay::<f32>(include_str!("data/gradient_richardson_f32.tsv"));
+}
+
+#[test]
+fn common_reference_problems_replay() {
+    common::replay::<f64, _>("gradient_fd", |case| {
+        let problem = case.problem().unwrap();
+        let mut x = case.x0();
+        if case.variant == "empty_x" {
+            x.clear();
+        }
+        let mut g = vec![0.0; x.len() - usize::from(case.variant == "short_g")];
+        let evaluations = ricemath_optim_small::gradient_fd(|v| problem.f(v), &mut x, &mut g)?;
+        Ok(common::Outcome {
+            values: g,
+            evals: Some(evaluations),
+        })
+    });
 }
