@@ -44,6 +44,9 @@
 //! Compare `w == x` and the other point equalities with `partial_cmp(..) == Some(Equal)` (the
 //! lint `float_cmp` is an error). Fixture rows: `brent_min` (index 0: `x`, index 1: the value),
 //! with the error rows of `golden`.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use core::cmp::Ordering;
 
@@ -151,6 +154,9 @@ impl<T: Float> Search<T> {
 /// `|x - mid| <= 2 * t1 - (hi - lo) / 2`. Uses `xtol_abs`, `xtol_rel`, `max_iter` and
 /// `max_evals` of [`Options`]. Later non-finite function values count as positive infinity.
 /// Endpoints are approached from inside the interval.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///

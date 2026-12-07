@@ -2,7 +2,7 @@
 //!
 //! Row `CHOLESKY-SOLVE`; replay and property tests are in `tests/linalg.rs`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -33,6 +33,9 @@
 //! Fixture rows: `cholesky_solve` (`extra` = `n;a row by row;b`, `index` = component of `x`;
 //! the test calls `cholesky_factor` and then `cholesky_solve`), with the error rows
 //! `NotPositiveDefinite`, `InvalidInput:n`, `InvalidInput:a` and `InvalidInput:b`.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use core::cmp::Ordering;
 
@@ -45,6 +48,9 @@ use crate::{Error, Float};
 /// lower triangle is read and overwritten. Columns and dot products proceed in
 /// increasing order; each pivot uses the `Float` square root through `libm`.
 /// The upper triangle and elements beyond the matrix remain unchanged.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -111,6 +117,9 @@ pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> 
 /// Forward substitution precedes backward substitution. Each dot product visits
 /// terms in increasing index order. Only the lower triangle of `l` is read;
 /// elements of `b` beyond `n` remain unchanged. Pivots are assumed valid.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -187,6 +196,10 @@ fn check_matrix<T>(len: usize, n: usize, name: &'static str) -> Result<(), Error
 }
 
 /// Returns `2 * sum ln(l_ii)` in increasing diagonal order.
+/// For `f32`, each pivot logarithm is evaluated by libm in f64 and rounded to T;
+/// the sum and final multiplication use caller-type arithmetic in `f32`.
+/// Use a dimensionless matrix, or normalize it to reference units before taking its logarithm.
+///
 /// # Usage
 /// Pass a row-major lower Cholesky factor with positive pivots; the result is dimensionless.
 /// # Errors
@@ -208,6 +221,10 @@ pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
     Ok(T::TWO * sum)
 }
 /// Writes the row-major inverse of `L L^T` to the first `n * n` entries of `out`.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Output units are reciprocal original matrix units.
+///
 /// # Usage
 /// Supply a lower Cholesky factor and output space; column j solves against unit vector j.
 /// # Errors
@@ -236,6 +253,9 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
     Ok(())
 }
 /// Updates the lower factor in place to factor `L L^T + v v^T`, overwriting `v`.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 /// Supply a lower Cholesky factor and finite vector in factor units; upper entries stay unchanged.
 /// # Errors

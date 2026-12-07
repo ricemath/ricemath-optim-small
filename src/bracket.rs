@@ -20,6 +20,9 @@
 //!
 //! A unimodal function has its minimum between `a` and `c`. The middle value is the smallest
 //! of the three (`fb <= fa` and `fb <= fc`). Equal values do not swap and do not grow.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use core::cmp::Ordering;
 
@@ -40,6 +43,9 @@ const PHI: f64 = 1.618_033_988_749_895;
 /// `c = b + phi * (b - a)` with `phi = 1.618033988749895`, and the triple shifts forward
 /// while `f(c) < f(b)`. An equal value stops. After `f(a)`, a value that is not finite
 /// counts as `+infinity`.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///

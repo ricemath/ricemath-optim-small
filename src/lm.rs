@@ -5,7 +5,7 @@
 //! Uses `crate::linalg::{cholesky_factor, cholesky_solve}` (row `CHOLESKY-SOLVE`) and
 //! `crate::diff::jacobian_fd` (row `FINITE-DIFFERENCES`).
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -50,6 +50,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `levenberg_marquardt` and `levenberg_marquardt_fd` (`extra` = `m`; index
 //! `0..n`: the components of `x`, index `n`: the cost).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::diff::jacobian_fd;
 use crate::error::invalid;
@@ -84,6 +87,9 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
 /// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
 /// Callbacks fill all entries. Leaves the best point in `x`.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use for nonlinear least squares when a Jacobian is available; use
@@ -140,6 +146,11 @@ where
 /// Scales residuals and Jacobian rows by the square roots of the weights after each call.
 /// Uses [`lm_work_len`] workspace; leaves the best point in `x`. Checks usual LM inputs, then weights.
 /// Zero weights are valid; callbacks must fill finite starting entries. All-zero weights stop at zero.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Weights multiply squared residual units; cost has weighted squared residual units.
+/// Coordinates retain parameter units; use compatible weighted residual scales.
 ///
 /// # Usage
 ///
@@ -202,6 +213,9 @@ where
 /// Minimizes half the squared residual norm with forward differences and gain-ratio Cholesky steps.
 /// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
 /// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
 ///
 /// # Usage
 ///
@@ -460,6 +474,13 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 }
 /// Minimizes `sum f_scale^2 rho((r / f_scale)^2) / 2` by reweighted LM.
 /// IRLS freezes rho' weights; x and cost changes must meet relative tolerances times 1 + norm.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Cauchy log1p and Arctan atan are evaluated by libm in f64 and rounded to T
+/// before caller-type cost accumulation; the remaining loss arithmetic uses T.
+/// The scale `f_scale` has residual units; cost has squared residual units.
+/// Coordinates retain parameter units; residuals must have compatible units.
+///
 /// # Usage
 /// Supply callbacks and [`lm_robust_work_len`] scratch. Linear delegates to LM;
 /// `max_iter` bounds passes and inner steps; `max_evals` bounds total residual calls.
