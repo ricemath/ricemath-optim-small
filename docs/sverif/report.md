@@ -69,3 +69,13 @@ Base commit 0c37a789d6feedbef980cd2f4bfaa8465561e668. `cargo test --offline --te
 - F3 stays open (grade B): D1.10, D1.12, D2.1 to D2.17, D3.1, D3.12, D3.21, D4.10, D4.11, D7.2 stay SKIPPED. The optimizer regime sweeps, the external sealing probe and the exhaustive position sweep are not written. The sverif venv was not run in this session, so no SKIPPED statement was re-run with new tools. No code was changed in this row.
 
 SVERIF: B 2026-12-06 0c37a789d6feedbef980cd2f4bfaa8465561e668
+
+## D1.14 deferral correction (2026-12-06)
+
+F2 closed (D1.14: yes; D6.1, D6.2 and D7.1 were closed in Recheck 1).
+PLAN.md's Later list no longer defers box bounds, robust loss functions, weighted least squares or the
+delivered Python package. The implemented specs `spec/nm_bounded.yaml`, `spec/powell_bounded.yaml`,
+`spec/lm_robust.yaml` and `spec/lm_weighted.yaml` establish the method status; the OPTIM-PYTHON rows
+and `docs/python.md` describe the delivered Python package. General constraints beyond box bounds
+remain deferred, and future language bindings are explicitly limited to additions beyond those delivered.
+The original finding and Recheck 1 above remain the historical record; F3 remains open with grade B.
