@@ -6,3 +6,4 @@
 - pyo3 crate written; clippy run with copied lints
 - tests written, 17 pass; ruff fixed; next: full gate
 - removed noqa comments (check_lints forbids them); rerunning gate
+- 2026-12-07T20:10:59Z launcher: no commit for 60 s; 467 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-4d81d738c00e4ffda2b27cfbaf5fc0a2.md, python/.gitignore, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, python/pyo3/src/lib.rs, python/tests/test_bdd_pyo3_errors.py, python/tests/test_bdd_pyo3_package.py, tools/gate.sh.
