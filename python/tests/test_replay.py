@@ -389,7 +389,7 @@ def test_fixture_rows_replay() -> None:
 
 
 def test_replay_runs_through_pyo3_when_required() -> None:
-    """Given RICEMATH_OPTIM_SMALL_REQUIRE_PYO3=1, when mapped, then each f64 and f32 call is pyo3."""
+    """Given REQUIRE_PYO3=1, when the functions are mapped, then each f64 and f32 one is pyo3."""
     if os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") != "1":
         pytest.skip("the pyo3 module is not required in this run")
     native = vars(optim)["_native_pyo3"]

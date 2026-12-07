@@ -35,11 +35,13 @@ def test_wheel_holds_both_layers() -> None:
     if not WHEEL:
         pytest.skip("RICEMATH_OPTIM_SMALL_WHEEL is not set (the gate wheel step sets it)")
     names = zipfile.ZipFile(WHEEL).namelist()
-    assert any(re.fullmatch(r"pyrmoptimsmall/_native_pyo3\.(abi3\.so|pyd)", n) for n in names), names
+    module = re.compile(r"pyrmoptimsmall/_native_pyo3\.(abi3\.so|pyd)")
+    assert any(module.fullmatch(n) for n in names), names
     for name in ("__init__.py", "__init__.pyi", "_errors.py", "_functions.py", "_native.py"):
         assert f"pyrmoptimsmall/{name}" in names, name
     assert "pyrmoptimsmall/py.typed" in names
-    assert any(n.startswith("pyrmoptimsmall/_lib/") and "ricemath_optim_small_capi" in n for n in names)
+    libs = [n for n in names if n.startswith("pyrmoptimsmall/_lib/")]
+    assert any("ricemath_optim_small_capi" in n for n in libs), names
 
 
 def test_maturin_config() -> None:
@@ -59,10 +61,12 @@ def test_workflow_builds_without_publish() -> None:
     text = (ROOT / ".github" / "workflows" / "wheels.yml").read_text()
     assert "PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert "cibuildwheel" not in text
-    for runner in ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-14", "windows-2022"):
+    runners = ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-14", "windows-2022")
+    for runner in runners:
         assert f"os: {runner}\n" in text, runner
     assert "secrets" not in text
-    assert not re.search(r"publish|twine|upload\b(?!-artifact)", text.replace("upload-artifact", ""))
+    rest = text.replace("upload-artifact", "")
+    assert not re.search(r"publish|twine|upload\b", rest)
 
 
 def test_docs_name_pyo3_and_overhead() -> None:
