@@ -358,36 +358,12 @@ fn fresh_optimizer_groups_present() {
 }
 
 fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
-    use ricemath_optim_small::{bracket_min, brent_min, golden, lm::*, nelder_mead::*, powell::*};
+    use ricemath_optim_small::{lm::*, nelder_mead::*, powell::*};
     let c = |v| T::from_f64(v);
     let center = c(0.371_093_75) + regime * c(0.218_75);
     let o = options::<T>();
     if matches!(name, "golden" | "brent_min" | "bracket_min") {
-        let f = |x: T| {
-            let d = x - center;
-            if regime == T::ONE {
-                c(3.0) + d * d + d * d * d * d / c(8.0)
-            } else {
-                d * d + regime * c(8.0)
-            }
-        };
-        if name == "bracket_min" {
-            let b = bracket_min(f, center - c(1.75), center - c(0.75), &o).unwrap();
-            assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
-            assert!(b.fb <= b.fa && b.fb <= b.fc);
-            assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
-            assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
-            return [T::ZERO; 3];
-        }
-        let result = if name == "golden" {
-            golden(f, center - T::TWO, center + T::TWO, &o)
-        } else {
-            brent_min(f, center - T::TWO, center + T::TWO, &o)
-        }
-        .unwrap();
-        assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
-        assert_eq!(result.value, f(result.x));
-        return [result.x, result.value, T::ZERO];
+        return scalar_sweep(name, regime);
     }
     let a = [
         [T::ONE, T::TWO],
@@ -423,13 +399,7 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
         r.iter().fold(T::ZERO, |s, &r| s + r * r) / T::TWO
     };
     let mut w = [T::ZERO; 128];
-    let weight = if regime == T::ZERO {
-        c(0.0625)
-    } else if regime == T::ONE {
-        T::ONE
-    } else {
-        c(16.0)
-    };
+    let weight = c(if regime == T::ZERO { 0.0625 } else if regime == T::ONE { 1.0 } else { 16.0 });
     let weights = [weight, T::TWO * weight, c(0.5) * weight, weight];
     let result = match name {
         "nelder_mead" => nelder_mead(f, &mut x, &o, &mut w),
@@ -465,4 +435,38 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
     .unwrap();
     assert!(result.value.is_finite() && result.value > T::ZERO);
     [x[0], x[1], result.value]
+}
+
+fn scalar_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
+    use ricemath_optim_small::{bracket_min, brent_min, golden};
+    let c = |v| T::from_f64(v);
+    let center = c(0.371_093_75) + regime * c(0.218_75);
+    let o = options::<T>();
+    {
+        let f = |x: T| {
+            let d = x - center;
+            if regime == T::ONE {
+                c(3.0) + d * d + d * d * d * d / c(8.0)
+            } else {
+                d * d + regime * c(8.0)
+            }
+        };
+        if name == "bracket_min" {
+            let b = bracket_min(f, center - c(1.75), center - c(0.75), &o).unwrap();
+            assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
+            assert!(b.fb <= b.fa && b.fb <= b.fc);
+            assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
+            assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
+            return [T::ZERO; 3];
+        }
+        let result = if name == "golden" {
+            golden(f, center - T::TWO, center + T::TWO, &o)
+        } else {
+            brent_min(f, center - T::TWO, center + T::TWO, &o)
+        }
+        .unwrap();
+        assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
+        assert_eq!(result.value, f(result.x));
+        [result.x, result.value, T::ZERO]
+    }
 }
