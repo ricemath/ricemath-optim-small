@@ -70,6 +70,8 @@ Base commit 0c37a789d6feedbef980cd2f4bfaa8465561e668. `cargo test --offline --te
 
 SVERIF: B 2026-12-06 0c37a789d6feedbef980cd2f4bfaa8465561e668
 
+F3 (D1.10, D3.1, D3.12, D3.21): `tests/sverif.rs` now compiles a throwaway external crate that implements `Float` and requires the compile to fail (a control crate that only uses the trait must compile). `tools/sverif/fresh_points.py` also writes `sweep_*` rows: 20 floating positions of both signs across binades 2^-10 to 2^10 for the five scalar derivative methods, checked in both types by `fresh_oracle_both_types`.
+
 ## D1.14 deferral correction (2026-12-06)
 
 F2 closed (D1.14: yes; D6.1, D6.2 and D7.1 were closed in Recheck 1).
