@@ -139,7 +139,8 @@ def sweep(dtype: type, fo: ModuleType) -> list:
                     assert abs(oracle - second) <= mp.mpf("1e-60")
                     assert abs(float(oracle) - float(cross)) <= 64 * eps
                     bound = 32 * eps ** (2 / 3 if fn == "gradient_fd" else 0.5) * abs(slope)
-                    numbers = [format(float(v), ".17g") for v in (point, slope, oracle, cross, bound)]
+                    values = (point, slope, oracle, cross, bound)
+                    numbers = [format(float(v), ".17g") for v in values]
                     rows.append(["sweep_" + fn, precision, *numbers])
     return rows
 
@@ -178,8 +179,6 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 power = 2 / 3 if fn == "gradient_fd" else 0.5
                 bound = 32 * eps**power * max(1, abs(slope))
                 emit("boundary_" + fn, point, slope, (oracle, second, cross), bound)
-
-    rows.extend(sweep(dtype, fo))
 
     for scale in (2.0**-40, 2.0**40):
         a = mp.matrix([[4, 1], [1, 3]]) * scale
@@ -267,7 +266,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         for index, (o, check, x) in enumerate(zip(oracle, second, cross, strict=True)):
             bound = 64 * eps**power * max(1, abs(float(o)))
             emit("coupled_" + name, point, index, (o, check, x), bound)
-    return rows
+    return rows + sweep(dtype, fo)
 
 
 def fixture_inputs(dtype: type) -> set:
