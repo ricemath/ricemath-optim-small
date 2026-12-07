@@ -384,7 +384,11 @@ fn external_crate_cannot_implement_float() {
         "sealing_ok",
         "pub fn two<T: ricemath_optim_small::Float>() -> T { T::TWO }\n",
     );
-    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
     // Probe: an external type that implements the trait must not compile.
     let bad = run(
         "sealing_bad",
@@ -393,5 +397,8 @@ fn external_crate_cannot_implement_float() {
     );
     assert!(!bad.status.success(), "external impl of Float compiled");
     let text = String::from_utf8_lossy(&bad.stderr);
-    assert!(text.contains("Sealed") || text.contains("private"), "{text}");
+    assert!(
+        text.contains("Sealed") || text.contains("private"),
+        "{text}"
+    );
 }
