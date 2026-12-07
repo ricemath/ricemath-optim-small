@@ -158,12 +158,20 @@ def native_math() -> ctypes.CDLL:
     directory = Path(_MATH_DIRECTORY.name)
     shutil.copyfile(libraries[0], directory / "libm.rlib")
     library = directory / "callbacks"
+    # The temporary directory must use the repository's selected Rust toolchain.
+    sysroot = subprocess.run(
+        ["rustc", "--print", "sysroot"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=root,
+    ).stdout.strip()
     subprocess.run(
         [
             "/usr/bin/env",
             "nice",
             "-n10",
-            "rustc",
+            str(Path(sysroot) / "bin" / "rustc"),
             "--crate-type=cdylib",
             "--extern=libm=libm.rlib",
             "-ocallbacks",
