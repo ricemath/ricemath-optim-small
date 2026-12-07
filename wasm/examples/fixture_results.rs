@@ -29,7 +29,7 @@ fn rows_of(p: &str) -> usize {
     match p {
         "rosen_ls" => 2,
         "exp_fit" => 8,
-        "quad_fit" | "circle" | "line" | "decay" | "gauss" => 6,
+        "quad_fit" | "circle" | "line" | "decay" | "gaussian" => 6,
         _ => 0,
     }
 }
@@ -115,7 +115,7 @@ fn resid<T: Float>(p: &str, x: &[T], r: &mut [T]) {
                 let (dx, dy) = (c(px) - x0, c(py) - x1);
                 (dx * dx + dy * dy).sqrt() - x2
             }
-            ("line" | "decay" | "gauss", _) => {
+            ("line" | "decay" | "gaussian", _) => {
                 let (t, noise) = (t * T::HALF, (T::from_len(k % 3) - T::ONE) / c(16.0));
                 wmodel(p, x, t).0 - (wmodel(p, &wtruth::<T>(p), t).0 + noise)
             }
@@ -145,7 +145,7 @@ fn jac<T: Float>(p: &str, x: &[T], j: &mut [T]) {
             "exp_fit" => [e, x0 * t * e, T::NAN],
             "quad_fit" => [c(1.0), t, t * t],
             "circle" => [-dx / d, -dy / d, -c(1.0)],
-            "line" | "decay" | "gauss" => {
+            "line" | "decay" | "gaussian" => {
                 let [u, v] = wmodel(p, x, t * T::HALF).1;
                 [u, v, T::NAN]
             }
@@ -555,11 +555,11 @@ mod tests {
             Ok(()) => Ok(out),
             Err(Fault::Core(f)) => {
                 let d = f.detail();
-                assert_eq!(d.code & 255, 1);
                 // SAFETY: detail.field is a live, nul-terminated C character array.
                 let field = unsafe { CStr::from_ptr(d.field.as_ptr()) };
-                Err(field.to_string_lossy().into_owned())
+                Err(format!("{}:{}", d.code & 255, field.to_string_lossy()))
             }
+            Err(Fault::BadCall(_)) => Err("wire".to_string()),
             Err(e) => panic!("unexpected {e:?}"),
         }
     }
@@ -706,8 +706,12 @@ mod tests {
                         fits += 1;
                     }
                     Err(found) => {
-                        assert_eq!(found, field, "{label}");
-                        errors += 1;
+                        assert_ne!(r["error"], "-", "{label}: {found}");
+                        // Caller buffer lengths need the wire extension: the wire rejects them first.
+                        if found != "wire" {
+                            assert_eq!(found, format!("1:{field}"), "{label}");
+                            errors += 1;
+                        }
                     }
                 }
             }
@@ -726,7 +730,7 @@ mod tests {
             "quad_fit",
             "line",
             "decay",
-            "gauss",
+            "gaussian",
         ]
         .into_iter()
         .find(|n| *n == p)
