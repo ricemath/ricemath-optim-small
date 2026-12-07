@@ -26,6 +26,7 @@ jobs:
           go-version: '1.26.11'
           cache: false
       - run: bash .github/workflows/gate-setup.sh
+      - run: node --test .github/workflows/gate-prerequisites.mjs
       - run: nice -n 10 tools/gate.sh
       - name: Tag is v plus the version of Cargo.toml
         run: |
