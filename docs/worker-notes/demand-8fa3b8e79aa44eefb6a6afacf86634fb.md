@@ -7,3 +7,4 @@ Plan: make wasm/js an installable npm package @ricemath/optim-small.
 
 Log:
 - 23:06 read wrapper, gate, fixture_results format (col3 = TABLE index); writing files next
+- 23:07 wrote package.json, load(), build-npm.sh, README, npm.yml, wasm/tests/package.mjs; node --test passes 4/4 in 11 s; running gate next
