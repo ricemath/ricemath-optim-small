@@ -11,9 +11,13 @@ import hashlib
 import platform
 import struct
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import mpmath as mp
-from mpmath.ctx_mp_python import mpc, mpf
+
+if TYPE_CHECKING:
+    from mpmath.ctx_mp_python import _mpc as mpc
+    from mpmath.ctx_mp_python import _mpf as mpf
 
 ORACLE_VERSION = "1.3.0"
 DPS = 70
@@ -29,7 +33,7 @@ POINTS = (
 ERROR_NAMES = ("empty_x", "nan_x", "inf_x", "short_g", "nan_f", "inf_f")
 
 
-def objective(name: str, x: list) -> mpf | mpc:
+def objective(name: str, x: list) -> mpf | mpc | int:
     """Define polynomial objectives independently of the numerical method."""
     if name == "sphere3":
         return mp.fsum(v * v for v in x)
@@ -58,7 +62,7 @@ def table(precision: str) -> str:
         oracle, cross, scales = [], [], []
         for j, coordinate in enumerate(point):
             def component(value: mpf | mpc, index: int = j,
-                          base: list = point, problem: str = name) -> mpf | mpc:
+                          base: list = point, problem: str = name) -> mpf | mpc | int:
                 sample = base.copy()
                 sample[index] = value
                 return objective(problem, sample)
