@@ -1,9 +1,11 @@
 """Generate supplemental independent SVERIF values; never imports the Rust crate."""
+
 from __future__ import annotations
 
 import argparse
 import csv
 import importlib
+import io
 import re
 import sys
 from datetime import UTC, datetime
@@ -14,6 +16,8 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
 def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple:
     """Evaluate scalar-family definitions and independent derivative/root routes."""
     mp, np = fo.mp, fo.np
@@ -26,20 +30,33 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple
     if fn in ("gradient_fd", "jacobian_fd", "gradient_richardson", "derivative_richardson"):
         o = mp.diff(lambda z: z * z, a)
         bound = 16 * (eps ** (2 / 3) if fn == "gradient_fd" else eps**0.5) * max(1, p)
-        cross = str(2 * p)
+        assert abs(o - 2 * a) < mp.mpf("1e-60")
+        cross = str(float(np.polynomial.Polynomial([0, 0, 1]).deriv()(p)))
     elif fn == "hessian_fd":
         o, bound, cross = mp.diff(lambda z: z * z, a, 2), 16 * eps**0.5, "2"
     elif fn.startswith("cholesky_") or fn in (
-        "covariance", "covariance_unscaled", "standard_errors", "correlation",
+        "covariance",
+        "covariance_unscaled",
+        "standard_errors",
+        "correlation",
     ):
-        o = {"cholesky_factor": mp.sqrt(a), "cholesky_solve": b / a**2,
-             "cholesky_logdet": 2 * mp.log(a), "cholesky_inverse": a**-2,
-             "cholesky_rank1_update": mp.sqrt(a*a+b*b), "covariance": b / (3*a*a),
-             "covariance_unscaled": 1 / (3*a*a), "standard_errors": mp.sqrt(a),
-             "correlation": mp.mpf(1)}[fn]
+        o = {
+            "cholesky_factor": mp.sqrt(a),
+            "cholesky_solve": b / a**2,
+            "cholesky_logdet": 2 * mp.log(a),
+            "cholesky_inverse": a**-2,
+            "cholesky_rank1_update": mp.sqrt(a * a + b * b),
+            "covariance": b / (3 * a * a),
+            "covariance_unscaled": 1 / (3 * a * a),
+            "standard_errors": mp.sqrt(a),
+            "correlation": mp.mpf(1),
+        }[fn]
         k = 4 if fn == "standard_errors" else 8 if fn == "correlation" else 16
         bound = k * eps * max(1, abs(float(o)))
-        cross = "-"
+        second, x = matrix_crosscheck(fn, p, q, fo)
+        assert abs(o - second) <= mp.mpf("1e-60") * max(1, abs(o))
+        assert abs(float(o) - x) <= 64 * eps * abs(float(o))
+        cross = format(x, ".17g")
     elif fn == "bracket_min":
         o, bound = mp.mpf(0), 0.0
     elif fn.endswith("work_len"):
@@ -53,9 +70,174 @@ def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple
         bound = 0.0
     else:
         fit = scipy.optimize.minimize_scalar(
-            lambda z: (z-p)**2, bounds=(p-2, p+2), method="bounded")
+            lambda z: (z - p) ** 2, bounds=(p - 2, p + 2), method="bounded"
+        )
         cross = format(float(fit.x), ".17g")
     return float(o), cross, bound
+
+
+def matrix_crosscheck(fn: str, p: float, q: float, fo: ModuleType) -> tuple:
+    """Solve scalar matrix definitions through independent matrix library operations."""
+    mp, np = fo.mp, fo.np
+    a, b = mp.mpf(p), mp.mpf(q)
+    matrix = mp.matrix([[a * a]])
+    _, triangular = mp.qr(mp.matrix([a, a, a]))
+    variance = 1 / triangular[0, 0] ** 2
+    second = {
+        "cholesky_factor": lambda: mp.cholesky(mp.matrix([[a]]))[0],
+        "cholesky_solve": lambda: mp.lu_solve(matrix, mp.matrix([b]))[0],
+        "cholesky_logdet": lambda: mp.log(mp.det(matrix)),
+        "cholesky_inverse": lambda: mp.inverse(matrix)[0],
+        "cholesky_rank1_update": lambda: mp.cholesky(matrix + mp.matrix([[b * b]]))[0],
+        "covariance": lambda: b * variance,
+        "covariance_unscaled": lambda: variance,
+        "standard_errors": lambda: mp.findroot(lambda z: z * z - a, (a, 1)),
+        "correlation": lambda: mp.mpf(1),
+    }[fn]()
+    nj = np.array([[p], [p], [p]])
+    cross = {
+        "cholesky_factor": lambda: np.linalg.cholesky([[p]])[0, 0],
+        "cholesky_solve": lambda: np.linalg.solve([[p * p]], [q])[0],
+        "cholesky_logdet": lambda: np.linalg.slogdet([[p * p]])[1],
+        "cholesky_inverse": lambda: np.linalg.inv([[p * p]])[0, 0],
+        "cholesky_rank1_update": lambda: np.linalg.cholesky([[p * p + q * q]])[0, 0],
+        "covariance": lambda: q * np.linalg.inv(nj.T @ nj)[0, 0],
+        "covariance_unscaled": lambda: np.linalg.inv(nj.T @ nj)[0, 0],
+        "standard_errors": lambda: np.sqrt(p),
+        "correlation": lambda: np.corrcoef([[p, q], [p, q]])[0, 0],
+    }[fn]()
+    return second, float(cross)
+
+
+def coupled_objective(x: float, y: float) -> float:
+    """Define the coupled polynomial independently of derivative formulas."""
+    return 2 * x * x + x * y + 3 * y * y
+
+
+def supplemental(dtype: type, fo: ModuleType) -> list:
+    """Use symbolic O, differentiation/linear solves S, and numpy/scipy X."""
+    mp, np = fo.mp, fo.np
+    precision = "f64" if dtype is np.float64 else "f32"
+    eps = float(np.finfo(dtype).eps)
+    rows = []
+
+    def emit(name: str, p: float, q: float, values: tuple, bound: float) -> None:
+        oracle, second, cross = values
+        assert abs(oracle - second) <= mp.mpf("1e-60") * abs(oracle)
+        assert abs(float(oracle) - float(cross)) <= 64 * eps * abs(float(oracle))
+        numbers = [format(float(v), ".17g") for v in (p, q, oracle, cross, bound)]
+        rows.append([name, precision, *numbers])
+
+    tiny = float(np.nextafter(dtype(0), dtype(1)))
+    large = 2.0 ** (500 if dtype is np.float64 else 100)
+    for point in (0.0, -0.0, tiny, large):
+        for slope in (0.0, -1.28125):
+            a, b = mp.mpf(point), mp.mpf(slope)
+            for fn in (
+                "gradient_fd",
+                "gradient_richardson",
+                "derivative_richardson",
+                "jacobian_fd",
+                "hessian_fd",
+            ):
+                order = 2 if fn == "hessian_fd" else 1
+                oracle = mp.mpf(0) if order == 2 else b
+                second = mp.diff(lambda z, b=b: b * z, a, order, addprec=4096)
+                # Polynomial coefficients provide X without a numerically unresolvable step.
+                cross = np.polynomial.Polynomial([0, slope]).deriv(order)(point)
+                power = 2 / 3 if fn == "gradient_fd" else 0.5
+                bound = 32 * eps**power * max(1, abs(slope))
+                emit("boundary_" + fn, point, slope, (oracle, second, cross), bound)
+
+    for scale in (2.0**-40, 2.0**40):
+        a = mp.matrix([[4, 1], [1, 3]]) * scale
+        j = mp.matrix([[1, 2], [2, -1], [1, 1]]) * scale
+        inv = mp.matrix([[3, -1], [-1, 4]]) / (11 * mp.mpf(scale))
+        factor = mp.matrix([[2, 0], [mp.mpf("0.5"), mp.sqrt(11) / 2]]) * mp.sqrt(scale)
+        v = mp.matrix([mp.sqrt(scale) / 2, -mp.sqrt(scale) / 4])
+        updated = a + v * v.T
+        root = mp.sqrt(updated[0, 0])
+        update_factor = mp.matrix(
+            [[root, 0], [updated[1, 0] / root, mp.sqrt(mp.det(updated)) / root]]
+        )
+        norm = mp.diag([1 / mp.sqrt(a[i, i]) for i in range(2)])
+        na, nj = np.array(a.tolist(), dtype=float), np.array(j.tolist(), dtype=float)
+        nv = np.array(list(v), dtype=float)
+        nupdated = na + np.outer(nv, nv)
+        _, ri = mp.qr(j)
+        ri = ri[:2, :2]
+        qr_inverse = ri**-1 * (ri.T) ** -1
+        normal = j.T * j
+        det = normal[0, 0] * normal[1, 1] - normal[0, 1] ** 2
+        cov = mp.matrix([[normal[1, 1], -normal[0, 1]], [-normal[0, 1], normal[0, 0]]]) / det
+        families = {
+            "factor": (factor, mp.cholesky(a), np.linalg.cholesky(na)),
+            "solve": (
+                inv * mp.matrix([1, -2]),
+                mp.lu_solve(a, mp.matrix([1, -2])),
+                np.linalg.solve(na, [1, -2]),
+            ),
+            "inverse": (inv, mp.inverse(a), np.linalg.inv(na)),
+            "update": (update_factor, mp.cholesky(updated), np.linalg.cholesky(nupdated)),
+            "logdet": (
+                [mp.log(11 * mp.mpf(scale) ** 2)],
+                [mp.log(mp.det(a))],
+                [np.linalg.slogdet(na)[1]],
+            ),
+            "covariance": tuple(v * 1.5 for v in (cov, qr_inverse, np.linalg.inv(nj.T @ nj))),
+            "unscaled": (cov, qr_inverse, np.linalg.inv(nj.T @ nj)),
+            "errors": (
+                [mp.sqrt(4 * mp.mpf(scale)), mp.sqrt(3 * mp.mpf(scale))],
+                [mp.sqrt(a[i, i]) for i in range(2)],
+                np.sqrt(np.diag(na)),
+            ),
+            "correlation": (
+                mp.matrix([[1, 1 / mp.sqrt(12)], [1 / mp.sqrt(12), 1]]),
+                norm * a * norm,
+                na / np.outer(np.sqrt(np.diag(na)), np.sqrt(np.diag(na))),
+            ),
+        }
+        for name, (oracle, second, cross) in families.items():
+            for index, values in enumerate(zip(oracle, second, np.array(cross).flat, strict=True)):
+                emit("coupled_" + name, scale, index, values, 128 * eps * abs(float(values[0])))
+
+    point = 0.81640625
+    a, b = mp.mpf(point), mp.mpf("-0.421875")
+    gradient = [4 * a + b, a + 6 * b]
+    second_gradient = [
+        mp.diff(lambda z, b=b: coupled_objective(z, b), a),
+        mp.diff(lambda z, a=a: coupled_objective(a, z), b),
+    ]
+    gx = np.array([[4, 1], [1, 6]]) @ [point, float(b)]
+    families = {
+        "gradient_fd": (gradient, second_gradient, gx),
+        "gradient_richardson": (gradient, second_gradient, gx),
+        "jacobian_fd": (
+            [2, 1, 1, -3],
+            [
+                mp.diff(f, (a, b), order)
+                for f in (lambda x, y: 2 * x + y, lambda x, y: x - 3 * y)
+                for order in ((1, 0), (0, 1))
+            ],
+            [2, 1, 1, -3],
+        ),
+        "hessian_fd": (
+            [4, 1, 1, 6],
+            [
+                mp.diff(coupled_objective, (a, b), order)
+                for order in ((2, 0), (1, 1), (1, 1), (0, 2))
+            ],
+            [4, 1, 1, 6],
+        ),
+    }
+    for name, (oracle, second, cross) in families.items():
+        power = {"gradient_fd": 2 / 3}.get(name, 0.5)
+        for index, (o, check, x) in enumerate(zip(oracle, second, cross, strict=True)):
+            bound = 64 * eps**power * max(1, abs(float(o)))
+            emit("coupled_" + name, point, index, (o, check, x), bound)
+    return rows
+
+
 def fixture_inputs(dtype: type) -> set:
     """Collect rounded scalar and coordinate inputs from both protected fixtures."""
     used = set()
@@ -65,6 +247,8 @@ def fixture_inputs(dtype: type) -> set:
             for key in ("a", "b", "x0"):
                 used.update(float(dtype(float(v))) for v in row[key].split(",") if v != "-")
     return used
+
+
 def main() -> None:
     """Round inputs before high precision O/S evaluation and check fixture exclusion."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -79,6 +263,9 @@ def main() -> None:
     fo = next(m for m in modules if m.__name__ == "formulas")
     mp, np = fo.mp, fo.np
     scipy = importlib.import_module("scipy")
+    assert (mp.__version__, np.__version__, scipy.__version__) == ("1.4.1", "2.5.5", "1.18.1"), (
+        "pinned oracle package versions required"
+    )
     functions = re.findall(
         r"^pub (?:const )?fn (\w+)",
         "\n".join(p.read_text() for p in (ROOT / "src").glob("*.rs")),
@@ -97,28 +284,38 @@ def main() -> None:
                 assert abs(stationary - a) < mp.mpf("1e-60")
                 for fn in functions:
                     o, cross, bound = reference(fn, p, q, dtype, fo)
-                    rows.append([fn, "f64" if dtype is np.float64 else "f32",
-                                 *[format(v, ".17g") for v in (p, q, o)],
-                                 cross, format(bound, ".17g")])
+                    numbers = [format(v, ".17g") for v in (p, q, o)]
+                    precision = "f64" if dtype is np.float64 else "f32"
+                    rows.append([fn, precision, *numbers, cross, format(bound, ".17g")])
+        with mp.workdps(100):
+            rows.extend(supplemental(dtype, fo))
         for raw in (1e-30, 1e30) if dtype is np.float32 else (1e-200, 1e200):
             p, q = float(dtype(raw)), float(dtype(raw / 2))
             with mp.workdps(70):
                 o = mp.mpf(q) / mp.sqrt(mp.mpf(p) ** 2)
-            rows.append(["correlation_extreme", "f64" if dtype is np.float64 else "f32",
-                         *[format(v, ".17g") for v in (p, q, float(o))], "-",
-                         format(8 * float(np.finfo(dtype).eps), ".17g")])
+            numbers = [format(v, ".17g") for v in (p, q, float(o))]
+            precision = "f64" if dtype is np.float64 else "f32"
+            bound = format(8 * float(np.finfo(dtype).eps), ".17g")
+            rows.append(["correlation_extreme", precision, *numbers, "-", bound])
     dest = ROOT / "tests/sverif/generated/fresh_points.tsv"
-    with dest.open("w", encoding="utf-8", newline="") as stream:
-        stream.write(
-            f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
-            f"mpmath {mp.__version__} upstream scipy {scipy.__version__} numpy {np.__version__}\n"
-        )
-        stream.write(
-            "# Supplemental scalar families; boundaries/regimes SKIPPED. O/S: 70 digits; "
-            "X optimizer values or analytic derivative; matrix X unavailable.\n"
-        )
-        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-        writer.writerow(["function", "precision", "p", "q", "oracle", "upstream", "bound"])
-        writer.writerows(rows)
+    body = io.StringIO()
+    writer = csv.writer(body, delimiter="\t", lineterminator="\n")
+    writer.writerow(["function", "precision", "p", "q", "oracle", "upstream", "bound"])
+    writer.writerows(rows)
+    payload = body.getvalue()
+    checksum = 14695981039346656037
+    for byte in payload.encode():
+        checksum = ((checksum ^ byte) * 1099511628211) % (1 << 64)
+    dest.write_text(
+        f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
+        f"mpmath {mp.__version__} upstream scipy {scipy.__version__} numpy {np.__version__}\n"
+        "# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR; "
+        "X: numpy polynomial/linalg and scipy scalar optimizer.\n"
+        "# Supplemental bounds are exploratory; spec bounds unchanged.\n"
+        f"# payload-fnv1a64: {checksum:016x}\n" + payload,
+        encoding="utf-8",
+    )
+
+
 if __name__ == "__main__":
     main()
