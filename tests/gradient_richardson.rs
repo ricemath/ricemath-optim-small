@@ -186,8 +186,9 @@ fn common_reference_problems_replay() {
     common::replay::<f64, _>("gradient_fd", |case| {
         let problem = case.problem().unwrap();
         let mut x = case.x0();
-        let mut g = vec![0.0; x.len()];
-        let evaluations = ricemath_optim_small::gradient_fd(|v| problem.fn_(v), &mut x, &mut g)?;
+        if case.variant == "empty_x" { x.clear(); }
+        let mut g = vec![0.0; x.len() - usize::from(case.variant == "short_g")];
+        let evaluations = ricemath_optim_small::gradient_fd(|v| problem.f(v), &mut x, &mut g)?;
         Ok(common::Outcome { values: g, evals: Some(evaluations) })
     });
 }

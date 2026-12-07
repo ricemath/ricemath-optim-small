@@ -28,6 +28,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `covariance` (`extra` = `m;n;jac row by row;cost`, index: the row-major entry
 //! of `cov`), with six input error rows.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::error::invalid;
 use crate::linalg::{cholesky_factor, cholesky_solve};
@@ -78,6 +81,9 @@ use crate::{Error, Float};
 /// [`levenberg_marquardt`](crate::levenberg_marquardt) fits with a supplied Jacobian;
 /// [`jacobian_fd`](crate::jacobian_fd) estimates a solution Jacobian;
 /// [`cholesky_factor`] factors the normal matrix.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn covariance<T: Float>(
     jac: &[T],
     m: usize,
@@ -123,6 +129,11 @@ pub fn covariance<T: Float>(
 /// # See also
 ///
 /// [`covariance`] scales the same matrix by `s^2`; [`standard_errors`] and [`correlation`] summarise the result.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Entry (i, j) has parameter i units times parameter j units divided by squared residual units.
+/// For unit residual variance, these are covariance units.
+///
 pub fn covariance_unscaled<T: Float>(
     jac: &[T],
     m: usize,
@@ -161,6 +172,9 @@ pub fn covariance_unscaled<T: Float>(
 /// # See also
 ///
 /// [`correlation`] gives the correlation matrix; [`covariance`] gives the matrix.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<(), Error<T>> {
     square_size(cov.len(), n)?;
     if se.len() < n {
@@ -209,6 +223,9 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 /// # See also
 ///
 /// [`standard_errors`] gives the square roots of the diagonal; [`covariance`] gives the matrix.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), Error<T>> {
     let size = square_size(cov.len(), n)?;
     if corr.len() < size {

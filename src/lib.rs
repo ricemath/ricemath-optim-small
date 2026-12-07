@@ -15,7 +15,12 @@
 //! allocates nothing. It is `no_std` without the default feature `std`. All transcendental
 //! math goes through `libm`, so results are the same bits on every platform. The crate is
 //! unit-neutral: `x` and `f` are in the units of the caller (the tolerances of [`Options`]
-//! are in the same units).
+//! use coordinate units for `xtol_abs`, objective units for `ftol_abs`, and dimensionless
+//! relative tolerances). Gradient tolerances have objective units per coordinate unit.
+//! Numerical arithmetic and accumulation use the caller type T, including `f32`.
+//! `cholesky_logdet` evaluates each logarithm in f64 before rounding to T; robust LM
+//! does the same for the Cauchy log1p and Arctan atan, then accumulates in T.
+//! Callback arithmetic is controlled by the caller.
 //!
 //! ```
 //! use ricemath_optim_small::{Options, golden};

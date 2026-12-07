@@ -3,7 +3,7 @@
 //! Status: implemented. Validated by `tests/powell.rs` and `spec/powell.yaml`. It uses
 //! `crate::bracket::bracket_min` and `crate::brent::brent_min` for its line searches.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -40,6 +40,9 @@
 //!
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `powell` (index `0..n`: the components of `x`, index `n`: the value).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::bracket::bracket_min;
 use crate::brent::brent_min;
@@ -116,6 +119,9 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// [`bracket_min`] brackets each line minimum;
 /// [`brent_min`] refines each line minimum;
 /// [`powell_work_len`] gives the required workspace size.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -142,6 +148,10 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 /// ```
 /// # See also
 /// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
+///
 pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],

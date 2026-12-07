@@ -5,7 +5,7 @@
 //! Uses `crate::linalg::{cholesky_factor, cholesky_solve}` (row `CHOLESKY-SOLVE`) and
 //! `crate::diff::jacobian_fd` (row `FINITE-DIFFERENCES`).
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -50,6 +50,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `levenberg_marquardt` and `levenberg_marquardt_fd` (`extra` = `m`; index
 //! `0..n`: the components of `x`, index `n`: the cost).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::diff::jacobian_fd;
 use crate::error::invalid;
@@ -116,6 +119,9 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// [`levenberg_marquardt_fd`] estimates the Jacobian;
 /// [`covariance`](fn@crate::covariance) estimates uncertainty after fitting;
 /// [`gradient_fd`](crate::gradient_fd) differentiates a scalar objective.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn levenberg_marquardt<T, R, J>(
     residual: R,
     mut jacobian: J,
@@ -162,6 +168,11 @@ where
 /// # See also
 ///
 /// [`levenberg_marquardt`] uses unit weights; [`levenberg_marquardt_fd`] estimates the Jacobian.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Weights multiply squared residual units; cost has weighted squared residual units.
+/// Coordinates retain parameter units; use compatible weighted residual scales.
+///
 pub fn levenberg_marquardt_weighted<T, R, J>(
     mut residual: R,
     mut jacobian: J,
@@ -235,6 +246,9 @@ where
 /// [`levenberg_marquardt`] accepts a caller Jacobian;
 /// [`jacobian_fd`] provides the forward-difference Jacobian separately;
 /// [`covariance`](fn@crate::covariance) estimates uncertainty after fitting.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(
     residual: R,
     x: &mut [T],
@@ -477,6 +491,13 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 /// ```
 /// # See also
 /// [`Loss`], [`levenberg_marquardt_weighted`].
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Cauchy log1p and Arctan atan are evaluated by libm in f64 and rounded to T
+/// before caller-type cost accumulation; the remaining loss arithmetic uses T.
+/// The scale f_scale has residual units; cost has squared residual units.
+/// Coordinates retain parameter units; residuals must have compatible units.
+///
 pub fn levenberg_marquardt_robust<T, R, J>(
     residual: R,
     jacobian: J,
