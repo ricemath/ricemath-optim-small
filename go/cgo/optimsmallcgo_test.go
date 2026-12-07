@@ -467,8 +467,11 @@ func BenchmarkGoldenGo(b *testing.B)         { benchmarkGolden(b, false) }
 func BenchmarkGoldenCgo(b *testing.B)        { benchmarkGolden(b, true) }
 
 // sameError reports whether got and want both hold an error of type *E with equal fields.
-func sameError[E any](got, want error) bool {
-	var g, w *E
+func sameError[E any, P interface {
+	*E
+	error
+}](got, want error) bool {
+	var g, w P
 	return errors.As(got, &g) && errors.As(want, &w) && reflect.DeepEqual(*g, *w)
 }
 
