@@ -220,3 +220,18 @@ fn fixture_route_guard() {
         })
     });
 }
+
+#[test]
+fn fresh_boundary_groups_present() {
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    for group in ["boundary_gradient_fd", "boundary_gradient_richardson",
+        "boundary_derivative_richardson", "boundary_jacobian_fd", "boundary_hessian_fd",
+        "coupled_factor", "coupled_solve", "coupled_inverse", "coupled_update",
+        "coupled_logdet", "coupled_covariance", "coupled_unscaled", "coupled_errors",
+        "coupled_correlation"] {
+        for precision in ["f64", "f32"] {
+            assert!(table.lines().any(|line| line.starts_with(&format!("{group}\t{precision}\t"))),
+                "missing fresh group {group} {precision}");
+        }
+    }
+}
