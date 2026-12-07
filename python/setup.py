@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -12,9 +11,12 @@ from setuptools import setup
 from setuptools.command.build_py import build_py
 from setuptools.dist import Distribution
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-CRATE = "ricemath-optim-small-capi"
+try:
+    from setuptools.command.bdist_wheel import bdist_wheel
+except ImportError:  # setuptools before 70.1 keeps bdist_wheel in the wheel package
+    from wheel.bdist_wheel import bdist_wheel
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def library_name() -> str:
@@ -39,8 +41,11 @@ class BuildWithLibrary(build_py):
 
     def run(self) -> None:
         """Run cargo, then the normal build, then copy the shared library."""
-        command = ["cargo", "build", "--release", "--locked", "-p", CRATE]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603, S607
+        manifest = str(ROOT / "Cargo.toml")
+        self.spawn(
+            ["cargo", "build", "--release", "--locked", "--manifest-path", manifest]
+            + ["-p", "ricemath-optim-small-capi"]
+        )
         super().run()
         source = release_folder() / library_name()
         if not source.is_file():
@@ -59,25 +64,16 @@ class BinaryDistribution(Distribution):
         return True
 
 
-def wheel_command() -> dict[str, type]:
-    """Return a bdist_wheel that tags the wheel `py3-none-<platform>`."""
-    try:
-        from setuptools.command.bdist_wheel import bdist_wheel  # noqa: PLC0415
-    except ImportError:  # setuptools before 70.1 keeps bdist_wheel in the wheel package
-        from wheel.bdist_wheel import bdist_wheel  # noqa: PLC0415
+class PlatformWheel(bdist_wheel):
+    """Write the tag `py3-none-<platform>`: ctypes needs no Python ABI."""
 
-    class PlatformWheel(bdist_wheel):
-        """Write the tag `py3-none-<platform>`: ctypes needs no Python ABI."""
-
-        def get_tag(self) -> tuple[str, str, str]:
-            """Return the python, ABI and platform tags."""
-            _, _, platform = super().get_tag()
-            return "py3", "none", platform
-
-    return {"bdist_wheel": PlatformWheel}
+    def get_tag(self) -> tuple[str, str, str]:
+        """Return the python, ABI and platform tags."""
+        _, _, platform = super().get_tag()
+        return "py3", "none", platform
 
 
 setup(
     distclass=BinaryDistribution,
-    cmdclass={"build_py": BuildWithLibrary, **wheel_command()},
+    cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel},
 )
