@@ -14,8 +14,13 @@ ROOT_TOML = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
 
 def test_workspace_excludes_pyo3() -> None:
     """Given the root Cargo.toml, when cargo metadata runs, then python/pyo3 is no member."""
-    command = ["/usr/bin/env", "cargo", "metadata", "--offline", "--no-deps", "--format-version=1"]
-    out = subprocess.run(command, cwd=ROOT, capture_output=True, check=True, timeout=50).stdout
+    out = subprocess.run(
+        ["/usr/bin/env", "cargo", "metadata", "--offline", "--no-deps", "--format-version=1"],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+        timeout=50,
+    ).stdout
     roots = [Path(p["manifest_path"]).parent for p in json.loads(out)["packages"]]
     assert sorted(r.relative_to(ROOT).as_posix() for r in roots) == [".", "capi", "wasm"]
     assert ROOT_TOML["workspace"]["members"] == ["capi", "wasm"]
