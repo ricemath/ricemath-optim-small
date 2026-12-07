@@ -3,7 +3,8 @@
 //! buffer protocol (any other sequence is copied item by item, as the ctypes layer does), runs the
 //! crate function with the GIL released, and copies the slices that the ctypes layer copies back.
 
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use core::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
 
 use pyo3::buffer::{Element, PyBuffer};
 use pyo3::prelude::*;
@@ -13,7 +14,7 @@ use ricemath_optim_small::{Error, Float, covariance as cv, linalg, lm, nelder_me
 use super::{exception, fault_of};
 
 /// A float type that the crate and the buffer protocol both take.
-pub trait Num: Float + Element + Send + Sync + 'static {
+trait Num: Float + Element + Send + Sync + 'static {
     /// The value of a Python float, rounded as a C cast rounds it.
     fn of(value: f64) -> Self;
     /// The Python float of the value.
@@ -89,13 +90,13 @@ macro_rules! pair {
         #[doc = concat!("The f64 form of `", stringify!($double), "`.")]
         #[pyfunction]
         #[pyo3(pass_module)]
-        pub fn $double(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> PyResult<$ret> {
+        pub fn $double(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> $ret {
             $generic::<f64>(module, $($arg),*)
         }
         #[doc = concat!("The f32 form of `", stringify!($double), "`.")]
         #[pyfunction]
         #[pyo3(pass_module)]
-        pub fn $single(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> PyResult<$ret> {
+        pub fn $single(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> $ret {
             $generic::<f32>(module, $($arg),*)
         }
     };
@@ -166,12 +167,12 @@ fn rank1<T: Num>(
 }
 
 pair!(cholesky_factor, cholesky_factor_f32, factor, (a: Any<'_, '_>, n: usize), ());
-pair!(cholesky_solve, cholesky_solve_f32, solve, (l: Any<'_, '_>, n: usize, b: Any<'_, '_>), ());
-pair!(cholesky_logdet, cholesky_logdet_f32, logdet, (l: Any<'_, '_>, n: usize), f64);
+pair!(cholesky_solve, cholesky_solve_f32, solve, (l: Any<'_, '_>, n: usize, b: Any<'_, '_>), PyResult<()>);
+pair!(cholesky_logdet, cholesky_logdet_f32, logdet, (l: Any<'_, '_>, n: usize), PyResult<f64>);
 #[rustfmt::skip]
-pair!(cholesky_inverse, cholesky_inverse_f32, inverse, (l: Any<'_, '_>, n: usize, out: Any<'_, '_>), ());
+pair!(cholesky_inverse, cholesky_inverse_f32, inverse, (l: Any<'_, '_>, n: usize, out: Any<'_, '_>), PyResult<()>);
 #[rustfmt::skip]
-pair!(cholesky_rank1_update, cholesky_rank1_update_f32, rank1, (l: Any<'_, '_>, n: usize, v: Any<'_, '_>), ());
+pair!(cholesky_rank1_update, cholesky_rank1_update_f32, rank1, (l: Any<'_, '_>, n: usize, v: Any<'_, '_>), PyResult<()>);
 
 // ---- source module `covariance` ----
 
@@ -256,30 +257,30 @@ fn correlate<T: Num>(
 }
 
 #[rustfmt::skip]
-pair!(covariance, covariance_f32, scaled, (jac: Any<'_, '_>, m: usize, n: usize, cost: f64, cov: Any<'_, '_>, work: Any<'_, '_>), ());
+pair!(covariance, covariance_f32, scaled, (jac: Any<'_, '_>, m: usize, n: usize, cost: f64, cov: Any<'_, '_>, work: Any<'_, '_>), PyResult<()>);
 #[rustfmt::skip]
-pair!(covariance_unscaled, covariance_unscaled_f32, unscaled, (jac: Any<'_, '_>, m: usize, n: usize, cov: Any<'_, '_>, work: Any<'_, '_>), ());
+pair!(covariance_unscaled, covariance_unscaled_f32, unscaled, (jac: Any<'_, '_>, m: usize, n: usize, cov: Any<'_, '_>, work: Any<'_, '_>), PyResult<()>);
 #[rustfmt::skip]
-pair!(standard_errors, standard_errors_f32, errors, (cov: Any<'_, '_>, n: usize, se: Any<'_, '_>), ());
+pair!(standard_errors, standard_errors_f32, errors, (cov: Any<'_, '_>, n: usize, se: Any<'_, '_>), PyResult<()>);
 #[rustfmt::skip]
-pair!(correlation, correlation_f32, correlate, (cov: Any<'_, '_>, n: usize, corr: Any<'_, '_>), ());
+pair!(correlation, correlation_f32, correlate, (cov: Any<'_, '_>, n: usize, corr: Any<'_, '_>), PyResult<()>);
 
 // ---- workspace lengths (source modules `nelder_mead`, `powell`, `lm`) ----
 
-fn nm_len<T: Num>(_m: &Bound<'_, PyModule>, n: usize) -> PyResult<usize> {
-    Ok(nelder_mead::nelder_mead_work_len(n))
+const fn nm_len<T: Num>(_m: &Bound<'_, PyModule>, n: usize) -> usize {
+    nelder_mead::nelder_mead_work_len(n)
 }
 
-fn powell_len<T: Num>(_m: &Bound<'_, PyModule>, n: usize) -> PyResult<usize> {
-    Ok(powell::powell_work_len(n))
+const fn powell_len<T: Num>(_m: &Bound<'_, PyModule>, n: usize) -> usize {
+    powell::powell_work_len(n)
 }
 
-fn lm_len<T: Num>(_md: &Bound<'_, PyModule>, m: usize, n: usize) -> PyResult<usize> {
-    Ok(lm::lm_work_len(m, n))
+const fn lm_len<T: Num>(_md: &Bound<'_, PyModule>, m: usize, n: usize) -> usize {
+    lm::lm_work_len(m, n)
 }
 
-fn robust_len<T: Num>(_md: &Bound<'_, PyModule>, m: usize, n: usize) -> PyResult<usize> {
-    Ok(lm::lm_robust_work_len(m, n))
+const fn robust_len<T: Num>(_md: &Bound<'_, PyModule>, m: usize, n: usize) -> usize {
+    lm::lm_robust_work_len(m, n)
 }
 
 pair!(nelder_mead_work_len, nelder_mead_work_len_f32, nm_len, (n: usize), usize);
