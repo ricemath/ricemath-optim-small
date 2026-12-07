@@ -81,6 +81,9 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// must be finite, `options` must be valid and `work` must hold `powell_work_len(n)` values.
 /// On return, also with `IterationLimit`, `x` holds the best point.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use to minimize a small scalar objective without derivatives using line searches;
@@ -119,9 +122,6 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// [`bracket_min`] brackets each line minimum;
 /// [`brent_min`] refines each line minimum;
 /// [`powell_work_len`] gives the required workspace size.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -132,6 +132,10 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 }
 
 /// Minimizes inside finite inclusive box bounds; uses [`powell_work_len`] workspace.
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
 ///
 /// # Usage
 /// Use for a small derivative-free objective; non-unimodal lines can cause stagnation.
@@ -148,10 +152,6 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 /// ```
 /// # See also
 /// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
-///
 pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],

@@ -87,6 +87,9 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
 /// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
 /// Callbacks fill all entries. Leaves the best point in `x`.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use for nonlinear least squares when a Jacobian is available; use
@@ -119,9 +122,6 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// [`levenberg_marquardt_fd`] estimates the Jacobian;
 /// [`covariance`](fn@crate::covariance) estimates uncertainty after fitting;
 /// [`gradient_fd`](crate::gradient_fd) differentiates a scalar objective.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn levenberg_marquardt<T, R, J>(
     residual: R,
     mut jacobian: J,
@@ -147,6 +147,11 @@ where
 /// Uses [`lm_work_len`] workspace; leaves the best point in `x`. Checks usual LM inputs, then weights.
 /// Zero weights are valid; callbacks must fill finite starting entries. All-zero weights stop at zero.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Weights multiply squared residual units; cost has weighted squared residual units.
+/// Coordinates retain parameter units; use compatible weighted residual scales.
+///
 /// # Usage
 ///
 /// Pass one finite, nonnegative weight per residual and callbacks for unweighted residuals
@@ -168,11 +173,6 @@ where
 /// # See also
 ///
 /// [`levenberg_marquardt`] uses unit weights; [`levenberg_marquardt_fd`] estimates the Jacobian.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Weights multiply squared residual units; cost has weighted squared residual units.
-/// Coordinates retain parameter units; use compatible weighted residual scales.
-///
 pub fn levenberg_marquardt_weighted<T, R, J>(
     mut residual: R,
     mut jacobian: J,
@@ -214,6 +214,9 @@ where
 /// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
 /// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use for nonlinear least squares without a supplied Jacobian; use
@@ -246,9 +249,6 @@ where
 /// [`levenberg_marquardt`] accepts a caller Jacobian;
 /// [`jacobian_fd`] provides the forward-difference Jacobian separately;
 /// [`covariance`](fn@crate::covariance) estimates uncertainty after fitting.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(
     residual: R,
     x: &mut [T],
@@ -474,6 +474,13 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 }
 /// Minimizes `sum f_scale^2 rho((r / f_scale)^2) / 2` by reweighted LM.
 /// IRLS freezes rho' weights; x and cost changes must meet relative tolerances times 1 + norm.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Cauchy log1p and Arctan atan are evaluated by libm in f64 and rounded to T
+/// before caller-type cost accumulation; the remaining loss arithmetic uses T.
+/// The scale `f_scale` has residual units; cost has squared residual units.
+/// Coordinates retain parameter units; residuals must have compatible units.
+///
 /// # Usage
 /// Supply callbacks and [`lm_robust_work_len`] scratch. Linear delegates to LM;
 /// `max_iter` bounds passes and inner steps; `max_evals` bounds total residual calls.
@@ -491,13 +498,6 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 /// ```
 /// # See also
 /// [`Loss`], [`levenberg_marquardt_weighted`].
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Cauchy log1p and Arctan atan are evaluated by libm in f64 and rounded to T
-/// before caller-type cost accumulation; the remaining loss arithmetic uses T.
-/// The scale f_scale has residual units; cost has squared residual units.
-/// Coordinates retain parameter units; residuals must have compatible units.
-///
 pub fn levenberg_marquardt_robust<T, R, J>(
     residual: R,
     jacobian: J,

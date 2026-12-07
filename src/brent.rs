@@ -155,6 +155,9 @@ impl<T: Float> Search<T> {
 /// `max_evals` of [`Options`]. Later non-finite function values count as positive infinity.
 /// Endpoints are approached from inside the interval.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use for a unimodal scalar objective on a known interval; use
@@ -183,9 +186,6 @@ impl<T: Float> Search<T> {
 ///
 /// [`golden`](fn@crate::golden) uses golden-section steps alone;
 /// [`bracket_min`](crate::bracket_min) searches for an enclosing interval.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn brent_min<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
