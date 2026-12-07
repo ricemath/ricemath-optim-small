@@ -44,6 +44,9 @@
 //! Compare `w == x` and the other point equalities with `partial_cmp(..) == Some(Equal)` (the
 //! lint `float_cmp` is an error). Fixture rows: `brent_min` (index 0: `x`, index 1: the value),
 //! with the error rows of `golden`.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use core::cmp::Ordering;
 
@@ -180,6 +183,9 @@ impl<T: Float> Search<T> {
 ///
 /// [`golden`](fn@crate::golden) uses golden-section steps alone;
 /// [`bracket_min`](crate::bracket_min) searches for an enclosing interval.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn brent_min<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,

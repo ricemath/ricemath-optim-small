@@ -2,7 +2,7 @@
 //!
 //! Row `CHOLESKY-SOLVE`; replay and property tests are in `tests/linalg.rs`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -33,6 +33,9 @@
 //! Fixture rows: `cholesky_solve` (`extra` = `n;a row by row;b`, `index` = component of `x`;
 //! the test calls `cholesky_factor` and then `cholesky_solve`), with the error rows
 //! `NotPositiveDefinite`, `InvalidInput:n`, `InvalidInput:a` and `InvalidInput:b`.
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use core::cmp::Ordering;
 
@@ -75,6 +78,9 @@ use crate::{Error, Float};
 ///
 /// [`cholesky_solve`] solves using the factor;
 /// [`covariance`](fn@crate::covariance) computes scaled inverse normal matrices.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> {
     check_matrix::<T>(a.len(), n, "a")?;
     for j in 0..n {
@@ -142,6 +148,9 @@ pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> 
 ///
 /// [`cholesky_factor`] produces the required lower factor;
 /// [`covariance`](fn@crate::covariance) assembles a scaled inverse by repeated solves.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn cholesky_solve<T: Float>(l: &[T], n: usize, b: &mut [T]) -> Result<(), Error<T>> {
     check_matrix::<T>(l.len(), n, "l")?;
     if b.len() < n {
@@ -198,6 +207,10 @@ fn check_matrix<T>(len: usize, n: usize, name: &'static str) -> Result<(), Error
 /// ```
 /// # See also
 /// [`cholesky_factor`], [`cholesky_inverse`].
+/// For `f32`, each pivot logarithm is evaluated by libm in f64 and rounded to T;
+/// the sum and final multiplication use caller-type arithmetic in `f32`.
+/// Use a dimensionless matrix, or normalize it to reference units before taking its logarithm.
+///
 pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
     check_factor(l, n)?;
     let mut sum = T::ZERO;
@@ -220,6 +233,10 @@ pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
 /// ```
 /// # See also
 /// [`cholesky_solve`], [`cholesky_logdet`].
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Output units are reciprocal original matrix units.
+///
 pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<(), Error<T>> {
     check_factor(l, n)?;
     check_matrix::<T>(out.len(), n, "out")?;
@@ -248,6 +265,9 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
 /// ```
 /// # See also
 /// [`cholesky_factor`], [`cholesky_inverse`].
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Result<(), Error<T>> {
     check_factor(l, n)?;
     if v.len() < n || v.iter().take(n).any(|x| !x.is_finite()) {

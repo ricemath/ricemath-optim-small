@@ -3,7 +3,7 @@
 //!
 //! Row `FINITE-DIFFERENCES`; validation is in `tests/diff.rs` and `spec/diff.yaml`.
 //!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
+//! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
 //!
 //! ```text
@@ -34,6 +34,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`).
 //! Fixture rows: `gradient_fd` (index: the component of `g`) and `jacobian_fd` (index: the
 //! row-major entry of `jac`; the test computes `r0` with the problem's residual function).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::error::invalid;
 use crate::{Error, Float};
@@ -79,6 +82,10 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// # See also
 ///
 /// [`gradient_fd`] uses one central-difference step without extrapolation.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Output units are objective units per coordinate unit.
+///
 pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -148,6 +155,10 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// # See also
 ///
 /// [`gradient_richardson`] applies Richardson extrapolation to each coordinate of a slice.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Output units are function units per coordinate unit.
+///
 pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     x: T,
@@ -215,6 +226,9 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 ///
 /// [`jacobian_fd`] differentiates vector residuals with forward differences;
 /// [`levenberg_marquardt_fd`](crate::levenberg_marquardt_fd) fits residuals directly.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -286,6 +300,9 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 ///
 /// [`gradient_fd`] uses central differences for a scalar objective;
 /// [`levenberg_marquardt_fd`](crate::levenberg_marquardt_fd) uses this Jacobian in a fit.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
     mut f: F,
     x: &mut [T],
@@ -357,6 +374,10 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 ///
 /// [`gradient_fd`] computes first derivatives of a scalar objective;
 /// [`jacobian_fd`] computes first derivatives of a vector of residuals.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Entry (i, j) has objective units divided by coordinate i units and coordinate j units.
+///
 pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],

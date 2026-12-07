@@ -42,6 +42,9 @@
 //! Write the loops without slice indexing (the lint `indexing_slicing` is an error in `src/`):
 //! use `split_at_mut`, `chunks_exact(n)`, `chunks_exact_mut(n)`, `zip` and `get`. Fixture rows:
 //! `nelder_mead` (index `0..n`: the components of `x`, index `n`: the value).
+//!
+//! Source provenance for the method citations in the spec: read: none; locator: missing.
+//! The method descriptions here state the implemented mathematics; no source text was read.
 
 use crate::error::{Error, invalid};
 use crate::float::Float;
@@ -117,6 +120,9 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// [`powell`](fn@crate::powell) uses direction-set line searches;
 /// [`nelder_mead_bounded`] clips a simplex to coordinate bounds;
 /// [`nelder_mead_work_len`] gives the required workspace size.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+///
 pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     f: F,
     x: &mut [T],
@@ -150,6 +156,10 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 /// # See also
 ///
 /// [`nelder_mead`] minimizes without coordinate bounds.
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T and tolerances use T::EPSILON.
+/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
+///
 pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     f: F,
     x: &mut [T],
