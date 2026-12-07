@@ -70,6 +70,7 @@ Base commit 0c37a789d6feedbef980cd2f4bfaa8465561e668. `cargo test --offline --te
 
 SVERIF: B 2026-12-06 0c37a789d6feedbef980cd2f4bfaa8465561e668
 
+<<<<<<< HEAD
 ## Optimizer fresh sweeps (2026-12-06)
 
 This completion addresses the optimizer part of F3 without changing core code, specs or protected fixtures. `tools/sverif/fresh_points.py` adds 246 generated rows: 15 optimizer groups, three regimes and both IEEE types. Golden and Brent check coordinates and values for translated quadratics, a quartic with a nonzero offset, and an affine objective with an endpoint minimum (including reversed intervals in the quartic regime). Bracketing retains quadratic/quartic objectives, starts both uphill and downhill, and checks ordered endpoints, callback values, downhill inequalities and containment of the independently calculated stationary point. Unbounded and bounded Nelder-Mead/Powell check both coordinates and objective cost on a coupled two-parameter, four-residual problem. The box cases alternate active upper and lower faces, and callbacks assert every trial is feasible.
@@ -83,3 +84,16 @@ These supplemental bounds are exploratory, separate from the unchanged specifica
 Acceptance evidence in `tests/sverif.rs`: Given generated rows for each optimizer family, when `fresh_oracle_both_types` runs, then every coordinate/cost agrees within its row bound in both types. Given a changed expected value, missing family, missing regime or missing component, when `fresh_table_guard`, `fresh_optimizer_groups_present` and `fresh_optimizer_table_rejects_mutations` run, then checksum/coverage validation rejects the table. The mutation test exercises every new family; coverage checks do not rely on the checksum alone.
 
 Focused validation: `nice -n 10 cargo test --offline --locked -j 2 --test sverif` passes all ten tests, zero ignored (0.99 s on the final run). `cargo clippy --offline --locked -j 2 --test sverif -- -D warnings`, Ruff, rustfmt and whitespace checks pass. Repeating pinned generation preserves every byte of the 246 added sweep rows and table header.
+=======
+F3 (D1.10, D3.1, D3.12, D3.21): `tests/sverif.rs` now compiles a throwaway external crate that implements `Float` and requires the compile to fail (a control crate that only uses the trait must compile). `tools/sverif/fresh_points.py` also writes `sweep_*` rows: 20 floating positions of both signs across binades 2^-10 to 2^10 for the five scalar derivative methods, checked in both types by `fresh_oracle_both_types`.
+
+## D1.14 deferral correction (2026-12-06)
+
+F2 closed (D1.14: yes; D6.1, D6.2 and D7.1 were closed in Recheck 1).
+PLAN.md's Later list no longer defers box bounds, robust loss functions, weighted least squares or the
+delivered Python package. The implemented specs `spec/nm_bounded.yaml`, `spec/powell_bounded.yaml`,
+`spec/lm_robust.yaml` and `spec/lm_weighted.yaml` establish the method status; the OPTIM-PYTHON rows
+and `docs/python.md` describe the delivered Python package. General constraints beyond box bounds
+remain deferred, and future language bindings are explicitly limited to additions beyond those delivered.
+The original finding and Recheck 1 above remain the historical record; F3 remains open with grade B.
+>>>>>>> origin/dev-001
