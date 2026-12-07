@@ -260,15 +260,9 @@ fn coupled<T: Float>(name: &str, p: T) -> [T; 4] {
             r[1] = v[0] - T::from_f64(3.0) * v[1];
         };
         match name {
-            "gradient_fd" => {
-                gradient_fd(f, &mut x, &mut out).unwrap();
-            }
-            "gradient_richardson" => {
-                gradient_richardson(f, &mut x, &mut out).unwrap();
-            }
-            "hessian_fd" => {
-                hessian_fd(f, &mut x, &mut out).unwrap();
-            }
+            "gradient_fd" => gradient_fd(f, &mut x, &mut out).unwrap(),
+            "gradient_richardson" => gradient_richardson(f, &mut x, &mut out).unwrap(),
+            "hessian_fd" => hessian_fd(f, &mut x, &mut out).unwrap(),
             "jacobian_fd" => {
                 let mut base = [T::ZERO; 2];
                 residual(&x, &mut base);
@@ -346,15 +340,13 @@ fn table_intact(text: &str) -> bool {
 fn fresh_table_rejects_mutations() {
     let text = include_str!("sverif/generated/fresh_points.tsv");
     assert!(table_intact(text));
-    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    let row = lines
-        .iter_mut()
+    let row = text
+        .lines()
         .find(|line| line.starts_with("gradient_fd\t"))
         .unwrap();
-    let mut columns: Vec<String> = row.split('\t').map(str::to_owned).collect();
-    columns[4] = "123".into();
-    *row = columns.join("\t");
-    assert!(!table_intact(&lines.join("\n")));
+    let mut columns: Vec<&str> = row.split('\t').collect();
+    columns[4] = "123";
+    assert!(!table_intact(&text.replacen(row, &columns.join("\t"), 1)));
     let missing: String = text
         .lines()
         .filter(|line| !line.starts_with("cholesky_inverse\t"))

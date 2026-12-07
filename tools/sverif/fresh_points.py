@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,21 +109,6 @@ def matrix_crosscheck(fn: str, p: float, q: float, fo: ModuleType) -> tuple:
     return second, float(cross)
 
 
-def emit_matrix(
-    families: dict,
-    scale: float,
-    emit: Callable[[str, float, float, tuple, float], None],
-    eps: float,
-    np: ModuleType,
-) -> None:
-    """Emit component-relative exploratory envelopes, without changing spec bounds."""
-    for name, (oracle, second, cross) in families.items():
-        for index, (o, check, x) in enumerate(
-            zip(oracle, second, np.array(cross).flat, strict=True)
-        ):
-            emit("coupled_" + name, scale, index, (o, check, x), 128 * eps * abs(float(o)))
-
-
 def coupled_objective(x: Any, y: Any) -> Any:
     """Define the coupled polynomial independently of derivative formulas."""
     return 2 * x * x + x * y + 3 * y * y
@@ -151,12 +135,8 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         for slope in (0.0, -1.28125):
             a, b = mp.mpf(point), mp.mpf(slope)
             for fn in (
-                "gradient_fd",
-                "gradient_richardson",
-                "derivative_richardson",
-                "jacobian_fd",
-                "hessian_fd",
-            ):
+                "gradient_fd gradient_richardson derivative_richardson jacobian_fd hessian_fd"
+            ).split():
                 order = 2 if fn == "hessian_fd" else 1
                 oracle = mp.mpf(0) if order == 2 else b
                 second = mp.diff(lambda z, b=b: b * z, a, order, addprec=4096)
@@ -173,6 +153,11 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         factor = mp.matrix([[2, 0], [mp.mpf("0.5"), mp.sqrt(11) / 2]]) * mp.sqrt(scale)
         v = mp.matrix([mp.sqrt(scale) / 2, -mp.sqrt(scale) / 4])
         updated = a + v * v.T
+        root = mp.sqrt(updated[0, 0])
+        update_factor = mp.matrix(
+            [[root, 0], [updated[1, 0] / root, mp.sqrt(mp.det(updated)) / root]]
+        )
+        norm = mp.diag([1 / mp.sqrt(a[i, i]) for i in range(2)])
         na, nj = np.array(a.tolist(), dtype=float), np.array(j.tolist(), dtype=float)
         nv = np.array(list(v), dtype=float)
         _, ri = mp.qr(j)
@@ -190,15 +175,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
             ),
             "inverse": (inv, mp.inverse(a), np.linalg.inv(na)),
             "update": (
-                mp.matrix(
-                    [
-                        [mp.sqrt(updated[0, 0]), 0],
-                        [
-                            updated[1, 0] / mp.sqrt(updated[0, 0]),
-                            mp.sqrt(mp.det(updated) / updated[0, 0]),
-                        ],
-                    ]
-                ),
+                update_factor,
                 mp.cholesky(updated),
                 np.linalg.cholesky(na + np.outer(nv, nv)),
             ),
@@ -220,13 +197,13 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
             ),
             "correlation": (
                 mp.matrix([[1, 1 / mp.sqrt(12)], [1 / mp.sqrt(12), 1]]),
-                mp.diag([1 / mp.sqrt(a[i, i]) for i in range(2)])
-                * a
-                * mp.diag([1 / mp.sqrt(a[i, i]) for i in range(2)]),
+                norm * a * norm,
                 na / np.outer(np.sqrt(np.diag(na)), np.sqrt(np.diag(na))),
             ),
         }
-        emit_matrix(families, scale, emit, eps, np)
+        for name, (oracle, second, cross) in families.items():
+            for index, values in enumerate(zip(oracle, second, np.array(cross).flat, strict=True)):
+                emit("coupled_" + name, scale, index, values, 128 * eps * abs(float(values[0])))
 
     for point in (0.81640625,):
         a, b = mp.mpf(point), mp.mpf("-0.421875")
@@ -241,10 +218,9 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
             "jacobian_fd": (
                 [2, 1, 1, -3],
                 [
-                    mp.diff(lambda z, b=b: 2 * z + b, a),
-                    mp.diff(lambda z, a=a: 2 * a + z, b),
-                    mp.diff(lambda z, b=b: z - 3 * b, a),
-                    mp.diff(lambda z, a=a: a - 3 * z, b),
+                    mp.diff(f, (a, b), order)
+                    for f in (lambda x, y: 2 * x + y, lambda x, y: x - 3 * y)
+                    for order in ((1, 0), (0, 1))
                 ],
             ),
             "hessian_fd": (
