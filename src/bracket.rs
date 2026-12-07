@@ -44,6 +44,9 @@ const PHI: f64 = 1.618_033_988_749_895;
 /// while `f(c) < f(b)`. An equal value stops. After `f(a)`, a value that is not finite
 /// counts as `+infinity`.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use before a scalar minimization when no enclosing interval is known; use
@@ -76,9 +79,6 @@ const PHI: f64 = 1.618_033_988_749_895;
 ///
 /// [`brent_min`](crate::brent_min) refines a bounded minimum;
 /// [`golden`](fn@crate::golden) uses only golden-section steps.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn bracket_min<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     mut a: T,

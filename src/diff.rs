@@ -58,6 +58,10 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// Returns `4 * x.len()` evaluations and restores the original bits of `x`.
 /// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Output units are objective units per coordinate unit.
+///
 /// # Usage
 ///
 /// Use for scalar objectives when a more accurate finite-difference estimate is useful.
@@ -82,10 +86,6 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// # See also
 ///
 /// [`gradient_fd`] uses one central-difference step without extrapolation.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Output units are objective units per coordinate unit.
-///
 pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -132,6 +132,10 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// Computes a fourth-order scalar derivative by one Richardson step.
 /// Returns the derivative and the four function evaluations.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Output units are function units per coordinate unit.
+///
 /// # Usage
 ///
 /// Use for a scalar function that is smooth near `x`; the callback must be finite at
@@ -155,10 +159,6 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// # See also
 ///
 /// [`gradient_richardson`] applies Richardson extrapolation to each coordinate of a slice.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Output units are function units per coordinate unit.
-///
 pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     x: T,
@@ -199,6 +199,9 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 /// `x` must be nonempty and finite; `g` must hold at least `x.len()` entries.
 /// Extra entries of `g` are unchanged.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use to estimate derivatives of a scalar objective; use [`jacobian_fd`] for
@@ -226,9 +229,6 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 ///
 /// [`jacobian_fd`] differentiates vector residuals with forward differences;
 /// [`levenberg_marquardt_fd`](crate::levenberg_marquardt_fd) fits residuals directly.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],
@@ -270,6 +270,9 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// and `work` at least `r0.len()`. The callback receives that many work entries.
 /// Extra entries of `jac` and `work` are unchanged.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use to differentiate vector residuals; use [`gradient_fd`] for a scalar objective.
@@ -300,9 +303,6 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 ///
 /// [`gradient_fd`] uses central differences for a scalar objective;
 /// [`levenberg_marquardt_fd`](crate::levenberg_marquardt_fd) uses this Jacobian in a fit.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
     mut f: F,
     x: &mut [T],
@@ -354,6 +354,10 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// `(f(+) - 2 f(x) + f(-))/h_j²`, mixed entries `(f(++) - f(+-) - f(-+) + f(--))/(4 h_i h_j)`.
 /// Returns `1 + 2 n²` evaluations; restores `x` exactly, including on errors; leaves extra output.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Entry (i, j) has objective units divided by coordinate i units and coordinate j units.
+///
 /// # Usage
 ///
 /// Pass a scalar objective, a nonempty finite point `x`, and an output slice `hess`
@@ -374,10 +378,6 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 ///
 /// [`gradient_fd`] computes first derivatives of a scalar objective;
 /// [`jacobian_fd`] computes first derivatives of a vector of residuals.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Entry (i, j) has objective units divided by coordinate i units and coordinate j units.
-///
 pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(
     mut f: F,
     x: &mut [T],

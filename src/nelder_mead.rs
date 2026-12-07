@@ -85,6 +85,9 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// The best vertex is copied to `x`, including on an iteration limit.
 /// Trial values that are not finite count as positive infinity.
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use for a small scalar objective without derivatives; use
@@ -120,9 +123,6 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// [`powell`](fn@crate::powell) uses direction-set line searches;
 /// [`nelder_mead_bounded`] clips a simplex to coordinate bounds;
 /// [`nelder_mead_work_len`] gives the required workspace size.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
     f: F,
     x: &mut [T],
@@ -134,6 +134,10 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 
 /// Minimize within finite, inclusive coordinate bounds using a clipped simplex.
 /// Clips trials and reverses initial steps beyond upper. Uses [`nelder_mead_work_len`].
+///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
 ///
 /// # Usage
 ///
@@ -156,10 +160,6 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 /// # See also
 ///
 /// [`nelder_mead`] minimizes without coordinate bounds.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-/// Bounds and absolute x tolerances have coordinate units; objective values and absolute f tolerances have objective units.
-///
 pub fn nelder_mead_bounded<T: Float, F: FnMut(&[T]) -> T>(
     f: F,
     x: &mut [T],

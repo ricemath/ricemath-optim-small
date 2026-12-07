@@ -45,6 +45,9 @@ const GOLDEN: f64 = 0.381_966_011_250_105_1;
 /// better of the two inner points. Uses the fields `xtol_abs`, `xtol_rel`, `max_iter` and
 /// `max_evals` of [`Options`].
 ///
+/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
+/// constants are rounded to T; machine precision is `T::EPSILON`.
+///
 /// # Usage
 ///
 /// Use for a unimodal scalar objective on a known interval; use
@@ -73,9 +76,6 @@ const GOLDEN: f64 = 0.381_966_011_250_105_1;
 ///
 /// [`brent_min`](crate::brent_min) adds parabolic interpolation;
 /// [`bracket_min`](crate::bracket_min) finds bounds from two start points.
-/// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
-/// constants are rounded to T and tolerances use T::EPSILON.
-///
 pub fn golden<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     a: T,
