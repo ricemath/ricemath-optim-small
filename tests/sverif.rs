@@ -6,6 +6,57 @@ fn fresh_oracle_both_types() {
     check::<f64>(false);
     check::<f32>(false);
 }
+#[test]
+fn fresh_table_guard() {
+    let text = include_str!("sverif/generated/fresh_points.tsv");
+    let head = text.lines().next().unwrap();
+    assert!(head.contains("mpmath 1.3.0") && head.contains("scipy 1.16.3"));
+    let rows: Vec<Vec<&str>> = text
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .skip(1)
+        .map(|l| l.split('\t').collect())
+        .collect();
+    assert!(rows.iter().all(|c| c.len() == 7));
+    for group in [
+        "golden",
+        "brent_min",
+        "bracket_min",
+        "gradient_fd",
+        "gradient_richardson",
+        "derivative_richardson",
+        "jacobian_fd",
+        "hessian_fd",
+        "cholesky_factor",
+        "cholesky_solve",
+        "cholesky_logdet",
+        "cholesky_inverse",
+        "cholesky_rank1_update",
+        "covariance",
+        "covariance_unscaled",
+        "standard_errors",
+        "correlation",
+        "nelder_mead",
+        "powell",
+        "nelder_mead_bounded",
+        "powell_bounded",
+        "levenberg_marquardt",
+        "levenberg_marquardt_fd",
+        "levenberg_marquardt_weighted",
+        "levenberg_marquardt_robust",
+        "nelder_mead_work_len",
+        "powell_work_len",
+        "lm_work_len",
+        "lm_robust_work_len",
+    ] {
+        for precision in ["f64", "f32"] {
+            assert!(
+                rows.iter().any(|c| c[0] == group && c[1] == precision),
+                "missing function group {group} {precision}"
+            );
+        }
+    }
+}
 fn check<T: Float>(extreme: bool) {
     for line in include_str!("sverif/generated/fresh_points.tsv")
         .lines()
