@@ -15,8 +15,8 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+import pyrmoptimsmall as optim
 import pytest
-import ricemath_optim_small as optim
 
 if TYPE_CHECKING:
     from collections.abc import Callable

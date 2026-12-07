@@ -1,0 +1,74 @@
+# Build the platform wheels of the Python package `pyrmoptimsmall` (the C library of capi/ inside).
+# The wheels are kept as a workflow artifact only; nothing is uploaded to a package index.
+name: wheels
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: wheels ${{ matrix.os }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+          - os: macos-15-intel
+            arch: x86_64
+          - os: macos-14
+            arch: arm64
+          - os: windows-2022
+            arch: AMD64
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084 # v3.4.1
+        with:
+          package-dir: python
+          output-dir: wheelhouse
+        env:
+          CIBW_ARCHS: ${{ matrix.arch }}
+          CIBW_BUILD: 'cp310-* cp311-* cp312-* cp313-*'
+          # Linux: manylinux and musllinux; one wheel per platform tag is enough (py3-none-<platform>),
+          # but cibuildwheel builds per interpreter; the wheels are identical apart from the build tag.
+          CIBW_BEFORE_ALL_LINUX: >-
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal &&
+            . "$HOME/.cargo/env" &&
+            cd {project} &&
+            mkdir -p target/python &&
+            cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
+          CIBW_BEFORE_ALL_MACOS: >-
+            rustup show &&
+            cd {project} &&
+            mkdir -p target/python &&
+            cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
+          CIBW_BEFORE_ALL_WINDOWS: >-
+            rustup show &&
+            cd {project} &&
+            (if not exist target\python mkdir target\python) &&
+            cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > target\python\fixture_results.tsv
+          CIBW_ENVIRONMENT_LINUX: >-
+            PATH="$HOME/.cargo/bin:$PATH"
+            RICEMATH_OPTIM_SMALL_RESULTS=/project/target/python/fixture_results.tsv
+          CIBW_ENVIRONMENT_MACOS: >-
+            MACOSX_DEPLOYMENT_TARGET=11.0
+            RICEMATH_OPTIM_SMALL_RESULTS="${{ github.workspace }}/target/python/fixture_results.tsv"
+          CIBW_ENVIRONMENT_WINDOWS: >-
+            RICEMATH_OPTIM_SMALL_RESULTS="${{ github.workspace }}\target\python\fixture_results.tsv"
+          # The replay test runs against the installed wheel, from a folder outside the checkout.
+          CIBW_TEST_REQUIRES: pytest
+          CIBW_TEST_COMMAND: python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.arch }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

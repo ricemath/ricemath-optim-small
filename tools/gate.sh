@@ -273,6 +273,34 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+  cmp LICENSE-MIT python/LICENSE-MIT || fail "python/LICENSE-MIT differs from LICENSE-MIT"
+  cmp LICENSE-APACHE python/LICENSE-APACHE || fail "python/LICENSE-APACHE differs from LICENSE-APACHE"
+  rm -rf target/wheels target/wheel-venv target/wheel-run python/build python/pyrmoptimsmall.egg-info
+  mkdir -p target/wheels target/wheel-run
+  PIP_NO_INDEX=1 python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  rm -rf python/build python/pyrmoptimsmall.egg-info
+  shopt -s nullglob
+  wheels=(target/wheels/pyrmoptimsmall-0.1.0-py3-none-*.whl)
+  shopt -u nullglob
+  [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one pyrmoptimsmall-0.1.0-py3-none-*.whl, found ${#wheels[@]}"
+  case "${wheels[0]}" in *-any.whl) fail "wheel is not platform specific: ${wheels[0]}" ;; esac
+  python3 -m zipfile -l "${wheels[0]}" | grep -q 'pyrmoptimsmall/_lib/libricemath_optim_small_capi' \
+    || fail "wheel ${wheels[0]} has no pyrmoptimsmall/_lib/ C library"
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "${wheels[0]}"
+  (
+    cd target/wheel-run || exit 1
+    env -u RICEMATH_OPTIM_SMALL_LIB -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 \
+      RICEMATH_OPTIM_SMALL_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py"
+  )
+  "$PWD/target/wheel-venv/bin/python" -c 'import pathlib, pyrmoptimsmall; assert "wheel-venv" in pathlib.Path(pyrmoptimsmall.__file__).as_posix(), pyrmoptimsmall.__file__'
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 
 step "Perl: perl -c and podchecker (perl/)"

@@ -142,8 +142,8 @@ It is not published. How to build it and call it from Node: [docs/wasm.md](docs/
 
 ## Python
 
-The package `python/ricemath_optim_small` uses standard-library ctypes to call the C library in f64 and f32.
-It is not published and has no wheel. Setup and a checked example: [docs/python.md](docs/python.md).
+The package `python/pyrmoptimsmall` uses standard-library ctypes to call the C library in f64 and f32.
+The PyPI package is `pyrmoptimsmall`: a platform wheel with the C library inside (`pip install pyrmoptimsmall`). Setup and a checked example: [docs/python.md](docs/python.md).
 The dist `perl/` (`Math::RiceMath::OptimSmall`) uses FFI::Platypus to call the C library. It is not on CPAN. Setup and a checked example: [docs/perl.md](docs/perl.md).
 
 - MATLAB and Octave functions through a MEX gateway; not published. Setup, package and a checked example: [docs/matlab.md](docs/matlab.md).

@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
-import ricemath_optim_small as optim
+import pyrmoptimsmall as optim
 from test_replay import FUNCTIONS, compare_call, load_rows, native_math
 
 if TYPE_CHECKING:
