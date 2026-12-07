@@ -160,7 +160,7 @@ def native_math() -> ctypes.CDLL:
     library = directory / "callbacks"
     # The temporary directory must use the repository's selected Rust toolchain.
     sysroot = subprocess.run(
-        ["rustc", "--print", "sysroot"],
+        ["/usr/bin/env", "rustc", "--print", "sysroot"],
         capture_output=True,
         text=True,
         check=True,
@@ -171,7 +171,7 @@ def native_math() -> ctypes.CDLL:
             "/usr/bin/env",
             "nice",
             "-n10",
-            str(Path(sysroot) / "bin" / "rustc"),
+            "rustc",
             "--crate-type=cdylib",
             "--extern=libm=libm.rlib",
             "-ocallbacks",
@@ -182,6 +182,7 @@ def native_math() -> ctypes.CDLL:
         capture_output=True,
         check=True,
         cwd=directory,
+        env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
     )
     result = ctypes.CDLL(str(library))
     for name in ("exp",):
