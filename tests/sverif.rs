@@ -266,7 +266,7 @@ fn coupled<T: Float>(name: &str, p: T) -> [T; 4] {
             "jacobian_fd" => {
                 let mut base = [T::ZERO; 2];
                 residual(&x, &mut base);
-                jacobian_fd(residual, &mut x, &base, &mut out, &mut [T::ZERO; 2]).unwrap();
+                jacobian_fd(residual, &mut x, &base, &mut out, &mut [T::ZERO; 2]).unwrap()
             }
             _ => panic!("unknown coupled derivative {name}"),
         };
@@ -280,24 +280,21 @@ fn coupled<T: Float>(name: &str, p: T) -> [T; 4] {
     match name {
         "factor" => {
             l[1] = T::ZERO;
-            l
+            out = l;
         }
         "solve" => {
             let mut b = [T::ONE, -T::TWO];
             cholesky_solve(&l, 2, &mut b).unwrap();
-            [b[0], b[1], T::ZERO, T::ZERO]
+            out[..2].copy_from_slice(&b);
         }
-        "inverse" => {
-            cholesky_inverse(&l, 2, &mut out).unwrap();
-            out
-        }
+        "inverse" => cholesky_inverse(&l, 2, &mut out).unwrap(),
         "update" => {
             let mut v = [p.sqrt() / T::TWO, -p.sqrt() / T::from_f64(4.0)];
             cholesky_rank1_update(&mut l, 2, &mut v).unwrap();
             l[1] = T::ZERO;
-            l
+            out = l;
         }
-        "logdet" => [cholesky_logdet(&l, 2).unwrap(), T::ZERO, T::ZERO, T::ZERO],
+        "logdet" => out[0] = cholesky_logdet(&l, 2).unwrap(),
         "covariance" | "unscaled" => {
             let j = [p, T::TWO * p, T::TWO * p, -p, p, p];
             let mut work = [T::ZERO; 6];
@@ -306,18 +303,12 @@ fn coupled<T: Float>(name: &str, p: T) -> [T; 4] {
             } else {
                 covariance_unscaled(&j, 3, 2, &mut out, &mut work).unwrap();
             }
-            out
         }
-        "errors" => {
-            standard_errors(&a, 2, &mut out).unwrap();
-            out
-        }
-        "correlation" => {
-            correlation(&a, 2, &mut out).unwrap();
-            out
-        }
+        "errors" => standard_errors(&a, 2, &mut out).unwrap(),
+        "correlation" => correlation(&a, 2, &mut out).unwrap(),
         _ => panic!("unknown coupled function {name}"),
     }
+    out
 }
 
 fn table_intact(text: &str) -> bool {

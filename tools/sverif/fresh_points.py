@@ -10,7 +10,7 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -109,7 +109,7 @@ def matrix_crosscheck(fn: str, p: float, q: float, fo: ModuleType) -> tuple:
     return second, float(cross)
 
 
-def coupled_objective(x: Any, y: Any) -> Any:
+def coupled_objective(x: float, y: float) -> float:
     """Define the coupled polynomial independently of derivative formulas."""
     return 2 * x * x + x * y + 3 * y * y
 
@@ -135,8 +135,12 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         for slope in (0.0, -1.28125):
             a, b = mp.mpf(point), mp.mpf(slope)
             for fn in (
-                "gradient_fd gradient_richardson derivative_richardson jacobian_fd hessian_fd"
-            ).split():
+                "gradient_fd",
+                "gradient_richardson",
+                "derivative_richardson",
+                "jacobian_fd",
+                "hessian_fd",
+            ):
                 order = 2 if fn == "hessian_fd" else 1
                 oracle = mp.mpf(0) if order == 2 else b
                 second = mp.diff(lambda z, b=b: b * z, a, order, addprec=4096)
@@ -205,48 +209,48 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
             for index, values in enumerate(zip(oracle, second, np.array(cross).flat, strict=True)):
                 emit("coupled_" + name, scale, index, values, 128 * eps * abs(float(values[0])))
 
-    for point in (0.81640625,):
-        a, b = mp.mpf(point), mp.mpf("-0.421875")
-        gradient = [4 * a + b, a + 6 * b]
-        second_gradient = [
-            mp.diff(lambda z, b=b: coupled_objective(z, b), a),
-            mp.diff(lambda z, a=a: coupled_objective(a, z), b),
-        ]
-        families = {
-            "gradient_fd": (gradient, second_gradient),
-            "gradient_richardson": (gradient, second_gradient),
-            "jacobian_fd": (
-                [2, 1, 1, -3],
-                [
-                    mp.diff(f, (a, b), order)
-                    for f in (lambda x, y: 2 * x + y, lambda x, y: x - 3 * y)
-                    for order in ((1, 0), (0, 1))
-                ],
-            ),
-            "hessian_fd": (
-                [4, 1, 1, 6],
-                [
-                    mp.diff(coupled_objective, (a, b), order)
-                    for order in ((2, 0), (1, 1), (1, 1), (0, 2))
-                ],
-            ),
-        }
-        for name, (oracle, second) in families.items():
-            cross = {
-                "gradient_fd": np.array([[4, 1], [1, 6]]) @ [point, float(b)],
-                "gradient_richardson": np.array([[4, 1], [1, 6]]) @ [point, float(b)],
-                "jacobian_fd": [2, 1, 1, -3],
-                "hessian_fd": [4, 1, 1, 6],
-            }[name]
-            power = {"gradient_fd": 2 / 3}.get(name, 0.5)
-            for index, (o, check, x) in enumerate(zip(oracle, second, cross, strict=True)):
-                emit(
-                    "coupled_" + name,
-                    point,
-                    index,
-                    (o, check, x),
-                    64 * eps**power * max(1, abs(float(o))),
-                )
+    point = 0.81640625
+    a, b = mp.mpf(point), mp.mpf("-0.421875")
+    gradient = [4 * a + b, a + 6 * b]
+    second_gradient = [
+        mp.diff(lambda z, b=b: coupled_objective(z, b), a),
+        mp.diff(lambda z, a=a: coupled_objective(a, z), b),
+    ]
+    families = {
+        "gradient_fd": (gradient, second_gradient),
+        "gradient_richardson": (gradient, second_gradient),
+        "jacobian_fd": (
+            [2, 1, 1, -3],
+            [
+                mp.diff(f, (a, b), order)
+                for f in (lambda x, y: 2 * x + y, lambda x, y: x - 3 * y)
+                for order in ((1, 0), (0, 1))
+            ],
+        ),
+        "hessian_fd": (
+            [4, 1, 1, 6],
+            [
+                mp.diff(coupled_objective, (a, b), order)
+                for order in ((2, 0), (1, 1), (1, 1), (0, 2))
+            ],
+        ),
+    }
+    for name, (oracle, second) in families.items():
+        cross = {
+            "gradient_fd": np.array([[4, 1], [1, 6]]) @ [point, float(b)],
+            "gradient_richardson": np.array([[4, 1], [1, 6]]) @ [point, float(b)],
+            "jacobian_fd": [2, 1, 1, -3],
+            "hessian_fd": [4, 1, 1, 6],
+        }[name]
+        power = {"gradient_fd": 2 / 3}.get(name, 0.5)
+        for index, (o, check, x) in enumerate(zip(oracle, second, cross, strict=True)):
+            emit(
+                "coupled_" + name,
+                point,
+                index,
+                (o, check, x),
+                64 * eps**power * max(1, abs(float(o))),
+            )
     return rows
 
 
