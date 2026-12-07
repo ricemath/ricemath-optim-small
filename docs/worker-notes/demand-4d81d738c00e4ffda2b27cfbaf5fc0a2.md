@@ -3,3 +3,4 @@
 - Add exception classes in Rust equal to python/pyrmoptimsmall/_errors.py, map Error kinds to the same classes.
 - Root Cargo.toml: workspace exclude only. tools/gate.sh: pyo3 build + pytest step.
 - Tests: plain pytest in python/tests (project has no pytest-bdd; hand fix rule 0).
+- pyo3 crate written; clippy run with copied lints
