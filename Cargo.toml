@@ -13,10 +13,9 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
-    # Read by tests/doc_examples.rs (include_str! and the link check) and tests/validation_report.rs.
-    "/docs/guide/**", "/docs/metadata.toml", "/docs/validation-report.json",
-    # Run by tests/check_fn_docs.rs and tests/check_lints.rs.
-    "/tools/lint/check_fn_docs.py", "/tools/lint/check_lints.py",
+    # Left out: tests that check the repository (documents, tools), not the crate's functions.
+    "!/tests/check_fn_docs.rs", "!/tests/check_lints.rs", "!/tests/doc_examples.rs",
+    "!/tests/validation_report.rs",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false

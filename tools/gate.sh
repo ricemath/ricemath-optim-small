@@ -96,13 +96,7 @@ import tarfile
 import tempfile
 
 # Paths that Cargo.toml `include` adds outside src/, tests/ and examples/ (a "/" end is a folder).
-EXTRA = (
-    "docs/guide/",
-    "docs/metadata.toml",
-    "docs/validation-report.json",
-    "tools/lint/check_fn_docs.py",
-    "tools/lint/check_lints.py",
-)
+EXTRA = ()
 FILES = (
     "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
     "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
