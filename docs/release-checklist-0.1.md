@@ -128,15 +128,21 @@ Both `tests/fixtures/` and `tools/` are included. Fixture files total 138,311 by
 
 Output line of the gate step `crates.io package: file list and size` on this repository:
 
-    crates.io package: 87 files, archive 167736 bytes
+    crates.io package: 72 files, archive 145854 bytes
 
 Extra paths of the `include` list (outside `src/`, `tests/`, `examples/` and the release files):
+none (`EXTRA` in the gate step is empty). The test data under `tests/data/`, `tests/sverif/` and
+`tests/fixtures/` is already under `tests/`.
 
-- `docs/guide/` and `docs/metadata.toml`: read by `tests/doc_examples.rs` (`include_str!`; the
-  guide folder also by `readme_and_guide_links_resolve`).
-- `docs/validation-report.json`: read by `tests/validation_report.rs`.
-- `tools/lint/check_fn_docs.py`: run by `tests/check_fn_docs.rs`.
-- `tools/lint/check_lints.py`: run by `tests/check_lints.rs`.
+Left-out files (`!` entries at the end of `include`, owner decision 2026-12-07): these tests check
+the repository, not the crate's functions, and do not pass in the packed copy.
+
+- `tests/check_fn_docs.rs`: runs `tools/lint/check_fn_docs.py` on the repository.
+- `tests/check_lints.rs`: runs the lint check on the whole tree and reads the `[workspace]`
+  tables that cargo removes from the packed `Cargo.toml`.
+- `tests/doc_examples.rs`: reads `docs/guide/`, `docs/metadata.toml` and every link target of the
+  README (`PLAN.md`, `spec/`, `docs/*.md`).
+- `tests/validation_report.rs`: compares the report with `docs/validation-report.json`.
 
 Trusted publishing, owner steps after the first publish by hand:
 
@@ -149,19 +155,12 @@ Trusted publishing, owner steps after the first publish by hand:
 
 Proof (run once, not a gate step). Last line of `cargo package --allow-dirty --offline`:
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.79s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.21s
 
-Last line of `cargo test --offline --no-fail-fast` in a copy of
-`package/ricemath-optim-small-0.1.0/` (cargo target folder) in a temporary folder outside the
-repository (the folder was removed after the run):
+Last line of `cargo test --offline` in a copy of `package/ricemath-optim-small-0.1.0/` (cargo
+target folder) in a temporary folder outside the repository (the folder was removed after the
+run):
 
-    `--test doc_examples`
+    test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-(the line before it: `error: 2 targets failed:` and `--test check_lints`). Result: FAILED, an
-open point for the owner. All other tests pass in the copy. The two failing tests check the
-repository, not the crate: `given_repository_when_checked_then_accept_and_replay_unchanged`
-runs the lint check on the whole tree (every `.rs`, `.c`, `.go` and `.py` file, the
-`tools/lint/` texts, `.cargo/config.toml`, and the `[workspace]` tables that cargo removes from
-the packed `Cargo.toml`). `readme_and_guide_links_resolve` needs every link target of the README
-(`PLAN.md`, `spec/`, `docs/*.md`). Adding these paths would put the documents and tools in the
-package; the files of this row may not change those tests.
+Result: PASS. Every test target and the doc tests pass in the copy.
