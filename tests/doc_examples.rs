@@ -351,7 +351,10 @@ fn numerical_docs_state_precision_and_units() {
                 docs.push('\n');
             } else if line.starts_with("pub fn ") {
                 assert!(docs.contains("`f32`"), "{line}: arithmetic missing");
-                assert!(docs.contains("units"), "{line}: units missing");
+                assert!(
+                    docs.to_lowercase().contains("units"),
+                    "{line}: units missing"
+                );
                 docs.clear();
             } else if !line.starts_with("#[") {
                 docs.clear();

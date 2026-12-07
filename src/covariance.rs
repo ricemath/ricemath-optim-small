@@ -202,7 +202,7 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 ///
 /// # Usage
 ///
-/// Use after [`covariance_unscaled`] or [`covariance`]; supply the row-major `n` by `n` matrix and `n * n` output slots. The result is unitless.
+/// Use after [`covariance_unscaled`] or [`covariance`]; supply the row-major `n` by `n` matrix and `n * n` output slots. Output units are dimensionless.
 ///
 /// # Errors
 ///

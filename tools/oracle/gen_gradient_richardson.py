@@ -56,10 +56,11 @@ def table(precision: str) -> str:
         point = [mp.mpf(v) for v in rounded]
         oracle, cross, scales = [], [], []
         for j, coordinate in enumerate(point):
-            def component(value: mp.mpf, index: int = j) -> mp.mpf:
-                sample = point.copy()
+            def component(value: mp.mpf, index: int = j,
+                          base: list = point, problem: str = name) -> mp.mpf:
+                sample = base.copy()
                 sample[index] = value
-                return objective(name, sample)
+                return objective(problem, sample)
 
             derivative = mp.diff(component, coordinate)
             step = mp.mpf("1e-30")
