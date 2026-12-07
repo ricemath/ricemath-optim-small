@@ -146,3 +146,52 @@ fn replay_both_precisions() {
     replay::<f64>(include_str!("data/covariance_extras.tsv"));
     replay::<f32>(include_str!("data/covariance_extras_f32.tsv"));
 }
+
+fn correlation_scale_properties<T: Float>() {
+    let smallest = T::MIN_POSITIVE * T::EPSILON;
+    for (a, b, c) in [
+        (T::MAX, T::MAX, T::MAX * T::HALF),
+        (T::MIN_POSITIVE, T::MIN_POSITIVE, T::MIN_POSITIVE * T::HALF),
+        (smallest * T::TWO, smallest * T::TWO, smallest),
+        (T::MAX, smallest, T::MAX.sqrt() * smallest.sqrt() * T::HALF),
+    ] {
+        for sign in [T::ONE, -T::ONE] {
+            let mut out = [T::NAN; 5];
+            correlation(&[a, sign * c, sign * c, b], 2, &mut out).unwrap();
+            assert_eq!(out[0], T::ONE);
+            assert_eq!(out[3], T::ONE);
+            assert_eq!(out[1], out[2]);
+            assert!((out[1] - sign * T::HALF).abs() <= T::from_f64(8.0) * T::EPSILON);
+            assert!(out[4].is_nan());
+        }
+    }
+}
+
+#[test]
+fn correlation_extreme_and_mixed_scale_properties() {
+    correlation_scale_properties::<f64>();
+    correlation_scale_properties::<f32>();
+}
+
+fn correlation_invalid_diagonals<T: Float>() {
+    for d in [
+        T::ZERO,
+        -T::ZERO,
+        -T::ONE,
+        T::NAN,
+        T::INFINITY,
+        -T::INFINITY,
+    ] {
+        for cov in [[d, T::ZERO, T::ZERO, T::ONE], [T::ONE, T::ZERO, T::ZERO, d]] {
+            let mut out = [T::NAN; 5];
+            assert_eq!(name_of(correlation(&cov, 2, &mut out)), "cov");
+            assert!(out.iter().all(|v| v.is_nan()));
+        }
+    }
+}
+
+#[test]
+fn correlation_rejects_invalid_diagonals_before_writing() {
+    correlation_invalid_diagonals::<f64>();
+    correlation_invalid_diagonals::<f32>();
+}
