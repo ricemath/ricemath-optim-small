@@ -11,9 +11,9 @@ fn fresh_table_guard() {
     let text = include_str!("sverif/generated/fresh_points.tsv");
     let head = text.lines().next().unwrap();
     assert!(
-        head.contains("mpmath 1.4.1")
-            && head.contains("scipy 1.18.1")
-            && head.contains("numpy 2.5.5")
+        ["mpmath 1.4.1", "scipy 1.18.1", "numpy 2.5.5"]
+            .iter()
+            .all(|version| head.contains(version))
     );
     assert!(
         text.lines()
