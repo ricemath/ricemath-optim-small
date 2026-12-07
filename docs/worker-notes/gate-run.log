@@ -1347,3 +1347,26 @@ ok  	github.com/ricemath/ricemath-optim-small-rust/go/cgo	0.034s
 ?   	github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+265 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work)
+   Compiling ricemath-optim-small-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work/capi)
+    Finished `release` profile [optimized] target(s) in 8.47s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: build the module
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work)
+   Compiling ricemath-optim-small-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work/capi)
+   Compiling ricemath-optim-small-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-103619-a228d4b3f9934ad9a792c6737af73ea8/demand-c500aaa7e6b044d59a2d8f6f02db6a64-20261207-151725/work/wasm)
+    Finished `release` profile [optimized] target(s) in 11.54s
