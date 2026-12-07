@@ -48,7 +48,7 @@ type callbacks struct {
 // Each synchronous call owns its handle; no Go pointer is stored in C.
 func context(h *cgo.Handle) unsafe.Pointer { return unsafe.Pointer(h) }
 
-func callback(ctx unsafe.Pointer) callbacks { 
+func callback(ctx unsafe.Pointer) callbacks {
 	cb, ok := cgo.Handle(*(*uintptr)(ctx)).Value().(callbacks)
 	if !ok {
 		panic("optimsmallcgo: callback handle holds no callbacks")
