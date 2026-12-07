@@ -279,7 +279,7 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   cmp LICENSE-APACHE python/LICENSE-APACHE || fail "python/LICENSE-APACHE differs from LICENSE-APACHE"
   rm -rf target/wheels target/wheel-venv target/wheel-run python/build python/pyrmoptimsmall.egg-info
   mkdir -p target/wheels target/wheel-run
-  PIP_NO_INDEX=1 python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels python
+  PIP_NO_INDEX=1 python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
   rm -rf python/build python/pyrmoptimsmall.egg-info
   shopt -s nullglob
   wheels=(target/wheels/pyrmoptimsmall-0.1.0-py3-none-*.whl)
