@@ -76,6 +76,10 @@ fn run<T: Float>(name: &str, p: T, q: T) -> T {
     let options = options::<T>();
     let f = |x: T| (x - p) * (x - p);
     let mut out = [p; 4];
+    if let Some(function) = name.strip_prefix("sweep_") {
+        let index = q.to_f64().to_string().parse::<usize>().unwrap();
+        return optimizer_sweep(function, p)[index];
+    }
     if let Some(function) = name.strip_prefix("boundary_") {
         return boundary(function, p, q);
     }
@@ -348,4 +352,86 @@ const SWEEP_GROUPS: &str = "sweep_golden sweep_brent_min sweep_bracket_min
 #[test]
 fn fresh_optimizer_groups_present() {
     require_groups(include_str!("sverif/generated/fresh_points.tsv"), SWEEP_GROUPS);
+}
+
+fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
+    use ricemath_optim_small::{bracket_min, brent_min, golden, lm::*, nelder_mead::*, powell::*};
+    let c = |v| T::from_f64(v);
+    let center = c(0.371_093_75) + regime * c(0.218_75);
+    let o = options::<T>();
+    if matches!(name, "golden" | "brent_min" | "bracket_min") {
+        let f = |x: T| {
+            let d = x - center;
+            if regime == T::ONE {
+                c(3.0) + d * d + d * d * d * d / c(8.0)
+            } else {
+                d * d + regime * c(8.0)
+            }
+        };
+        if name == "bracket_min" {
+            let b = bracket_min(f, center - c(1.75), center - c(0.75), &o).unwrap();
+            assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
+            assert!(b.fb <= b.fa && b.fb <= b.fc);
+            assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
+            assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
+            return [T::ZERO; 3];
+        }
+        let result = if name == "golden" {
+            golden(f, center - T::TWO, center + T::TWO, &o)
+        } else {
+            brent_min(f, center - T::TWO, center + T::TWO, &o)
+        }
+        .unwrap();
+        assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
+        assert_eq!(result.value, f(result.x));
+        return [result.x, result.value, T::ZERO];
+    }
+    let a = [[T::ONE, T::TWO], [T::TWO, -T::ONE], [T::ONE, -T::ONE], [T::ONE, T::ONE]];
+    let noise = [c(0.125), c(-0.1875), c(0.25), c(1.5)];
+    let residual = |x: &[T], r: &mut [T]| {
+        for ((r, row), e) in r.iter_mut().zip(a).zip(noise) {
+            *r = row[0] * (x[0] - center) + row[1] * (x[1] + c(0.421_875)) - e;
+        }
+    };
+    let jac = |_: &[T], j: &mut [T]| {
+        for (out, row) in j.chunks_exact_mut(2).zip(a) {
+            out.copy_from_slice(&row);
+        }
+    };
+    let (lo, hi) = ([center - T::TWO, c(-3.0)], [center - c(0.5), c(3.0)]);
+    let bounded = name.ends_with("bounded");
+    let mut x = [center - c(1.25), c(0.75)];
+    let f = |v: &[T]| {
+        if bounded {
+            assert!(v.iter().zip(lo).zip(hi).all(|((&v, l), h)| v >= l && v <= h));
+        }
+        let mut r = [T::ZERO; 4];
+        residual(v, &mut r);
+        r.iter().fold(T::ZERO, |s, &r| s + r * r) / T::TWO
+    };
+    let mut w = [T::ZERO; 128];
+    let weight = if regime == T::ZERO { c(0.0625) } else if regime == T::ONE { T::ONE } else { c(16.0) };
+    let weights = [weight, T::TWO * weight, c(0.5) * weight, weight];
+    let result = match name {
+        "nelder_mead" => nelder_mead(f, &mut x, &o, &mut w),
+        "powell" => powell(f, &mut x, &o, &mut w),
+        "nelder_mead_bounded" => nelder_mead_bounded(f, &mut x, &lo, &hi, &o, &mut w),
+        "powell_bounded" => powell_bounded(f, &mut x, &lo, &hi, &o, &mut w),
+        "lm" => levenberg_marquardt(residual, jac, &mut x, 4, &o, &mut w),
+        "lm_fd" => levenberg_marquardt_fd(residual, &mut x, 4, &o, &mut w),
+        "lm_weighted" => levenberg_marquardt_weighted(residual, jac, &weights, &mut x, 4, &o, &mut w),
+        _ => {
+            let loss = match name {
+                "lm_linear" => Loss::Linear,
+                "lm_soft_l1" => Loss::SoftL1,
+                "lm_huber" => Loss::Huber,
+                "lm_cauchy" => Loss::Cauchy,
+                "lm_arctan" => Loss::Arctan,
+                _ => panic!("unknown optimizer {name}"),
+            };
+            levenberg_marquardt_robust(residual, jac, loss, c(0.5) + regime * c(0.75), &mut x, 4, &o, &mut w)
+        }
+    }.unwrap();
+    assert!(result.value.is_finite() && result.value > T::ZERO);
+    [x[0], x[1], result.value]
 }
