@@ -65,8 +65,8 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
     eps = float(np.finfo(dtype).eps)
     rows = []
 
-    def emit(name: str, p: float, q: float, oracle: object,
-             second: object, cross: object, bound: float) -> None:
+    def emit(name: str, p: float, q: float, values: tuple, bound: float) -> None:
+        oracle, second, cross = values
         assert abs(oracle - second) <= mp.mpf("1e-60") * max(1, abs(oracle))
         assert abs(float(oracle) - float(cross)) <= 64 * eps * max(1, abs(float(oracle)))
         rows.append([name, precision, *[format(float(v), ".17g")
@@ -86,13 +86,13 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 cross = np.polynomial.Polynomial([0, slope]).deriv(order)(point)
                 power = 2 / 3 if fn == "gradient_fd" else 0.5
                 bound = 32 * eps**power * max(1, abs(slope))
-                emit("boundary_" + fn, point, slope, oracle, second, cross, bound)
+                emit("boundary_" + fn, point, slope, (oracle, second, cross), bound)
 
     for scale in (2.0**-40, 1.0, 2.0**40):
         a = mp.matrix([[4, 1], [1, 3]]) * scale
         j = mp.matrix([[1, 2], [2, -1], [1, 1]]) * scale
         inv = mp.matrix([[3, -1], [-1, 4]]) / (11 * mp.mpf(scale))
-        l = mp.matrix([[2, 0], [mp.mpf("0.5"), mp.sqrt(11)/2]]) * mp.sqrt(scale)
+        factor = mp.matrix([[2, 0], [mp.mpf("0.5"), mp.sqrt(11)/2]]) * mp.sqrt(scale)
         v = mp.matrix([mp.sqrt(scale)/2, -mp.sqrt(scale)/4])
         updated = a + v*v.T
         na, nj = np.array(a.tolist(), dtype=float), np.array(j.tolist(), dtype=float)
@@ -105,11 +105,14 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
         cov = mp.matrix([[normal[1, 1], -normal[0, 1]],
                          [-normal[0, 1], normal[0, 0]]]) / det
         families = {
-            "factor": (l, mp.cholesky(a), np.linalg.cholesky(na)),
+            "factor": (factor, mp.cholesky(a), np.linalg.cholesky(na)),
             "solve": (inv*mp.matrix([1, -2]), mp.lu_solve(a, mp.matrix([1, -2])),
                       np.linalg.solve(na, [1, -2])),
             "inverse": (inv, mp.inverse(a), np.linalg.inv(na)),
-            "update": (mp.cholesky(updated), mp.cholesky(updated),
+            "update": (mp.matrix([[mp.sqrt(updated[0, 0]), 0],
+                                  [updated[1, 0]/mp.sqrt(updated[0, 0]),
+                                   mp.sqrt(mp.det(updated)/updated[0, 0])]]),
+                       mp.cholesky(updated),
                        np.linalg.cholesky(na + np.outer(nv, nv))),
             "logdet": ([mp.log(11*mp.mpf(scale)**2)], [mp.log(mp.det(a))],
                        [np.linalg.slogdet(na)[1]]),
@@ -128,7 +131,7 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                                                      strict=True)):
                 # Component-relative exploratory envelope, not a spec-bound replacement.
                 bound = 128 * eps * abs(float(o))
-                emit("coupled_" + name, scale, index, o, check, x, bound)
+                emit("coupled_" + name, scale, index, (o, check, x), bound)
         assert scipy.__version__ == "1.18.1"
     return rows
 
