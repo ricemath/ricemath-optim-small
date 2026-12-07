@@ -30,7 +30,15 @@ const KIND_NAMES: [&str; 8] = [
 const SAMPLE_INPUTS: [&str; 7] = ["f", "ctx", "a", "b", "options", "out", "detail"];
 
 /// The option names that the C library reports at the `options` argument.
-const OPTIONS: [&str; 7] = ["xtol_abs", "xtol_rel", "ftol_abs", "ftol_rel", "gtol", "max_iter", "max_evals"];
+const OPTIONS: [&str; 7] = [
+    "xtol_abs",
+    "xtol_rel",
+    "ftol_abs",
+    "ftol_rel",
+    "gtol",
+    "max_iter",
+    "max_evals",
+];
 
 /// A C failure: encoded status (kind in the low byte, input position + 1 above it), field name,
 /// reason, and the found and index detail numbers when set.
@@ -40,8 +48,15 @@ type Fault<'a> = (i32, &'a str, &'a str, Option<u64>, Option<u64>);
 fn fault_of<T>(e: &Error<T>, inputs: &[&str]) -> Fault<'static> {
     match e {
         Error::InvalidInput { name, reason } => {
-            let at = if OPTIONS.contains(name) { "options" } else { name };
-            let k = inputs.iter().position(|&s| s == at).and_then(|k| i32::try_from(k).ok());
+            let at = if OPTIONS.contains(name) {
+                "options"
+            } else {
+                name
+            };
+            let k = inputs
+                .iter()
+                .position(|&s| s == at)
+                .and_then(|k| i32::try_from(k).ok());
             let status = k.map_or(1, |k| (k + 1) * 256 + 1);
             (status, name, reason, None, None)
         }
@@ -112,7 +127,12 @@ fn raise_status(m: &Bound<'_, PyModule>, status: i32, field: &str, reason: &str)
 }
 
 /// Makes one exception class with `type(name, bases, {"__doc__": doc, "__module__": ...})`.
-fn class<'p>(py: Python<'p>, name: &str, bases: &Bound<'p, PyTuple>, doc: &str) -> PyResult<Bound<'p, PyAny>> {
+fn class<'p>(
+    py: Python<'p>,
+    name: &str,
+    bases: &Bound<'p, PyTuple>,
+    doc: &str,
+) -> PyResult<Bound<'p, PyAny>> {
     let namespace = PyDict::new(py);
     namespace.set_item("__doc__", doc)?;
     namespace.set_item("__module__", "pyrmoptimsmall._native_pyo3")?;
@@ -149,7 +169,8 @@ mod tests {
 
     #[test]
     fn encodes_like_the_c_library() {
-        let status = |name| fault_of::<f64>(&Error::InvalidInput { name, reason: "r" }, &SAMPLE_INPUTS).0;
+        let status =
+            |name| fault_of::<f64>(&Error::InvalidInput { name, reason: "r" }, &SAMPLE_INPUTS).0;
         assert_eq!([status("a"), status("zz"), status("gtol")], [769, 1, 1281]);
         let e: Error<f64> = Error::NotPositiveDefinite { column: 3 };
         assert_eq!(fault_of(&e, &SAMPLE_INPUTS).4, Some(3));
