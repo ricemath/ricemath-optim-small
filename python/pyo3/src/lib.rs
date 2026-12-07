@@ -29,6 +29,9 @@ const KIND_NAMES: [&str; 8] = [
 /// The C argument names of a scalar export; the samples name them.
 const SAMPLE_INPUTS: [&str; 7] = ["f", "ctx", "a", "b", "options", "out", "detail"];
 
+/// The option names that the C library reports at the `options` argument.
+const OPTIONS: [&str; 7] = ["xtol_abs", "xtol_rel", "ftol_abs", "ftol_rel", "gtol", "max_iter", "max_evals"];
+
 /// A C failure: encoded status (kind in the low byte, input position + 1 above it), field name,
 /// reason, and the found and index detail numbers when set.
 type Fault<'a> = (i32, &'a str, &'a str, Option<u64>, Option<u64>);
@@ -37,21 +40,9 @@ type Fault<'a> = (i32, &'a str, &'a str, Option<u64>, Option<u64>);
 fn fault_of<T>(e: &Error<T>, inputs: &[&str]) -> Fault<'static> {
     match e {
         Error::InvalidInput { name, reason } => {
-            let option = matches!(
-                *name,
-                "xtol_abs"
-                    | "xtol_rel"
-                    | "ftol_abs"
-                    | "ftol_rel"
-                    | "gtol"
-                    | "max_iter"
-                    | "max_evals"
-            );
-            let at = if option { "options" } else { name };
-            let k = inputs.iter().position(|&s| s == at);
-            let status = k
-                .and_then(|k| i32::try_from(k).ok())
-                .map_or(1, |k| (k + 1) * 256 + 1);
+            let at = if OPTIONS.contains(name) { "options" } else { name };
+            let k = inputs.iter().position(|&s| s == at).and_then(|k| i32::try_from(k).ok());
+            let status = k.map_or(1, |k| (k + 1) * 256 + 1);
             (status, name, reason, None, None)
         }
         Error::NonFiniteValue { evaluations } => (2, "", "", Some(u64::from(*evaluations)), None),
@@ -78,12 +69,10 @@ fn exception(module: &Bound<'_, PyModule>, fault: Fault<'_>) -> PyResult<PyErr> 
     error.setattr("name", field)?;
     error.setattr("reason", reason)?;
     error.setattr("position", (status >= 256).then_some((status >> 8) - 1))?;
-    let numbers = [("expected", None), ("found", found), ("index", index)];
-    for (name, value) in numbers
-        .into_iter()
-        .chain([("expected_value", None), ("found_value", None)])
-    {
-        error.setattr(name, value)?;
+    error.setattr("found", found)?;
+    error.setattr("index", index)?;
+    for name in ["expected", "expected_value", "found_value"] {
+        error.setattr(name, None::<u64>)?;
     }
     Ok(PyErr::from_value(error))
 }
@@ -115,25 +104,15 @@ fn raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> {
 /// Raises the Python error of a C status with no crate error (null pointer, panic, unknown).
 #[pyfunction]
 #[pyo3(pass_module)]
-fn raise_status(
-    module: &Bound<'_, PyModule>,
-    status: i32,
-    field: &str,
-    reason: &str,
-) -> PyResult<()> {
+fn raise_status(m: &Bound<'_, PyModule>, status: i32, field: &str, reason: &str) -> PyResult<()> {
     if status == 0 {
         return Ok(());
     }
-    Err(exception(module, (status, field, reason, None, None))?)
+    Err(exception(m, (status, field, reason, None, None))?)
 }
 
 /// Makes one exception class with `type(name, bases, {"__doc__": doc, "__module__": ...})`.
-fn class<'py>(
-    py: Python<'py>,
-    name: &str,
-    bases: &Bound<'py, PyTuple>,
-    doc: &str,
-) -> PyResult<Bound<'py, PyAny>> {
+fn class<'p>(py: Python<'p>, name: &str, bases: &Bound<'p, PyTuple>, doc: &str) -> PyResult<Bound<'p, PyAny>> {
     let namespace = PyDict::new(py);
     namespace.set_item("__doc__", doc)?;
     namespace.set_item("__module__", "pyrmoptimsmall._native_pyo3")?;
@@ -146,12 +125,8 @@ fn class<'py>(
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let doc = "A C call failed; `status` is the encoded code, `detail` the C detail struct.";
-    let root = class(
-        py,
-        "OptimSmallError",
-        &PyTuple::new(py, [py.get_type::<PyException>()])?,
-        doc,
-    )?;
+    let bases = PyTuple::new(py, [py.get_type::<PyException>()])?;
+    let root = class(py, "OptimSmallError", &bases, doc)?;
     module.add("OptimSmallError", &root)?;
     let builtins = PyModule::import(py, "builtins")?;
     let classes = PyDict::new(py);
@@ -174,28 +149,8 @@ mod tests {
 
     #[test]
     fn encodes_like_the_c_library() {
-        let status = |e: Error<f64>| fault_of(&e, &SAMPLE_INPUTS).0;
-        assert_eq!(
-            status(Error::InvalidInput {
-                name: "a",
-                reason: "r"
-            }),
-            769
-        );
-        assert_eq!(
-            status(Error::InvalidInput {
-                name: "zz",
-                reason: "r"
-            }),
-            1
-        );
-        assert_eq!(
-            status(Error::InvalidInput {
-                name: "gtol",
-                reason: "r"
-            }),
-            1281
-        );
+        let status = |name| fault_of::<f64>(&Error::InvalidInput { name, reason: "r" }, &SAMPLE_INPUTS).0;
+        assert_eq!([status("a"), status("zz"), status("gtol")], [769, 1, 1281]);
         let e: Error<f64> = Error::NotPositiveDefinite { column: 3 };
         assert_eq!(fault_of(&e, &SAMPLE_INPUTS).4, Some(3));
     }
