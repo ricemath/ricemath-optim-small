@@ -5,3 +5,4 @@
 - Tests: plain pytest in python/tests (project has no pytest-bdd; hand fix rule 0).
 - pyo3 crate written; clippy run with copied lints
 - tests written, 17 pass; ruff fixed; next: full gate
+- removed noqa comments (check_lints forbids them); rerunning gate
