@@ -460,14 +460,18 @@ def weighted_jacobian(name: str, values: tuple[float, ...], out: list[float]) ->
 @pytest.mark.parametrize("single", [False, True], ids=["f64", "f32"])
 @pytest.mark.parametrize("name", ["nelder_mead_bounded", "powell_bounded"])
 def test_bounded_extensions_replay_oracle(name: str, *, single: bool) -> None:
-    """Given generated bounded rows, when replayed, then fits meet the oracle and errors carry names."""
+    """Given bounded rows, when replayed, then fits meet bounds and errors name fields."""
     suffix = "_f32" if single else ""
     function = getattr(optim, name + suffix)
     fits = errors = 0
-    for row in data_rows(name.replace("nelder_mead", "nm").replace("_bounded", "") + "_bounded", single=single):
+    for row in data_rows(
+        name.replace("nelder_mead", "nm").replace("_bounded", "") + "_bounded", single=single
+    ):
         x = numbers(row["x0"])
         lower, upper = numbers(row["lower"]), numbers(row["upper"])
-        work_len = (optim.nelder_mead_work_len if name.startswith("nelder") else optim.powell_work_len)(len(x))
+        work_len = (
+            optim.nelder_mead_work_len if name.startswith("nelder") else optim.powell_work_len
+        )(len(x))
         call = [
             functools.partial(objective, problem=row["problem"], single=single),
             x,
@@ -486,11 +490,9 @@ def test_bounded_extensions_replay_oracle(name: str, *, single: bool) -> None:
         evals = int(row["evals"])
         assert fit.evaluations <= max(2 * evals, evals + 30), row
         assert all(lo <= v <= hi for v, lo, hi in zip(x, lower, upper, strict=True))
-        actual = {"x": lambda: x[int(row["index"])], "f": lambda: fit.value}.get(
-            row["variant"], lambda: float(fit.evaluations)
-        )()
         if row["variant"] == "evaluations":
             continue
+        actual = x[int(row["index"])] if row["variant"] == "x" else fit.value
         check_value(f"{name} {row['problem']} {row['variant']}", actual, row)
         fits += 1
     assert fits > 0
@@ -499,8 +501,10 @@ def test_bounded_extensions_replay_oracle(name: str, *, single: bool) -> None:
 
 @pytest.mark.parametrize("single", [False, True], ids=["f64", "f32"])
 def test_weighted_extension_replays_oracle(*, single: bool) -> None:
-    """Given generated weighted rows, when replayed, then fits meet the oracle and bad weights fail."""
-    function = optim.levenberg_marquardt_weighted_f32 if single else optim.levenberg_marquardt_weighted
+    """Given weighted rows, when replayed, then fits meet bounds and bad weights fail."""
+    function = (
+        optim.levenberg_marquardt_weighted_f32 if single else optim.levenberg_marquardt_weighted
+    )
     fits = errors = 0
     for row in data_rows("lm_weighted", single=single):
         x = numbers(row["x0"])
@@ -536,7 +540,7 @@ def test_weighted_extension_replays_oracle(*, single: bool) -> None:
 
 @pytest.mark.parametrize("single", [False, True], ids=["f64", "f32"])
 def test_robust_extension_replays_oracle(*, single: bool) -> None:
-    """Given generated robust rows, when replayed, then each loss meets the oracle and f_scale errors name f_scale."""
+    """Given robust rows, when replayed, then losses meet bounds and errors name f_scale."""
     function = optim.levenberg_marquardt_robust_f32 if single else optim.levenberg_marquardt_robust
     fits = errors = 0
     for row in data_rows("lm_robust", single=single):
@@ -550,7 +554,13 @@ def test_robust_extension_replays_oracle(*, single: bool) -> None:
         options = dataclasses.replace(base, xtol_abs=tol, xtol_rel=tol, ftol_rel=tol)
         outliers = row["outliers"] == "2"
 
-        def res(values: tuple[float, ...], out: list[float], *, problem: str = problem, outliers: bool = outliers) -> None:
+        def res(
+            values: tuple[float, ...],
+            out: list[float],
+            *,
+            problem: str = problem,
+            outliers: bool = outliers,
+        ) -> None:
             residual(values, out, problem=problem, single=single)
             if outliers:
                 out[1] -= 2.0
