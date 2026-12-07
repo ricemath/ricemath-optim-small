@@ -893,3 +893,399 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 == cargo test --no-default-features (no_std mode on the host)
    Compiling ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.03s
+     Running unittests src/lib.rs (target/debug/build/ricemath-optim-small/2dd9271f55a35690/out/ricemath_optim_small-2dd9271f55a35690)
+
+running 22 tests
+test brent::tests::first_rejected_trial_replaces_duplicate_interpolation_point ... ok
+test brent::tests::exact_endpoint_safety_distance_keeps_parabolic_direction ... ok
+test brent::tests::midpoint_ties_choose_negative_safety_and_golden_steps ... ok
+test brent::tests::parabolic_step_equal_to_half_previous_step_is_rejected ... ok
+test brent::tests::parabolic_vertex_on_either_endpoint_is_rejected ... ok
+test brent::tests::previous_step_equal_to_tolerance_uses_golden_step ... ok
+test brent::tests::rounded_trial_equal_to_current_point_updates_the_prescribed_side ... ok
+test error::tests::checks ... ok
+test float::tests::conversion_handles_overflow_zero_and_nonfinite_values ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::libm_functions_are_used ... ok
+test golden::tests::finds_the_vertex_of_a_parabola ... ok
+test golden::tests::input_errors ... ok
+test golden::tests::zero_tolerance_ends_without_progress ... ok
+test nelder_mead::tests::equal_expansion_value_keeps_reflected_point ... ok
+test nelder_mead::tests::failed_contraction_shrinks_toward_nonzero_best_and_counts_calls ... ok
+test nelder_mead::tests::ranking_keeps_first_best_and_first_second_worst ... ok
+test options::tests::defaults ... ok
+test float::tests::conversion_rounds_midpoints_and_their_neighbours ... ok
+test options::tests::validate ... ok
+test outcome::tests::non_finite_values_count_as_infinity ... ok
+test tests::version_is_set ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bracket.rs (target/debug/build/ricemath-optim-small/3973619d9b43ae6e/out/bracket-3973619d9b43ae6e)
+
+running 5 tests
+test falling_line_hits_the_evaluation_limit ... ok
+test nan_at_the_first_start_point ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test uphill_start_is_swapped ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/brent.rs (target/debug/build/ricemath-optim-small/543a09e23f5c4e3c/out/brent-543a09e23f5c4e3c)
+
+running 6 tests
+test equal_endpoints_are_invalid_before_evaluation ... ok
+test interval_order_does_not_matter ... ok
+test nan_trial_values_count_as_infinity ... ok
+test replay_f32 ... ok
+test fewer_evaluations_than_golden_over_fixture_value_rows ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/check_fn_docs.rs (target/debug/build/ricemath-optim-small/cf970017eb61deda/out/check_fn_docs-cf970017eb61deda)
+
+running 6 tests
+test given_comment_and_string_lookalikes_when_checked_then_ignore ... ok
+test given_crate_when_checked_then_accept ... ok
+test given_documented_functions_when_checked_then_accept ... ok
+test given_example_headings_when_not_sections_then_reject ... ok
+test given_missing_sections_when_checked_then_report_file_line_and_sections ... ok
+test given_result_return_when_errors_missing_then_reject ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/check_lints.rs (target/debug/build/ricemath-optim-small/559f1ad160e1487c/out/check_lints-559f1ad160e1487c)
+
+running 3 tests
+test given_excluded_directories_when_scanned_then_ignore_their_exceptions ... ok
+test given_conditional_exceptions_when_counted_then_require_reason_and_baseline ... ok
+test given_repository_when_checked_then_accept_and_replay_unchanged ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/cholesky_extras.rs (target/debug/build/ricemath-optim-small/39d705f5c66e7936/out/cholesky_extras-39d705f5c66e7936)
+
+running 1 test
+test replay_both_precisions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/covariance.rs (target/debug/build/ricemath-optim-small/03aba6a9e3b1ca64/out/covariance-03aba6a9e3b1ca64)
+
+running 5 tests
+test input_order_and_unchanged_buffers ... ok
+test replay_f32 ... ok
+test scalar_variance_zero_cost_and_zero_column ... ok
+test symmetry_and_normal_equation_identity ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/covariance_extras.rs (target/debug/build/ricemath-optim-small/7a7c28a2e90ea890/out/covariance_extras-7a7c28a2e90ea890)
+
+running 3 tests
+test correlation_rejects_invalid_diagonals_before_writing ... ok
+test correlation_extreme_and_mixed_scale_properties ... ok
+test replay_both_precisions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/diff.rs (target/debug/build/ricemath-optim-small/4d18e321f1472695/out/diff-4d18e321f1472695)
+
+running 5 tests
+test polynomial_gradient ... ok
+test linear_jacobian ... ok
+test replay_f32 ... ok
+test restoration_on_success_and_nonfinite_values ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-optim-small/216ed4d28ffa9cfb/out/doc_examples-216ed4d28ffa9cfb)
+
+running 15 tests
+test compute_finite_difference_derivatives_block_1 ... ok
+test compute_parameter_covariance_block_1 ... ok
+test fit_nonlinear_least_squares_block_1 ... ok
+test guide_index_covers_every_task_group ... ok
+test minimize_scalar_function_block_1 ... ok
+test minimize_without_derivatives_block_1 ... ok
+test numerical_docs_state_precision_and_units ... ok
+test package_description_fits_search_results ... ok
+test readme_and_guide_links_resolve ... ok
+test readme_block_1 ... ok
+test readme_scalar_example_replays_reference_cases ... ok
+test readme_structure_and_root_function_index ... ok
+test search_metadata_limits_and_terms ... ok
+test solve_positive_definite_system_block_1 ... ok
+test guide_pages_have_contracts_and_tested_blocks ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden.rs (target/debug/build/ricemath-optim-small/f8ce7187c4e654c3/out/golden-f8ce7187c4e654c3)
+
+running 5 tests
+test edge_minimum_and_nan_values ... ok
+test evaluation_limit_gives_the_best_point ... ok
+test interval_order_and_evaluation_count ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/gradient_richardson.rs (target/debug/build/ricemath-optim-small/a0626fd6221e2303/out/gradient_richardson-a0626fd6221e2303)
+
+running 5 tests
+test cubic_gradient_count_and_restore ... ok
+test invalid_inputs_are_rejected_before_calls ... ok
+test replay_oracle_tables ... ok
+test scalar_derivative_and_nonfinite_sample ... ok
+test common_reference_problems_replay ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/hessian_fd.rs (target/debug/build/ricemath-optim-small/a81378f976c6b311/out/hessian_fd-a81378f976c6b311)
+
+running 1 test
+test replay_both_precisions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/linalg.rs (target/debug/build/ricemath-optim-small/e5577d40a53a32fa/out/linalg-e5577d40a53a32fa)
+
+running 8 tests
+test identity_leaves_the_right_hand_side ... ok
+test exact_three_by_three ... ok
+test input_errors ... ok
+test not_positive_definite ... ok
+test replay_f32 ... ok
+test sample_factor_and_solve_f32 ... ok
+test sample_factor_and_solve_f64 ... ok
+test replay_f64 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/lm.rs (target/debug/build/ricemath-optim-small/521d15fbd7374326/out/lm-521d15fbd7374326)
+
+running 5 tests
+test non_finite_trials_keep_the_start_point ... ok
+test replay_f32 ... ok
+test rosen_ls_reaches_the_minimum_without_raising_the_cost ... ok
+test work_len_counts_the_eight_blocks ... ok
+test replay_f64 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/lm_robust.rs (target/debug/build/ricemath-optim-small/6fc9e1858e9f0263/out/lm_robust-6fc9e1858e9f0263)
+
+running 1 test
+test shared_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/lm_weighted.rs (target/debug/build/ricemath-optim-small/33dbca94b94c58de/out/lm_weighted-33dbca94b94c58de)
+
+running 2 tests
+test oracle_rows_f32 ... ok
+test oracle_rows_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_1_lm.rs (target/debug/build/ricemath-optim-small/d3e1697710b0c6ce/out/mutants_1_lm-d3e1697710b0c6ce)
+
+running 8 tests
+test failed_factorization_with_zero_damping_stays_failed ... ok
+test accepted_steps_each_add_one_jacobian ... ok
+test robust_pass_limit_and_call_counts ... ok
+test robust_evaluation_budget ... ok
+test robust_work_length_boundary ... ok
+test start_at_gradient_zero_counts_the_jacobian_calls ... ok
+test zero_gain_step_is_rejected ... ok
+test robust_tolerance_thresholds ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/mutants_2_brent_powell.rs (target/debug/build/ricemath-optim-small/0e3a8358e9b6e549/out/mutants_2_brent_powell-0e3a8358e9b6e549)
+
+running 9 tests
+test hessian_samples_both_sides_in_prescribed_order ... ok
+test powell_equal_decreases_replace_first_direction ... ok
+test powell_extrapolation_uses_squared_value_decrease ... ok
+test powell_line_budget_is_independent_of_outer_iteration_limit ... ok
+test powell_relative_value_tolerance_adds_both_magnitudes ... ok
+test powell_zero_extrapolation_test_does_not_replace_direction ... ok
+test simplex_initial_vertex_may_land_exactly_on_upper_bound ... ok
+test simplex_shrink_evaluation_total_matches_callback_count ... ok
+test bracket_equal_values_preserve_direction_and_count ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_3_diff_lm.rs (target/debug/build/ricemath-optim-small/052dd319ad3098b6/out/mutants_3_diff_lm-052dd319ad3098b6)
+
+running 10 tests
+test cholesky_preserves_complete_surplus_rows ... ok
+test failed_lm_factorization_updates_damping_before_retry ... ok
+test golden_accepts_one_finite_initial_value_on_either_side ... ok
+test richardson_rejects_each_single_nonfinite_sample_and_restores_bits ... ok
+test robust_pass_limit_is_checked_at_equality ... ok
+test robust_workspace_exact_length_is_accepted ... ok
+test scalar_richardson_quintic_at_zero_and_nonunit_scale ... ok
+test scalar_richardson_samples_scale_with_coordinate_units ... ok
+test zero_variance_has_zero_standard_error_with_its_sign ... ok
+test fixture_replay_cholesky ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_4_powell.rs (target/debug/build/ricemath-optim-small/0b480bb47be9dd93/out/mutants_4_powell-0b480bb47be9dd93)
+
+running 2 tests
+test equal_extrapolation_does_not_start_an_extra_line_search ... ok
+test replay_powell_reference_values ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/nelder_mead.rs (target/debug/build/ricemath-optim-small/53d9727664957662/out/nelder_mead-53d9727664957662)
+
+running 6 tests
+test evaluation_limit_keeps_the_best_vertex ... ok
+test nan_past_three_counts_as_infinity ... ok
+test replay_f32 ... ok
+test rosenbrock_from_the_standard_start ... ok
+test work_length ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/nm_bounded.rs (target/debug/build/ricemath-optim-small/27c58aac68d8132e/out/nm_bounded-27c58aac68d8132e)
+
+running 2 tests
+test inactive_box_matches ... ok
+test replay_both_precisions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/powell.rs (target/debug/build/ricemath-optim-small/80b77bdeef9192b5/out/powell-80b77bdeef9192b5)
+
+running 6 tests
+test evaluation_limit ... ok
+test booth_from_the_origin ... ok
+test replay_f32 ... ok
+test value_not_above_start ... ok
+test work_length ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/powell_bounded.rs (target/debug/build/ricemath-optim-small/46f032f18dee6df5/out/powell_bounded-46f032f18dee6df5)
+
+running 2 tests
+test replay_both_precisions ... ok
+test inactive_box_matches ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/problems.rs (target/debug/build/ricemath-optim-small/f61ee414d6b6ba67/out/problems-f61ee414d6b6ba67)
+
+running 2 tests
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-optim-small/14e6f7fd8c17d03e/out/replay_guard-14e6f7fd8c17d03e)
+
+running 7 tests
+test exact_data_passes_every_function_f32 ... ok
+test rejects_a_minimizer_off_by_a_small_factor - should panic ... ok
+test exact_data_passes_every_function_f64 ... ok
+test rejects_a_wrong_error_name - should panic ... ok
+test rejects_an_f32_problem_value_off_in_the_last_bits - should panic ... ok
+test rejects_too_many_evaluations - should panic ... ok
+test rejects_nelder_mead_values_off_by_ten_percent - should panic ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-optim-small/bcd4b30f5b2ad012/out/sverif-bcd4b30f5b2ad012)
+
+running 9 tests
+test fixture_route_guard ... ok
+test fresh_boundary_groups_present ... ok
+test fresh_oracle_both_types ... ok
+test fresh_table_guard ... ok
+test fresh_table_rejects_mutations ... ok
+test sverif_f1_correlation_f32 ... ok
+test sverif_f1_correlation_large_diagonals ... ok
+test sweep_rows_present_and_pass_in_both_types ... ok
+test external_crate_cannot_implement_float ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/validation_report.rs (target/debug/build/ricemath-optim-small/dbb80389e5e01635/out/validation_report-dbb80389e5e01635)
+
+running 1 test
+test report_equals_the_committed_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+   Doc-tests ricemath_optim_small
+
+running 36 tests
+test src/brent.rs - brent::brent_min (line 179) ... ok
+test src/bracket.rs - bracket::bracket_min (line 68) ... ok
+test src/covariance.rs - covariance::correlation (line 218) ... ok
+test src/covariance.rs - covariance::covariance (line 73) ... ok
+test src/covariance.rs - covariance::covariance_unscaled (line 125) ... ok
+test src/covariance.rs - covariance::standard_errors (line 167) ... ok
+test src/diff.rs - diff::derivative_richardson (line 151) ... ok
+test src/diff.rs - diff::gradient_fd (line 219) ... ok
+test src/diff.rs - diff::gradient_richardson (line 77) ... ok
+test src/diff.rs - diff::hessian_fd (line 371) ... ok
+test src/diff.rs - diff::jacobian_fd (line 292) ... ok
+test src/golden.rs - golden::golden (line 69) ... ok
+test src/lib.rs - (line 25) ... ok
+test src/lib.rs - (line 35) ... ok
+test src/lib.rs - (line 45) ... ok
+test src/linalg.rs - linalg::cholesky_factor (line 71) ... ok
+test src/linalg.rs - linalg::cholesky_inverse (line 233) ... ok
+test src/linalg.rs - linalg::cholesky_logdet (line 208) ... ok
+test src/linalg.rs - linalg::cholesky_rank1_update (line 264) ... ok
+test src/linalg.rs - linalg::cholesky_solve (line 140) ... ok
+test src/lm.rs - lm::levenberg_marquardt (line 111) ... ok
+test src/lm.rs - lm::levenberg_marquardt_fd (line 238) ... ok
+test src/lm.rs - lm::levenberg_marquardt_robust (line 491) ... ok
+test src/lm.rs - lm::levenberg_marquardt_weighted (line 164) ... ok
+test src/lm.rs - lm::lm_robust_work_len (line 445) ... ok
+test src/lm.rs - lm::lm_work_len (line 72) ... ok
+test src/nelder_mead.rs - nelder_mead::nelder_mead (line 111) ... ok
+test src/nelder_mead.rs - nelder_mead::nelder_mead_bounded (line 152) ... ok
+test src/nelder_mead.rs - nelder_mead::nelder_mead_work_len (line 68) ... ok
+test src/options.rs - options::Options (line 16) ... ok
+test src/options.rs - options::Options<T>::f_tolerance (line 97) ... ok
+test src/options.rs - options::Options<T>::validate (line 132) ... ok
+test src/options.rs - options::Options<T>::x_tolerance (line 70) ... ok
+test src/powell.rs - powell::powell (line 107) ... ok
+test src/powell.rs - powell::powell_bounded (line 146) ... ok
+test src/powell.rs - powell::powell_work_len (line 63) ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+all doctests ran in 0.56s; merged doctests compilation took 0.52s
+
+== cargo doc, warnings are errors
+    Checking ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work)
+ Documenting ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work)
+    Checking ricemath-optim-small-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/capi)
+ Documenting ricemath-optim-small-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/capi)
+ Documenting ricemath-optim-small-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.13s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work/target/doc/ricemath_optim_small/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-100283-d3e9cef5340d4abfa9186a686875203d/demand-e1cf8e3d05a242b789d9737e00cf8507-20261207-104731/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.92s
+
+== Go: build, vet, standard library only (go/)
