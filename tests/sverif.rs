@@ -287,7 +287,7 @@ fn boundary<T: Float>(name: &str, p: T, q: T) -> T {
 fn coupled<T: Float>(name: &str, p: T) -> Vec<T> {
     use ricemath_optim_small::{covariance::*, diff::*, linalg::*};
     if name.ends_with("_fd") || name == "gradient_richardson" {
-        let mut x = [p, T::from_f64(-0.421875)];
+        let mut x = [p, T::from_f64(-0.421_875)];
         let saved = x;
         let mut out = [T::ZERO; 4];
         let f = |v: &[T]| T::TWO * v[0] * v[0] + v[0] * v[1] + T::from_f64(3.0) * v[1] * v[1];
