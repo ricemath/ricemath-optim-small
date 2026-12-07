@@ -134,6 +134,9 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
+step "native WebAssembly: fixture replay oracle bounds"
+cargo test --offline --locked $J -p ricemath-optim-small-wasm --example fixture_results
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 

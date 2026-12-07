@@ -560,7 +560,6 @@ mod tests {
                 Err(format!("{}:{}", d.code & 255, field.to_string_lossy()))
             }
             Err(Fault::BadCall(_)) => Err("wire".to_string()),
-            Err(e) => panic!("unexpected {e:?}"),
         }
     }
     fn within(label: &str, actual: f64, r: &Row) {
