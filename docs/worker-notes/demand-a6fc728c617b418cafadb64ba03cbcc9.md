@@ -6,3 +6,4 @@ publishing, and a checklist section with the proof of a packed-folder cargo test
 - 2026-12-07T18:28:09Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: .gitignore, Cargo.toml, docs/worker-notes/demand-a6fc728c617b418cafadb64ba03cbcc9.md.
 - 18:29 gate step, tests (62 pass), release.yml done; proof: 4 repo-integrity tests fail in packed copy; asking owner
 - 2026-12-07T18:31:12Z launcher: no commit for 60 s; 366 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, .gitignore, Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-a6fc728c617b418cafadb64ba03cbcc9.md, tools/gate.sh.
+- 2026-12-07T18:32:12Z launcher: no commit for 60 s; 427 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, .gitignore, Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-a6fc728c617b418cafadb64ba03cbcc9.md, tools/gate.sh.
