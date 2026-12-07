@@ -1,0 +1,9 @@
+# demand-8fa3b8e79aa44eefb6a6afacf86634fb
+
+Plan: make wasm/js an installable npm package @ricemath/optim-small.
+- package.json: drop private, add files/publishConfig/repository/engines, version from root Cargo.toml.
+- optim-small.js: load() with no arg reads the packaged .wasm next to the .js.
+- wasm/build-npm.sh, .gitignore entries, README, .github/workflows/npm.yml (OIDC, sha-pinned), wasm/tests/package.mjs.
+
+Log:
+- 23:06 read wrapper, gate, fixture_results format (col3 = TABLE index); writing files next
