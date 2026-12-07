@@ -15,15 +15,15 @@ use super::{exception, fault_of};
 
 /// A float type that the crate and the buffer protocol both take.
 trait Num: Float + Element + Send + Sync + 'static {
-    /// The value of a Python float, rounded as a C cast rounds it.
-    fn of(value: f64) -> Self;
+    /// The value of a Python number, rounded as a C cast rounds it.
+    fn pull(obj: &Bound<'_, PyAny>) -> PyResult<Self>;
     /// The Python float of the value.
     fn get(self) -> f64;
 }
 
 impl Num for f64 {
-    fn of(value: f64) -> Self {
-        value
+    fn pull(obj: &Bound<'_, PyAny>) -> PyResult<Self> {
+        obj.extract()
     }
     fn get(self) -> f64 {
         self
@@ -31,12 +31,8 @@ impl Num for f64 {
 }
 
 impl Num for f32 {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "the f32 forms round like C"
-    )]
-    fn of(value: f64) -> Self {
-        value as Self
+    fn pull(obj: &Bound<'_, PyAny>) -> PyResult<Self> {
+        obj.extract()
     }
     fn get(self) -> f64 {
         f64::from(self)
@@ -48,9 +44,7 @@ fn take<T: Num>(obj: &Bound<'_, PyAny>) -> PyResult<Vec<T>> {
     if let Ok(buffer) = PyBuffer::<T>::get(obj) {
         return buffer.to_vec(obj.py());
     }
-    obj.try_iter()?
-        .map(|item| Ok(T::of(item?.extract::<f64>()?)))
-        .collect()
+    obj.try_iter()?.map(|item| T::pull(&item?)).collect()
 }
 
 /// Writes a slice back: into a list (as the ctypes layer does) or a writable buffer of type `T`.
@@ -176,25 +170,24 @@ pair!(cholesky_rank1_update, cholesky_rank1_update_f32, rank1, (l: Any<'_, '_>, 
 
 // ---- source module `covariance` ----
 
-#[expect(clippy::too_many_arguments, reason = "the C argument list")]
-#[expect(clippy::many_single_char_names, reason = "the C argument names")]
 fn scaled<T: Num>(
     md: &Bound<'_, PyModule>,
     jac: Any<'_, '_>,
     m: usize,
     n: usize,
-    cost: f64,
+    cost: Any<'_, '_>,
     cov: Any<'_, '_>,
     work: Any<'_, '_>,
 ) -> PyResult<()> {
     let jv = take::<T>(jac)?;
     let mut cvv = take::<T>(cov)?;
     let mut wv = take::<T>(work)?;
+    let cost_t = T::pull(cost)?;
     let inputs = [
         "jac", "jac_len", "m", "n", "cost", "cov", "cov_len", "work", "work_len", "detail",
     ];
     let r = run(md, &inputs, || {
-        cv::covariance(&jv, m, n, T::of(cost), &mut cvv, &mut wv)
+        cv::covariance(&jv, m, n, cost_t, &mut cvv, &mut wv)
     });
     give(jac, &jv)?;
     give(cov, &cvv)?;
@@ -202,7 +195,6 @@ fn scaled<T: Num>(
     r
 }
 
-#[expect(clippy::many_single_char_names, reason = "the C argument names")]
 fn unscaled<T: Num>(
     md: &Bound<'_, PyModule>,
     jac: Any<'_, '_>,
@@ -257,7 +249,7 @@ fn correlate<T: Num>(
 }
 
 #[rustfmt::skip]
-pair!(covariance, covariance_f32, scaled, (jac: Any<'_, '_>, m: usize, n: usize, cost: f64, cov: Any<'_, '_>, work: Any<'_, '_>), PyResult<()>);
+pair!(covariance, covariance_f32, scaled, (jac: Any<'_, '_>, m: usize, n: usize, cost: Any<'_, '_>, cov: Any<'_, '_>, work: Any<'_, '_>), PyResult<()>);
 #[rustfmt::skip]
 pair!(covariance_unscaled, covariance_unscaled_f32, unscaled, (jac: Any<'_, '_>, m: usize, n: usize, cov: Any<'_, '_>, work: Any<'_, '_>), PyResult<()>);
 #[rustfmt::skip]
