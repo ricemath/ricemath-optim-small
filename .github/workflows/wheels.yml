@@ -1,5 +1,6 @@
-# Build the platform wheels of the Python package `pyrmoptimsmall` (the C library of capi/ inside).
-# The wheels are kept as a workflow artifact only; nothing is uploaded to a package index.
+# Build the platform wheels of the Python package `pyrmoptimsmall` with maturin: the pyo3 module
+# pyrmoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) and the ctypes layer with the C library
+# of capi/ inside. The wheels are kept as a workflow artifact only; nothing is uploaded to a package index.
 name: wheels
 
 on:
@@ -21,53 +22,62 @@ jobs:
         include:
           - os: ubuntu-24.04
             arch: x86_64
+            lib: libricemath_optim_small_capi.so
           - os: ubuntu-24.04-arm
             arch: aarch64
+            lib: libricemath_optim_small_capi.so
           - os: macos-15-intel
             arch: x86_64
+            lib: libricemath_optim_small_capi.dylib
           - os: macos-14
             arch: arm64
+            lib: libricemath_optim_small_capi.dylib
           - os: windows-2022
             arch: AMD64
+            lib: ricemath_optim_small_capi.dll
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084 # v3.4.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          package-dir: python
-          output-dir: wheelhouse
+          python-version: '3.11'
+      # macOS and Windows: build the C library on the runner and put it in the package before maturin.
+      - name: C library into pyrmoptimsmall/_lib
+        if: runner.os != 'Linux'
+        shell: bash
         env:
-          CIBW_ARCHS: ${{ matrix.arch }}
-          CIBW_BUILD: 'cp310-* cp311-* cp312-* cp313-*'
-          # Linux: manylinux and musllinux; one wheel per platform tag is enough (py3-none-<platform>),
-          # but cibuildwheel builds per interpreter; the wheels are identical apart from the build tag.
-          CIBW_BEFORE_ALL_LINUX: >-
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal &&
-            . "$HOME/.cargo/env" &&
-            cd {project} &&
-            mkdir -p target/python &&
-            cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
-          CIBW_BEFORE_ALL_MACOS: >-
-            rustup show &&
-            cd {project} &&
-            mkdir -p target/python &&
-            cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
-          CIBW_BEFORE_ALL_WINDOWS: >-
-            rustup show &&
-            cd {project} &&
-            (if not exist target\python mkdir target\python) &&
-            cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > target\python\fixture_results.tsv
-          CIBW_ENVIRONMENT_LINUX: >-
-            PATH="$HOME/.cargo/bin:$PATH"
-            RICEMATH_OPTIM_SMALL_RESULTS=/project/target/python/fixture_results.tsv
-          CIBW_ENVIRONMENT_MACOS: >-
-            MACOSX_DEPLOYMENT_TARGET=11.0
-            RICEMATH_OPTIM_SMALL_RESULTS="${{ github.workspace }}/target/python/fixture_results.tsv"
-          CIBW_ENVIRONMENT_WINDOWS: >-
-            RICEMATH_OPTIM_SMALL_RESULTS="${{ github.workspace }}\target\python\fixture_results.tsv"
-          # The replay test runs against the installed wheel, from a folder outside the checkout.
-          CIBW_TEST_REQUIRES: pytest
-          CIBW_TEST_COMMAND: python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        run: |
+          cargo build --release --locked -p ricemath-optim-small-capi
+          mkdir -p python/pyrmoptimsmall/_lib
+          cp "target/release/${{ matrix.lib }}" python/pyrmoptimsmall/_lib/
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        with:
+          command: build
+          args: --release --locked -m python/pyproject.toml -o wheelhouse
+          manylinux: auto
+          # Linux: the build runs in the manylinux container, so the C library is built there too.
+          before-script-linux: |
+            cargo build --release --locked -p ricemath-optim-small-capi
+            mkdir -p python/pyrmoptimsmall/_lib
+            cp target/release/${{ matrix.lib }} python/pyrmoptimsmall/_lib/
+      # The replay test runs against the installed wheel, from a folder outside the checkout.
+      - name: Install the wheel and replay through the pyo3 module
+        shell: bash
+        run: |
+          cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > "$RUNNER_TEMP/fixture_results.tsv"
+          python -m venv "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/venv/Scripts/python"; else py="$RUNNER_TEMP/venv/bin/python"; fi
+          "$py" -m pip install pytest
+          "$py" -m pip install --no-deps --no-index --find-links wheelhouse pyrmoptimsmall
+          wheel=$(ls wheelhouse/*.whl)
+          cd "$RUNNER_TEMP"
+          RICEMATH_OPTIM_SMALL_RESULTS="$RUNNER_TEMP/fixture_results.tsv" RICEMATH_OPTIM_SMALL_REQUIRE_PYO3=1 \
+            RICEMATH_OPTIM_SMALL_WHEEL="$GITHUB_WORKSPACE/$wheel" \
+            "$py" -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/python/tests/test_replay.py" \
+            "$GITHUB_WORKSPACE/python/tests/test_bdd_pyo3_wheel.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.arch }}
           path: wheelhouse/*.whl

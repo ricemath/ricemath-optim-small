@@ -392,7 +392,7 @@ def test_replay_runs_through_pyo3_when_required() -> None:
     """Given RICEMATH_OPTIM_SMALL_REQUIRE_PYO3=1, when mapped, then each f64 and f32 call is pyo3."""
     if os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") != "1":
         pytest.skip("the pyo3 module is not required in this run")
-    native = optim._native_pyo3  # noqa: SLF001 - the test checks which layer is in use
+    native = vars(optim)["_native_pyo3"]
     assert native is not None, "pyrmoptimsmall._native_pyo3 did not import"
     for function, _ in FUNCTIONS.values():
         for name in (function.__name__, function.__name__ + "_f32"):

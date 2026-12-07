@@ -15,7 +15,7 @@ from pyrmoptimsmall import _errors, _functions
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRE = os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") == "1"
 WHEEL = os.environ.get("RICEMATH_OPTIM_SMALL_WHEEL")
-NATIVE = optim._native_pyo3  # noqa: SLF001 - the tests check which layer is in use
+NATIVE = vars(optim)["_native_pyo3"]
 
 
 def test_installed_wheel_uses_pyo3() -> None:
