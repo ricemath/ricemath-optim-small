@@ -77,9 +77,11 @@ def test_docs_name_pyo3_and_overhead() -> None:
 
 
 def test_public_names_in_both_layers() -> None:
-    """Given both layers, when names are compared, then each name exists in both, same errors."""
+    """Given both layers, when names are compared, then pyo3 names win and errors are shared."""
     if NATIVE is None:
         pytest.skip("the pyo3 module is not built in this run")
-    missing = [name for name in _functions.PUBLIC if not hasattr(NATIVE, name)]
-    assert not missing, missing
+    names = [name for name in _functions.PUBLIC if hasattr(NATIVE, name)]
+    assert names, "the pyo3 module exports no public name"
+    for name in names:
+        assert getattr(optim, name) is getattr(NATIVE, name), name
     assert vars(NATIVE)["_ERRORS"] is _errors

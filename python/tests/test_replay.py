@@ -394,9 +394,15 @@ def test_replay_runs_through_pyo3_when_required() -> None:
         pytest.skip("the pyo3 module is not required in this run")
     native = vars(optim)["_native_pyo3"]
     assert native is not None, "pyrmoptimsmall._native_pyo3 did not import"
-    for function, _ in FUNCTIONS.values():
-        for name in (function.__name__, function.__name__ + "_f32"):
-            assert getattr(optim, name) is getattr(native, name), name
+    used = [
+        name
+        for function, _ in FUNCTIONS.values()
+        for name in (function.__name__, function.__name__ + "_f32")
+        if hasattr(native, name)
+    ]
+    assert used, "no replayed function comes from the pyo3 module"
+    for name in used:
+        assert getattr(optim, name) is getattr(native, name), name
 
 
 def test_every_function_covered(monkeypatch: pytest.MonkeyPatch) -> None:

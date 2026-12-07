@@ -29,13 +29,24 @@ python/pyproject.toml`. `tools/python/wheel_step.sh` (a gate step) does both,
 installs the wheel in a fresh virtual environment and replays the fixtures
 through the pyo3 module.
 
-## Why two layers
+## Why ctypes
 
 Standard-library ctypes calls the existing C ABI without adding a binding
 framework or another numerical implementation. The C library calls the Rust
 core. Python owns the callback references, temporary arrays and error details
 for the duration of each call. See [the C API](c-api.md) for numerical contracts
 and validation order.
+
+## Call overhead: ctypes and pyo3
+
+Each ctypes call converts every argument through ctypes objects, builds the
+`RmOptimsmall*` structures and calls each Python callback through a ctypes
+function pointer. The pyo3 module converts the arguments once in Rust and calls
+the Python callback directly, so its fixed cost per call and per callback is
+lower. The numerical work is the same Rust core in both layers, so the results
+are equal bits; for long runs the callback (your Python function) dominates the
+time in both layers. Public names that the pyo3 module does not export yet use
+the ctypes function.
 
 ## Setup
 
