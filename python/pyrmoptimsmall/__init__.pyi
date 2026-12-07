@@ -3,7 +3,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TypeAlias
 
-__all__: list[str]
 __version__: str
 
 class OptimSmallError(Exception):

@@ -14,12 +14,15 @@ from . import _native
 from ._errors import check
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, MutableSequence, Sequence
 
 
 # Stop codes of `RM_OPTIMSMALL_STOP_*`, in C order from 0.
 Stop = enum.IntEnum(
-    "Stop", ["TOLERANCE", "GRADIENT", "SMALL_STEP", "NO_PROGRESS", "UNKNOWN"], start=0, module=__name__
+    "Stop",
+    ["TOLERANCE", "GRADIENT", "SMALL_STEP", "NO_PROGRESS", "UNKNOWN"],
+    start=0,
+    module=__name__,
 )
 
 
@@ -150,10 +153,12 @@ def _callback(
     def one(x: float, _ctx: object) -> float:
         return _guarded(state, lambda: function(x))
 
-    def many(x: Any, n: int, _ctx: object) -> float:
+    def many(x: Sequence[float], n: int, _ctx: object) -> float:
         return _guarded(state, lambda: function(tuple(x[:n])))
 
-    def vector(x: Any, n: int, out: Any, size: int, _ctx: object) -> None:
+    def vector(
+        x: Sequence[float], n: int, out: MutableSequence[float], size: int, _ctx: object
+    ) -> None:
         values = [math.nan] * size
         _guarded(state, lambda: function(tuple(x[:n]), values))
         for i, value in enumerate(values if not state else [math.nan] * size):
@@ -162,7 +167,7 @@ def _callback(
     return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
 
 
-def _options(options: object, *, single: bool) -> Any:
+def _options(options: object, *, single: bool) -> c.Structure:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
