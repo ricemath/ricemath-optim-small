@@ -238,6 +238,124 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
     return rows
 
 
+def optimizer_irls(matrix, target, rho, scale, direct, mp):
+    """Independently solve robust normal equations by reweighting."""
+    # Independent IRLS normal-equation iteration checks the derivative root.
+    irls = direct
+    for _ in range(2000):
+        r = matrix * irls - target
+        diagonal = mp.diag([mp.diff(rho, (v / scale) ** 2) for v in r])
+        nxt = mp.lu_solve(matrix.T * diagonal * matrix, matrix.T * diagonal * target)
+        if max(abs(v - w) for v, w in zip(nxt, irls, strict=True)) < mp.mpf("1e-65"):
+            break
+        irls = nxt
+    return nxt
+
+
+def optimizer_cost(matrix, target, weights, scale, loss, mp):
+    """Bind the independent high-precision robust cost definition."""
+
+    def rho(z: float, loss: str = loss) -> float:
+        if loss == "soft_l1":
+            return 2 * (mp.sqrt(1 + z) - 1)
+        if loss == "huber":
+            return z if z <= 1 else 2 * mp.sqrt(z) - 1
+        if loss == "cauchy":
+            return mp.log(1 + z)
+        return mp.atan(z) if loss == "arctan" else z
+
+    def cost(x: float, y: float) -> float:
+        r = matrix * mp.matrix([x, y]) - target
+        return sum(weights[i, i] * scale**2 * rho((v / scale) ** 2) for i, v in enumerate(r)) / 2
+
+    return rho, cost
+
+
+def optimizer_reference(name, regime, matrix, target, center, mp):
+    """Compare normal-equation formulas and differentiated stationary roots."""
+    weight_scale = mp.mpf(2) ** (regime * 4 - 4)
+    weights = (
+        mp.diag([weight_scale, 2 * weight_scale, weight_scale / 2, weight_scale])
+        if name == "lm_weighted"
+        else mp.eye(4)
+    )
+    nw = np.sqrt(np.array([weights[i, i] for i in range(4)], dtype=float))
+    scale = mp.mpf("0.5") + regime * mp.mpf("0.75")
+    loss = name.removeprefix("lm_") if name.startswith("lm_") else "linear"
+    if loss not in ("soft_l1", "huber", "cauchy", "arctan"):
+        loss = "linear"
+
+    rho, cost = optimizer_cost(matrix, target, weights, scale, loss, mp)
+    normal = matrix.T * weights * matrix
+    direct = mp.lu_solve(normal, matrix.T * weights * target)
+    bounded = name.endswith("bounded")
+    if bounded:
+        direct[0] = center - mp.mpf("0.5")
+        direct[1] = (matrix.T * target)[1] / normal[1, 1] - normal[1, 0] * direct[0] / normal[1, 1]
+        second_y = mp.findroot(lambda y: mp.diff(lambda y: cost(direct[0], y), y), direct[1])
+        assert abs(second_y - direct[1]) < mp.mpf("1e-60")
+        assert mp.diff(lambda x: cost(x, direct[1]), direct[0]) < 0
+    else:
+        stationary = mp.findroot(
+            lambda x, y: (mp.diff(lambda z: cost(z, y), x), mp.diff(lambda z: cost(x, z), y)),
+            list(direct),
+        )
+        if loss == "linear":
+            assert max(abs(v - w) for v, w in zip(direct, stationary, strict=True)) < mp.mpf(
+                "1e-60"
+            )
+        else:
+            nxt = optimizer_irls(matrix, target, rho, scale, direct, mp)
+            assert max(abs(v - w) for v, w in zip(nxt, stationary, strict=True)) < mp.mpf("1e-60")
+        direct = stationary
+    return direct, cost(*direct)
+
+
+def optimizer_cross(name, regime, na, ny, center, start, fo):
+    """Call SciPy for optimizer-family cross checks, without reading its code."""
+    mp, np = fo.mp, fo.np
+    opt = importlib.import_module("scipy.optimize")
+    bounded = name.endswith("bounded")
+    scale = 0.5 + regime * 0.75
+    loss = name.removeprefix("lm_")
+    if loss not in ("soft_l1", "huber", "cauchy", "arctan"):
+        loss = "linear"
+    nw = (
+        np.sqrt(np.array([1, 2, 0.5, 1]) * 2.0 ** (regime * 4 - 4))
+        if name == "lm_weighted"
+        else np.ones(4)
+    )
+    if name.startswith(("nelder_mead", "powell")):
+        method = "Nelder-Mead" if name.startswith("nelder") else "Powell"
+        settings = (
+            {"xatol": 1e-11, "fatol": 1e-13}
+            if method == "Nelder-Mead"
+            else {"xtol": 1e-11, "ftol": 1e-13}
+        )
+        bounds = [(float(center - 2), float(center - mp.mpf("0.5"))), (-3, 3)] if bounded else None
+        fit = opt.minimize(
+            lambda x: float(np.sum((na @ x - ny) ** 2) / 2),
+            start,
+            method=method,
+            bounds=bounds,
+            options=settings,
+        )
+        cross_cost = fit.fun
+    else:
+        fit = opt.least_squares(
+            lambda x: nw * (na @ x - ny),
+            start,
+            jac=lambda _: nw[:, None] * na,
+            loss=loss,
+            f_scale=float(scale),
+            xtol=1e-13,
+            ftol=1e-13,
+            gtol=1e-13,
+        )
+        cross_cost = fit.cost
+    return [*fit.x, cross_cost]
+
+
 def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     """Generate exploratory optimizer bounds from O/S stationary points and SciPy X."""
     mp, np = fo.mp, fo.np
@@ -261,6 +379,7 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     for regime in range(3):
         center = mp.mpf("0.37109375") + regime * mp.mpf("0.21875")
         for name in ("golden", "brent_min", "bracket_min"):
+
             def scalar(z: float, regime: int = regime, center: float = float(center)) -> float:
                 d = z - center
                 return 3 + d * d + d**4 / 8 if regime == 1 else d * d + regime * 8
@@ -270,81 +389,34 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
             if name == "bracket_min":
                 emit(name, regime, [0], [0], 0)
             else:
-                cross = opt.minimize_scalar(scalar, bounds=(float(center - 2), float(center + 2)),
-                                            method="bounded", options={"xatol": 1e-12})
+                cross = opt.minimize_scalar(
+                    scalar,
+                    bounds=(float(center - 2), float(center + 2)),
+                    method="bounded",
+                    options={"xatol": 1e-12},
+                )
                 emit(name, regime, [center, scalar(center)], [cross.x, cross.fun], scalar(center))
         truth = mp.matrix([center, -mp.mpf("0.421875")])
         target = matrix * truth + noise
         ny = np.array(list(target), dtype=float)
         start = [float(center - mp.mpf("1.25")), 0.75]
-        for name in ("nelder_mead", "powell", "nelder_mead_bounded", "powell_bounded",
-                     "lm", "lm_fd", "lm_weighted", "lm_linear", "lm_soft_l1",
-                     "lm_huber", "lm_cauchy", "lm_arctan"):
-            weight_scale = mp.mpf(2) ** (regime * 4 - 4)
-            weights = mp.diag([weight_scale, 2 * weight_scale, weight_scale / 2, weight_scale]) \
-                if name == "lm_weighted" else mp.eye(4)
-            nw = np.sqrt(np.array([weights[i, i] for i in range(4)], dtype=float))
-            scale = mp.mpf("0.5") + regime * mp.mpf("0.75")
-            loss = name.removeprefix("lm_") if name.startswith("lm_") else "linear"
-            if loss not in ("soft_l1", "huber", "cauchy", "arctan"):
-                loss = "linear"
-
-            def rho(z: float, loss: str = loss) -> float:
-                if loss == "soft_l1":
-                    return 2 * (mp.sqrt(1 + z) - 1)
-                if loss == "huber":
-                    return z if z <= 1 else 2 * mp.sqrt(z) - 1
-                if loss == "cauchy":
-                    return mp.log(1 + z)
-                return mp.atan(z) if loss == "arctan" else z
-
-            def cost(x: float, y: float) -> float:
-                r = matrix * mp.matrix([x, y]) - target
-                return sum(weights[i, i] * scale**2 * rho((v / scale)**2)
-                           for i, v in enumerate(r)) / 2
-
-            normal = matrix.T * weights * matrix
-            direct = mp.lu_solve(normal, matrix.T * weights * target)
-            bounded = name.endswith("bounded")
-            if bounded:
-                direct[0] = center - mp.mpf("0.5")
-                direct[1] = (matrix.T * target)[1] / normal[1, 1] \
-                    - normal[1, 0] * direct[0] / normal[1, 1]
-                second_y = mp.findroot(lambda y: mp.diff(lambda y: cost(direct[0], y), y), direct[1])
-                assert abs(second_y - direct[1]) < mp.mpf("1e-60")
-                assert mp.diff(lambda x: cost(x, direct[1]), direct[0]) < 0
-            else:
-                stationary = mp.findroot(lambda x, y: (mp.diff(lambda z: cost(z, y), x),
-                                                       mp.diff(lambda z: cost(x, z), y)), list(direct))
-                if loss == "linear":
-                    assert max(abs(v - w) for v, w in zip(direct, stationary, strict=True)) < mp.mpf("1e-60")
-                else:
-                    # Independent IRLS normal-equation iteration checks the derivative root.
-                    irls = direct
-                    for _ in range(2000):
-                        r = matrix * irls - target
-                        diagonal = mp.diag([mp.diff(rho, (v / scale)**2) for v in r])
-                        nxt = mp.lu_solve(matrix.T * diagonal * matrix, matrix.T * diagonal * target)
-                        if max(abs(v - w) for v, w in zip(nxt, irls, strict=True)) < mp.mpf("1e-65"):
-                            break
-                        irls = nxt
-                    assert max(abs(v - w) for v, w in zip(nxt, stationary, strict=True)) < mp.mpf("1e-60")
-                direct = stationary
-            if name.startswith(("nelder_mead", "powell")):
-                method = "Nelder-Mead" if name.startswith("nelder") else "Powell"
-                settings = {"xatol": 1e-11, "fatol": 1e-13} if method == "Nelder-Mead" \
-                    else {"xtol": 1e-11, "ftol": 1e-13}
-                bounds = [(float(center - 2), float(center - mp.mpf("0.5"))), (-3, 3)] if bounded else None
-                fit = opt.minimize(lambda x: float(np.sum((na @ x - ny)**2) / 2), start,
-                                   method=method, bounds=bounds, options=settings)
-                cross_cost = fit.fun
-            else:
-                fit = opt.least_squares(lambda x: nw * (na @ x - ny), start,
-                                       jac=lambda _: nw[:, None] * na, loss=loss, f_scale=float(scale),
-                                       xtol=1e-13, ftol=1e-13, gtol=1e-13)
-                cross_cost = fit.cost
-            value = cost(*direct)
-            emit(name, regime, [*direct, value], [*fit.x, cross_cost], float(value))
+        for name in (
+            "nelder_mead",
+            "powell",
+            "nelder_mead_bounded",
+            "powell_bounded",
+            "lm",
+            "lm_fd",
+            "lm_weighted",
+            "lm_linear",
+            "lm_soft_l1",
+            "lm_huber",
+            "lm_cauchy",
+            "lm_arctan",
+        ):
+            direct, value = optimizer_reference(name, regime, matrix, target, center, mp)
+            cross = optimizer_cross(name, regime, na, ny, center, start, fo)
+            emit(name, regime, [*direct, value], cross, float(value))
     return rows
 
 

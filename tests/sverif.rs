@@ -351,7 +351,10 @@ const SWEEP_GROUPS: &str = "sweep_golden sweep_brent_min sweep_bracket_min
 
 #[test]
 fn fresh_optimizer_groups_present() {
-    require_groups(include_str!("sverif/generated/fresh_points.tsv"), SWEEP_GROUPS);
+    require_groups(
+        include_str!("sverif/generated/fresh_points.tsv"),
+        SWEEP_GROUPS,
+    );
 }
 
 fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
@@ -386,7 +389,12 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
         assert_eq!(result.value, f(result.x));
         return [result.x, result.value, T::ZERO];
     }
-    let a = [[T::ONE, T::TWO], [T::TWO, -T::ONE], [T::ONE, -T::ONE], [T::ONE, T::ONE]];
+    let a = [
+        [T::ONE, T::TWO],
+        [T::TWO, -T::ONE],
+        [T::ONE, -T::ONE],
+        [T::ONE, T::ONE],
+    ];
     let noise = [c(0.125), c(-0.1875), c(0.25), c(1.5)];
     let residual = |x: &[T], r: &mut [T]| {
         for ((r, row), e) in r.iter_mut().zip(a).zip(noise) {
@@ -403,14 +411,25 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
     let mut x = [center - c(1.25), c(0.75)];
     let f = |v: &[T]| {
         if bounded {
-            assert!(v.iter().zip(lo).zip(hi).all(|((&v, l), h)| v >= l && v <= h));
+            assert!(
+                v.iter()
+                    .zip(lo)
+                    .zip(hi)
+                    .all(|((&v, l), h)| v >= l && v <= h)
+            );
         }
         let mut r = [T::ZERO; 4];
         residual(v, &mut r);
         r.iter().fold(T::ZERO, |s, &r| s + r * r) / T::TWO
     };
     let mut w = [T::ZERO; 128];
-    let weight = if regime == T::ZERO { c(0.0625) } else if regime == T::ONE { T::ONE } else { c(16.0) };
+    let weight = if regime == T::ZERO {
+        c(0.0625)
+    } else if regime == T::ONE {
+        T::ONE
+    } else {
+        c(16.0)
+    };
     let weights = [weight, T::TWO * weight, c(0.5) * weight, weight];
     let result = match name {
         "nelder_mead" => nelder_mead(f, &mut x, &o, &mut w),
@@ -419,7 +438,9 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
         "powell_bounded" => powell_bounded(f, &mut x, &lo, &hi, &o, &mut w),
         "lm" => levenberg_marquardt(residual, jac, &mut x, 4, &o, &mut w),
         "lm_fd" => levenberg_marquardt_fd(residual, &mut x, 4, &o, &mut w),
-        "lm_weighted" => levenberg_marquardt_weighted(residual, jac, &weights, &mut x, 4, &o, &mut w),
+        "lm_weighted" => {
+            levenberg_marquardt_weighted(residual, jac, &weights, &mut x, 4, &o, &mut w)
+        }
         _ => {
             let loss = match name {
                 "lm_linear" => Loss::Linear,
@@ -429,9 +450,19 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
                 "lm_arctan" => Loss::Arctan,
                 _ => panic!("unknown optimizer {name}"),
             };
-            levenberg_marquardt_robust(residual, jac, loss, c(0.5) + regime * c(0.75), &mut x, 4, &o, &mut w)
+            levenberg_marquardt_robust(
+                residual,
+                jac,
+                loss,
+                c(0.5) + regime * c(0.75),
+                &mut x,
+                4,
+                &o,
+                &mut w,
+            )
         }
-    }.unwrap();
+    }
+    .unwrap();
     assert!(result.value.is_finite() && result.value > T::ZERO);
     [x[0], x[1], result.value]
 }
