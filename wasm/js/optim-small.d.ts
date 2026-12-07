@@ -72,4 +72,5 @@ export interface Module {
   readonly f32: Precision;
 }
 
-export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Module>;
+/** With no argument, loads the optim-small.wasm file packaged next to optim-small.js. */
+export function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Module>;
