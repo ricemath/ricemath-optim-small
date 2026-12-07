@@ -123,3 +123,44 @@ Both `tests/fixtures/` and `tools/` are included. Fixture files total 138,311 by
 - `tools/oracle/formulas.py`
 - `tools/oracle/gen_fixtures.py`
 - `tools/oracle/mirror.py`
+
+## crates.io package
+
+Output line of the gate step `crates.io package: file list and size` on this repository:
+
+    crates.io package: 72 files, archive 145854 bytes
+
+Extra paths of the `include` list (outside `src/`, `tests/`, `examples/` and the release files):
+none (`EXTRA` in the gate step is empty). The test data under `tests/data/`, `tests/sverif/` and
+`tests/fixtures/` is already under `tests/`.
+
+Left-out files (`!` entries at the end of `include`, owner decision 2026-12-07): these tests check
+the repository, not the crate's functions, and do not pass in the packed copy.
+
+- `tests/check_fn_docs.rs`: runs `tools/lint/check_fn_docs.py` on the repository.
+- `tests/check_lints.rs`: runs the lint check on the whole tree and reads the `[workspace]`
+  tables that cargo removes from the packed `Cargo.toml`.
+- `tests/doc_examples.rs`: reads `docs/guide/`, `docs/metadata.toml` and every link target of the
+  README (`PLAN.md`, `spec/`, `docs/*.md`).
+- `tests/validation_report.rs`: compares the report with `docs/validation-report.json`.
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io, crate `ricemath-optim-small`, Settings, Trusted Publishing: add repository
+   `ricemath/ricemath-optim-small-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: add the environment `crates-io` with required
+   reviewers.
+3. Later versions: set the version in `Cargo.toml`, then push the tag `v<version>`. The workflow
+   publishes nothing for a version that is on crates.io.
+
+Proof (run once, not a gate step). Last line of `cargo package --allow-dirty --offline`:
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.21s
+
+Last line of `cargo test --offline` in a copy of `package/ricemath-optim-small-0.1.0/` (cargo
+target folder) in a temporary folder outside the repository (the folder was removed after the
+run):
+
+    test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+Result: PASS. Every test target and the doc tests pass in the copy.
