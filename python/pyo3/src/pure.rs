@@ -84,13 +84,13 @@ macro_rules! pair {
         #[doc = concat!("The f64 form of `", stringify!($double), "`.")]
         #[pyfunction]
         #[pyo3(pass_module)]
-        pub fn $double(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> $ret {
+        fn $double(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> $ret {
             $generic::<f64>(module, $($arg),*)
         }
         #[doc = concat!("The f32 form of `", stringify!($double), "`.")]
         #[pyfunction]
         #[pyo3(pass_module)]
-        pub fn $single(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> $ret {
+        fn $single(module: &Bound<'_, PyModule>, $($arg: $ty),*) -> $ret {
             $generic::<f32>(module, $($arg),*)
         }
     };
@@ -160,7 +160,7 @@ fn rank1<T: Num>(
     r
 }
 
-pair!(cholesky_factor, cholesky_factor_f32, factor, (a: Any<'_, '_>, n: usize), ());
+pair!(cholesky_factor, cholesky_factor_f32, factor, (a: Any<'_, '_>, n: usize), PyResult<()>);
 pair!(cholesky_solve, cholesky_solve_f32, solve, (l: Any<'_, '_>, n: usize, b: Any<'_, '_>), PyResult<()>);
 pair!(cholesky_logdet, cholesky_logdet_f32, logdet, (l: Any<'_, '_>, n: usize), PyResult<f64>);
 #[rustfmt::skip]
@@ -281,7 +281,7 @@ pair!(lm_work_len, lm_work_len_f32, lm_len, (m: usize, n: usize), usize);
 pair!(lm_robust_work_len, lm_robust_work_len_f32, robust_len, (m: usize, n: usize), usize);
 
 /// Adds every function of this file to the module.
-pub fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
+pub(crate) fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! add {
         ($($f:ident),*) => { $(module.add_function(wrap_pyfunction!($f, module)?)?;)* };
     }
