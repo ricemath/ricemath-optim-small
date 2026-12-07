@@ -241,8 +241,8 @@ const SAMPLE_INPUTS: [&str; 7] = ["f", "ctx", "a", "b", "options", "out", "detai
 
 /// Raises the Python error of sample crate error `index`; returns the count past the end.
 #[pyfunction]
-#[pyo3(pass_module)]
-fn _raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> {
+#[pyo3(pass_module, name = "_raise_sample")]
+fn raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> {
     match sample(index) {
         Some(e) => Err(to_pyerr(module, &e, &SAMPLE_INPUTS)),
         None => Ok(index),
@@ -251,8 +251,8 @@ fn _raise_sample(module: &Bound<'_, PyModule>, index: usize) -> PyResult<usize> 
 
 /// Raises the Python error of a C status with no crate error (null pointer, panic, unknown).
 #[pyfunction]
-#[pyo3(pass_module)]
-fn _raise_status(
+#[pyo3(pass_module, name = "_raise_status")]
+fn raise_status(
     module: &Bound<'_, PyModule>,
     status: i32,
     field: &str,
@@ -311,8 +311,8 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
         }
     }
     module.add("_CLASSES", classes)?;
-    module.add_function(wrap_pyfunction!(_raise_sample, module)?)?;
-    module.add_function(wrap_pyfunction!(_raise_status, module)?)?;
+    module.add_function(wrap_pyfunction!(raise_sample, module)?)?;
+    module.add_function(wrap_pyfunction!(raise_status, module)?)?;
     Ok(())
 }
 
