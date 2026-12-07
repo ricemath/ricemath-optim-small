@@ -13,6 +13,7 @@ import struct
 from pathlib import Path
 
 import mpmath as mp
+from mpmath.ctx_mp_python import mpc, mpf
 
 ORACLE_VERSION = "1.3.0"
 DPS = 70
@@ -28,7 +29,7 @@ POINTS = (
 ERROR_NAMES = ("empty_x", "nan_x", "inf_x", "short_g", "nan_f", "inf_f")
 
 
-def objective(name: str, x: list) -> mp.mpf:
+def objective(name: str, x: list) -> mpf | mpc:
     """Define polynomial objectives independently of the numerical method."""
     if name == "sphere3":
         return mp.fsum(v * v for v in x)
@@ -41,9 +42,9 @@ def objective(name: str, x: list) -> mp.mpf:
     raise ValueError(name)
 
 
-def number(value: mp.mpf) -> str:
+def number(value: mpf) -> str:
     """Serialize 60 significant decimal digits, rather than claiming float precision."""
-    return mp.nstr(value, 60)
+    return str(mp.nstr(value, 60))
 
 
 def table(precision: str) -> str:
@@ -56,8 +57,8 @@ def table(precision: str) -> str:
         point = [mp.mpf(v) for v in rounded]
         oracle, cross, scales = [], [], []
         for j, coordinate in enumerate(point):
-            def component(value: mp.mpf, index: int = j,
-                          base: list = point, problem: str = name) -> mp.mpf:
+            def component(value: mpf | mpc, index: int = j,
+                          base: list = point, problem: str = name) -> mpf | mpc:
                 sample = base.copy()
                 sample[index] = value
                 return objective(problem, sample)
@@ -110,20 +111,21 @@ def main() -> None:
     if mp.__version__ != ORACLE_VERSION:
         msg = f"requires mpmath {ORACLE_VERSION}; found {mp.__version__}"
         raise RuntimeError(msg)
-    mp.mp.dps = DPS
     root = Path(__file__).resolve().parents[2]
     paths = [Path(__file__).resolve()]
-    for precision, suffix in (("f64", ""), ("f32", "_f32")):
-        header = (
-            f"# gen_gradient_richardson.py 2.0; date {date}; Python {platform.python_version()}; "
-            f"mpmath {mp.__version__}; calculation {DPS} digits; output 60 significant digits; "
-            f"inputs {precision}; numpy/scipy unused\n"
-            "# oracle: mp.diff; cross: complex-step at 1e-30; "
-            "|g-o| <= k eps scale; scale = eps^(-1/3) (1+|o|+|f|+|x_j o|); k=64\n"
-        )
-        path = root / f"tests/data/gradient_richardson{suffix}.tsv"
-        path.write_text(header + table(precision), encoding="utf-8")
-        paths.append(path)
+    with mp.workdps(DPS):
+        for precision, suffix in (("f64", ""), ("f32", "_f32")):
+            header = (
+                f"# gen_gradient_richardson.py 2.0; date {date}; "
+                f"Python {platform.python_version()}; "
+                f"mpmath {mp.__version__}; calculation {DPS} digits; output 60 significant digits; "
+                f"inputs {precision}; numpy/scipy unused\n"
+                "# oracle: mp.diff; cross: complex-step at 1e-30; "
+                "|g-o| <= k eps scale; scale = eps^(-1/3) (1+|o|+|f|+|x_j o|); k=64\n"
+            )
+            path = root / f"tests/data/gradient_richardson{suffix}.tsv"
+            path.write_text(header + table(precision), encoding="utf-8")
+            paths.append(path)
     update_manifest(root, paths)
 
 
