@@ -339,3 +339,13 @@ fn fresh_table_rejects_mutations() {
         + "\n";
     assert!(!table_intact(&missing));
 }
+
+const SWEEP_GROUPS: &str = "sweep_golden sweep_brent_min sweep_bracket_min
+    sweep_nelder_mead sweep_powell sweep_nelder_mead_bounded sweep_powell_bounded
+    sweep_lm sweep_lm_fd sweep_lm_weighted sweep_lm_linear sweep_lm_soft_l1
+    sweep_lm_huber sweep_lm_cauchy sweep_lm_arctan";
+
+#[test]
+fn fresh_optimizer_groups_present() {
+    require_groups(include_str!("sverif/generated/fresh_points.tsv"), SWEEP_GROUPS);
+}
