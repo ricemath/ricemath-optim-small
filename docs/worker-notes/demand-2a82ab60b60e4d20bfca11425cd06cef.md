@@ -1,4 +1,1 @@
-# Worker notes: demand-2a82ab60b60e4d20bfca11425cd06cef
-
-- 2026-12-07T02:54:22Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
-- 2026-12-07T02:55:23Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-2a82ab60b60e4d20bfca11425cd06cef.md.
+Plan: add sweep_* rows (float positions across binades, linear function) to fresh_points.py, regenerate tsv with ~/.venvs/sverif; add sealing probe (cargo check of external crate must fail) and sweep test to tests/sverif.rs; note in report.md.

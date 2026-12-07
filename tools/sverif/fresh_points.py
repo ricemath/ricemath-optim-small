@@ -149,6 +149,31 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
                 bound = 32 * eps**power * max(1, abs(slope))
                 emit("boundary_" + fn, point, slope, (oracle, second, cross), bound)
 
+    # Bounded floating-position sweep: both signs, every second binade, odd mantissas.
+    sweep = [
+        sign * float(dtype(m * 2.0**e))
+        for e in range(-10, 11, 4)
+        for m in (1.0, 1.390625)
+        for sign in (1.0, -1.0)
+    ]
+    for point in sweep:
+        slope = -1.28125
+        a, b = mp.mpf(point), mp.mpf(slope)
+        for fn in (
+            "gradient_fd",
+            "gradient_richardson",
+            "derivative_richardson",
+            "jacobian_fd",
+            "hessian_fd",
+        ):
+            order = 2 if fn == "hessian_fd" else 1
+            oracle = mp.mpf(0) if order == 2 else b
+            second = mp.diff(lambda z, b=b: b * z, a, order, addprec=4096)
+            cross = np.polynomial.Polynomial([0, slope]).deriv(order)(point)
+            power = 2 / 3 if fn == "gradient_fd" else 0.5
+            bound = 32 * eps**power * max(1, abs(slope))
+            emit("sweep_" + fn, point, slope, (oracle, second, cross), bound)
+
     for scale in (2.0**-40, 2.0**40):
         a = mp.matrix([[4, 1], [1, 3]]) * scale
         j = mp.matrix([[1, 2], [2, -1], [1, 1]]) * scale
