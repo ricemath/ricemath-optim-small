@@ -1,5 +1,5 @@
 # Build the platform wheels of the Python package `pyrmoptimsmall` (the C library of capi/ inside).
-# The wheels are kept as a workflow artifact only: this workflow has no publish step and uses no secret.
+# The wheels are kept as a workflow artifact only; nothing is uploaded to a package index.
 name: wheels
 
 on:
