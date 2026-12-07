@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 # Stop codes of `RM_OPTIMSMALL_STOP_*`, in C order from 0.
 Stop = enum.IntEnum(
-    "Stop", ["TOLERANCE", "GRADIENT", "SMALL_STEP", "NO_PROGRESS", "UNKNOWN"], start=0
+    "Stop", ["TOLERANCE", "GRADIENT", "SMALL_STEP", "NO_PROGRESS", "UNKNOWN"], start=0, module=__name__
 )
 
 
@@ -162,7 +162,7 @@ def _callback(
     return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
 
 
-def _options(options: object, *, single: bool) -> object:
+def _options(options: object, *, single: bool) -> Any:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:

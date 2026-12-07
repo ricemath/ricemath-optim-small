@@ -6,15 +6,19 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from setuptools import setup
 from setuptools.command.build_py import build_py
 from setuptools.dist import Distribution
 
-try:
+if TYPE_CHECKING:
     from setuptools.command.bdist_wheel import bdist_wheel
-except ImportError:  # setuptools before 70.1 keeps bdist_wheel in the wheel package
-    from wheel.bdist_wheel import bdist_wheel
+else:
+    try:
+        from setuptools.command.bdist_wheel import bdist_wheel
+    except ImportError:  # setuptools before 70.1 keeps bdist_wheel in the wheel package
+        from wheel.bdist_wheel import bdist_wheel
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -65,6 +69,11 @@ class BinaryDistribution(Distribution):
 
 class PlatformWheel(bdist_wheel):
     """Write the tag `py3-none-<platform>`: ctypes needs no Python ABI."""
+
+    def finalize_options(self) -> None:
+        """Mark the root as platform specific when the distribution has native parts."""
+        super().finalize_options()
+        self.root_is_pure = not self.distribution.has_ext_modules()
 
     def get_tag(self) -> tuple[str, str, str]:
         """Return the python, ABI and platform tags."""
