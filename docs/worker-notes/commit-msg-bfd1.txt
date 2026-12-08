@@ -1,0 +1,6 @@
+OPTIM-PYTHON-README-FOR-PYPI: gate waits for a parallel golangci-lint run
+
+The review found the gate stopped with "parallel golangci-lint is running".
+golangci-lint now runs with --allow-serial-runners, so it waits for the lock.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
