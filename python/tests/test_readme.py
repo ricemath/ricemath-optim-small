@@ -1,8 +1,7 @@
 """Check the PyPI readme of the Python package: example output, links and text rules."""
 
-import contextlib
-import io
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -21,10 +20,16 @@ def example_and_output(document: str) -> tuple[str, str]:
 def test_readme_example_output() -> None:
     """Given the readme, when its example runs, then it prints the documented output."""
     code, expected = example_and_output(README.read_text())
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        exec(compile(code, str(README), "exec"), {"__name__": "readme_example"})
-    assert out.getvalue() == expected
+    result = subprocess.run(
+        ["/usr/bin/env", "python3", "-c", code],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    )
+    assert result.stderr == ""
+    assert result.stdout == expected
 
 
 def test_readme_sections() -> None:
