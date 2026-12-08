@@ -1,0 +1,3 @@
+OPTIM-PYTHON-README-FOR-PYPI: PyPI readme, project urls, install text and readme test
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
