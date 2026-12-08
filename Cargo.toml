@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-optim-small"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Allocation-free Rust optimization: Brent and golden-section search, Nelder-Mead, Powell, Levenberg-Marquardt least squares, Cholesky and finite differences for f32/f64 and no_std."

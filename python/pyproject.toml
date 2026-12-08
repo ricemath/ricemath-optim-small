@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathoptimsmall"
-version = "0.1.0"
+version = "0.1.1"
 description = "Small optimizers for Python: Brent, Nelder-Mead, Powell, Levenberg-Marquardt, derivatives and covariance."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
