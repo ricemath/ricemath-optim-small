@@ -7,8 +7,9 @@ fn readme_structure_and_root_function_index() {
     // Given the root exports, when a reader opens the README, then every function is indexed.
     let readme = include_str!("../README.md");
     let headings = [
-        "## What you can compute",
-        "## Install and minimize a scalar function",
+        "## Install",
+        "## Example",
+        "## What you can calculate",
         "## Function index",
         "## Errors and input rules",
         "## Accuracy and validation",
@@ -191,7 +192,7 @@ fn guide_index_covers_every_task_group() {
     let readme = include_str!("../README.md");
     let index = include_str!("../docs/guide/index.md");
     let (_, groups) = readme
-        .split_once("## What you can compute")
+        .split_once("## What you can calculate")
         .expect("task group section");
     let (groups, _) = groups.split_once("\n## ").expect("next section");
     let (_, map) = index
