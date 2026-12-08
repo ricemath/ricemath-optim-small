@@ -83,16 +83,8 @@ fn readme_lists_each_language_with_status_and_document() {
     ];
     let mut last = 0;
     for (title, document) in languages {
-        let at = section
-            .lines()
-            .scan(0, |offset, line| {
-                let here = *offset;
-                *offset += line.len() + 1;
-                Some((here, line))
-            })
-            .find(|(_, line)| *line == title)
-            .map(|(here, _)| here)
-            .unwrap_or_else(|| panic!("missing {title}"));
+        let marker = format!("\n{title}\n");
+        let at = section.find(&marker).expect("language header") + 1;
         assert!(at >= last, "{title} out of order");
         last = at;
         let body = section[at + title.len()..]
