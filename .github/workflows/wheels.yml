@@ -1,12 +1,13 @@
 # Build the platform wheels of the Python package `pyrmathoptimsmall` with maturin: the pyo3 module
 # pyrmathoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) and the ctypes layer with the C library
-# of capi/ inside. The wheels are kept as a workflow artifact only; nothing is uploaded to a package index.
+# of capi/ inside. This workflow builds the wheels and publishes them on a `py-v*` tag, through PyPI
+# trusted publishing (no token). A `v*` Rust tag does not start it.
 name: wheels
 
 on:
   push:
     tags:
-      - 'v*'
+      - 'py-v*'
   workflow_dispatch:
 
 permissions:
@@ -84,3 +85,45 @@ jobs:
           name: wheels-${{ matrix.os }}-${{ matrix.arch }}
           path: wheelhouse/*.whl
           if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathoptimsmall
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: check the version against the tag
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#py-v}"
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' python/pyproject.toml | head -n 1)
+          if [ "$version" != "$tag" ]; then
+            echo "python/pyproject.toml version '$version' does not match tag '$GITHUB_REF_NAME'"
+            exit 1
+          fi
+      - name: check the wheel names
+        shell: bash
+        run: |
+          ls dist/*.whl > /dev/null
+          for f in dist/*; do
+            case "$(basename "$f")" in
+              pyrmathoptimsmall-*) ;;
+              *) echo "unexpected file in dist: $f"; exit 1 ;;
+            esac
+          done
+      - name: publish to PyPI (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist

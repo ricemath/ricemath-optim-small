@@ -59,7 +59,7 @@ def test_maturin_config() -> None:
 
 
 def test_workflow_builds_without_publish() -> None:
-    """Given wheels.yml, when read, then maturin-action builds every platform with no publish."""
+    """Given wheels.yml, when read, then the builds cover all platforms; only publish uploads."""
     text = (ROOT / ".github" / "workflows" / "wheels.yml").read_text()
     assert "PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert "cibuildwheel" not in text
@@ -67,7 +67,10 @@ def test_workflow_builds_without_publish() -> None:
     for runner in runners:
         assert f"os: {runner}\n" in text, runner
     assert "secrets" not in text
-    rest = text.replace("upload-artifact", "")
+    jobs_part = text.partition("\njobs:\n")[2]
+    build_part, _, publish_part = jobs_part.partition("\n  publish:\n")
+    assert publish_part, "the publish job must exist"
+    rest = build_part.replace("upload-artifact", "")
     assert not re.search(r"publish|twine|upload\b", rest)
 
 
