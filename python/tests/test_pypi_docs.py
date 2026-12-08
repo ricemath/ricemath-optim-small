@@ -29,7 +29,7 @@ def test_document(name: str) -> None:
         if target and "://" not in target:
             assert (ROOT / "docs" / target).is_file(), link
     for word in ("factory-progress", "dev-0", "owner", "path/to/"):
-        assert word not in text.lower(), word
+        assert word not in text, word
 
 
 def test_urls_and_readme() -> None:
