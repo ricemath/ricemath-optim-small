@@ -23,3 +23,4 @@ On PyPI, add a trusted publisher to the project `pyrmathoptimsmall` with these f
    and that every file in `dist` starts with `pyrmathoptimsmall-`, then uploads them to PyPI.
 
 A `v*` tag is the Rust release and does not start this workflow.
+The gate (`tools/gate.sh`) fails when a workflow file names the retired macOS runners `macos-13` or `macos-14`.
