@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib
+
 from . import _errors, _functions
 from ._errors import (
     InvalidInputError,
@@ -17,7 +19,7 @@ from ._functions import Bracket, Derivative, Minimum, Options, Scalar, Stop
 from ._native import LIB, LibraryNotFoundError
 
 try:
-    from . import _native_pyo3
+    _native_pyo3 = importlib.import_module(f"{__name__}._native_pyo3")
 except ImportError:
     _native_pyo3 = None
 else:

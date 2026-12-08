@@ -283,7 +283,8 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
     function.__doc__ = f"Call `rm_optimsmall_{function.__name__}` (arguments: {', '.join(names)})."
-    function.__signature__ = signature  # type: ignore[attr-defined]
+    # inspect.signature() reads this attribute; setattr keeps the name out of static attribute checks.
+    setattr(function, "__signature__", signature)
     return function
 
 
