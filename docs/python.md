@@ -21,13 +21,28 @@ pip install pyrmathoptimsmall
 import pyrmathoptimsmall
 ```
 
-The wheel needs no runtime dependency. maturin builds the wheel from
-`python/pyproject.toml` (`bindings = "pyo3"`, `module-name =
-"pyrmathoptimsmall._native_pyo3"`, abi3): first copy the C library of `capi/` to
-`python/pyrmathoptimsmall/_lib/`, then run `maturin build --release --locked` in
-`python/`. `tools/python/wheel_step.sh` (a gate step) does both,
-installs the wheel in a fresh virtual environment and replays the fixtures
-through the pyo3 module.
+The package needs Python 3.11 or newer. The wheel uses abi3, so one wheel
+works on all Python versions from 3.11. Wheels are built for Linux x86_64 and
+aarch64 (manylinux), macOS x86_64 and arm64 (macOS 11.0 or newer) and Windows
+AMD64. The wheel needs no runtime dependency.
+
+### Build from source
+
+maturin builds the wheel from `python/pyproject.toml` (`bindings = "pyo3"`,
+`module-name = "pyrmathoptimsmall._native_pyo3"`, abi3). First copy the C
+library of `capi/` to `python/pyrmathoptimsmall/_lib/`. Then run maturin in
+`python/`. On Linux, from the checkout root:
+
+```sh
+cargo build --release --locked -p ricemath-optim-small-capi
+mkdir -p python/pyrmathoptimsmall/_lib
+cp target/release/libricemath_optim_small_capi.so python/pyrmathoptimsmall/_lib/
+(cd python && maturin build --release --locked)
+```
+
+`tools/python/wheel_step.sh` (a gate step) does both steps. It also installs
+the wheel in a fresh virtual environment and replays the fixtures through the
+pyo3 module.
 
 ## Why ctypes
 
