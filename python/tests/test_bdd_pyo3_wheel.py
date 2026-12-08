@@ -59,7 +59,7 @@ def test_maturin_config() -> None:
 
 
 def test_workflow_builds_without_publish() -> None:
-    """Given wheels.yml, when read, then the build jobs cover every platform and publish is only in publish."""
+    """Given wheels.yml, when read, then the builds cover every platform and only publish uploads."""
     text = (ROOT / ".github" / "workflows" / "wheels.yml").read_text()
     assert "PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert "cibuildwheel" not in text
