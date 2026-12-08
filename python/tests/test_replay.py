@@ -573,7 +573,7 @@ def test_robust_extension_replays_oracle(*, single: bool) -> None:
         problem = row["problem"]
         if problem not in ROBUST_START:
             continue
-        x = ROBUST_START[problem][:]
+        x = ROBUST_START[problem].copy()
         m = ROBUST_ROWS[problem]
         tol = 1e-4 if single else 1e-9
         base = optim.options_default_f32() if single else optim.options_default()
