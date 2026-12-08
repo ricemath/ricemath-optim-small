@@ -1,14 +1,14 @@
 [package]
-name = "pyrmoptimsmall-pyo3"
+name = "pyrmathoptimsmall-pyo3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "pyo3 module pyrmoptimsmall._native_pyo3 over the ricemath-optim-small crate."
+description = "pyo3 module pyrmathoptimsmall._native_pyo3 over the ricemath-optim-small crate."
 license = "MIT OR Apache-2.0"
 publish = false
 
 [lib]
-name = "pyrmoptimsmall_pyo3"
+name = "pyrmathoptimsmall_pyo3"
 crate-type = ["cdylib"]
 
 # pyo3 is pinned to one exact version (owner decision 2026-12-07: Python route 1).

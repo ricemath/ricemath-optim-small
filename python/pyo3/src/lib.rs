@@ -1,5 +1,5 @@
-//! The pyo3 module `pyrmoptimsmall._native_pyo3`: the exception classes of
-//! `python/pyrmoptimsmall/_errors.py` (same names, bases, fields and status numbers), and the map
+//! The pyo3 module `pyrmathoptimsmall._native_pyo3`: the exception classes of
+//! `python/pyrmathoptimsmall/_errors.py` (same names, bases, fields and status numbers), and the map
 //! from each crate error to the class that the ctypes layer raises for the same C status.
 
 use pyo3::exceptions::PyException;
@@ -144,11 +144,11 @@ fn class<'p>(
 ) -> PyResult<Bound<'p, PyAny>> {
     let namespace = PyDict::new(py);
     namespace.set_item("__doc__", doc)?;
-    namespace.set_item("__module__", "pyrmoptimsmall._native_pyo3")?;
+    namespace.set_item("__module__", "pyrmathoptimsmall._native_pyo3")?;
     py.get_type::<PyType>().call1((name, bases, namespace))
 }
 
-/// The module `pyrmoptimsmall._native_pyo3`.
+/// The module `pyrmathoptimsmall._native_pyo3`.
 #[pymodule]
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {

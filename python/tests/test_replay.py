@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-import pyrmoptimsmall as optim
+import pyrmathoptimsmall as optim
 import pytest
 
 if TYPE_CHECKING:
@@ -393,7 +393,7 @@ def test_replay_runs_through_pyo3_when_required() -> None:
     if os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") != "1":
         pytest.skip("the pyo3 module is not required in this run")
     native = vars(optim)["_native_pyo3"]
-    assert native is not None, "pyrmoptimsmall._native_pyo3 did not import"
+    assert native is not None, "pyrmathoptimsmall._native_pyo3 did not import"
     used = [
         name
         for function, _ in FUNCTIONS.values()

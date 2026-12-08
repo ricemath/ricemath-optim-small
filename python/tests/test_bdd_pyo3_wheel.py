@@ -8,9 +8,9 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-import pyrmoptimsmall as optim
+import pyrmathoptimsmall as optim
 import pytest
-from pyrmoptimsmall import _errors, _functions
+from pyrmathoptimsmall import _errors, _functions
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRE = os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") == "1"
@@ -19,10 +19,10 @@ NATIVE = vars(optim)["_native_pyo3"]
 
 
 def test_installed_wheel_uses_pyo3() -> None:
-    """Given the installed wheel, when pyrmoptimsmall imports, then _native_pyo3 is compiled."""
+    """Given the installed wheel, when pyrmathoptimsmall imports, then _native_pyo3 is compiled."""
     if not REQUIRE:
         pytest.skip("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3 is not 1 (the gate wheel step sets it)")
-    assert NATIVE is not None, "pyrmoptimsmall._native_pyo3 did not import"
+    assert NATIVE is not None, "pyrmathoptimsmall._native_pyo3 did not import"
     path = Path(NATIVE.__file__)
     assert path.suffix in {".so", ".pyd"}, path
     assert path.parent == Path(optim.__file__).parent, (path, optim.__file__)
@@ -37,12 +37,12 @@ def test_wheel_holds_both_layers() -> None:
     if not WHEEL:
         pytest.skip("RICEMATH_OPTIM_SMALL_WHEEL is not set (the gate wheel step sets it)")
     names = zipfile.ZipFile(WHEEL).namelist()
-    module = re.compile(r"pyrmoptimsmall/_native_pyo3\.(abi3\.so|pyd)")
+    module = re.compile(r"pyrmathoptimsmall/_native_pyo3\.(abi3\.so|pyd)")
     assert any(module.fullmatch(n) for n in names), names
     for name in ("__init__.py", "__init__.pyi", "_errors.py", "_functions.py", "_native.py"):
-        assert f"pyrmoptimsmall/{name}" in names, name
-    assert "pyrmoptimsmall/py.typed" in names
-    libs = [n for n in names if n.startswith("pyrmoptimsmall/_lib/")]
+        assert f"pyrmathoptimsmall/{name}" in names, name
+    assert "pyrmathoptimsmall/py.typed" in names
+    libs = [n for n in names if n.startswith("pyrmathoptimsmall/_lib/")]
     assert any("ricemath_optim_small_capi" in n for n in libs), names
 
 
@@ -52,7 +52,7 @@ def test_maturin_config() -> None:
     assert data["build-system"]["build-backend"] == "maturin"
     maturin = data["tool"]["maturin"]
     assert maturin["bindings"] == "pyo3"
-    assert maturin["module-name"] == "pyrmoptimsmall._native_pyo3"
+    assert maturin["module-name"] == "pyrmathoptimsmall._native_pyo3"
     assert "pyo3/abi3-py311" in maturin["features"]
     cargo = tomllib.loads((ROOT / "python" / "pyo3" / "Cargo.toml").read_text())
     assert "abi3-py311" in cargo["dependencies"]["pyo3"]["features"]
@@ -74,7 +74,7 @@ def test_workflow_builds_without_publish() -> None:
 def test_docs_name_pyo3_and_overhead() -> None:
     """Given docs/python.md, when read, then it names the pyo3 wheel and a call-overhead note."""
     text = (ROOT / "docs" / "python.md").read_text()
-    assert "pyrmoptimsmall._native_pyo3" in text
+    assert "pyrmathoptimsmall._native_pyo3" in text
     assert "call overhead" in text.lower()
 
 

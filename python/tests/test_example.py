@@ -4,7 +4,7 @@ import re
 import subprocess
 from pathlib import Path
 
-import pyrmoptimsmall as optim
+import pyrmathoptimsmall as optim
 
 ROOT = Path(__file__).resolve().parents[2]
 

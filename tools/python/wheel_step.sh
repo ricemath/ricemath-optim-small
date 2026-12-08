@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wheel step of tools/gate.sh: build the pyrmoptimsmall wheel with maturin (the pyo3 module and the
+# Wheel step of tools/gate.sh: build the pyrmathoptimsmall wheel with maturin (the pyo3 module and the
 # ctypes layer with the C library of capi/), install it in a fresh virtual environment and replay the
 # fixtures through the pyo3 module. Run from the repository root; J holds the cargo job flags.
 set -euo pipefail
@@ -11,20 +11,20 @@ case "$(uname -s)" in
   *) LIB_NAME=libricemath_optim_small_capi.so ;;
 esac
 root=$PWD
-rm -rf target/wheels target/wheel-venv target/wheel-run python/pyrmoptimsmall/_lib
-rm -f python/pyrmoptimsmall/_native_pyo3*.so
-mkdir -p target/wheels target/wheel-run target/python python/pyrmoptimsmall/_lib
-trap 'rm -rf "$root/python/pyrmoptimsmall/_lib"' EXIT
+rm -rf target/wheels target/wheel-venv target/wheel-run python/pyrmathoptimsmall/_lib
+rm -f python/pyrmathoptimsmall/_native_pyo3*.so
+mkdir -p target/wheels target/wheel-run target/python python/pyrmathoptimsmall/_lib
+trap 'rm -rf "$root/python/pyrmathoptimsmall/_lib"' EXIT
 # shellcheck disable=SC2086 # J is a list of flags.
 cargo build --offline --locked $J --release -p ricemath-optim-small-capi
-cp "target/release/$LIB_NAME" python/pyrmoptimsmall/_lib/
+cp "target/release/$LIB_NAME" python/pyrmathoptimsmall/_lib/
 # shellcheck disable=SC2086 # J is a list of flags.
 (cd python && maturin build --quiet --release --offline --locked $J -o ../target/wheels)
-rm -rf python/pyrmoptimsmall/_lib
+rm -rf python/pyrmathoptimsmall/_lib
 shopt -s nullglob
-wheels=(target/wheels/pyrmoptimsmall-0.1.0-cp311-abi3-*.whl)
+wheels=(target/wheels/pyrmathoptimsmall-0.1.0-cp311-abi3-*.whl)
 shopt -u nullglob
-[ "${#wheels[@]}" -eq 1 ] || { echo "expected one pyrmoptimsmall-0.1.0-cp311-abi3-*.whl, found ${#wheels[@]}"; exit 1; }
+[ "${#wheels[@]}" -eq 1 ] || { echo "expected one pyrmathoptimsmall-0.1.0-cp311-abi3-*.whl, found ${#wheels[@]}"; exit 1; }
 python3 -m venv --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "${wheels[0]}"
 # shellcheck disable=SC2086 # J is a list of flags.

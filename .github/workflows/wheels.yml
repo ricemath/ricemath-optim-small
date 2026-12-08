@@ -1,5 +1,5 @@
-# Build the platform wheels of the Python package `pyrmoptimsmall` with maturin: the pyo3 module
-# pyrmoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) and the ctypes layer with the C library
+# Build the platform wheels of the Python package `pyrmathoptimsmall` with maturin: the pyo3 module
+# pyrmathoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) and the ctypes layer with the C library
 # of capi/ inside. The wheels are kept as a workflow artifact only; nothing is uploaded to a package index.
 name: wheels
 
@@ -41,15 +41,15 @@ jobs:
         with:
           python-version: '3.11'
       # macOS and Windows: build the C library on the runner and put it in the package before maturin.
-      - name: C library into pyrmoptimsmall/_lib
+      - name: C library into pyrmathoptimsmall/_lib
         if: runner.os != 'Linux'
         shell: bash
         env:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
         run: |
           cargo build --release --locked -p ricemath-optim-small-capi
-          mkdir -p python/pyrmoptimsmall/_lib
-          cp "target/release/${{ matrix.lib }}" python/pyrmoptimsmall/_lib/
+          mkdir -p python/pyrmathoptimsmall/_lib
+          cp "target/release/${{ matrix.lib }}" python/pyrmathoptimsmall/_lib/
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         env:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
@@ -62,8 +62,8 @@ jobs:
           before-script-linux: |
             cd ..
             cargo build --release --locked -p ricemath-optim-small-capi
-            mkdir -p python/pyrmoptimsmall/_lib
-            cp target/release/${{ matrix.lib }} python/pyrmoptimsmall/_lib/
+            mkdir -p python/pyrmathoptimsmall/_lib
+            cp target/release/${{ matrix.lib }} python/pyrmathoptimsmall/_lib/
       # The replay test runs against the installed wheel, from a folder outside the checkout.
       - name: Install the wheel and replay through the pyo3 module
         shell: bash
@@ -72,7 +72,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/venv/Scripts/python"; else py="$RUNNER_TEMP/venv/bin/python"; fi
           "$py" -m pip install pytest
-          "$py" -m pip install --no-deps --no-index --find-links wheelhouse pyrmoptimsmall
+          "$py" -m pip install --no-deps --no-index --find-links wheelhouse pyrmathoptimsmall
           wheel=$(ls wheelhouse/*.whl)
           cd "$RUNNER_TEMP"
           RICEMATH_OPTIM_SMALL_RESULTS="$RUNNER_TEMP/fixture_results.tsv" RICEMATH_OPTIM_SMALL_REQUIRE_PYO3=1 \

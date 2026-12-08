@@ -3,7 +3,7 @@ requires = ["maturin>=1.8,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmoptimsmall"
+name = "pyrmathoptimsmall"
 version = "0.1.0"
 description = "Small numerical optimizers (Brent, Nelder-Mead, Powell, Levenberg-Marquardt): a pyo3 module and a ctypes layer over ricemath-optim-small."
 license = "MIT OR Apache-2.0"
@@ -27,16 +27,16 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/ricemath/ricemath-optim-small-rust"
 
-# maturin builds the pyo3 module pyrmoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) from
-# pyo3/Cargo.toml and puts it next to the ctypes layer of pyrmoptimsmall/. Before the build, copy the
-# C library of capi/ to pyrmoptimsmall/_lib/ (tools/gate.sh and .github/workflows/wheels.yml do this).
+# maturin builds the pyo3 module pyrmathoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) from
+# pyo3/Cargo.toml and puts it next to the ctypes layer of pyrmathoptimsmall/. Before the build, copy the
+# C library of capi/ to pyrmathoptimsmall/_lib/ (tools/gate.sh and .github/workflows/wheels.yml do this).
 [tool.maturin]
 bindings = "pyo3"
-module-name = "pyrmoptimsmall._native_pyo3"
+module-name = "pyrmathoptimsmall._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
-python-packages = ["pyrmoptimsmall"]
+python-packages = ["pyrmathoptimsmall"]
 features = ["pyo3/abi3-py311", "pyo3/extension-module"]
 locked = true
 strip = true
-include = [{ path = "pyrmoptimsmall/_lib/*", format = "wheel" }]
+include = [{ path = "pyrmathoptimsmall/_lib/*", format = "wheel" }]
