@@ -4,3 +4,4 @@ Hand analysis: all 6 look equivalent (disjoint bits for OR->XOR, exponent 897 gi
 So: write docs/mutants/7-float-golden.md with the table; no src change; run gate.
 - read code; starting cargo mutants run to confirm the MISSED list.
 - 2026-12-08T11:51:39Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-f1cd6d9ac6e1486ab6eca5e05902d26a.md.
+- 2026-12-08T11:52:39Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-f1cd6d9ac6e1486ab6eca5e05902d26a.md.
