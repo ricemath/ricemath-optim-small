@@ -21,7 +21,8 @@ def test_readme_example_output() -> None:
     """Given the readme, when its example runs, then it prints the documented output."""
     code, expected = example_and_output(README.read_text())
     result = subprocess.run(
-        ["/usr/bin/env", "python3", "-c", code],
+        ["/usr/bin/env", "python3", "-"],
+        input=code,
         cwd=ROOT,
         capture_output=True,
         text=True,
