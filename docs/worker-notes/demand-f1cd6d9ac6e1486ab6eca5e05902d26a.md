@@ -7,3 +7,4 @@ So: write docs/mutants/7-float-golden.md with the table; no src change; run gate
 - 2026-12-08T11:52:39Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-f1cd6d9ac6e1486ab6eca5e05902d26a.md.
 - 2026-12-08T11:53:40Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-f1cd6d9ac6e1486ab6eca5e05902d26a.md.
 - cargo-mutants 27.1.0 run: 114 tested, 6 missed (the packet list), all 6 equivalent; doc written; running gate.
+- 2026-12-08T11:55:41Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/mutants/7-float-golden.md, docs/worker-notes/demand-f1cd6d9ac6e1486ab6eca5e05902d26a.md.
