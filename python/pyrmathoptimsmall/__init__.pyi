@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 __version__: str
-__all__: list[str]
 
 class OptimSmallError(Exception):
     status: int
