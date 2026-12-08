@@ -3,3 +3,4 @@ Task: rewrite README.md for Rust users (intro, Install, Example, tables, Other l
 Add tests/readme_for_users.rs checking headings and forbidden strings. Keep doc_examples copy in sync. Run gate.
 README rewritten, test added, focused tests run; next gate
 clippy fix for header lookup; running gate
+- 2026-12-08T13:45:39Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-2825a5e1b2a249b4bfdcdc7346f06dd8.md, tests/doc_examples.rs, tests/readme_for_users.rs.
