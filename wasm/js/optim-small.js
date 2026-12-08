@@ -114,11 +114,34 @@ function decode(result, out, flat) {
   }
 }
 
+/** File name of the module packaged next to this file (wasm/build-npm.sh copies it here). */
+const WASM_FILE = 'optim-small.wasm';
+
 /**
- * Loads the module.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * Reads the packaged module: from the file system under Node, with fetch in a browser.
+ * @returns {Promise<BufferSource>}
+ */
+async function packaged() {
+  const url = new URL(WASM_FILE, import.meta.url);
+  if (url.protocol === 'file:') {
+    // Module names in variables: a browser bundle and the type check need no Node module.
+    const fsName = 'node:fs/promises';
+    const urlName = 'node:url';
+    const fs = await import(fsName);
+    const nodeUrl = await import(urlName);
+    return /** @type {BufferSource} */ (await fs.readFile(nodeUrl.fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: ${String(response.status)}`);
+  return response.arrayBuffer();
+}
+
+/**
+ * Loads the module. With no argument, loads the .wasm file packaged next to this file.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  */
 export async function load(source) {
+  if (source === undefined) source = await packaged();
   /** @type {CallState} */
   const state = { callbacks: [], thrown: null };
   const scratch = new Float64Array(1);

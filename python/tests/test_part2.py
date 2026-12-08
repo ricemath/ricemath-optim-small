@@ -3,8 +3,9 @@
 import inspect
 import struct
 
+import pyrmathoptimsmall as optim
 import pytest
-import ricemath_optim_small as optim
+from pyrmathoptimsmall._functions import PUBLIC as CTYPES_PUBLIC
 
 MINIMIZERS = [
     "levenberg_marquardt",
@@ -183,7 +184,9 @@ def test_core_bits(row: str) -> None:
     function = getattr(optim, name + ("_f32" if single else ""))
     assert function.__doc__
     assert function.__qualname__ == function.__name__
-    assert function.__signature__ == inspect.signature(function)
+    # The pyo3 builtins carry a text signature, not __signature__: compare with the ctypes layer.
+    ctypes_function = CTYPES_PUBLIC[function.__name__]
+    assert inspect.signature(function) == inspect.signature(ctypes_function)
     result = function(**dict(zip(inspect.signature(function).parameters, args, strict=True)))
     if name in MINIMIZERS:
         values = (*out, result.value)

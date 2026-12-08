@@ -15,8 +15,8 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+import pyrmathoptimsmall as optim
 import pytest
-import ricemath_optim_small as optim
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -388,6 +388,23 @@ def test_fixture_rows_replay() -> None:
     assert not differences, "\n".join(differences[:10]) + f"\n{len(differences)} differences"
 
 
+def test_replay_runs_through_pyo3_when_required() -> None:
+    """Given REQUIRE_PYO3=1, when the functions are mapped, then each f64 and f32 one is pyo3."""
+    if os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") != "1":
+        pytest.skip("the pyo3 module is not required in this run")
+    native = vars(optim)["_native_pyo3"]
+    assert native is not None, "pyrmathoptimsmall._native_pyo3 did not import"
+    used = [
+        name
+        for function, _ in FUNCTIONS.values()
+        for name in (function.__name__, function.__name__ + "_f32")
+        if hasattr(native, name)
+    ]
+    assert used, "no replayed function comes from the pyo3 module"
+    for name in used:
+        assert getattr(optim, name) is getattr(native, name), name
+
+
 def test_every_function_covered(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given a reference, when counted, then every wire function is mapped and END agrees."""
     rows, end = load_rows()
@@ -556,7 +573,7 @@ def test_robust_extension_replays_oracle(*, single: bool) -> None:
         problem = row["problem"]
         if problem not in ROBUST_START:
             continue
-        x = ROBUST_START[problem][:]
+        x = ROBUST_START[problem].copy()
         m = ROBUST_ROWS[problem]
         tol = 1e-4 if single else 1e-9
         base = optim.options_default_f32() if single else optim.options_default()

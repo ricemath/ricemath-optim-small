@@ -2,7 +2,7 @@
 
 import sys
 
-import ricemath_optim_small as optim
+import pyrmathoptimsmall as optim
 
 
 def parabola(x: float) -> float:

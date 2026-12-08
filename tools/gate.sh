@@ -48,6 +48,107 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "wheels.yml: py-v* trigger, publish job with trusted publishing, pinned actions (self-test first)"
+python3 -I - <<'PY_WHEELS'
+import re
+import sys
+from pathlib import Path
+
+PIN = re.compile(r"^\s*(?:-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+\S")
+USES = re.compile(r"^\s*(?:-\s+)?uses:")
+
+
+def top_block(lines, key):
+    start = next((i for i, line in enumerate(lines) if line == key + ":"), None)
+    if start is None:
+        return None
+    block = []
+    for line in lines[start + 1 :]:
+        if line and not line.startswith(" "):
+            break
+        block.append(line)
+    return block
+
+
+def problems(text):
+    found = []
+    lines = text.splitlines()
+    on = top_block(lines, "on")
+    if on is None:
+        return ["no on: block"]
+    tags = [line.strip()[2:].strip().strip("'\"") for line in on if re.match(r"^\s+- ", line)]
+    if tags != ["py-v*"]:
+        found.append("tag trigger must be exactly py-v*, found " + repr(tags))
+    if not any(re.match(r"^  workflow_dispatch:\s*$", line) for line in on):
+        found.append("workflow_dispatch trigger is missing")
+    jobs_block = top_block(lines, "jobs")
+    jobs = {}
+    current = None
+    for line in jobs_block or []:
+        match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if match:
+            current = match.group(1)
+            jobs[current] = []
+        elif current is not None:
+            jobs[current].append(line)
+    if "publish" not in jobs:
+        found.append("job publish is missing")
+    else:
+        body = "\n".join(jobs["publish"])
+        build = [name for name in jobs if name != "publish"]
+        needs = set()
+        for line in jobs["publish"]:
+            match = re.match(r"^    needs:\s*(.*)$", line)
+            if match:
+                needs.update(n.strip() for n in match.group(1).strip("[]").split(",") if n.strip())
+        if not build or not set(build) <= needs:
+            found.append("publish must need every build job: " + repr(build))
+        if "startsWith(github.ref, 'refs/tags/py-v')" not in body:
+            found.append("publish must run only for refs/tags/py-v")
+        if "name: pypi" not in body or "url: https://pypi.org/p/pyrmathoptimsmall" not in body:
+            found.append("publish environment must be pypi with the pyrmathoptimsmall url")
+        if "id-token: write" not in body:
+            found.append("publish must have id-token: write")
+        if "pyproject.toml" not in body or "GITHUB_REF_NAME" not in body:
+            found.append("publish must check the version against the tag")
+        if "pypa/gh-action-pypi-publish@" not in body:
+            found.append("publish must use pypa/gh-action-pypi-publish")
+    for name, body in jobs.items():
+        if name != "publish" and any("id-token" in line for line in body):
+            found.append("id-token outside publish: " + name)
+    for line in lines:
+        if USES.match(line) and not PIN.match(line):
+            found.append("action is not pinned to a 40-hex commit with a version comment: " + line.strip())
+    return found
+
+
+def mutate(text, old, new):
+    changed = text.replace(old, new, 1)
+    if changed == text:
+        raise SystemExit("wheels.yml self-test: mutation did not apply: " + old)
+    return changed
+
+
+real = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+self_cases = {
+    "v* tag trigger": mutate(real, "- 'py-v*'", "- 'v*'"),
+    "publish job removed": mutate(real, "\n  publish:\n", "\n  publishx:\n"),
+    "unpinned action": mutate(real, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7"),
+    "id-token in a build job": mutate(
+        real, "    runs-on: ${{ matrix.os }}\n", "    runs-on: ${{ matrix.os }}\n    permissions:\n      id-token: write\n"
+    ),
+}
+for label, mutated in self_cases.items():
+    if not problems(mutated):
+        raise SystemExit("wheels.yml self-test: the check did not fail for: " + label)
+errors = problems(real)
+for error in errors:
+    print("wheels.yml: " + error, file=sys.stderr)
+if errors:
+    raise SystemExit(1)
+print("wheels.yml: trigger, publish job and pins are as required")
+PY_WHEELS
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
@@ -88,6 +189,55 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import tarfile
+import tempfile
+
+# Paths that Cargo.toml `include` adds outside src/, tests/ and examples/ (a "/" end is a folder).
+EXTRA = ()
+FILES = (
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
+    "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+)
+FOLDERS = ("src/", "tests/", "examples/") + tuple(path for path in EXTRA if path.endswith("/"))
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    raise SystemExit("crates.io package: " + message)
+
+
+run = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+)
+if run.returncode != 0:
+    fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip()[-400:])
+listed = [line.strip() for line in run.stdout.splitlines() if line.strip()]
+for path in listed:
+    if path not in FILES and path not in EXTRA and not path.startswith(FOLDERS):
+        fail("path is not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in listed:
+        fail("required path is missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in listed:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail("archive is " + str(size) + " bytes, more than " + str(LIMIT))
+print("crates.io package: " + str(len(listed)) + " files, archive " + str(size) + " bytes")
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -126,6 +276,14 @@ else
   for f in $JS_FILES; do node --check "$f"; done
 fi
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+OLD_PREFIX_HITS=$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' || true)
+if [ -n "$OLD_PREFIX_HITS" ]; then
+  printf '%s\n' "$OLD_PREFIX_HITS"
+  fail "old Python name prefix: rename to pyrmath"
+fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -159,7 +317,9 @@ for tool in gofumpt goimports; do
 done
 step "Go: staticcheck and golangci-lint"
 (cd go && staticcheck ./...)
-(cd go && golangci-lint run ./...)
+# Other checkouts on the same machine can run the gate at the same time.
+# This flag makes golangci-lint wait for the lock and not stop with an error.
+(cd go && golangci-lint run --allow-serial-runners ./...)
 step "Go: tests with the race detector, benchmarks once"
 (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
@@ -219,10 +379,24 @@ fi
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
+step "Python: pyo3 module python/pyo3 (fmt, clippy with the copied lints, test, build)"
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
+cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+cp python/pyo3/target/release/libpyrmathoptimsmall_pyo3.so python/pyrmathoptimsmall/_native_pyo3.abi3.so
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+
+rm -f python/pyrmathoptimsmall/_native_pyo3.abi3.so
+step "Python: maturin wheel (pyo3 module and ctypes layer), fresh venv, import and replay"
+if command -v maturin >/dev/null 2>&1; then
+  J="$J" bash tools/python/wheel_step.sh || fail "Python wheel step failed"
+else
+  echo "SKIPPED: maturin is not installed"
+fi
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 

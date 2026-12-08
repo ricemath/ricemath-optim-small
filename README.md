@@ -1,52 +1,31 @@
 # ricemath-optim-small
 
-<!-- factory-progress:start -->
-## Factory progress
+`ricemath-optim-small` finds minima of functions and fits nonlinear least-squares models in Rust.
+It is for engineers and scientists who need small, exact and portable optimizers.
+It has golden-section and Brent scalar minimization, Nelder-Mead and Powell derivative-free minimization, and Levenberg-Marquardt nonlinear least squares.
+You define the units of the parameters, objective values and residuals.
 
-Updated: 2026-12-07 12:33:51 UTC
-Development branch: `dev-001`
-Commits main..dev-001: 94
-Commits to the 500 close: 406
+- `no_std`: disable the default `std` feature to use the crate without the standard library.
+- No allocation: you give the work slices; the library allocates nothing.
+- No unsafe code.
+- Works with `f32` and `f64`.
+- Transcendental operations go through `libm`.
 
-| Done | Ready | Blocked | In work |
-| ---: | ---: | ---: | ---: |
-| 94 | 2 | 0 | 0 |
+## Install
 
-Last 10 merged tasks:
-- None recorded.
+```sh
+cargo add ricemath-optim-small
+```
 
-In work now:
-- None.
-
-Last cycle close: none recorded.
-<!-- factory-progress:end -->
-
-Rust optimization for engineers and scientists: golden-section and Brent scalar minimization,
-Nelder-Mead and Powell derivative-free minimization, and Levenberg-Marquardt nonlinear least squares,
-with caller-defined units for parameters, objective values, and residuals.
-
-A pure Go port of every function is in `go/` (package `optimsmall`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
-
-## What you can compute
-
-Start at the [how-to guide index](docs/guide/index.md), which maps common questions to pages.
-
-- [Minimize a scalar function within bounds](docs/guide/minimize-scalar-function.md): golden-section search and Brent's method; downhill bracketing from two starts.
-- [Minimize a function without derivatives](docs/guide/minimize-without-derivatives.md): Nelder-Mead simplex and Powell direction-set methods.
-- [Fit nonlinear least squares](docs/guide/fit-nonlinear-least-squares.md): Levenberg-Marquardt with a caller or finite-difference Jacobian.
-- [Compute fitted parameter covariance](docs/guide/compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
-- [Compute finite-difference derivatives](docs/guide/compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
-- [Solve a positive definite linear system](docs/guide/solve-positive-definite-system.md): Cholesky factorization and solve.
-
-## Install and minimize a scalar function
-
-Release 0.1.0 is implemented but unpublished, with `publish = false`.
-Add a local checkout dependency to your application's `Cargo.toml`; adjust the path to your checkout:
+Or add this line to the `[dependencies]` table of your `Cargo.toml`:
 
 ```toml
-[dependencies]
-ricemath-optim-small = { path = "../ricemath-optim-small" }
+ricemath-optim-small = "0.1"
 ```
+
+For `no_std`, add `default-features = false` to this dependency.
+
+## Example
 
 Find a bounded scalar minimum with Brent's method. This example uses a dimensionless quadratic.
 `Scalar` contains the point, value, final bracket, evaluation and iteration counts, and stop reason.
@@ -64,9 +43,20 @@ assert!(minimum.evaluations > 0);
 Ok::<(), Error<f64>>(())
 ```
 
-For slice-based minimizers, allocate the work slice yourself using the corresponding length helper.
-The library allocates nothing and leaves the best parameters in your mutable `x` slice.
-See the [release checklist](docs/release-checklist-0.1.md) and [changelog](CHANGELOG.md).
+For the slice-based minimizers, allocate the work slice yourself. Use the length helper of the function.
+The function leaves the best parameters in your mutable `x` slice.
+See the [changelog](CHANGELOG.md) for the changes in each release.
+
+## What you can calculate
+
+Start at the [how-to guide index](docs/guide/index.md). It maps common questions to pages.
+
+- [Minimize a scalar function within bounds](docs/guide/minimize-scalar-function.md): golden-section search and Brent's method; downhill bracketing from two starts.
+- [Minimize a function without derivatives](docs/guide/minimize-without-derivatives.md): Nelder-Mead simplex and Powell direction-set methods.
+- [Fit nonlinear least squares](docs/guide/fit-nonlinear-least-squares.md): Levenberg-Marquardt with a caller or finite-difference Jacobian.
+- [Compute fitted parameter covariance](docs/guide/compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
+- [Compute finite-difference derivatives](docs/guide/compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
+- [Solve a positive definite linear system](docs/guide/solve-positive-definite-system.md): Cholesky factorization and solve.
 
 ## Function index
 
@@ -116,7 +106,7 @@ tolerances use parameter and objective units; relative tolerances are dimensionl
 Use `f32` or `f64` throughout the closures and slices; the sealed `Float` trait supports those types.
 `Options::<f32>::default()` and `Options::<f64>::default()` choose tolerances from the type's epsilon.
 Disable the default `std` feature with `default-features = false` in the dependency table for `no_std`.
-Work slices remain caller-owned. Transcendental operations go through `libm`.
+Work slices stay with the caller. Transcendental operations go through `libm`.
 
 ## Accuracy and validation
 
@@ -126,27 +116,47 @@ Route X supplies scipy/numpy float64 comparisons where available: 264 report row
 Route P checks invariants and evaluation counts: 616 report rows have count checks against the float mirror, alongside method-specific properties.
 `worst` is the largest route O ratio `|result - oracle| / (u × scale)`, compared with each fixture's factor `k`; it is not a global error bound. See [PLAN.md](PLAN.md) and [specs](spec/) for bounds and route details.
 
-## C library
+## Other languages
 
-The C library `capi/` gives every function to C with the bits of the Rust result.
-It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
-It is not published; see [docs/c-api.md](docs/c-api.md).
+### Python
 
-## JavaScript and WebAssembly
+The repository of this crate also contains a binding over the C library for Python (package `pyrmathoptimsmall`, f64 and f32).
+Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
-The crate `wasm/` builds a WebAssembly module with a small JavaScript wrapper that calls every function in f64 and f32.
-It is not published. How to build it and call it from Node: [docs/wasm.md](docs/wasm.md).
+### C
 
-- [Excel add-in](docs/excel.md)
-- [Excel XLL](docs/excel-xll.md)
+The repository of this crate also contains a C library (`capi/`) that gives every function to C with the bits of the Rust result.
+Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 
-## Python
+### WebAssembly and JavaScript
 
-The package `python/ricemath_optim_small` uses standard-library ctypes to call the C library in f64 and f32.
-It is not published and has no wheel. Setup and a checked example: [docs/python.md](docs/python.md).
-The dist `perl/` (`Math::RiceMath::OptimSmall`) uses FFI::Platypus to call the C library. It is not on CPAN. Setup and a checked example: [docs/perl.md](docs/perl.md).
+The repository of this crate also contains a WebAssembly module with a JavaScript wrapper (`wasm/`) for every function in f64 and f32.
+Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 
-- MATLAB and Octave functions through a MEX gateway; not published. Setup, package and a checked example: [docs/matlab.md](docs/matlab.md).
+### Go
+
+The repository of this crate also contains a complete port for Go (`go/`, package `optimsmall`, standard library only, `float32` and `float64`).
+Status: complete, not yet published. See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a binding over the C library for Perl (`Math::RiceMath::OptimSmall`, through FFI::Platypus).
+Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains an Office.js add-in for Excel (`excel/`).
+Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for 64-bit Excel for Windows (`excel-xll/`).
+Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave, through a MEX gateway (`matlab/`).
+Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
 
 ## Citations and licence
 

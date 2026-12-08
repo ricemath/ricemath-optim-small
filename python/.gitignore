@@ -1,0 +1,5 @@
+/build/
+/*.egg-info/
+/pyrmathoptimsmall/_lib/
+/pyo3/target/
+/pyrmathoptimsmall/_native_pyo3*.so

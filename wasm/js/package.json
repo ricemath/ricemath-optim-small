@@ -1,10 +1,26 @@
 {
   "name": "@ricemath/optim-small",
   "version": "0.1.0",
-  "private": true,
+  "description": "Small optimizers of ricemath-optim-small as a WebAssembly module with a JavaScript wrapper",
   "type": "module",
   "main": "optim-small.js",
   "types": "optim-small.d.ts",
   "exports": { ".": { "types": "./optim-small.d.ts", "default": "./optim-small.js" } },
+  "files": [
+    "optim-small.js",
+    "optim-small.d.ts",
+    "optim-small.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-optim-small-rust.git",
+    "directory": "wasm/js"
+  },
+  "engines": { "node": ">=22" },
   "license": "MIT OR Apache-2.0"
 }
