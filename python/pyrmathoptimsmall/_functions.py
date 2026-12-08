@@ -283,7 +283,8 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
     function.__doc__ = f"Call `rm_optimsmall_{function.__name__}` (arguments: {', '.join(names)})."
-    function.__signature__ = signature  # type: ignore[attr-defined]
+    # inspect.signature() reads __signature__ from the instance dict.
+    function.__dict__["__signature__"] = signature
     return function
 
 

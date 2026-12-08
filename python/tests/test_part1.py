@@ -9,22 +9,23 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pyrmoptimsmall as optim
+import pyrmathoptimsmall as optim
 import pytest
-from pyrmoptimsmall._errors import check
-from pyrmoptimsmall._native import Detail
+from pyrmathoptimsmall._errors import check
+from pyrmathoptimsmall._native import Detail
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_public_contract() -> None:
     """Given the stubs, when inspected, then exports and parameter names agree."""
-    tree = ast.parse((ROOT / "python/pyrmoptimsmall/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmathoptimsmall/__init__.pyi").read_text())
     definitions = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    assert set(optim.__all__) - {"__version__"} <= definitions.keys()
-    for name in optim.__all__:
+    exported: list[str] = vars(optim)["__all__"]
+    assert set(exported) - {"__version__"} <= definitions.keys()
+    for name in exported:
         definition = definitions.get(name)
         if isinstance(definition, ast.FunctionDef):
             assert list(inspect.signature(getattr(optim, name)).parameters) == [
@@ -41,7 +42,7 @@ def test_missing_library(tmp_path: Path) -> None:
     """Given a missing override, when imported, then the loader names both locations."""
     missing = tmp_path / "absent.so"
     result = subprocess.run(
-        [sys.executable, "-c", "import pyrmoptimsmall"],
+        [sys.executable, "-c", "import pyrmathoptimsmall"],
         env=os.environ | {"RICEMATH_OPTIM_SMALL_LIB": str(missing)},
         capture_output=True,
         text=True,

@@ -1,4 +1,4 @@
-"""Build the platform wheel `pyrmoptimsmall` with the C library of `capi/` inside."""
+"""Build the platform wheel `pyrmathoptimsmall` with the C library of `capi/` inside."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ class BuildWithLibrary(build_py):
         if not source.is_file():
             message = f"cargo did not produce {source}"
             raise FileNotFoundError(message)
-        folder = Path(self.build_lib) / "pyrmoptimsmall" / "_lib"
+        folder = Path(self.build_lib) / "pyrmathoptimsmall" / "_lib"
         folder.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, folder / library_name())
 

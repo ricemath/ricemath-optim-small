@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-import pyrmoptimsmall as optim
+import pyrmathoptimsmall as optim
 import pytest
 
 if TYPE_CHECKING:
@@ -393,7 +393,7 @@ def test_replay_runs_through_pyo3_when_required() -> None:
     if os.environ.get("RICEMATH_OPTIM_SMALL_REQUIRE_PYO3") != "1":
         pytest.skip("the pyo3 module is not required in this run")
     native = vars(optim)["_native_pyo3"]
-    assert native is not None, "pyrmoptimsmall._native_pyo3 did not import"
+    assert native is not None, "pyrmathoptimsmall._native_pyo3 did not import"
     used = [
         name
         for function, _ in FUNCTIONS.values()
@@ -573,7 +573,7 @@ def test_robust_extension_replays_oracle(*, single: bool) -> None:
         problem = row["problem"]
         if problem not in ROBUST_START:
             continue
-        x = ROBUST_START[problem][:]
+        x = ROBUST_START[problem].copy()
         m = ROBUST_ROWS[problem]
         tol = 1e-4 if single else 1e-9
         base = optim.options_default_f32() if single else optim.options_default()

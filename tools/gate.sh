@@ -175,6 +175,14 @@ else
   for f in $JS_FILES; do node --check "$f"; done
 fi
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+OLD_PREFIX_HITS=$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' || true)
+if [ -n "$OLD_PREFIX_HITS" ]; then
+  printf '%s\n' "$OLD_PREFIX_HITS"
+  fail "old Python name prefix: rename to pyrmath"
+fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -273,13 +281,13 @@ cargo fmt --manifest-path python/pyo3/Cargo.toml --check
 cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
 cargo test --offline --locked $J --quiet --manifest-path python/pyo3/Cargo.toml
 cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
-cp python/pyo3/target/release/libpyrmoptimsmall_pyo3.so python/pyrmoptimsmall/_native_pyo3.abi3.so
+cp python/pyo3/target/release/libpyrmathoptimsmall_pyo3.so python/pyrmathoptimsmall/_native_pyo3.abi3.so
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
-rm -f python/pyrmoptimsmall/_native_pyo3.abi3.so
+rm -f python/pyrmathoptimsmall/_native_pyo3.abi3.so
 step "Python: maturin wheel (pyo3 module and ctypes layer), fresh venv, import and replay"
 if command -v maturin >/dev/null 2>&1; then
   J="$J" bash tools/python/wheel_step.sh || fail "Python wheel step failed"

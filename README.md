@@ -120,7 +120,7 @@ Route P checks invariants and evaluation counts: 616 report rows have count chec
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python (package `pyrmoptimsmall`, f64 and f32).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmathoptimsmall`, f64 and f32).
 Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C

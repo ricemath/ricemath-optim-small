@@ -3,9 +3,9 @@
 import inspect
 import struct
 
-import pyrmoptimsmall as optim
+import pyrmathoptimsmall as optim
 import pytest
-from pyrmoptimsmall._functions import PUBLIC as CTYPES_PUBLIC
+from pyrmathoptimsmall._functions import PUBLIC as CTYPES_PUBLIC
 
 MINIMIZERS = [
     "levenberg_marquardt",

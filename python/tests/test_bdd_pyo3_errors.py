@@ -6,10 +6,10 @@ import importlib
 import inspect
 
 import pytest
-from pyrmoptimsmall import _errors
-from pyrmoptimsmall._native import Detail
+from pyrmathoptimsmall import _errors
+from pyrmathoptimsmall._native import Detail
 
-native = importlib.import_module("pyrmoptimsmall._native_pyo3")
+native = importlib.import_module("pyrmathoptimsmall._native_pyo3")
 FIELDS = ["status", "kind", "kind_name", "name", "reason", "position", *vars(_errors)["_BITS"]]
 # The crate errors of `raise_sample` as the C library reports them: status, set bits, found,
 # index, field and reason (the statuses follow capi/src/lib.rs `error_code`).
@@ -44,7 +44,7 @@ def test_error_classes_match() -> None:
             continue
         mine = getattr(native, name)
         assert (mine.__name__, mine.__doc__) == (theirs.__name__, theirs.__doc__)
-        assert mine.__module__ == "pyrmoptimsmall._native_pyo3"
+        assert mine.__module__ == "pyrmathoptimsmall._native_pyo3"
         assert [b.__name__ for b in mine.__bases__] == [b.__name__ for b in theirs.__bases__]
         assert all(issubclass(mine, b) for b in theirs.__mro__ if b.__module__ == "builtins")
     numbers = {k: c.__name__ for k, c in vars(native)["_CLASSES"].items()}

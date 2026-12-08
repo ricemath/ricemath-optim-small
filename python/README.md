@@ -1,15 +1,15 @@
-# pyrmoptimsmall
+# pyrmathoptimsmall
 
 Small numerical optimizers for Python: scalar minimization (bracket, golden section, Brent),
 Nelder-Mead, Powell, Levenberg-Marquardt, finite-difference derivatives, Cholesky and covariance.
 Both f64 and f32 calls are available.
 
 ```sh
-pip install pyrmoptimsmall
+pip install pyrmathoptimsmall
 ```
 
 ```python
-import pyrmoptimsmall
+import pyrmathoptimsmall
 ```
 
 The wheel holds the C library of the Rust crate `ricemath-optim-small` and calls it with

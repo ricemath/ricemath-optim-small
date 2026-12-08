@@ -2,11 +2,11 @@
 
 ## Status
 
-The platform wheel `pyrmoptimsmall` holds two layers: the compiled pyo3 module
-`pyrmoptimsmall._native_pyo3` (abi3, Python 3.11 and newer) and the ctypes layer
-over the C library in `pyrmoptimsmall/_lib/`. The wheel uses the compiled module:
-`import pyrmoptimsmall` takes each public function from
-`pyrmoptimsmall._native_pyo3`, and falls back to the ctypes function only when the
+The platform wheel `pyrmathoptimsmall` holds two layers: the compiled pyo3 module
+`pyrmathoptimsmall._native_pyo3` (abi3, Python 3.11 and newer) and the ctypes layer
+over the C library in `pyrmathoptimsmall/_lib/`. The wheel uses the compiled module:
+`import pyrmathoptimsmall` takes each public function from
+`pyrmathoptimsmall._native_pyo3`, and falls back to the ctypes function only when the
 pyo3 module does not import (for example a checkout without a built module). Both
 layers raise the same error classes. Both f64 and f32 calls are available. The
 checkout tests use pytest.
@@ -14,17 +14,17 @@ checkout tests use pytest.
 ## Install
 
 ```sh
-pip install pyrmoptimsmall
+pip install pyrmathoptimsmall
 ```
 
 ```python
-import pyrmoptimsmall
+import pyrmathoptimsmall
 ```
 
 The wheel needs no runtime dependency. maturin builds the wheel from
 `python/pyproject.toml` (`bindings = "pyo3"`, `module-name =
-"pyrmoptimsmall._native_pyo3"`, abi3): first copy the C library of `capi/` to
-`python/pyrmoptimsmall/_lib/`, then run `maturin build --release --locked` in
+"pyrmathoptimsmall._native_pyo3"`, abi3): first copy the C library of `capi/` to
+`python/pyrmathoptimsmall/_lib/`, then run `maturin build --release --locked` in
 `python/`. `tools/python/wheel_step.sh` (a gate step) does both,
 installs the wheel in a fresh virtual environment and replays the fixtures
 through the pyo3 module.
@@ -74,7 +74,7 @@ library raises `LibraryNotFoundError` at import time.
 
 ## API
 
-All names below are exported by `pyrmoptimsmall.__all__`. Functions without
+All names below are exported by `pyrmathoptimsmall.__all__`. Functions without
 `_f32` use f64. The suffix selects f32 native arrays, options and callbacks;
 returned floating values are Python floats. The work-length helpers in both
 precisions call the same unsuffixed C function.
