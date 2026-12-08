@@ -22,9 +22,9 @@ cp "target/release/$LIB_NAME" python/pyrmathoptimsmall/_lib/
 (cd python && maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 rm -rf python/pyrmathoptimsmall/_lib
 shopt -s nullglob
-wheels=(target/wheels/pyrmathoptimsmall-0.1.0-cp311-abi3-*.whl)
+wheels=(target/wheels/pyrmathoptimsmall-0.1.1-cp311-abi3-*.whl)
 shopt -u nullglob
-[ "${#wheels[@]}" -eq 1 ] || { echo "expected one pyrmathoptimsmall-0.1.0-cp311-abi3-*.whl, found ${#wheels[@]}"; exit 1; }
+[ "${#wheels[@]}" -eq 1 ] || { echo "expected one pyrmathoptimsmall-0.1.1-cp311-abi3-*.whl, found ${#wheels[@]}"; exit 1; }
 python3 -m venv --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "${wheels[0]}"
 # shellcheck disable=SC2086 # J is a list of flags.
