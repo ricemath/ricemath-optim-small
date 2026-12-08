@@ -29,6 +29,10 @@ Homepage = "https://github.com/ricemath/ricemath-optim-small"
 Documentation = "https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-optim-small"
 Issues = "https://github.com/ricemath/ricemath-optim-small/issues"
+Install = "https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md"
 
 # maturin builds the pyo3 module pyrmathoptimsmall._native_pyo3 (abi3, Python 3.11 and newer) from
 # pyo3/Cargo.toml and puts it next to the ctypes layer of pyrmathoptimsmall/. Before the build, copy the
