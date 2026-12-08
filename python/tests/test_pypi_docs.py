@@ -1,8 +1,7 @@
 """Check the documents that the PyPI page links to."""
 
 import re
-import subprocess
-import sys
+import runpy
 import tomllib
 from pathlib import Path
 
@@ -46,14 +45,13 @@ def test_urls_and_readme() -> None:
 
 
 @pytest.mark.parametrize("name", EXAMPLES)
-def test_python_blocks(name: str) -> None:
+def test_python_blocks(name: str, tmp_path: Path) -> None:
     """Given the Python blocks, when run in the environment of the tests, then each succeeds."""
     blocks = FENCE.findall(read(name))
     assert blocks
-    for block in blocks:
+    for index, block in enumerate(blocks):
         if block.startswith("# not run\n"):
             continue
-        done = subprocess.run(  # noqa: S603 - the code is a tracked document of this repository
-            [sys.executable, "-c", block], capture_output=True, text=True, check=False, timeout=30
-        )
-        assert done.returncode == 0, f"{block}\n{done.stderr}"
+        script = tmp_path / f"block_{index}.py"
+        script.write_text(block, encoding="utf-8")
+        runpy.run_path(str(script))
