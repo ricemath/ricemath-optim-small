@@ -48,6 +48,107 @@ for workflow in .github/workflows/*.yml; do
   done < "$workflow"
 done
 
+step "wheels.yml: py-v* trigger, publish job with trusted publishing, pinned actions (self-test first)"
+python3 -I - <<'PY_WHEELS'
+import re
+import sys
+from pathlib import Path
+
+PIN = re.compile(r"^\s*(?:-\s+)?uses:\s+\S+@[0-9a-f]{40}\s+#\s+\S")
+USES = re.compile(r"^\s*(?:-\s+)?uses:")
+
+
+def top_block(lines, key):
+    start = next((i for i, line in enumerate(lines) if line == key + ":"), None)
+    if start is None:
+        return None
+    block = []
+    for line in lines[start + 1 :]:
+        if line and not line.startswith(" "):
+            break
+        block.append(line)
+    return block
+
+
+def problems(text):
+    found = []
+    lines = text.splitlines()
+    on = top_block(lines, "on")
+    if on is None:
+        return ["no on: block"]
+    tags = [line.strip()[2:].strip().strip("'\"") for line in on if re.match(r"^\s+- ", line)]
+    if tags != ["py-v*"]:
+        found.append("tag trigger must be exactly py-v*, found " + repr(tags))
+    if not any(re.match(r"^  workflow_dispatch:\s*$", line) for line in on):
+        found.append("workflow_dispatch trigger is missing")
+    jobs_block = top_block(lines, "jobs")
+    jobs = {}
+    current = None
+    for line in jobs_block or []:
+        match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if match:
+            current = match.group(1)
+            jobs[current] = []
+        elif current is not None:
+            jobs[current].append(line)
+    if "publish" not in jobs:
+        found.append("job publish is missing")
+    else:
+        body = "\n".join(jobs["publish"])
+        build = [name for name in jobs if name != "publish"]
+        needs = set()
+        for line in jobs["publish"]:
+            match = re.match(r"^    needs:\s*(.*)$", line)
+            if match:
+                needs.update(n.strip() for n in match.group(1).strip("[]").split(",") if n.strip())
+        if not build or not set(build) <= needs:
+            found.append("publish must need every build job: " + repr(build))
+        if "startsWith(github.ref, 'refs/tags/py-v')" not in body:
+            found.append("publish must run only for refs/tags/py-v")
+        if "name: pypi" not in body or "url: https://pypi.org/p/pyrmathoptimsmall" not in body:
+            found.append("publish environment must be pypi with the pyrmathoptimsmall url")
+        if "id-token: write" not in body:
+            found.append("publish must have id-token: write")
+        if "pyproject.toml" not in body or "GITHUB_REF_NAME" not in body:
+            found.append("publish must check the version against the tag")
+        if "pypa/gh-action-pypi-publish@" not in body:
+            found.append("publish must use pypa/gh-action-pypi-publish")
+    for name, body in jobs.items():
+        if name != "publish" and any("id-token" in line for line in body):
+            found.append("id-token outside publish: " + name)
+    for line in lines:
+        if USES.match(line) and not PIN.match(line):
+            found.append("action is not pinned to a 40-hex commit with a version comment: " + line.strip())
+    return found
+
+
+def mutate(text, old, new):
+    changed = text.replace(old, new, 1)
+    if changed == text:
+        raise SystemExit("wheels.yml self-test: mutation did not apply: " + old)
+    return changed
+
+
+real = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+self_cases = {
+    "v* tag trigger": mutate(real, "- 'py-v*'", "- 'v*'"),
+    "publish job removed": mutate(real, "\n  publish:\n", "\n  publishx:\n"),
+    "unpinned action": mutate(real, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7"),
+    "id-token in a build job": mutate(
+        real, "    runs-on: ${{ matrix.os }}\n", "    runs-on: ${{ matrix.os }}\n    permissions:\n      id-token: write\n"
+    ),
+}
+for label, mutated in self_cases.items():
+    if not problems(mutated):
+        raise SystemExit("wheels.yml self-test: the check did not fail for: " + label)
+errors = problems(real)
+for error in errors:
+    print("wheels.yml: " + error, file=sys.stderr)
+if errors:
+    raise SystemExit(1)
+print("wheels.yml: trigger, publish job and pins are as required")
+PY_WHEELS
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
