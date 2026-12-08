@@ -63,7 +63,7 @@ def test_workflow_builds_without_publish() -> None:
     text = (ROOT / ".github" / "workflows" / "wheels.yml").read_text()
     assert "PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b" in text
     assert "cibuildwheel" not in text
-    runners = ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-14", "windows-2022")
+    runners = ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-15", "windows-2022")
     for runner in runners:
         assert f"os: {runner}\n" in text, runner
     assert "secrets" not in text
