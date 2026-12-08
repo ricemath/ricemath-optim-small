@@ -22,6 +22,8 @@ Wheels are built for these platforms:
 
 The wheel has no runtime dependency.
 
+See the [install guide](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-notes.md).
+
 ## Example
 
 Find the minimum of `(x - 2)² + 1` between 0 and 5 with Brent's method:
