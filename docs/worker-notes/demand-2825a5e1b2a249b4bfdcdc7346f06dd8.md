@@ -11,3 +11,4 @@ clippy fix for header lookup; running gate
 - 2026-12-08T13:50:43Z launcher: no commit for 61 s; 456 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-2825a5e1b2a249b4bfdcdc7346f06dd8.md, tests/doc_examples.rs, tests/readme_for_users.rs.
 - 2026-12-08T13:51:44Z launcher: no commit for 60 s; 517 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-2825a5e1b2a249b4bfdcdc7346f06dd8.md, tests/doc_examples.rs, tests/readme_for_users.rs.
 - 2026-12-08T13:52:45Z launcher: no commit for 60 s; 578 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-2825a5e1b2a249b4bfdcdc7346f06dd8.md, tests/doc_examples.rs, tests/readme_for_users.rs.
+gate exit 0, GATE GREEN; done
