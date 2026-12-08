@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/optim-small",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Small optimizers of ricemath-optim-small as a WebAssembly module with a JavaScript wrapper",
   "type": "module",
   "main": "optim-small.js",

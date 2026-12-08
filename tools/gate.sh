@@ -122,6 +122,18 @@ def problems(text):
     return found
 
 
+# GitHub retired the macos-13 and macos-14 runners. Use macos-15-intel (x86_64) and macos-15 (arm64).
+RETIRED = re.compile(r"\bmacos-1[34]\b")
+
+
+def retired_runners(name, text):
+    return [
+        name + ": line " + str(number) + ": retired macOS runner (use macos-15-intel or macos-15)"
+        for number, line in enumerate(text.splitlines(), 1)
+        if RETIRED.search(line)
+    ]
+
+
 def mutate(text, old, new):
     changed = text.replace(old, new, 1)
     if changed == text:
@@ -141,13 +153,23 @@ self_cases = {
 for label, mutated in self_cases.items():
     if not problems(mutated):
         raise SystemExit("wheels.yml self-test: the check did not fail for: " + label)
+if not retired_runners("x.yml", "runs-on: macos-13\n") or not retired_runners("x.yml", "os: macos-14\n"):
+    raise SystemExit("wheels.yml self-test: the check did not fail for a retired macOS runner")
+if retired_runners("x.yml", "runs-on: macos-15\nos: macos-15-intel\nos: macos-latest\n"):
+    raise SystemExit("wheels.yml self-test: the check failed for a current macOS runner")
 errors = problems(real)
+for workflow in sorted(Path(".github/workflows").glob("*.yml")):
+    errors += retired_runners(str(workflow), workflow.read_text(encoding="utf-8"))
 for error in errors:
     print("wheels.yml: " + error, file=sys.stderr)
 if errors:
     raise SystemExit(1)
 print("wheels.yml: trigger, publish job and pins are as required")
 PY_WHEELS
+
+step "version: python/pyproject.toml equals the root Cargo.toml"
+python3 -I tools/check_versions.py
+python3 -I tools/check_versions.py --self-test
 
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'

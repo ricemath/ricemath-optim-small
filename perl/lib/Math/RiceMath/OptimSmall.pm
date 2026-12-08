@@ -5,7 +5,7 @@ use warnings;
 use Exporter qw(import);
 use Symbol   qw(qualify_to_ref);
 use Math::RiceMath::OptimSmall::FFI;
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 our @EXPORT_OK;
 my @table = map { [ split /[|]/xms, $_ ] } split /\n/xms, <<'TABLE';
 golden|f a b options|1 ctx a b options res|Scalar

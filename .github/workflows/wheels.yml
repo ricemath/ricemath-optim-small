@@ -30,7 +30,7 @@ jobs:
           - os: macos-15-intel
             arch: x86_64
             lib: libricemath_optim_small_capi.dylib
-          - os: macos-14
+          - os: macos-15
             arch: arm64
             lib: libricemath_optim_small_capi.dylib
           - os: windows-2022

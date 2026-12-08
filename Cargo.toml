@@ -17,6 +17,9 @@ include = [
     "!/tests/check_fn_docs.rs", "!/tests/check_lints.rs", "!/tests/doc_examples.rs",
     "!/tests/validation_report.rs",
 ]
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
 [lib]
 name = "ricemath_optim_small"
 

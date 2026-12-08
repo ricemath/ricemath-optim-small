@@ -9,7 +9,7 @@ The workflow [wheels.yml](../.github/workflows/wheels.yml) builds these wheels:
 | Linux (glibc) | x86_64 | `manylinux` x86_64 | `cp311-abi3` | `ubuntu-24.04` |
 | Linux (glibc) | aarch64 | `manylinux` aarch64 | `cp311-abi3` | `ubuntu-24.04-arm` |
 | macOS 11.0 or newer | x86_64 | `macosx_11_0_x86_64` | `cp311-abi3` | `macos-15-intel` |
-| macOS 11.0 or newer | arm64 | `macosx_11_0_arm64` | `cp311-abi3` | `macos-14` |
+| macOS 11.0 or newer | arm64 | `macosx_11_0_arm64` | `cp311-abi3` | `macos-15` |
 | Windows | AMD64 | `win_amd64` | `cp311-abi3` | `windows-2022` |
 
 The Linux builds use the `manylinux: auto` setting.
