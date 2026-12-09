@@ -1520,3 +1520,128 @@ MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 33 file(s) 
 
 == MATLAB: MEX gateway C lint
 4482 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.02s
+warning: function /home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/matlab/examples/example.m shadows a core library function
+warning: called from
+    __test__ at line 10 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+test_docs.m: 3 of 3 passed
+test_errors.m: 1 of 1 passed
+test_part1.m: 4 of 4 passed
+warning: load_path: matlab/src: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'matlab/src', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load_path: matlab/generated: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'matlab/generated', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load_path: target/matlab: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'target/matlab', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load_path: matlab/tests: No such file or directory
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: load-path: update failed for 'matlab/tests', removing from path
+warning: called from
+    unpack at line 273 column 5
+    untar at line 48 column 5
+    install at line 99 column 9
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+warning: doc_cache_create: unusable help text found in file 'ricemath_optimsmall_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    __test__ at line 24 column 2
+    test at line 685 column 11
+    run_tests at line 9 column 10
+
+test_pkg.m: 1 of 1 passed
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+warning: function `residual_values` is never used
+   --> /home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/matlab/tests/../../target/oct-4AFALw/callback.rs:115:4
+    |
+115 | fn residual_values<T: Float>(p: &str, x: &[f64], m: usize) -> Vec<f64> {
+    |    ^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+MATLAB replay: 918 lines, 0 differences, 13.596 seconds
+test_replay.m: 2 of 2 passed
+test_shapes.m: 3 of 3 passed
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
