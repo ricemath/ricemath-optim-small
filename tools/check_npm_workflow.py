@@ -1,6 +1,4 @@
-"""
-Check npm.yml: publish only on tag npm-v<version> (R1 to R5). Usage: FILE | --self-test
-"""
+"""Check npm.yml: a publish runs only on tag npm-v<version> (rules R1 to R5)."""
 
 import re
 import sys
