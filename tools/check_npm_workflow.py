@@ -95,9 +95,11 @@ def _check_tags(lines: list[str], errors: list[Error]) -> None:
     tag_lines = [i for i, line in enumerate(lines) if TAG_LINE_RE.match(line)]
     if not tag_lines:
         errors.append((1, "R3 tag-pattern", "no tags: trigger; it must be npm-v*"))
-    for i in tag_lines:
-        if "npm-v*" not in lines[i]:
-            errors.append((i + 1, "R3 tag-pattern", "tag pattern is not npm-v*"))
+    errors.extend(
+        (i + 1, "R3 tag-pattern", "tag pattern is not npm-v*")
+        for i in tag_lines
+        if "npm-v*" not in lines[i]
+    )
 
 
 def _check_tag_version(lines: list[str], errors: list[Error]) -> None:
