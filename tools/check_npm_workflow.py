@@ -4,10 +4,9 @@ import re
 import sys
 from pathlib import Path
 
-JOB_RE = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
-USES_RE = re.compile(r"^\s*(?:- )?uses:\s*(\S+)")
-SHA_RE = re.compile(r"@[0-9a-f]{40}$")
-ENV_RE = re.compile(r"^    environment:\s*npm\s*$")
+JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
+USES = re.compile(r"^\s*(?:- )?uses:\s*(\S+)")
+PINNED = re.compile(r"@[0-9a-f]{40}$")
 GUARD = "github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')"
 PIN = "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
 
@@ -15,57 +14,55 @@ PIN = "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
 def check(text: str) -> list[tuple[int, str, str]]:
     """Return (line, rule, message) for each failure. Empty means pass."""
     lines = text.splitlines()
+    jobs = next((i for i, x in enumerate(lines) if x == "jobs:"), len(lines))
+    starts = [i for i in range(jobs + 1, len(lines)) if JOB.match(lines[i])]
+    ends = [*starts[1:], len(lines)]
+    errors = [
+        e for s, n in zip(starts, ends, strict=True) for e in _job_errors(lines, s, n)
+    ]
+    return errors + _pattern_rules(lines)
+
+
+def _job_errors(lines: list[str], start: int, end: int) -> list[tuple[int, str, str]]:
+    """Return R1 and R2 failures for the publish lines of one job."""
+    steps = next((i for i in range(start, end) if lines[i] == "    steps:"), end)
+    header = lines[start:steps]
+    has_env = "    environment: npm" in header
     errors = []
-    jobs = next((i for i, x in enumerate(lines) if x.rstrip() == "jobs:"), len(lines))
-    starts = [i for i in range(jobs + 1, len(lines)) if JOB_RE.match(lines[i])]
-    for s, e in zip(starts, [*starts[1:], len(lines)], strict=True):
-        steps = next((i for i in range(s, e) if lines[i] == "    steps:"), e)
-        has_env = any(ENV_RE.match(x) for x in lines[s:steps])
-        for idx in range(steps, e):
-            text = lines[idx].lstrip()
-            if "npm publish" not in text or "--dry-run" in text or text.startswith("#"):
-                continue
-            top = [j for j in range(steps, idx + 1) if lines[j].lstrip().startswith("- ")]
-            guard = "\n".join(lines[s:steps] + lines[max(top, default=steps) : idx + 1])
-            if GUARD not in guard:
-                errors.append(
-                    (
-                        idx + 1,
-                        "R1 publish-needs-tag",
-                        "npm publish without --dry-run can run on workflow_dispatch",
-                    )
-                )
-            if not has_env:
-                errors.append(
-                    (
-                        idx + 1,
-                        "R2 publish-environment",
-                        "the job that publishes has no environment: npm",
-                    )
-                )
-    errors += _pattern_rules(lines)
+    for idx in range(steps, end):
+        text = lines[idx].strip()
+        if "npm publish" not in text or "--dry-run" in text or text.startswith("#"):
+            continue
+        starts_step = [j for j in range(steps, idx + 1) if lines[j].lstrip().startswith("- ")]
+        top = max(starts_step, default=steps)
+        if GUARD not in "\n".join(header + lines[top : idx + 1]):
+            errors.append(
+                (idx + 1, "R1 publish-needs-tag", "npm publish can run on workflow_dispatch")
+            )
+        if not has_env:
+            errors.append(
+                (idx + 1, "R2 publish-environment", "the publish job has no environment: npm")
+            )
     return errors
 
 
 def _pattern_rules(lines: list[str]) -> list[tuple[int, str, str]]:
     """Return the R3 to R5 failures: tag pattern, version check and action pins."""
-    errors = []
     tags = [i for i, x in enumerate(lines) if x.lstrip().startswith("tags:")]
-    if not tags:
-        errors.append((1, "R3 tag-pattern", "no tags: trigger; it must be npm-v*"))
+    errors = [] if tags else [(1, "R3 tag-pattern", "no tags: trigger; it must be npm-v*")]
     errors += [
         (i + 1, "R3 tag-pattern", "tag pattern is not npm-v*")
         for i in tags
         if "npm-v*" not in lines[i]
     ]
-    if not any("package.json" in x for x in lines) or not any(
-        "npm-v" in x and "version" in x for x in lines
-    ):
+    has_check = any("npm-v" in x and "version" in x for x in lines)
+    if not (has_check and any("package.json" in x for x in lines)):
         errors.append((1, "R4 tag-version-check", "the tag/version check is missing"))
-    for i, x in enumerate(lines):
-        m = USES_RE.match(x)
-        if m and not SHA_RE.search(m.group(1)):
-            errors.append((i + 1, "R5 action-pin", "action is not pinned by a 40-character sha"))
+    errors += [
+        (i + 1, "R5 action-pin", "action is not pinned by a 40-character sha")
+        for i, x in enumerate(lines)
+        if (m := USES.match(x)) and not PINNED.search(m.group(1))
+    ]
     return errors
 
 
