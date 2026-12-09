@@ -171,6 +171,10 @@ step "workflow action pins: no nonexistent publish pin, every ref a 40-hex commi
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
 
+step "npm workflow: a publish runs only on tag npm-v<version>, a manual run is a dry run (self-test first)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "version: python/pyproject.toml equals the root Cargo.toml"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
