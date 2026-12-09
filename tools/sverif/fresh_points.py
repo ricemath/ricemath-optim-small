@@ -10,12 +10,15 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
+LOSSES = ("linear", "soft_l1", "huber", "cauchy", "arctan")
 
 
 def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple:
@@ -269,6 +272,150 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
     return rows + sweep(dtype, fo)
 
 
+def optimizer_irls(problem: SimpleNamespace, rho: Callable, scale: float) -> list:
+    """Independently solve robust normal equations by reweighting."""
+    mp, matrix, target = problem.mp, problem.matrix, problem.target
+    irls = mp.lu_solve(matrix.T * matrix, matrix.T * target)
+    for _ in range(2000):
+        diagonal = mp.diag([mp.diff(rho, (v / scale) ** 2) for v in matrix * irls - target])
+        normal = matrix.T * diagonal * matrix
+        previous, irls = irls, mp.lu_solve(normal, matrix.T * diagonal * target)
+        if max(abs(v - w) for v, w in zip(irls, previous, strict=True)) < mp.mpf("1e-65"):
+            break
+    return list(irls)
+
+
+def optimizer_reference(name: str, regime: int, problem: SimpleNamespace) -> list:
+    """Compare normal-equation formulas and differentiated stationary roots."""
+    mp, matrix, target = problem.mp, problem.matrix, problem.target
+    unit = mp.mpf(2) ** (regime * 4 - 4)
+    weights = mp.diag([unit, 2 * unit, unit / 2, unit]) if name == "lm_weighted" else mp.eye(4)
+    scale = mp.mpf("0.5") + regime * mp.mpf("0.75")
+    loss = name.removeprefix("lm_")
+    rho = {
+        "soft_l1": lambda z: 2 * (mp.sqrt(1 + z) - 1),
+        "huber": lambda z: z if z <= 1 else 2 * mp.sqrt(z) - 1,
+        "cauchy": lambda z: mp.log(1 + z),
+        "arctan": mp.atan,
+    }.get(loss, lambda z: z)
+
+    def cost(x: float, y: float) -> float:
+        r = matrix * mp.matrix([x, y]) - target
+        return sum(weights[i, i] * scale**2 * rho((v / scale) ** 2) for i, v in enumerate(r)) / 2
+
+    normal = matrix.T * weights * matrix
+    direct = mp.lu_solve(normal, matrix.T * weights * target)
+    if name.endswith("bounded"):
+        direct[0] = problem.center + (mp.mpf("0.5") if regime == 1 else -mp.mpf("0.5"))
+        direct[1] = (matrix.T * target)[1] / normal[1, 1] - normal[1, 0] * direct[0] / normal[1, 1]
+        free = mp.findroot(lambda y: mp.diff(lambda y: cost(direct[0], y), y), direct[1])
+        assert abs(free - direct[1]) < mp.mpf("1e-60")
+        slope = mp.diff(lambda x: cost(x, direct[1]), direct[0])
+        assert slope > 0 if regime == 1 else slope < 0
+    else:
+        robust = loss in LOSSES[1:]
+        seed = optimizer_irls(problem, rho, scale) if robust else direct
+        direct = mp.findroot(
+            lambda x, y: (mp.diff(lambda z: cost(z, y), x), mp.diff(lambda z: cost(x, z), y)),
+            list(seed),
+        )
+        assert max(abs(v - w) for v, w in zip(seed, direct, strict=True)) < mp.mpf("1e-60")
+    return [*direct, cost(*direct)]
+
+
+def optimizer_cross(name: str, regime: int, problem: SimpleNamespace) -> list:
+    """Call SciPy for optimizer-family cross checks, without reading its code."""
+    opt = importlib.import_module("scipy.optimize")
+    np, na, ny, center = problem.np, problem.na, problem.ny, float(problem.center)
+    sign = 1 if regime == 1 else -1
+    start = [center + sign * 1.25, 0.75]
+    if name.startswith(("nelder_mead", "powell")):
+        simplex = name.startswith("nelder")
+        face = sorted((center + sign * 0.5, center + sign * 2))
+        keys = ("xatol", "fatol") if simplex else ("xtol", "ftol")
+        fit = opt.minimize(
+            lambda x: float(np.sum((na @ x - ny) ** 2) / 2),
+            start,
+            method="Nelder-Mead" if simplex else "Powell",
+            bounds=[face, (-3, 3)] if name.endswith("bounded") else None,
+            options=dict(zip(keys, (1e-11, 1e-13), strict=True)),
+        )
+        return [*fit.x, fit.fun]
+    weights = np.array([1, 2, 0.5, 1]) * 2.0 ** (regime * 4 - 4)
+    nw = np.sqrt(weights) if name == "lm_weighted" else np.ones(4)
+    loss = name.removeprefix("lm_")
+    fit = opt.least_squares(
+        lambda x: nw * (na @ x - ny),
+        start,
+        jac=lambda _: nw[:, None] * na,
+        loss=loss if loss in LOSSES else "linear",
+        f_scale=0.5 + regime * 0.75,
+        xtol=1e-13,
+        ftol=1e-13,
+        gtol=1e-13,
+    )
+    return [*fit.x, fit.cost]
+
+
+def optimizer_scalar(name: str, regime: int, center: float, mp: ModuleType) -> tuple:
+    """Check one scalar objective by derivative and SciPy; return O, X and optimum cost."""
+    endpoint = regime == 2 and name != "bracket_min"
+
+    def scalar(z: float) -> float:
+        d = z - center
+        if endpoint:
+            return 16 + d
+        return 3 + d * d + d**4 / 8 if regime == 1 else d * d + regime * 8
+
+    optimum = center - 2 if endpoint else center
+    if endpoint:
+        assert mp.diff(scalar, optimum) > 0
+    else:
+        assert abs(mp.findroot(lambda z: mp.diff(scalar, z), center) - center) < mp.mpf("1e-60")
+    if name == "bracket_min":
+        return [0], [0], 0
+    cross = importlib.import_module("scipy.optimize").minimize_scalar(
+        scalar, bounds=(center - 2, center + 2), method="bounded", options={"xatol": 1e-12}
+    )
+    return [optimum, scalar(optimum)], [cross.x, cross.fun], scalar(optimum)
+
+
+def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
+    """Generate exploratory optimizer bounds from O/S stationary points and SciPy X."""
+    mp, np = fo.mp, fo.np
+    precision = "f64" if dtype is np.float64 else "f32"
+    eps = float(np.finfo(dtype).eps)
+    tol = 1e-7 if dtype is np.float64 else 1e-4
+    rows = []
+
+    def emit(name: str, regime: int, oracle: list, cross: list, cost: float) -> None:
+        for index, (value, x) in enumerate(zip(oracle, cross, strict=True)):
+            # Exploratory parameter scale includes nonzero-cost rounding resolution.
+            bound = 16 * (tol * (1 + abs(float(value))) + (8 * eps * cost) ** 0.5)
+            assert abs(float(value) - float(x)) <= bound, (name, regime, value, x)
+            numbers = [format(float(v), ".17g") for v in (regime, index, value, x, bound)]
+            rows.append(["opt_" + name, precision, *numbers])
+
+    matrix = mp.matrix([[1, 2], [2, -1], [1, -1], [1, 1]])
+    noise = mp.matrix([mp.mpf(1) / 8, -mp.mpf(3) / 16, mp.mpf(1) / 4, mp.mpf(3) / 2])
+    na = np.array(matrix.tolist(), dtype=float)
+    fits = ("nelder_mead", "powell", "nelder_mead_bounded", "powell_bounded", "lm", "lm_fd")
+    for regime in range(3):
+        center = mp.mpf("0.37109375") + regime * mp.mpf("0.21875")
+        for name in ("golden", "brent_min", "bracket_min"):
+            emit(name, regime, *optimizer_scalar(name, regime, float(center), mp))
+        target = matrix * mp.matrix([center, -mp.mpf("0.421875")]) + noise
+        ny = np.array(list(target), dtype=float)
+        problem = SimpleNamespace(
+            mp=mp, np=np, matrix=matrix, target=target, na=na, ny=ny, center=center
+        )
+        for name in (*fits, "lm_weighted", *("lm_" + loss for loss in LOSSES)):
+            values = optimizer_reference(name, regime, problem)
+            cross = optimizer_cross(name, regime, problem)
+            emit(name, regime, values, cross, float(values[-1]))
+    return rows
+
+
 def fixture_inputs(dtype: type) -> set:
     """Collect rounded scalar and coordinate inputs from both protected fixtures."""
     used = set()
@@ -320,6 +467,7 @@ def main() -> None:
                     rows.append([fn, precision, *numbers, cross, format(bound, ".17g")])
         with mp.workdps(100):
             rows.extend(supplemental(dtype, fo))
+            rows.extend(optimizer_sweeps(dtype, fo))
         for raw in (1e-30, 1e30) if dtype is np.float32 else (1e-200, 1e200):
             p, q = float(dtype(raw)), float(dtype(raw / 2))
             with mp.workdps(70):
@@ -340,8 +488,9 @@ def main() -> None:
     dest.write_text(
         f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
         f"mpmath {mp.__version__} upstream scipy {scipy.__version__} numpy {np.__version__}\n"
-        "# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR; "
-        "X: numpy polynomial/linalg and scipy scalar optimizer.\n"
+        "# O/S agreement: scalar closed forms/differentiation, matrix formulas/LU/QR, "
+        "optimizer roots/IRLS/active-face derivatives; "
+        "X: numpy polynomial/linalg and scipy scalar/ND/least-squares optimizers.\n"
         "# Supplemental bounds are exploratory; spec bounds unchanged.\n"
         f"# payload-fnv1a64: {checksum:016x}\n" + payload,
         encoding="utf-8",

@@ -9,6 +9,7 @@ fn fresh_oracle_both_types() {
 #[test]
 fn fresh_table_guard() {
     let text = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(table_intact(text));
     let head = text.lines().next().unwrap();
     assert!(
         ["mpmath 1.4.1", "scipy 1.18.1", "numpy 2.5.5"]
@@ -76,6 +77,10 @@ fn run<T: Float>(name: &str, p: T, q: T) -> T {
     let options = options::<T>();
     let f = |x: T| (x - p) * (x - p);
     let mut out = [p; 4];
+    if let Some(function) = name.strip_prefix("opt_") {
+        let index = q.to_f64().to_string().parse::<usize>().unwrap();
+        return optimizer_sweep(function, p)[index];
+    }
     if let Some(function) = name
         .strip_prefix("boundary_")
         .or_else(|| name.strip_prefix("sweep_"))
@@ -341,6 +346,189 @@ fn fresh_table_rejects_mutations() {
         .join("\n")
         + "\n";
     assert!(!table_intact(&missing));
+}
+
+const SWEEP_GROUPS: &str = "opt_golden opt_brent_min opt_bracket_min
+    opt_nelder_mead opt_powell opt_nelder_mead_bounded opt_powell_bounded
+    opt_lm opt_lm_fd opt_lm_weighted opt_lm_linear opt_lm_soft_l1
+    opt_lm_huber opt_lm_cauchy opt_lm_arctan";
+
+fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
+    use ricemath_optim_small::{lm::*, nelder_mead::*, powell::*};
+    let c = |v| T::from_f64(v);
+    let center = c(0.371_093_75) + regime * c(0.218_75);
+    let o = options::<T>();
+    if matches!(name, "golden" | "brent_min" | "bracket_min") {
+        return scalar_sweep(name, regime);
+    }
+    let a = [
+        [T::ONE, T::TWO],
+        [T::TWO, -T::ONE],
+        [T::ONE, -T::ONE],
+        [T::ONE, T::ONE],
+    ];
+    let noise = [c(0.125), c(-0.1875), c(0.25), c(1.5)];
+    let residual = |x: &[T], r: &mut [T]| {
+        for ((r, row), e) in r.iter_mut().zip(a).zip(noise) {
+            *r = row[0] * (x[0] - center) + row[1] * (x[1] + c(0.421_875)) - e;
+        }
+    };
+    let jac = |_: &[T], j: &mut [T]| {
+        for (out, row) in j.chunks_exact_mut(2).zip(a) {
+            out.copy_from_slice(&row);
+        }
+    };
+    let side = if regime == T::ONE { T::ONE } else { -T::ONE };
+    let (near, far) = (center + side * c(0.5), center + side * T::TWO);
+    let (lo, hi) = ([near.min(far), c(-3.0)], [near.max(far), c(3.0)]);
+    let mut x = [center + side * c(1.25), c(0.75)];
+    let bounded = name.ends_with("bounded");
+    let f = |v: &[T]| {
+        if bounded {
+            assert!(
+                v.iter()
+                    .zip(lo)
+                    .zip(hi)
+                    .all(|((&v, l), h)| v >= l && v <= h)
+            );
+        }
+        let mut r = [T::ZERO; 4];
+        residual(v, &mut r);
+        r.iter().fold(T::ZERO, |s, &r| s + r * r) / T::TWO
+    };
+    let mut w = [T::ZERO; 128];
+    let weight = c(16.0_f64.powf(regime.to_f64() - 1.0));
+    let weights = [weight, T::TWO * weight, c(0.5) * weight, weight];
+    let result = match name {
+        "nelder_mead" => nelder_mead(f, &mut x, &o, &mut w),
+        "powell" => powell(f, &mut x, &o, &mut w),
+        "nelder_mead_bounded" => nelder_mead_bounded(f, &mut x, &lo, &hi, &o, &mut w),
+        "powell_bounded" => powell_bounded(f, &mut x, &lo, &hi, &o, &mut w),
+        "lm" => levenberg_marquardt(residual, jac, &mut x, 4, &o, &mut w),
+        "lm_fd" => levenberg_marquardt_fd(residual, &mut x, 4, &o, &mut w),
+        "lm_weighted" => {
+            levenberg_marquardt_weighted(residual, jac, &weights, &mut x, 4, &o, &mut w)
+        }
+        _ => {
+            let (_, loss) = [
+                ("lm_linear", Loss::Linear),
+                ("lm_soft_l1", Loss::SoftL1),
+                ("lm_huber", Loss::Huber),
+                ("lm_cauchy", Loss::Cauchy),
+                ("lm_arctan", Loss::Arctan),
+            ]
+            .into_iter()
+            .find(|(known, _)| *known == name)
+            .expect("known optimizer");
+            let scale = c(0.5) + regime * c(0.75);
+            levenberg_marquardt_robust(residual, jac, loss, scale, &mut x, 4, &o, &mut w)
+        }
+    }
+    .unwrap();
+    assert!(result.value.is_finite() && result.value > T::ZERO);
+    [x[0], x[1], result.value]
+}
+
+fn scalar_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
+    use ricemath_optim_small::{bracket_min, brent_min, golden};
+    let c = |v| T::from_f64(v);
+    let center = c(0.371_093_75) + regime * c(0.218_75);
+    let o = options::<T>();
+    let f = |x: T| {
+        let d = x - center;
+        if regime == T::TWO && name != "bracket_min" {
+            c(16.0) + d
+        } else if regime == T::ONE {
+            c(3.0) + d * d + d * d * d * d / c(8.0)
+        } else {
+            d * d + regime * c(8.0)
+        }
+    };
+    if name == "bracket_min" {
+        let (a, b) = if regime == T::ONE {
+            (center - c(0.75), center - c(1.75))
+        } else {
+            (center - c(1.75), center - c(0.75))
+        };
+        let b = bracket_min(f, a, b, &o).unwrap();
+        assert!((b.a < b.b && b.b < b.c) || (b.c < b.b && b.b < b.a));
+        assert!(b.fb <= b.fa && b.fb <= b.fc);
+        assert_eq!([b.fa, b.fb, b.fc], [f(b.a), f(b.b), f(b.c)]);
+        assert!(center >= b.a.min(b.c) && center <= b.a.max(b.c));
+        return [T::ZERO; 3];
+    }
+    let (a, b) = if regime == T::ONE {
+        (center + T::TWO, center - T::TWO)
+    } else {
+        (center - T::TWO, center + T::TWO)
+    };
+    let result = if name == "golden" {
+        golden(f, a, b, &o)
+    } else {
+        brent_min(f, a, b, &o)
+    }
+    .unwrap();
+    assert!(result.x >= result.bracket.0 && result.x <= result.bracket.1);
+    assert_eq!(result.value, f(result.x));
+    [result.x, result.value, T::ZERO]
+}
+
+fn sweep_table_complete(table: &str) -> bool {
+    SWEEP_GROUPS.split_whitespace().all(|group| {
+        let outputs = match group {
+            "opt_bracket_min" => 1,
+            "opt_golden" | "opt_brent_min" => 2,
+            _ => 3,
+        };
+        // Both types, three regimes, every output component, each exactly once.
+        (0..6 * outputs).all(|i| {
+            let (precision, regime) = (["f64", "f32"][i % 2], i / 2 % 3);
+            let prefix = format!("{group}\t{precision}\t{regime}\t{}\t", i / 6);
+            table.lines().filter(|l| l.starts_with(&prefix)).count() == 1
+        })
+    })
+}
+
+#[test]
+fn fresh_optimizer_table_rejects_mutations() {
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(table_intact(table) && sweep_table_complete(table));
+    for group in SWEEP_GROUPS.split_whitespace() {
+        let prefix = format!("{group}\t");
+        let row = table
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        let mut columns: Vec<_> = row.split('\t').collect();
+        columns[4] = "123";
+        assert!(!table_intact(&table.replacen(row, &columns.join("\t"), 1)));
+        let missing = table
+            .lines()
+            .filter(|line| !line.starts_with(&prefix))
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        assert!(!sweep_table_complete(&missing));
+        assert!(!sweep_table_complete(&table.replacen(row, "", 1)));
+    }
+}
+
+#[test]
+fn fresh_weight_rescaling_both_types() {
+    weight_rescaling::<f64>();
+    weight_rescaling::<f32>();
+}
+
+fn weight_rescaling<T: Float>() {
+    let base = optimizer_sweep("lm_weighted", T::ONE);
+    let tolerance = T::from_f64(32.0) * (options::<T>().xtol_abs + T::EPSILON.sqrt());
+    for (regime, scale) in [(T::ZERO, 0.0625), (T::TWO, 16.0)] {
+        let fit = optimizer_sweep("lm_weighted", regime);
+        let translated = fit[0] - (regime - T::ONE) * T::from_f64(0.218_75);
+        assert!((translated - base[0]).abs() <= tolerance);
+        assert!((fit[1] - base[1]).abs() <= tolerance);
+        assert!((fit[2] / T::from_f64(scale) - base[2]).abs() <= tolerance);
+    }
 }
 
 #[test]
