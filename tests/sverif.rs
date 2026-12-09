@@ -77,18 +77,14 @@ fn run<T: Float>(name: &str, p: T, q: T) -> T {
     let options = options::<T>();
     let f = |x: T| (x - p) * (x - p);
     let mut out = [p; 4];
-<<<<<<< HEAD
-    if let Some(function) = name.strip_prefix("sweep_") {
+    if let Some(function) = name.strip_prefix("opt_") {
         let index = q.to_f64().to_string().parse::<usize>().unwrap();
         return optimizer_sweep(function, p)[index];
     }
-    if let Some(function) = name.strip_prefix("boundary_") {
-=======
     if let Some(function) = name
         .strip_prefix("boundary_")
         .or_else(|| name.strip_prefix("sweep_"))
     {
->>>>>>> origin/dev-001
         return boundary(function, p, q);
     }
     if let Some(function) = name.strip_prefix("coupled_") {
@@ -352,11 +348,10 @@ fn fresh_table_rejects_mutations() {
     assert!(!table_intact(&missing));
 }
 
-<<<<<<< HEAD
-const SWEEP_GROUPS: &str = "sweep_golden sweep_brent_min sweep_bracket_min
-    sweep_nelder_mead sweep_powell sweep_nelder_mead_bounded sweep_powell_bounded
-    sweep_lm sweep_lm_fd sweep_lm_weighted sweep_lm_linear sweep_lm_soft_l1
-    sweep_lm_huber sweep_lm_cauchy sweep_lm_arctan";
+const SWEEP_GROUPS: &str = "opt_golden opt_brent_min opt_bracket_min
+    opt_nelder_mead opt_powell opt_nelder_mead_bounded opt_powell_bounded
+    opt_lm opt_lm_fd opt_lm_weighted opt_lm_linear opt_lm_soft_l1
+    opt_lm_huber opt_lm_cauchy opt_lm_arctan";
 
 #[test]
 fn fresh_optimizer_groups_present() {
@@ -507,9 +502,9 @@ fn sweep_table_complete(table: &str) -> bool {
     SWEEP_GROUPS.split_whitespace().all(|group| {
         ["f64", "f32"].iter().all(|precision| {
             (0..3).all(|regime| {
-                let outputs = if group == "sweep_bracket_min" {
+                let outputs = if group == "opt_bracket_min" {
                     1
-                } else if group == "sweep_golden" || group == "sweep_brent_min" {
+                } else if group == "opt_golden" || group == "opt_brent_min" {
                     2
                 } else {
                     3
@@ -584,7 +579,8 @@ fn weight_rescaling<T: Float>() {
         assert!((fit[1] - base[1]).abs() <= tolerance);
         assert!((fit[2] / T::from_f64(scale) - base[2]).abs() <= tolerance);
     }
-=======
+}
+
 #[test]
 fn sweep_rows_present_and_pass_in_both_types() {
     let table = include_str!("sverif/generated/fresh_points.tsv");
@@ -643,5 +639,4 @@ fn external_crate_cannot_implement_float() {
         text.contains("Sealed") || text.contains("private"),
         "{text}"
     );
->>>>>>> origin/dev-001
 }

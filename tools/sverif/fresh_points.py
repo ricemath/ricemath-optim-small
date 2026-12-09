@@ -422,7 +422,7 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
             bound = 16 * (tol * (1 + abs(float(value))) + (8 * eps * cost) ** 0.5)
             assert abs(float(value) - float(x)) <= bound, (name, regime, value, x)
             numbers = [format(float(v), ".17g") for v in (regime, index, value, x, bound)]
-            rows.append(["sweep_" + name, precision, *numbers])
+            rows.append(["opt_" + name, precision, *numbers])
 
     matrix = mp.matrix([[1, 2], [2, -1], [1, -1], [1, 1]])
     noise = mp.matrix([mp.mpf(1) / 8, -mp.mpf(3) / 16, mp.mpf(1) / 4, mp.mpf(3) / 2])
