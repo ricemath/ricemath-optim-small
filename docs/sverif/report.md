@@ -50,7 +50,7 @@ Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 
 | D7.1 | yes | Recheck 2: closed in Recheck 1 (no literal ROWS table). |
 | D7.2 | SKIPPED | F3, Recheck 2: spec/hessian_fd.yaml, gradient_richardson.yaml, cholesky_extras.yaml and covariance_extras.yaml state no numeric bound; the opt_ sweep factor 16 does not come from the float mirror. |
 | D7.3 | yes | Recheck 2: F4 closed in Recheck 1; fresh matrix S/X added by the F3 helper completion. |
-| D7.4 | yes | Both ignored sverif tests name grade C F1; all unavailable/incomplete checks are grouped under F3 with explicit reasons rather than yes. |
+| D7.4 | yes | Recheck 2: tests/sverif.rs has no ignored test; every SKIPPED statement is grouped under F3 with its reason. |
 | D7.5 | yes | Recheck 2: required gate exits 0, last line GATE GREEN. |
 F1 — **C**, D3.17/D3.23/D4.8: `correlation` forms `sqrt(di*dj)` in caller precision, which underflows or overflows for finite SPD matrices. O at 70 digits is generated from q/sqrt(p²), not typed into a fixture. `cargo test --offline --test sverif -- --ignored` exits 101: each ignored test fails; representative f64 input p≈1e-200, q≈5e-201, expected 0.5, actual inf; large p≈1e200 gives 0.0. f32 p≈1e-30/1e30 has the same mechanism. Observed output: `test sverif_f1_correlation_large_diagonals ... FAILED`; `test sverif_f1_correlation_f32 ... FAILED`; both show `0.5` versus `got inf`; `test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s`. A stable normalization is a follow-up, not a change here.
 F2 — **B**, D1.14/D6.1/D6.2/D7.1: obsolete deferrals, absent per-function precision statements and unsupported Richardson generation precision claim. Proof: `python3 -I tools/lint/check_fn_docs.py` passes structural sections, while `rg -n f32 src/*.rs` contains no precision statement in numerical function docs; gen_gradient_richardson.py declares literal ROWS. No correctness failure inferred from literal analytic values.
@@ -116,10 +116,10 @@ Base commit 8d102cc7b46c00d620047833e0241eb2e5f3932f. No file outside docs/ is c
 
 Findings:
 
-- F1 closed (earlier). Its two tests pass.
-- F2 closed (earlier; D1.14 by the deferral correction).
+- F1 closed (Recheck 1). Evidence: sverif_f1_correlation_large_diagonals and sverif_f1_correlation_f32 pass.
+- F2 closed (D6.1, D6.2, D7.1 in Recheck 1: src/linalg.rs docs, no literal ROWS table; D1.14 by the PLAN.md deferral correction).
 - F3 **open, grade B**. Closed in this recheck: D1.10, D2.5, D2.6, D2.8 to D2.17, D4.10, D4.11. Still SKIPPED: D1.12, D2.1 to D2.4, D2.7, D3.1, D3.12, D3.21, D7.2.
-- F4 closed (earlier).
+- F4 closed (Recheck 1). Evidence: capi/tests/replay.rs replays the weighted, robust and bounded exports.
 
 No check showed wrong code. F3 is missing proof, so it has no failing test and no `#[ignore]`.
 
@@ -136,5 +136,7 @@ Tightened-bound runs (temporary edits of tests/sverif.rs, reverted, not committe
 Gate: `bash tools/gate.sh` exits 0 and its last line is `GATE GREEN`. The variant with TMPDIR and XDG_CACHE_HOME set inside the checkout needed an approval that this session did not have, so the gate ran with the default folders.
 
 Tools: `python3 -I` imports mpmath 1.3.0, numpy 2.3.5 and scipy 1.16.3. The separate pinned environment (1.4.1, 2.5.5, 1.18.1) was not run: the permission rules of this session did not allow it. The generator requires the pinned versions, so tests/sverif/generated/fresh_points.tsv was not regenerated; a byte-identical regeneration of the merged table is still unconfirmed.
+
+Second pass on the merged head (2026-12-08): `git diff --stat` from the base commit to the merged development head shows no change. `cargo test --offline --test sverif` again gives 11 passed, 0 ignored, and `bash tools/gate.sh` again ends with `GATE GREEN`. The pinned environment and the run-local gate folders again needed an approval that was not available. No statement changes its result.
 
 SVERIF: B 2026-12-08 8d102cc7b46c00d620047833e0241eb2e5f3932f
