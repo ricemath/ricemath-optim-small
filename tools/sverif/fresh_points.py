@@ -421,7 +421,7 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
             # Unit scale: spec formula at k=1 (xtol (1 + |o|) + sqrt(8 eps F)); k from the mirror.
             unit = tol * (1 + abs(float(value))) + (8 * eps * cost) ** 0.5
             k = 16.0
-            if mirrored is not None:
+            if mirrored:
                 ratio = abs(float(mirrored[index]) - float(value)) / unit
                 k = 2.0 ** math.ceil(math.log2(max(16.0, 4.0 * ratio)))
             bound = k * unit
