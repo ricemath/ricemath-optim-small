@@ -593,22 +593,17 @@ fn external_crate_cannot_implement_float() {
 
 // ---- Special-value matrix: every floating input position of every public function. ----
 mod special_matrix {
-    use ricemath_optim_small::Float;
-
     use ricemath_optim_small::lm::{
         Loss, levenberg_marquardt_robust, levenberg_marquardt_weighted, lm_robust_work_len,
     };
     use ricemath_optim_small::{
-        Options, cholesky_factor, cholesky_solve, covariance, gradient_fd, jacobian_fd,
-        levenberg_marquardt, levenberg_marquardt_fd, lm_work_len, nelder_mead,
-        nelder_mead_work_len, powell, powell_work_len,
-    };
-    use ricemath_optim_small::{
-        bracket::bracket_min, brent::brent_min, covariance::correlation,
-        covariance::covariance_unscaled, covariance::standard_errors, diff::derivative_richardson,
-        diff::gradient_richardson, diff::hessian_fd, golden::golden, linalg::cholesky_inverse,
-        linalg::cholesky_logdet, linalg::cholesky_rank1_update, nelder_mead::nelder_mead_bounded,
-        powell::powell_bounded,
+        Float, Options, bracket::bracket_min, brent::brent_min, cholesky_factor, cholesky_solve,
+        covariance, covariance::correlation, covariance::covariance_unscaled,
+        covariance::standard_errors, diff::derivative_richardson, diff::gradient_richardson,
+        diff::hessian_fd, golden::golden, gradient_fd, jacobian_fd, levenberg_marquardt,
+        levenberg_marquardt_fd, linalg::cholesky_inverse, linalg::cholesky_logdet,
+        linalg::cholesky_rank1_update, lm_work_len, nelder_mead, nelder_mead::nelder_mead_bounded,
+        nelder_mead_work_len, powell, powell::powell_bounded, powell_work_len,
     };
 
     fn specials<T: Float>() -> [T; 7] {
@@ -636,7 +631,6 @@ mod special_matrix {
         }
         v
     }
-
     fn one<T: Float>(base: f64, first: usize, slot: usize, s: T) -> T {
         vec_with(&[base], first, slot, s)[0]
     }
@@ -661,16 +655,13 @@ mod special_matrix {
         }
         o
     }
-
     fn xy<T: Float>(k: usize, s: T) -> Vec<T> {
         vec_with(&[1.0, 2.0], 0, k, s)
     }
-
     fn quad<T: Float>(x: &[T]) -> T {
         x.iter()
             .fold(T::ZERO, |a, &v| a + (v - T::ONE) * (v - T::ONE))
     }
-
     fn bowl<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(T) -> T {
         move |x: T| {
             if k == at {
@@ -680,7 +671,6 @@ mod special_matrix {
             }
         }
     }
-
     fn surf<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(&[T]) -> T {
         move |x: &[T]| if k == at { s } else { quad(x) }
     }
@@ -706,7 +696,6 @@ mod special_matrix {
             }
         }
     }
-
     fn lm_jac<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(&[T], &mut [T]) {
         move |_: &[T], j: &mut [T]| {
             for (i, row) in j.chunks_exact_mut(2).enumerate() {
@@ -718,11 +707,9 @@ mod special_matrix {
             }
         }
     }
-
     fn row<T: Float>(n: &'static str, c: usize, r: &'static [usize], p: Probe<T>) -> Row<T> {
         (n, c, r, p)
     }
-
     const SEVEN: &[usize] = &[0, 1, 2, 3, 4, 5, 6];
     const TEN: &[usize] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -915,7 +902,6 @@ mod special_matrix {
             }),
         ]
     }
-
     fn rows_len<T: Float>() -> Vec<Row<T>> {
         vec![
             row("nelder_mead_work_len", 0, &[], |_, _| {
@@ -928,7 +914,6 @@ mod special_matrix {
             }),
         ]
     }
-
     fn special_matrix<T: Float>() {
         for (name, slots, reject, probe) in rows::<T>() {
             for slot in 0..slots.max(1) {
@@ -958,7 +943,6 @@ mod special_matrix {
             .map(|r| r.split(['<', '(']).next().unwrap().to_string())
             .collect()
     }
-
     fn matrix_covers(sources: &[&str], matrix: &[&str]) -> bool {
         public_functions(sources)
             .iter()
