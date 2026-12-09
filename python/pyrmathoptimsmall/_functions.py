@@ -8,23 +8,22 @@ import enum
 import inspect
 import math
 from contextlib import AbstractContextManager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import _native
 from ._errors import check
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, MutableSequence, Sequence
 
 
-class Stop(enum.IntEnum):
-    """Stop codes of `RM_OPTIMSMALL_STOP_*`."""
-
-    TOLERANCE = 0
-    GRADIENT = 1
-    SMALL_STEP = 2
-    NO_PROGRESS = 3
-    UNKNOWN = 4
+# Stop codes of `RM_OPTIMSMALL_STOP_*`, in C order from 0.
+Stop = enum.IntEnum(
+    "Stop",
+    ["TOLERANCE", "GRADIENT", "SMALL_STEP", "NO_PROGRESS", "UNKNOWN"],
+    start=0,
+    module=__name__,
+)
 
 
 # Reuse the native field definitions so Python records follow the C result layout.
@@ -154,19 +153,22 @@ def _callback(
     def one(x: float, _ctx: object) -> float:
         return _guarded(state, lambda: function(x))
 
-    def many(x: object, n: int, _ctx: object) -> float:
+    def many(x: Sequence[float], n: int, _ctx: object) -> float:
         return _guarded(state, lambda: function(tuple(x[:n])))
 
-    def vector(x: object, n: int, out: object, size: int, _ctx: object) -> None:
+    def vector(
+        x: Sequence[float], n: int, out: MutableSequence[float], size: int, _ctx: object
+    ) -> None:
         values = [math.nan] * size
         _guarded(state, lambda: function(tuple(x[:n]), values))
         for i, value in enumerate(values if not state else [math.nan] * size):
             out[i] = value
 
-    return _native.argtype(kind, single=single)({"f1": one, "fn": many, "fv": vector}[kind])
+    factory: Any = _native.argtype(kind, single=single)
+    return factory({"f1": one, "fn": many, "fv": vector}[kind])
 
 
-def _options(options: object, *, single: bool) -> object:
+def _options(options: object, *, single: bool) -> c.Structure:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
@@ -180,14 +182,14 @@ def _options(options: object, *, single: bool) -> object:
     return struct
 
 
-def _invoke(name: str, values: dict[str, object], *, single: bool) -> object:
+def _invoke(name: str, values: dict[str, Any], *, single: bool) -> object:
     """Call C function `name` with the marshalled values and convert the result."""
     _, layout, result = _TABLE[name]
     t = c.c_float if single else c.c_double
     kinds = _native.PROTOTYPES[name].split()
     state: list[BaseException] = []
-    keep: dict[str, object] = {}
-    outputs: dict[str, object] = {
+    keep: dict[str, Any] = {}
+    outputs: dict[str, Any] = {
         "res": _native.STRUCTS[single].get(result, c.c_int32)(),
         "val": t(),
         "evals": c.c_uint32(),
@@ -227,7 +229,7 @@ def _copy_back(name: str, values: dict, keep: dict) -> None:
             values[written][:] = list(keep[written])
 
 
-def _result(result: str, outputs: dict[str, object]) -> object:
+def _result(result: str, outputs: dict[str, Any]) -> object:
     """Convert C outputs to immutable Python records or scalars."""
     if result in _RESULTS:
         struct = outputs["res"]
@@ -281,7 +283,8 @@ def _make(name: str, *, single: bool) -> Callable[..., object]:
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
     function.__doc__ = f"Call `rm_optimsmall_{function.__name__}` (arguments: {', '.join(names)})."
-    function.__signature__ = signature  # type: ignore[attr-defined]
+    # inspect.signature() reads __signature__ from the instance dict.
+    function.__dict__["__signature__"] = signature
     return function
 
 

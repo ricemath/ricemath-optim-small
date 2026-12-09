@@ -2,10 +2,47 @@
 
 ## Status
 
-`python/ricemath_optim_small` is a pure-Python binding to the C library.
-It is not published, and no wheel is available. It uses the Python standard
-library only at runtime; the checkout tests use pytest. Both f64 and f32 calls
-are available. No Python extension module is compiled.
+The platform wheel `pyrmathoptimsmall` holds two layers: the compiled pyo3 module
+`pyrmathoptimsmall._native_pyo3` (abi3, Python 3.11 and newer) and the ctypes layer
+over the C library in `pyrmathoptimsmall/_lib/`. The wheel uses the compiled module:
+`import pyrmathoptimsmall` takes each public function from
+`pyrmathoptimsmall._native_pyo3`, and falls back to the ctypes function only when the
+pyo3 module does not import (for example a checkout without a built module). Both
+layers raise the same error classes. Both f64 and f32 calls are available. The
+checkout tests use pytest.
+
+## Install
+
+```sh
+pip install pyrmathoptimsmall
+```
+
+```python
+import pyrmathoptimsmall
+```
+
+The package needs Python 3.11 or newer. The wheel uses abi3, so one wheel
+works on all Python versions from 3.11. Wheels are built for Linux x86_64 and
+aarch64 (manylinux), macOS x86_64 and arm64 (macOS 11.0 or newer) and Windows
+AMD64. The wheel needs no runtime dependency.
+
+### Build from source
+
+maturin builds the wheel from `python/pyproject.toml` (`bindings = "pyo3"`,
+`module-name = "pyrmathoptimsmall._native_pyo3"`, abi3). First copy the C
+library of `capi/` to `python/pyrmathoptimsmall/_lib/`. Then run maturin in
+`python/`. On Linux, from the checkout root:
+
+```sh
+cargo build --release --locked -p ricemath-optim-small-capi
+mkdir -p python/pyrmathoptimsmall/_lib
+cp target/release/libricemath_optim_small_capi.so python/pyrmathoptimsmall/_lib/
+(cd python && maturin build --release --locked)
+```
+
+`tools/python/wheel_step.sh` (a gate step) does both steps. It also installs
+the wheel in a fresh virtual environment and replays the fixtures through the
+pyo3 module.
 
 ## Why ctypes
 
@@ -14,6 +51,17 @@ framework or another numerical implementation. The C library calls the Rust
 core. Python owns the callback references, temporary arrays and error details
 for the duration of each call. See [the C API](c-api.md) for numerical contracts
 and validation order.
+
+## Call overhead: ctypes and pyo3
+
+Each ctypes call converts every argument through ctypes objects, builds the
+`RmOptimsmall*` structures and calls each Python callback through a ctypes
+function pointer. The pyo3 module converts the arguments once in Rust and calls
+the Python callback directly, so its fixed cost per call and per callback is
+lower. The numerical work is the same Rust core in both layers, so the results
+are equal bits; for long runs the callback (your Python function) dominates the
+time in both layers. Public names that the pyo3 module does not export yet use
+the ctypes function.
 
 ## Setup
 
@@ -24,7 +72,8 @@ nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-optim-small
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-By default the loader looks in `target/release` relative to the checkout. It
+The loader tries `RICEMATH_OPTIM_SMALL_LIB`, then `_lib/` next to the
+installed package (wheel), then `target/release` relative to the checkout. It
 selects `libricemath_optim_small_capi.so` on Linux,
 `libricemath_optim_small_capi.dylib` on macOS, or
 `ricemath_optim_small_capi.dll` on Windows. To use another build, set
@@ -40,7 +89,7 @@ library raises `LibraryNotFoundError` at import time.
 
 ## API
 
-All names below are exported by `ricemath_optim_small.__all__`. Functions without
+All names below are exported by `pyrmathoptimsmall.__all__`. Functions without
 `_f32` use f64. The suffix selects f32 native arrays, options and callbacks;
 returned floating values are Python floats. The work-length helpers in both
 precisions call the same unsuffixed C function.

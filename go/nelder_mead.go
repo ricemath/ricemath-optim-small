@@ -127,7 +127,7 @@ func (s *nmSimplex[T]) initialize(f func([]T) T, x []T) error {
 		if i > 0 {
 			j := i - 1
 			step := T(.05) * fmax(abs(v[j]), T(1))
-			if s.upper != nil && v[j]+step > s.upper[j] {
+			if j < len(s.upper) && v[j]+step > s.upper[j] {
 				step = -step
 			}
 			v[j] += step
@@ -144,7 +144,7 @@ func (s *nmSimplex[T]) initialize(f func([]T) T, x []T) error {
 	return nil
 }
 
-func (s *nmSimplex[T]) rank() (int, int, int) {
+func (s *nmSimplex[T]) rank() (best, worst, secondWorst int) {
 	b, w := 0, 0
 	for i, v := range s.values {
 		if v < s.values[b] {
@@ -235,15 +235,16 @@ func (s *nmSimplex[T]) step(f func([]T) T, b, w, second int, centroid, reflected
 	copy(trial, s.vertex(b))
 	evaluations := uint32(1)
 	for i := range s.values {
-		if i != b {
-			v := s.vertex(i)
-			for j, best := range trial {
-				v[j] = best + T(T(.5)*(v[j]-best))
-			}
-			s.clip(v)
-			s.values[i] = value(f(v))
-			evaluations++
+		if i == b {
+			continue
 		}
+		v := s.vertex(i)
+		for j, best := range trial {
+			v[j] = best + T(T(.5)*(v[j]-best))
+		}
+		s.clip(v)
+		s.values[i] = value(f(v))
+		evaluations++
 	}
 	return evaluations
 }

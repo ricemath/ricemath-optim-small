@@ -35,14 +35,35 @@ impl Reader<'_> {
 helpers! { zeros [T: Float] (n: usize) -> Result<Vec<T>, Fault> { if n > MAX { Err(bad()) } else { Ok(vec![T::ZERO; n]) } } }
 helpers! { square [] (n: usize) -> Result<usize, Fault> { n.checked_mul(n).filter(|&v| v <= MAX).ok_or_else(bad) } }
 helpers! { append [T: Float] (out: &mut Vec<f64>, values: &[T]) -> () { out.extend(values.iter().map(|v| v.to_f64())); } }
-#[link(wasm_import_module = "env")]
-unsafe extern "C" {
-    fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64;
+/// The host callback: the module imports it from `env` on wasm32. A native build has no import, so the
+/// caller registers the function once with `set_native_host`.
+#[cfg(target_arch = "wasm32")]
+mod import {
+    #[link(wasm_import_module = "env")]
+    unsafe extern "C" {
+        fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64;
+    }
+    pub(super) fn host(slot: u32, x: f64) -> f64 {
+        // SAFETY: the host must return synchronously without throwing or retaining memory.
+        unsafe { rm_optimsmall_host_call(slot, x) }
+    }
 }
-fn host(slot: u32, x: f64) -> f64 {
-    // SAFETY: the host must return synchronously without throwing or retaining memory.
-    unsafe { rm_optimsmall_host_call(slot, x) }
+#[cfg(not(target_arch = "wasm32"))]
+mod import {
+    /// Signature of the host callback.
+    pub type HostFn = extern "C" fn(u32, f64) -> f64;
+    static HOST: std::sync::OnceLock<HostFn> = std::sync::OnceLock::new();
+    /// Register the host callback of a native build (the first call wins).
+    pub fn set_native_host(f: HostFn) {
+        let _ = HOST.set(f);
+    }
+    pub(super) fn host(slot: u32, x: f64) -> f64 {
+        HOST.get().map_or(f64::NAN, |f| f(slot, x))
+    }
 }
+use import::host;
+#[cfg(not(target_arch = "wasm32"))]
+pub use import::{HostFn, set_native_host};
 
 fn vector<T: Float>(slot: u32, x: &[T], y: &mut [T]) -> T {
     let mut frame = vec![
@@ -182,7 +203,6 @@ exports! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[unsafe(no_mangle)]
     extern "C" fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64 {
         if slot == 0 {
             return x * x;
@@ -208,6 +228,7 @@ mod tests {
         x.iter().map(|v| v.to_bits()).collect()
     }
     pub(super) fn check<T: Float>(id: u32, args: &[f64], expected: &[f64]) -> Result<(), Fault> {
+        set_native_host(rm_optimsmall_host_call);
         let mut out = vec![999.0];
         call::<T>(id, args, &mut out)?;
         assert_eq!(bits(&out), bits(expected), "function {id}");

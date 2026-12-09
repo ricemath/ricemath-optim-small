@@ -183,7 +183,6 @@ fn host<T: Float>(slot: u32, x: f64, kind: usize, p: &str) -> f64 {
     0.0
 }
 /// Host function of the module imports: the problem of the row answers by slot.
-#[unsafe(no_mangle)]
 extern "C" fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64 {
     let (single, kind, p) = CTX.with(Cell::get);
     precision!(single, host(slot, x, kind, p))
@@ -371,6 +370,7 @@ fn additional() -> impl Iterator<Item = (bool, &'static str, Call)> {
     })
 }
 fn execute(single: bool, c: &Call, buf: &mut Vec<f64>) -> Result<(), Fault> {
+    ricemath_optim_small_wasm::set_native_host(rm_optimsmall_host_call);
     CTX.with(|x| x.set((single, kind(c.func), c.problem)));
     buf.clear();
     match c.func {

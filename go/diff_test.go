@@ -54,12 +54,12 @@ func replayOracleDiff[T Float](t *testing.T, name string, row []string) {
 	size, offset := selectValue(name == "hessian_fd", len(x)*len(x), len(x)), selectValue(name == "hessian_fd", 5, 4)
 	if row[0] == "error" {
 		x = map[string][]T{"empty_x": nil, "nan_x": {T(math.NaN())}, "inf_x": {T(math.Inf(1))}, "short_g": {1}, "short_hess": {1}, "nan_f": {1}, "inf_f": {1}, "trial_nan": {1}}[row[1]]
-		size := selectValue(row[1] == "short_g" || row[1] == "short_hess", 0, 1)
+		errSize := selectValue(row[1] == "short_g" || row[1] == "short_hess", 0, 1)
 		calls := uint32(0)
 		_, err := fn(func([]T) T {
 			calls++
 			return selectValue(row[1] == "trial_nan" && calls == 1, T(0), selectValue(row[1] == "inf_f", T(math.Inf(1)), T(math.NaN())))
-		}, x, make([]T, size))
+		}, x, make([]T, errSize))
 		want := map[string]string{"empty_x": "InvalidInput:x", "nan_x": "InvalidInput:x", "inf_x": "InvalidInput:x", "short_g": "InvalidInput:g", "short_hess": "InvalidInput:hess"}[row[1]]
 		want = selectValue(want == "", "NonFiniteValue", want)
 		var nf *NonFiniteValueError

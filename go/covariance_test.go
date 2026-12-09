@@ -50,9 +50,9 @@ func covarianceExtraRow[T Float](t *testing.T, row []string) []T {
 	p := strings.Split(row[2], ";")
 	n := matrixInt(p[0])
 	if row[0] == "covariance_unscaled" {
-		m, n := n, matrixInt(p[1])
-		got := make([]T, n*n)
-		failIf(t, CovarianceUnscaled(caseList[T](p[2]), m, n, got, make([]T, n*n+n)) != nil, row)
+		m, cols := n, matrixInt(p[1])
+		got := make([]T, cols*cols)
+		failIf(t, CovarianceUnscaled(caseList[T](p[2]), m, cols, got, make([]T, cols*cols+cols)) != nil, row)
 		return got
 	}
 	cov, got := caseList[T](p[1]), make([]T, n*n)

@@ -169,7 +169,7 @@ The gate runs it and compares its output with the text block that follows the ma
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
-version 0.1.0
+version 0.1.1
 golden 0.9999999853489232 2 0
 brentMin 0.9999999937803851 2 28
 nelderMead [ 0.9999999998844291, 0.999999999820673 ] 2.8183371738512944e-19 0

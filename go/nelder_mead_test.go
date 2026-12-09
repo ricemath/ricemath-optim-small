@@ -212,7 +212,8 @@ func checkNMValidationOrder[T Float](t *testing.T) {
 		{"bounded_nan", []T{nan}, []T{0}, []T{1}, true, &bad, 0, "x"},
 		{"bounded_empty", nil, nil, nil, true, &bad, 0, "x"},
 	}
-	for _, c := range cases {
+	for i := range cases {
+		c := &cases[i]
 		t.Run(c.name, func(t *testing.T) {
 			before := make([]uint64, len(c.x))
 			for i, v := range c.x {
