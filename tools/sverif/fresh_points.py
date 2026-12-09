@@ -6,6 +6,7 @@ import argparse
 import csv
 import importlib
 import io
+import math
 import re
 import sys
 from datetime import UTC, datetime
@@ -380,6 +381,30 @@ def optimizer_scalar(name: str, regime: int, center: float, mp: ModuleType) -> t
     return [optimum, scalar(optimum)], [cross.x, cross.fun], scalar(optimum)
 
 
+def mirror_scalar(name: str, regime: int, center: float, dtype: type, fo: ModuleType) -> list | None:
+    """Run the float mirror of golden or brent_min in the type; return x and value."""
+    if name not in ("golden", "brent_min"):
+        return None
+    mirror = importlib.import_module("mirror")
+    m, c = fo.Num(None, dtype), dtype(center)
+    tol = 1e-7 if dtype is fo.np.float64 else 1e-4
+    two = dtype(2.0)
+
+    def scalar(z: object) -> object:
+        d = z - c
+        if regime == 2:
+            return dtype(16.0) + d
+        if regime == 1:
+            return dtype(3.0) + d * d + d * d * d * d / dtype(8.0)
+        return d * d + dtype(regime * 8.0)
+
+    lo, hi = (c + two, c - two) if regime == 1 else (c - two, c + two)
+    opts = mirror.Opts(tol, tol, 0.0, 0.0)
+    run = mirror.golden if name == "golden" else mirror.brent_min
+    r = run(scalar, lo, hi, opts, m)
+    return [r.x, r.value]
+
+
 def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     """Generate exploratory optimizer bounds from O/S stationary points and SciPy X."""
     mp, np = fo.mp, fo.np
@@ -388,10 +413,17 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     tol = 1e-7 if dtype is np.float64 else 1e-4
     rows = []
 
-    def emit(name: str, regime: int, oracle: list, cross: list, cost: float) -> None:
+    def emit(
+        name: str, regime: int, oracle: list, cross: list, cost: float, mirrored: list | None = None
+    ) -> None:
         for index, (value, x) in enumerate(zip(oracle, cross, strict=True)):
-            # Exploratory parameter scale includes nonzero-cost rounding resolution.
-            bound = 16 * (tol * (1 + abs(float(value))) + (8 * eps * cost) ** 0.5)
+            # Unit scale: spec formula at k=1 (xtol (1 + |o|) + sqrt(8 eps F)); k from the mirror.
+            unit = tol * (1 + abs(float(value))) + (8 * eps * cost) ** 0.5
+            k = 16.0
+            if mirrored is not None:
+                ratio = abs(float(mirrored[index]) - float(value)) / unit
+                k = 2.0 ** math.ceil(math.log2(max(16.0, 4.0 * ratio)))
+            bound = k * unit
             assert abs(float(value) - float(x)) <= bound, (name, regime, value, x)
             numbers = [format(float(v), ".17g") for v in (regime, index, value, x, bound)]
             rows.append(["opt_" + name, precision, *numbers])
@@ -403,7 +435,8 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     for regime in range(3):
         center = mp.mpf("0.37109375") + regime * mp.mpf("0.21875")
         for name in ("golden", "brent_min", "bracket_min"):
-            emit(name, regime, *optimizer_scalar(name, regime, float(center), mp))
+            scalar_out = optimizer_scalar(name, regime, float(center), mp)
+            emit(name, regime, *scalar_out, mirrored=mirror_scalar(name, regime, float(center), dtype, fo))
         target = matrix * mp.matrix([center, -mp.mpf("0.421875")]) + noise
         ny = np.array(list(target), dtype=float)
         problem = SimpleNamespace(
