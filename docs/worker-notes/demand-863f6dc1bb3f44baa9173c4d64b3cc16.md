@@ -1,2 +1,3 @@
 Plan: fix pyright/refurb findings and cut tools/sverif/fresh_points.py (and diff) under the bloat budget (400 lines), keeping the generated TSV byte-identical.
 Fixed lint findings, cut to ~355 added lines; 706 generator rows identical before/after; 11 sverif tests and clippy pass. pyright/refurb need approval, not run. Next: gate.
+- 2026-12-09T00:52:23Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/npm.yml, .github/workflows/release.yml, .github/workflows/wheels.yml, .gitignore, CITATION.cff, Cargo.lock, Cargo.toml, README.md, capi/Cargo.toml, docs/mutants/5-float-diff.md, docs/mutants/6-float-diff.md.
