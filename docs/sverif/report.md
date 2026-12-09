@@ -159,3 +159,15 @@ Commands and output:
 - `tools/gate.sh` with TMPDIR and XDG_CACHE_HOME inside the checkout: the first run exits 101 on the F5 test; the second run exits 0 and its last line is `GATE GREEN`.
 
 SVERIF: B 2026-12-08 e7a36551f18229fa148f68235ef996e797af9885
+
+## Recheck 2, third run (2026-12-09)
+
+Base commit e1a158bc6e1c12d28063e9b78717cb07ba732855. The owner allowed one test-only line in wasm/src/lib.rs.
+
+- F5 **closed** (D7.5: yes): the test `iteration_limits_and_integer_slots` now calls `set_native_host(rm_optimsmall_host_call)` first, so it no longer depends on test order. Evidence: the gate with run-local folders ends with `GATE GREEN`.
+- F1, F2, F4 closed: no change.
+- F3 **open, grade B**: no change. The listed statements stay SKIPPED for the reasons above.
+
+The follow-up rows are renumbered without the F5 row.
+
+SVERIF: B 2026-12-09 e1a158bc6e1c12d28063e9b78717cb07ba732855
