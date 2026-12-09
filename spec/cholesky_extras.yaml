@@ -12,6 +12,7 @@ citations:
   - source: Task method (no source text read)
     locator: missing
     read: none
+bound: "|got - o| <= k eps scale, scale = max(1, max|o|); k = the power of two >= max(16 n, 4 x float-mirror error / (eps scale))"
 validation:
   - route: O
     test: tests/cholesky_extras.rs

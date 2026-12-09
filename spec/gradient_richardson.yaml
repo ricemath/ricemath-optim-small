@@ -12,6 +12,7 @@ citations:
   - source: "Richardson extrapolation (task method; no source text read)"
     locator: missing
     read: none
+bound: "|g_i - o_i| <= k sqrt(eps) max(1, |x_i|); k = the power of two >= 4 x the float-mirror error in bound units, at least 16 (sweep rows: k = 32)"
 validation:
   - route: O
     test: tests/gradient_richardson.rs
