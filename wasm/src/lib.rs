@@ -280,6 +280,7 @@ mod tests {
             assert_eq!(rm_optimsmall_wasm_call(3),0); STATE.with(|s| { let s=s.borrow(); assert_eq!(s.detail.code,0); assert_eq!(s.detail.field,[0;32]); assert_eq!(s.detail.reason,[0;128]); });
         }
         iteration_limits_and_integer_slots {
+            set_native_host(rm_optimsmall_host_call);
             for id in [0,1,8,9,10,11] {
                 let mut args=if id<2 { vec![0.0,-1.0,2.0] } else if id<10 { vec![1.0] } else if id==10 { vec![2.0,3.0,1.0] } else { vec![2.0,1.0] };
                 args.extend([0.0,0.0,0.0,0.0,0.0,1.0,1.0]); if id>=8 { args.push(1.0); }
