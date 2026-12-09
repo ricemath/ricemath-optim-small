@@ -12,19 +12,7 @@ CRITERIA:
 2. Given Brent problems that force an accepted and a rejected interpolation, when the points are traced, then each step follows the spec rule.
 3. Given a problem that takes every simplex step, when the callback points are recorded, then they match the independently calculated points.
 4. Given an LM fit with accepted and rejected steps, when the trial points are recorded, then they match the generated 70-digit trace.
-KEY_TAIL: SVERIF-FIX-R3-2-WASM-TEST-HOST
-TITLE: Register the native host in the wasm iteration limit test
-SIZE: m
-DEPENDS_ON: none
-TEXT:
-Finding F5 (D7.5); no ignored test to turn on. The test iteration_limits_and_integer_slots in wasm/src/lib.rs uses the host callback but does not register it, so it fails when it runs first or alone. Register the host in each test that uses it. Change only the test module.
-Files it may change: wasm/src/lib.rs, docs/sverif/report.md
-Limits: tests only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the head, when `cargo test --offline -p ricemath-optim-small-wasm --lib iteration_limits_and_integer_slots` runs, then it passes.
-2. Given each unit test of the wasm crate, when it runs alone with `--exact`, then it passes.
-KEY_TAIL: SVERIF-FIX-R3-3-INPUT-POSITION-MATRIX
+KEY_TAIL: SVERIF-FIX-R3-2-INPUT-POSITION-MATRIX
 TITLE: Check every floating input position with special values
 SIZE: m
 DEPENDS_ON: none
@@ -36,7 +24,7 @@ Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given each public function and floating position, when each special value is substituted in f32 and f64, then the documented result or error occurs without panic.
 2. Given a public function that is missing from the matrix, when the guard runs, then the test fails.
-KEY_TAIL: SVERIF-FIX-R3-4-STEP-AND-BRANCH-EDGES
+KEY_TAIL: SVERIF-FIX-R3-3-STEP-AND-BRANCH-EDGES
 TITLE: Trace finite-difference denominators and branch ties
 SIZE: m
 DEPENDS_ON: none
@@ -48,7 +36,7 @@ Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given a coordinate where addition rounds, when a helper samples it, then the result uses the representable step.
 2. Given inputs on each side of a branch and at equality, when the method runs, then the documented branch and tie rule hold.
-KEY_TAIL: SVERIF-FIX-R3-5-SPEC-NUMERIC-BOUNDS
+KEY_TAIL: SVERIF-FIX-R3-4-SPEC-NUMERIC-BOUNDS
 TITLE: State numeric bounds in four specs and derive the sweep k
 SIZE: m
 DEPENDS_ON: none
@@ -59,7 +47,7 @@ Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given the four specs, when their validation text is read, then each states its bound formula.
 2. Given the pinned generator, when it runs twice, then the table is byte-identical and no sweep bound exceeds its spec formula.
-KEY_TAIL: SVERIF-FIX-R3-6-UPSTREAM-NAME-CROSSWALK
+KEY_TAIL: SVERIF-FIX-R3-5-UPSTREAM-NAME-CROSSWALK
 TITLE: Classify the upstream public names from pinned documentation
 SIZE: m
 DEPENDS_ON: none
