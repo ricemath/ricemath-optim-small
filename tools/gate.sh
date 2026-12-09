@@ -385,6 +385,9 @@ diff -u target/capi/example.expected target/capi/example-shared.actual
 step "WebAssembly: build the module"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-optim-small-wasm
 
+step "WebAssembly: npm page wasm/js/README.md, its example and links"
+node --test wasm/tests/readme.mjs
+
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 WASM_FILE=target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm
 if [ -f "$WASM_FILE" ]; then
