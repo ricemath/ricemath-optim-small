@@ -1788,3 +1788,8 @@ ok 19 - Given a count above 2^53, when returned, then Excel receives decimal dig
     Finished `release` profile [optimized] target(s) in 8.42s
 
 == XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/excel-xll/src/xll.c.
+72078 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/excel-xll/tests/harness.c.
