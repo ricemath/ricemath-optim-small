@@ -1,4 +1,4 @@
-SVERIF check, 2026-12-06. Base: `266a288ed83dbd37a47d3f50caeec58c5d0cdb77`. Provisional crate grade **C** (lowest demonstrated finding); this is not a claim of complete verification. The statement table is current as of Recheck 2 (end of file); the text after it is the history. Grouped table rows apply the stated status and evidence separately to every listed statement id.
+SVERIF check, 2026-12-06. Base: `266a288ed83dbd37a47d3f50caeec58c5d0cdb77`. Provisional crate grade **C** (lowest demonstrated finding); this is not a claim of complete verification. The statement table is current as of Recheck 2, second run (end of file); the text after it is the history. Grouped table rows apply the stated status and evidence separately to every listed statement id.
 Fresh data: tools/sverif/fresh_points.py imports all eleven repository oracle modules without running their writers; mpmath 1.3.0, numpy 2.3.5, scipy 1.16.3 were installed offline into target/sverif-venv from a local cache. Pinned 1.4.1/2.5.5/1.18.1 unavailable. No package or source download attempted under the session prohibition. `--upstream-src` selects an import directory; no upstream implementation source was read. No production code changed.
 Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 2 types), plus four correlation scale probes. Parameter values are excluded from protected scalar/coordinate fixture inputs after rounding; full arbitrary callback-input equivalence is not asserted. Existing replay uses common::replay; fresh checks reproduce its O and X triangle inequalities directly because its Case reader accepts only protected fixture files. Fresh derivatives use analytic cross-values; optimizers use scipy bounded quadratic minimizers; matrix X/S remain unavailable. All fresh bounds are supplemental, not replacements for specs.
 | Statement ids | Result | Evidence |
@@ -51,7 +51,7 @@ Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 
 | D7.2 | SKIPPED | F3, Recheck 2: spec/hessian_fd.yaml, gradient_richardson.yaml, cholesky_extras.yaml and covariance_extras.yaml state no numeric bound; the opt_ sweep factor 16 does not come from the float mirror. |
 | D7.3 | yes | Recheck 2: F4 closed in Recheck 1; fresh matrix S/X added by the F3 helper completion. |
 | D7.4 | yes | Recheck 2: tests/sverif.rs has no ignored test; every SKIPPED statement is grouped under F3 with its reason. |
-| D7.5 | yes | Recheck 2: required gate exits 0, last line GATE GREEN. |
+| D7.5 | yes | Recheck 2, second run: the gate with run-local folders exits 0, last line GATE GREEN, on the second of two runs. The first run failed on the order-dependent test of F5. |
 F1 — **C**, D3.17/D3.23/D4.8: `correlation` forms `sqrt(di*dj)` in caller precision, which underflows or overflows for finite SPD matrices. O at 70 digits is generated from q/sqrt(p²), not typed into a fixture. `cargo test --offline --test sverif -- --ignored` exits 101: each ignored test fails; representative f64 input p≈1e-200, q≈5e-201, expected 0.5, actual inf; large p≈1e200 gives 0.0. f32 p≈1e-30/1e30 has the same mechanism. Observed output: `test sverif_f1_correlation_large_diagonals ... FAILED`; `test sverif_f1_correlation_f32 ... FAILED`; both show `0.5` versus `got inf`; `test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s`. A stable normalization is a follow-up, not a change here.
 F2 — **B**, D1.14/D6.1/D6.2/D7.1: obsolete deferrals, absent per-function precision statements and unsupported Richardson generation precision claim. Proof: `python3 -I tools/lint/check_fn_docs.py` passes structural sections, while `rg -n f32 src/*.rs` contains no precision statement in numerical function docs; gen_gradient_richardson.py declares literal ROWS. No correctness failure inferred from literal analytic values.
 F3 — **B**, all SKIPPED entries: missing pinned oracle packages/documentation and method texts; no cargo public-api installed (root pub-use fallback used); exhaustive input-position/regime coverage, external compile-fail probe, fresh matrix S/X and missing spec numerical bounds remain unverified. These are explicit limits of this audit. Existing tests are not relabelled fresh. The final gate is also unavailable because of the read-only Wine runtime area. Coverage SKIPPED: cargo llvm-cov is installed, but llvm-tools-preview is absent; its automatic rustup component-add failed on the read-only installation (exit 1). No coverage percentage is claimed.
@@ -140,3 +140,22 @@ Tools: `python3 -I` imports mpmath 1.3.0, numpy 2.3.5 and scipy 1.16.3. The sepa
 Second pass on the merged head (2026-12-08): `git diff --stat` from the base commit to the merged development head shows no change. `cargo test --offline --test sverif` again gives 11 passed, 0 ignored, and `bash tools/gate.sh` again ends with `GATE GREEN`. The pinned environment and the run-local gate folders again needed an approval that was not available. No statement changes its result.
 
 SVERIF: B 2026-12-08 8d102cc7b46c00d620047833e0241eb2e5f3932f
+
+## Recheck 2, second run (2026-12-08)
+
+Base commit e7a36551f18229fa148f68235ef996e797af9885. This run repeats the checks that the first run of Recheck 2 could not do. No source, spec, fixture or test file is changed.
+
+Findings:
+
+- F1 closed, F2 closed, F4 closed: no change.
+- F3 **open, grade B**: no change. Still SKIPPED: D1.12 (PROVENANCE.md lists no upstream documentation), D2.1 to D2.4, D2.7, D3.1, D3.12, D3.21 (the traces and the matrix are not written), D7.2 (the four specs are unchanged). No remaining entry waits for an oracle package.
+- F5 **open, grade B** (new; D7.5): the unit test `iteration_limits_and_integer_slots` of wasm/src/lib.rs does not register the native host callback. It passes only when another test of the same process registers it first, so the gate can fail by test order. This is a defect of the test; no wrong library result was shown. It has no test in tests/sverif.rs and no `#[ignore]`: the proof is the command below.
+
+Commands and output:
+
+- `cargo test --offline --locked -j 2 --test sverif --test lm_weighted --test mutants_2_brent_powell`: sverif `11 passed; 0 failed; 0 ignored`; the others 2 passed and 9 passed.
+- `cargo test --offline --locked -j 2 -p ricemath-optim-small-wasm --lib iteration_limits_and_integer_slots`: `0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out`, with `left: 2` and `right: 3`.
+- Pinned oracle environment (mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1): `tools/sverif/fresh_points.py` runs, and the new table differs from the committed one only in the date of the header line. The rows and the payload checksum are identical, so the unconfirmed regeneration of the first run is now confirmed. The committed table is kept.
+- `tools/gate.sh` with TMPDIR and XDG_CACHE_HOME inside the checkout: the first run exits 101 on the F5 test; the second run exits 0 and its last line is `GATE GREEN`.
+
+SVERIF: B 2026-12-08 e7a36551f18229fa148f68235ef996e797af9885

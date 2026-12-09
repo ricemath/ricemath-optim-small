@@ -1,27 +1,29 @@
-KEY_TAIL: SVERIF-FIX-R3-1-SCALAR-METHOD-TRACES
-TITLE: Trace golden, Brent and bracketing steps on fresh problems
+KEY_TAIL: SVERIF-FIX-R3-1-METHOD-TRACES
+TITLE: Trace golden, Brent, bracket, Nelder-Mead and LM damping steps
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Finding F3 (D2.1, D2.2, D2.3); no ignored test to turn on. Add independent traces of the golden interval reduction, accepted and rejected Brent parabolic steps with the minimum step, and the bracket growth recurrence at 70 digits.
+Finding F3 (D2.1, D2.2, D2.3, D2.4, D2.7); no ignored test to turn on. Add independent 70-digit traces of the golden interval reduction, accepted and rejected Brent parabolic steps with the minimum step, the bracket growth recurrence, every Nelder-Mead simplex step, and LM mu and nu over accepted and rejected steps.
 Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given fresh golden and bracket problems, when tests/sverif.rs records the callback points, then they match the generated 70-digit sequence in both types.
 2. Given Brent problems that force an accepted and a rejected interpolation, when the points are traced, then each step follows the spec rule.
-KEY_TAIL: SVERIF-FIX-R3-2-SIMPLEX-DAMPING-TRACES
-TITLE: Trace Nelder-Mead steps and LM damping updates
+3. Given a problem that takes every simplex step, when the callback points are recorded, then they match the independently calculated points.
+4. Given an LM fit with accepted and rejected steps, when the trial points are recorded, then they match the generated 70-digit trace.
+KEY_TAIL: SVERIF-FIX-R3-2-WASM-TEST-HOST
+TITLE: Register the native host in the wasm iteration limit test
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-Finding F3 (D2.4, D2.7); no ignored test to turn on. Add a callback trace of the initial simplex, reflection, expansion, contraction and shrink, and an independent short trace of LM mu and nu over accepted and rejected steps.
-Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md
+Finding F5 (D7.5); no ignored test to turn on. The test iteration_limits_and_integer_slots in wasm/src/lib.rs uses the host callback but does not register it, so it fails when it runs first or alone. Register the host in each test that uses it. Change only the test module.
+Files it may change: wasm/src/lib.rs, docs/sverif/report.md
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given a problem that takes every simplex step, when the callback points are recorded, then they match the independently calculated points.
-2. Given an LM fit with accepted and rejected steps, when the trial points are recorded, then they match the generated 70-digit trace.
+1. Given the head, when `cargo test --offline -p ricemath-optim-small-wasm --lib iteration_limits_and_integer_slots` runs, then it passes.
+2. Given each unit test of the wasm crate, when it runs alone with `--exact`, then it passes.
 KEY_TAIL: SVERIF-FIX-R3-3-INPUT-POSITION-MATRIX
 TITLE: Check every floating input position with special values
 SIZE: m
