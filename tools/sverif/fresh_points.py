@@ -381,10 +381,10 @@ def optimizer_scalar(name: str, regime: int, center: float, mp: ModuleType) -> t
     return [optimum, scalar(optimum)], [cross.x, cross.fun], scalar(optimum)
 
 
-def mirror_scalar(name: str, regime: int, center: float, dtype: type, fo: ModuleType) -> list | None:
+def mirror_scalar(name: str, regime: int, center: float, dtype: type, fo: ModuleType) -> list:
     """Run the float mirror of golden or brent_min in the type; return x and value."""
     if name not in ("golden", "brent_min"):
-        return None
+        return []
     mirror = importlib.import_module("mirror")
     m, c = fo.Num(None, dtype), dtype(center)
     tol = 1e-7 if dtype is fo.np.float64 else 1e-4
@@ -413,9 +413,10 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     tol = 1e-7 if dtype is np.float64 else 1e-4
     rows = []
 
-    def emit(
-        name: str, regime: int, oracle: list, cross: list, cost: float, mirrored: list | None = None
-    ) -> None:
+    mirrors: dict = {}
+
+    def emit(name: str, regime: int, oracle: list, cross: list, cost: float) -> None:
+        mirrored = mirrors.get((name, regime))
         for index, (value, x) in enumerate(zip(oracle, cross, strict=True)):
             # Unit scale: spec formula at k=1 (xtol (1 + |o|) + sqrt(8 eps F)); k from the mirror.
             unit = tol * (1 + abs(float(value))) + (8 * eps * cost) ** 0.5
@@ -436,7 +437,8 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
         center = mp.mpf("0.37109375") + regime * mp.mpf("0.21875")
         for name in ("golden", "brent_min", "bracket_min"):
             scalar_out = optimizer_scalar(name, regime, float(center), mp)
-            emit(name, regime, *scalar_out, mirrored=mirror_scalar(name, regime, float(center), dtype, fo))
+            mirrors[name, regime] = mirror_scalar(name, regime, float(center), dtype, fo)
+            emit(name, regime, *scalar_out)
         target = matrix * mp.matrix([center, -mp.mpf("0.421875")]) + noise
         ny = np.array(list(target), dtype=float)
         problem = SimpleNamespace(
