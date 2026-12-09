@@ -64,13 +64,36 @@ test('Given package.json, then it is public, has the crate version and lists the
   assert.deepEqual([...pkg.files].sort(), ['optim-small.js', 'optim-small.d.ts', 'README.md', ...COPIED].sort());
   assert.deepEqual(pkg.publishConfig, { access: 'public' });
   assert.equal(pkg.repository.directory, 'wasm/js');
-  assert.ok(pkg.repository.url.includes(/^repository = "https:\/\/([^"]+)"/m.exec(cargo)?.[1] ?? '-'));
+});
+
+test('Given package.json and the root Cargo.toml, then the repository fields name the same repository', async () => {
+  const pkg = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
+  const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8');
+  const repository = /^repository = "([^"]+)"/m.exec(cargo)?.[1];
+  assert.ok(repository, 'field "repository" is missing in the root Cargo.toml');
+  assert.equal(pkg.repository?.url, `git+${repository}.git`, 'field "repository.url" must be "git+" + Cargo.toml repository + ".git"');
+  assert.ok(pkg.homepage?.startsWith(repository), 'field "homepage" must start with the Cargo.toml repository');
+  assert.ok(pkg.bugs?.url?.startsWith(repository), 'field "bugs.url" must start with the Cargo.toml repository');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'field "keywords" must be a non-empty list');
+});
+
+test('Given package.json and the root Cargo.toml, then "version" equals the Cargo.toml version', async () => {
+  const pkg = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
+  const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8');
+  assert.equal(pkg.version, /^version = "([^"]+)"/m.exec(cargo)?.[1], 'field "version" must equal the Cargo.toml version');
 });
 
 test('Given npm pack, then the tarball holds the .wasm file and no file outside "files"', async () => {
   const pkg = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
   assert.ok(packed.includes('optim-small.wasm'), `packed: ${packed.join(', ')}`);
   assert.deepEqual(packed, [...pkg.files, 'package.json'].sort());
+});
+
+test('Given the packed tarball, then no packed file names ricemath-optim-small-rust', async () => {
+  for (const file of packed) {
+    const text = await readFile(join(installed, file), 'latin1');
+    assert.ok(!text.includes('ricemath-optim-small-rust'), `packed file "${file}" names ricemath-optim-small-rust`);
+  }
 });
 
 test('Given the installed tarball, when load() and load(bytes) run, then recorded results replay bit for bit', async () => {

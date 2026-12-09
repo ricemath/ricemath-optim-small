@@ -171,6 +171,10 @@ step "workflow action pins: no nonexistent publish pin, every ref a 40-hex commi
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
 
+step "npm workflow: a publish runs only on tag npm-v<version>, a manual run is a dry run (self-test first)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "version: python/pyproject.toml equals the root Cargo.toml"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
@@ -384,6 +388,9 @@ diff -u target/capi/example.expected target/capi/example-shared.actual
 
 step "WebAssembly: build the module"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-optim-small-wasm
+
+step "WebAssembly: npm page wasm/js/README.md, its example and links"
+node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 WASM_FILE=target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm
