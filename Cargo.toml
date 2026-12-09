@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["optimization", "nelder-mead", "levenberg-marquardt", "least-squares", "no-std"]
 categories = ["science", "mathematics", "no-std"]
-repository = "https://github.com/ricemath/ricemath-optim-small-rust"
+repository = "https://github.com/ricemath/ricemath-optim-small"
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
