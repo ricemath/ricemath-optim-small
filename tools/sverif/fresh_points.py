@@ -10,12 +10,13 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
+LOSSES = ("linear", "soft_l1", "huber", "cauchy", "arctan")
 
 
 def reference(fn: str, p: float, q: float, dtype: type, fo: ModuleType) -> tuple:
@@ -269,148 +270,116 @@ def supplemental(dtype: type, fo: ModuleType) -> list:
     return rows + sweep(dtype, fo)
 
 
-def optimizer_irls(
-    problem: tuple, rho: object, scale: float, direct: object, mp: ModuleType
-) -> object:
+def optimizer_irls(matrix: Any, target: Any, rho: Any, scale: Any, seed: Any, mp: Any) -> Any:
     """Independently solve robust normal equations by reweighting."""
-    matrix, target = problem
-    # Independent IRLS normal-equation iteration checks the derivative root.
-    irls = direct
+    irls = seed
     for _ in range(2000):
-        r = matrix * irls - target
-        diagonal = mp.diag([mp.diff(rho, (v / scale) ** 2) for v in r])
-        nxt = mp.lu_solve(matrix.T * diagonal * matrix, matrix.T * diagonal * target)
-        if max(abs(v - w) for v, w in zip(nxt, irls, strict=True)) < mp.mpf("1e-65"):
+        diagonal = mp.diag([mp.diff(rho, (v / scale) ** 2) for v in matrix * irls - target])
+        normal = matrix.T * diagonal * matrix
+        previous, irls = irls, mp.lu_solve(normal, matrix.T * diagonal * target)
+        if max(abs(v - w) for v, w in zip(irls, previous, strict=True)) < mp.mpf("1e-65"):
             break
-        irls = nxt
-    return nxt
-
-
-def optimizer_cost(
-    problem: tuple, weights: object, scale: float, loss: str, mp: ModuleType
-) -> tuple:
-    """Bind the independent high-precision robust cost definition."""
-    matrix, target = problem
-
-    def rho(z: float, loss: str = loss) -> float:
-        if loss == "soft_l1":
-            return 2 * (mp.sqrt(1 + z) - 1)
-        if loss == "huber":
-            return z if z <= 1 else 2 * mp.sqrt(z) - 1
-        if loss == "cauchy":
-            return mp.log(1 + z)
-        return mp.atan(z) if loss == "arctan" else z
-
-    def cost(x: float, y: float) -> float:
-        r = matrix * mp.matrix([x, y]) - target
-        return sum(weights[i, i] * scale**2 * rho((v / scale) ** 2) for i, v in enumerate(r)) / 2
-
-    return rho, cost
+    return irls
 
 
 def optimizer_reference(
-    name: str, regime: int, problem: tuple, center: float, mp: ModuleType
-) -> tuple:
+    name: str, regime: int, matrix: Any, target: Any, center: Any, mp: Any
+) -> list:
     """Compare normal-equation formulas and differentiated stationary roots."""
-    matrix, target = problem
-    weight_scale = mp.mpf(2) ** (regime * 4 - 4)
-    weights = (
-        mp.diag([weight_scale, 2 * weight_scale, weight_scale / 2, weight_scale])
-        if name == "lm_weighted"
-        else mp.eye(4)
-    )
+    unit = mp.mpf(2) ** (regime * 4 - 4)
+    weights = mp.diag([unit, 2 * unit, unit / 2, unit]) if name == "lm_weighted" else mp.eye(4)
     scale = mp.mpf("0.5") + regime * mp.mpf("0.75")
-    loss = name.removeprefix("lm_") if name.startswith("lm_") else "linear"
-    if loss not in ("soft_l1", "huber", "cauchy", "arctan"):
-        loss = "linear"
+    loss = name.removeprefix("lm_")
+    rho = {
+        "soft_l1": lambda z: 2 * (mp.sqrt(1 + z) - 1),
+        "huber": lambda z: z if z <= 1 else 2 * mp.sqrt(z) - 1,
+        "cauchy": lambda z: mp.log(1 + z),
+        "arctan": mp.atan,
+    }.get(loss, lambda z: z)
 
-    rho, cost = optimizer_cost(problem, weights, scale, loss, mp)
+    def cost(x: Any, y: Any) -> Any:
+        r = matrix * mp.matrix([x, y]) - target
+        return sum(weights[i, i] * scale**2 * rho((v / scale) ** 2) for i, v in enumerate(r)) / 2
+
     normal = matrix.T * weights * matrix
     direct = mp.lu_solve(normal, matrix.T * weights * target)
-    bounded = name.endswith("bounded")
-    if bounded:
+    if name.endswith("bounded"):
         direct[0] = center + (mp.mpf("0.5") if regime == 1 else -mp.mpf("0.5"))
         direct[1] = (matrix.T * target)[1] / normal[1, 1] - normal[1, 0] * direct[0] / normal[1, 1]
-        second_y = mp.findroot(lambda y: mp.diff(lambda y: cost(direct[0], y), y), direct[1])
-        assert abs(second_y - direct[1]) < mp.mpf("1e-60")
+        free = mp.findroot(lambda y: mp.diff(lambda y: cost(direct[0], y), y), direct[1])
+        assert abs(free - direct[1]) < mp.mpf("1e-60")
         slope = mp.diff(lambda x: cost(x, direct[1]), direct[0])
         assert slope > 0 if regime == 1 else slope < 0
     else:
-        seed = direct if loss == "linear" else optimizer_irls(problem, rho, scale, direct, mp)
-        stationary = mp.findroot(
+        robust = loss in LOSSES[1:]
+        seed = optimizer_irls(matrix, target, rho, scale, direct, mp) if robust else direct
+        direct = mp.findroot(
             lambda x, y: (mp.diff(lambda z: cost(z, y), x), mp.diff(lambda z: cost(x, z), y)),
             list(seed),
         )
-        if loss == "linear":
-            assert max(abs(v - w) for v, w in zip(direct, stationary, strict=True)) < mp.mpf(
-                "1e-60"
-            )
-        else:
-            assert max(abs(v - w) for v, w in zip(seed, stationary, strict=True)) < mp.mpf("1e-60")
-        direct = stationary
-    return direct, cost(*direct)
+        assert max(abs(v - w) for v, w in zip(seed, direct, strict=True)) < mp.mpf("1e-60")
+    return [*direct, cost(*direct)]
 
 
-def optimizer_box(center: float, regime: int) -> list:
-    """Use alternate lower/upper active faces in the independent SciPy check."""
-    return (
-        [(float(center + 0.5), float(center + 2)), (-3, 3)]
-        if regime == 1
-        else [(float(center - 2), float(center - 0.5)), (-3, 3)]
-    )
-
-
-def optimizer_cross(name: str, regime: int, problem: tuple, center: float, fo: ModuleType) -> list:
+def optimizer_cross(name: str, regime: int, na: Any, ny: Any, center: float, np: Any) -> list:
     """Call SciPy for optimizer-family cross checks, without reading its code."""
-    na, ny = problem
-    start = [float(center + (1.25 if regime == 1 else -1.25)), 0.75]
-    np = fo.np
     opt = importlib.import_module("scipy.optimize")
-    bounded = name.endswith("bounded")
-    scale = 0.5 + regime * 0.75
-    loss = name.removeprefix("lm_")
-    if loss not in ("soft_l1", "huber", "cauchy", "arctan"):
-        loss = "linear"
-    nw = (
-        np.sqrt(np.array([1, 2, 0.5, 1]) * 2.0 ** (regime * 4 - 4))
-        if name == "lm_weighted"
-        else np.ones(4)
-    )
+    sign = 1 if regime == 1 else -1
+    start = [center + sign * 1.25, 0.75]
     if name.startswith(("nelder_mead", "powell")):
-        method = "Nelder-Mead" if name.startswith("nelder") else "Powell"
-        settings = (
-            {"xatol": 1e-11, "fatol": 1e-13}
-            if method == "Nelder-Mead"
-            else {"xtol": 1e-11, "ftol": 1e-13}
-        )
-        bounds = optimizer_box(center, regime) if bounded else None
+        simplex = name.startswith("nelder")
+        face = sorted((center + sign * 0.5, center + sign * 2))
+        keys = ("xatol", "fatol") if simplex else ("xtol", "ftol")
         fit = opt.minimize(
             lambda x: float(np.sum((na @ x - ny) ** 2) / 2),
             start,
-            method=method,
-            bounds=bounds,
-            options=settings,
+            method="Nelder-Mead" if simplex else "Powell",
+            bounds=[face, (-3, 3)] if name.endswith("bounded") else None,
+            options=dict(zip(keys, (1e-11, 1e-13), strict=True)),
         )
-        cross_cost = fit.fun
+        return [*fit.x, fit.fun]
+    weights = np.array([1, 2, 0.5, 1]) * 2.0 ** (regime * 4 - 4)
+    nw = np.sqrt(weights) if name == "lm_weighted" else np.ones(4)
+    loss = name.removeprefix("lm_")
+    fit = opt.least_squares(
+        lambda x: nw * (na @ x - ny),
+        start,
+        jac=lambda _: nw[:, None] * na,
+        loss=loss if loss in LOSSES else "linear",
+        f_scale=0.5 + regime * 0.75,
+        xtol=1e-13,
+        ftol=1e-13,
+        gtol=1e-13,
+    )
+    return [*fit.x, fit.cost]
+
+
+def optimizer_scalar(name: str, regime: int, center: float, mp: Any) -> tuple:
+    """Check one scalar objective by derivative and SciPy; return O, X and optimum cost."""
+    endpoint = regime == 2 and name != "bracket_min"
+
+    def scalar(z: float) -> float:
+        d = z - center
+        if endpoint:
+            return 16 + d
+        return 3 + d * d + d**4 / 8 if regime == 1 else d * d + regime * 8
+
+    optimum = center - 2 if endpoint else center
+    if endpoint:
+        assert mp.diff(scalar, optimum) > 0
     else:
-        fit = opt.least_squares(
-            lambda x: nw * (na @ x - ny),
-            start,
-            jac=lambda _: nw[:, None] * na,
-            loss=loss,
-            f_scale=float(scale),
-            xtol=1e-13,
-            ftol=1e-13,
-            gtol=1e-13,
-        )
-        cross_cost = fit.cost
-    return [*fit.x, cross_cost]
+        assert abs(mp.findroot(lambda z: mp.diff(scalar, z), center) - center) < mp.mpf("1e-60")
+    if name == "bracket_min":
+        return [0], [0], 0
+    cross = importlib.import_module("scipy.optimize").minimize_scalar(
+        scalar, bounds=(center - 2, center + 2), method="bounded", options={"xatol": 1e-12}
+    )
+    return [optimum, scalar(optimum)], [cross.x, cross.fun], scalar(optimum)
 
 
 def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     """Generate exploratory optimizer bounds from O/S stationary points and SciPy X."""
     mp, np = fo.mp, fo.np
-    opt = importlib.import_module("scipy.optimize")
     precision = "f64" if dtype is np.float64 else "f32"
     eps = float(np.finfo(dtype).eps)
     tol = 1e-7 if dtype is np.float64 else 1e-4
@@ -427,56 +396,17 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     matrix = mp.matrix([[1, 2], [2, -1], [1, -1], [1, 1]])
     noise = mp.matrix([mp.mpf(1) / 8, -mp.mpf(3) / 16, mp.mpf(1) / 4, mp.mpf(3) / 2])
     na = np.array(matrix.tolist(), dtype=float)
+    fits = ("nelder_mead", "powell", "nelder_mead_bounded", "powell_bounded", "lm", "lm_fd")
     for regime in range(3):
         center = mp.mpf("0.37109375") + regime * mp.mpf("0.21875")
         for name in ("golden", "brent_min", "bracket_min"):
-
-            def scalar(
-                z: float, regime: int = regime, center: float = float(center), name: str = name
-            ) -> float:
-                d = z - center
-                if regime == 2 and name != "bracket_min":
-                    return 16 + d
-                return 3 + d * d + d**4 / 8 if regime == 1 else d * d + regime * 8
-
-            optimum = center - 2 if regime == 2 and name != "bracket_min" else center
-            if optimum == center:
-                second = mp.findroot(lambda z: mp.diff(scalar, z), center)
-                assert abs(second - center) < mp.mpf("1e-60")
-            else:
-                assert mp.diff(scalar, optimum) > 0
-            if name == "bracket_min":
-                emit(name, regime, [0], [0], 0)
-            else:
-                cross = opt.minimize_scalar(
-                    scalar,
-                    bounds=(float(center - 2), float(center + 2)),
-                    method="bounded",
-                    options={"xatol": 1e-12},
-                )
-                emit(
-                    name, regime, [optimum, scalar(optimum)], [cross.x, cross.fun], scalar(optimum)
-                )
-        truth = mp.matrix([center, -mp.mpf("0.421875")])
-        target = matrix * truth + noise
+            emit(name, regime, *optimizer_scalar(name, regime, float(center), mp))
+        target = matrix * mp.matrix([center, -mp.mpf("0.421875")]) + noise
         ny = np.array(list(target), dtype=float)
-        for name in (
-            "nelder_mead",
-            "powell",
-            "nelder_mead_bounded",
-            "powell_bounded",
-            "lm",
-            "lm_fd",
-            "lm_weighted",
-            "lm_linear",
-            "lm_soft_l1",
-            "lm_huber",
-            "lm_cauchy",
-            "lm_arctan",
-        ):
-            direct, value = optimizer_reference(name, regime, (matrix, target), center, mp)
-            cross = optimizer_cross(name, regime, (na, ny), center, fo)
-            emit(name, regime, [*direct, value], cross, float(value))
+        for name in (*fits, "lm_weighted", *("lm_" + loss for loss in LOSSES)):
+            values = optimizer_reference(name, regime, matrix, target, center, mp)
+            cross = optimizer_cross(name, regime, na, ny, float(center), np)
+            emit(name, regime, values, cross, float(values[-1]))
     return rows
 
 
