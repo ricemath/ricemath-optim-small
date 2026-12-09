@@ -167,6 +167,10 @@ if errors:
 print("wheels.yml: trigger, publish job and pins are as required")
 PY_WHEELS
 
+step "workflow action pins: no nonexistent publish pin, every ref a 40-hex commit (self-test first)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "version: python/pyproject.toml equals the root Cargo.toml"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
