@@ -133,6 +133,8 @@ Tightened-bound runs (temporary edits of tests/sverif.rs, reverted, not committe
 - coupled_ rows with the bound divided by 64: no row exceeds it.
 - opt_ rows against `xtol (1 + |o|) + 4 eps |o| + sqrt(8 eps F / c)`, the golden and lm spec formula at k=1, without the Nelder-Mead ftol term. F comes from the generated bound; sqrt(c) was set to 1.415 (golden, brent), 2.646 (n-D) and 0.656, 2.62, 10.4 (weighted regimes); the last term was dropped for the affine golden and brent regime. The scipy comparison was not repeated at this bound; it passes at the committed bound. Three rows exceed it (error over bound): opt_brent_min regime 2, 1.32 (f64) and 1.95 (f32), an endpoint minimum where the curvature term does not apply; opt_lm_cauchy f64 regime 2 component 1, 1.68, where c is only an estimate for a robust loss. The spec k comes from the float mirror and was not derived here, so these rows are recorded, not graded as errors.
 
+Gate: `bash tools/gate.sh` exits 0 and its last line is `GATE GREEN`. The variant with TMPDIR and XDG_CACHE_HOME set inside the checkout needed an approval that this session did not have, so the gate ran with the default folders.
+
 Tools: `python3 -I` imports mpmath 1.3.0, numpy 2.3.5 and scipy 1.16.3. The separate pinned environment (1.4.1, 2.5.5, 1.18.1) was not run: the permission rules of this session did not allow it. The generator requires the pinned versions, so tests/sverif/generated/fresh_points.tsv was not regenerated; a byte-identical regeneration of the merged table is still unconfirmed.
 
 SVERIF: B 2026-12-08 8d102cc7b46c00d620047833e0241eb2e5f3932f
