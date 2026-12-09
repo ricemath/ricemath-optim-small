@@ -611,7 +611,6 @@ mod special_matrix {
         powell::powell_bounded,
     };
 
-    /// Zero, negative, NaN, both infinities, a subnormal and the largest finite value.
     fn specials<T: Float>() -> [T; 7] {
         let (subnormal, max) = if T::MANTISSA_DIGITS == 53 {
             (f64::MIN_POSITIVE / 4.0, f64::MAX)
@@ -696,7 +695,6 @@ mod special_matrix {
     const LOW: &[f64] = &[2.0, 0.0, 0.5, 1.5];
     const JAC: &[f64] = &[1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
 
-    /// Residual callback `r_i = x_0 + i x_1 - i`; slot `at` replaces the first result.
     fn lm_res<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(&[T], &mut [T]) {
         move |x: &[T], r: &mut [T]| {
             for (i, out) in r.iter_mut().enumerate() {
@@ -729,16 +727,14 @@ mod special_matrix {
     const TEN: &[usize] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     fn rows<T: Float>() -> Vec<Row<T>> {
-        [
+        let parts = [
             rows_scalar(),
             rows_linalg(),
             rows_simplex(),
             rows_lm(),
             rows_len(),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
+        ];
+        parts.into_iter().flatten().collect()
     }
 
     fn rows_scalar<T: Float>() -> Vec<Row<T>> {
@@ -952,7 +948,6 @@ mod special_matrix {
         special_matrix::<f32>();
     }
 
-    /// Names of every `pub fn` and `pub const fn` in the given module sources.
     fn public_functions(sources: &[&str]) -> Vec<String> {
         let lines = sources.iter().flat_map(|t| t.lines());
         lines
@@ -991,7 +986,6 @@ mod special_matrix {
         let mut sources = PUBLIC_SOURCES.to_vec();
         sources.push("pub fn brand_new_function<T>(x: T) -> T {\n");
         assert!(!matrix_covers(&sources, &names));
-        let fewer: Vec<&str> = names.iter().copied().filter(|n| *n != "powell").collect();
-        assert!(!matrix_covers(&PUBLIC_SOURCES, &fewer));
+        assert!(!matrix_covers(&PUBLIC_SOURCES, &names[1..]));
     }
 }
