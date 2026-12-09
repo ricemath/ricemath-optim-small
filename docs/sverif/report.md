@@ -1,45 +1,57 @@
-SVERIF check, 2026-12-06. Base: `266a288ed83dbd37a47d3f50caeec58c5d0cdb77`. Provisional crate grade **C** (lowest demonstrated finding); this is not a claim of complete verification. Grouped table rows apply the stated status and evidence separately to every listed statement id.
+SVERIF check, 2026-12-06. Base: `266a288ed83dbd37a47d3f50caeec58c5d0cdb77`. Provisional crate grade **C** (lowest demonstrated finding); this is not a claim of complete verification. The statement table is current as of Recheck 2 (end of file); the text after it is the history. Grouped table rows apply the stated status and evidence separately to every listed statement id.
 Fresh data: tools/sverif/fresh_points.py imports all eleven repository oracle modules without running their writers; mpmath 1.3.0, numpy 2.3.5, scipy 1.16.3 were installed offline into target/sverif-venv from a local cache. Pinned 1.4.1/2.5.5/1.18.1 unavailable. No package or source download attempted under the session prohibition. `--upstream-src` selects an import directory; no upstream implementation source was read. No production code changed.
 Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 2 types), plus four correlation scale probes. Parameter values are excluded from protected scalar/coordinate fixture inputs after rounding; full arbitrary callback-input equivalence is not asserted. Existing replay uses common::replay; fresh checks reproduce its O and X triangle inequalities directly because its Case reader accepts only protected fixture files. Fresh derivatives use analytic cross-values; optimizers use scipy bounded quadratic minimizers; matrix X/S remain unavailable. All fresh bounds are supplemental, not replacements for specs.
 | Statement ids | Result | Evidence |
 |---|---|---|
 | D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9 | yes | 17 implemented specs; typed f32/f64 calls in tests/sverif.rs and module replay tests; shared types in src/lib.rs and lm::Loss. |
-| D1.10 | SKIPPED | F3: private::Sealed read in src/float.rs; external negative compile probe absent. |
+| D1.10 | yes | Recheck 2: external_crate_cannot_implement_float passes (the implementing crate fails to compile, the control crate compiles); typed f32/f64 calls in tests/sverif.rs. |
 | D1.11 | yes | check_specs: 17 specs (17 implemented), 29 items, all consistent; rg -n todo!/unimplemented!/panic! src/ produced no matches. |
-| D1.12 | SKIPPED | F3: pinned upstream documentation unavailable; no source download permitted by session. |
+| D1.12 | SKIPPED | F3, Recheck 2: no pinned upstream documentation is listed in PROVENANCE.md; no name-by-name crosswalk was made. |
 | D1.13 | yes | PLAN.md scope adjustments 1, 2, 5 and Later enumerate exclusions; no excluded algorithm claimed implemented. |
-| D1.14 | no | F2: PLAN.md Later still defers bounded and robust/weighted methods whose specs are implemented; checklist itself distinguishes this conflict. |
+| D1.14 | yes | Recheck 2: closed by the D1.14 deferral correction below (PLAN.md Later). |
 | D1.15 | yes | tests/sverif.rs fresh_oracle_both_types independently checks all four workspace formulas at n=2,4,5; covariance uses n*n+n scratch. |
 | D1.16 | yes | Cargo.toml libm-only/no dev-dependencies; src/lib.rs forbid unsafe/no_std; gate includes host no_std and embedded build. No allocation found in core declarations/methods reviewed. |
-| D2.1, D2.2, D2.3, D2.4, D2.5, D2.6, D2.7, D2.8, D2.9, D2.10, D2.11, D2.12, D2.13, D2.14, D2.15, D2.16, D2.17 | SKIPPED | F3: fresh_oracle_both_types supplies scalar quadratic/one-dimensional matrix probes for every numerical operation, plus existing tests/golden.rs, brent.rs, bracket.rs, nelder_mead.rs, powell.rs, lm.rs, linalg.rs, diff.rs, covariance.rs, gradient_richardson.rs, hessian_fd.rs, cholesky_extras.rs, covariance_extras.rs, lm_weighted.rs, lm_robust.rs, nm_bounded.rs and powell_bounded.rs. Fresh boundary/regime O/S/X protocol remains incomplete; passing supplemental values do not certify the whole criterion. |
-| D3.1, D3.12, D3.21 | SKIPPED | F3: exhaustive floating-position Cartesian sweep, representability traces and every branch equality are not established by finite replay; existing mutants tests cover selected joins/ties. |
+| D2.1, D2.2 | SKIPPED | F3, Recheck 2: fresh opt_ values were compared, but no independent golden interval-reduction trace and no forced accepted/rejected parabolic-step trace exists. |
+| D2.3 | SKIPPED | F3, Recheck 2: opt_bracket_min checks order, downhill inequalities, callback values and containment, not the 70-digit growth recurrence on fresh starts. |
+| D2.4 | SKIPPED | F3, Recheck 2: opt_nelder_mead meets the spec bound formula at k=1; no independent callback trace of the initial simplex and the step coefficients exists. |
+| D2.5 | yes | Recheck 2: opt_powell meets the formula at k=1 (O/S, scipy X); replacement traced by tests/mutants_2_brent_powell.rs powell_equal_decreases_replace_first_direction, powell_zero_extrapolation_test_does_not_replace_direction, powell_extrapolation_uses_squared_value_decrease (9 passed). |
+| D2.6 | yes | Recheck 2: opt_lm and opt_lm_fd, parameters and cost, meet the formula at k=1 in both types (O/S roots, scipy least_squares X). |
+| D2.7 | SKIPPED | F3, Recheck 2: update arithmetic read at src/lm.rs:335-382 (initial mu, nu doubling, cubic rule); the independent 70-digit trace is not written. |
+| D2.8, D2.9, D2.10 | yes | Recheck 2: every coupled_ row passes with its bound divided by 64 (matrix 2 eps per component; derivatives eps^(2/3) or sqrt(eps) times max(1, component)). |
+| D2.11, D2.12, D2.13, D2.14 | yes | Recheck 2: coupled_ and sweep_ rows pass against O with numpy X where declared. Flag: these four specs state no numeric bound (see D7.2). |
+| D2.15 | yes | Recheck 2: opt_lm_weighted meets the formula at k=1 in both types; sqrt(weight) scaling and half-sum cost read at src/lm.rs:197, 204, 268. |
+| D2.16 | yes | Recheck 2: all five robust loss groups, three scales, parameters and cost, pass against O (differentiated roots checked by reweighted iteration) and scipy X. |
+| D2.17 | yes | Recheck 2: opt_nelder_mead_bounded and opt_powell_bounded meet the formula at k=1 against the active-face O, with scipy X at the committed bound; trials asserted inside the box. |
+| D3.1 | SKIPPED | F3, Recheck 2: the position sweep covers derivative evaluation points of both signs only; the argument-by-argument zero, NaN, infinity, subnormal and largest-finite matrix is not written. |
+| D3.12 | SKIPPED | F3, Recheck 2: boundary_ rows (signed zero, subnormal, large coordinates) pass and src/diff.rs hessian_step returns the representable step, but no trace compares the actual denominator of each helper. |
+| D3.21 | SKIPPED | F3, Recheck 2: selected ties and joins are tested; not every branch is traced on both sides and at equality. |
 | D3.2, D3.3, D3.4, D3.5, D3.6 | yes | tests/golden.rs interval_order_and_evaluation_count, edge_minimum_and_nan_values; tests/brent.rs interval_order_does_not_matter, nan_trial_values_count_as_infinity; tests/bracket.rs falling_line_hits_the_evaluation_limit; mutants_3_diff_lm.rs golden_accepts_one_finite_initial_value_on_either_side. |
 | D3.7, D3.8, D3.9 | yes | Module replay error rows for x/options/work; src/options.rs defaults/validate unit tests; tests/golden.rs evaluation_limit_gives_the_best_point, tests/nelder_mead.rs evaluation_limit_keeps_the_best_vertex, tests/powell.rs evaluation_limit. |
 | D3.10, D3.11, D3.13, D3.14 | yes | tests/linalg.rs not_positive_definite and input_errors; tests/diff.rs restoration_on_success_and_nonfinite_values; tests/lm.rs replay_f32/replay_f64 and non_finite_trials_keep_the_start_point; tests/covariance.rs scalar_variance_zero_cost_and_zero_column and input_order_and_unchanged_buffers. |
 | D3.15, D3.16 | yes | tests/gradient_richardson.rs error_row/replay_oracle_tables; tests/hessian_fd.rs error_row/replay_both_precisions; tests/cholesky_extras.rs error_row; mutants_3_diff_lm.rs cholesky_preserves_complete_surplus_rows. |
-| D3.17, D3.23 | no | F1: correlation returns infinity/zero for finite SPD inputs, although exact normalized entries remain representable; generated correlation_extreme rows reproduce both precisions. |
+| D3.17, D3.23 | yes | Recheck 2: F1 closed; sverif_f1_correlation_large_diagonals and sverif_f1_correlation_f32 pass. |
 | D3.18, D3.19, D3.20 | yes | tests/lm_weighted.rs oracle_rows_f32/f64; tests/mutants_1_lm.rs robust_evaluation_budget, robust_tolerance_thresholds, robust_work_length_boundary; tests/nm_bounded.rs and tests/powell_bounded.rs invalid bounds/fixed-coordinate replay. |
 | D3.22 | yes | tests/common::replay checks each of four Error variants across scalar, least-squares and linalg fixtures; sverif fixture_route_guard exercises independent solve rows. |
 | D4.1, D4.2 | yes | sverif fresh bracket containment/value probes; tests/bracket.rs replay_f32/f64 and uphill_start_is_swapped; tests/golden.rs interval_order_and_evaluation_count; tests/brent.rs replay_f32/f64. |
 | D4.3, D4.4, D4.5, D4.6, D4.7 | yes | tests/powell.rs value_not_above_start; tests/lm.rs rosen_ls_reaches_the_minimum_without_raising_the_cost; tests/diff.rs restoration_on_success_and_nonfinite_values; tests/linalg.rs sample_factor_and_solve_f32/f64; tests/covariance.rs symmetry_and_normal_equation_identity; tests/covariance_extras.rs route_p/replay_both_precisions. |
-| D4.8 | no | F1: normalized SPD covariance has off-diagonal infinity from underflow; generated O is finite and within [-1,1]. |
+| D4.8 | yes | Recheck 2: F1 closed; the same two tests pass. |
 | D4.9 | yes | tests/cholesky_extras.rs replay_both_precisions checks inverse/update reconstruction; fresh scalar factor, inverse and logdet cases pass. |
-| D4.10, D4.11 | SKIPPED | F3: complete fresh constant/affine/coupled identity and uniformly scaled weighted-fit property probes not added; current fresh derivatives are scalar quadratics and weighted fits have zero residual. |
+| D4.10, D4.11 | yes | Recheck 2: boundary_ and coupled_ derivative rows pass; tests/lm_weighted.rs checks unit weights equal LM and weights times four (2 passed); fresh_weight_rescaling_both_types passes. |
 | D4.12, D4.13, D4.14 | yes | tests/lm_robust.rs shared_replay checks Linear equality; tests/nm_bounded.rs and tests/powell_bounded.rs replay constrained/inactive boxes; tests/brent.rs fewer_evaluations_than_golden_over_fixture_value_rows; common::replay enforces mirror evaluation bound. |
 | D5.1, D5.2, D5.3 | yes | capi/include/ricemath_optimsmall.h declares B/E and f32 counterparts; capi/src/lib.rs unit tests cover kind/detail/null/panic/limit; capi/tests/replay.rs compares bits and core detail; capi/tests/threads.rs concurrent_replay uses caller-owned state. |
 | D5.4, D5.5, D5.6 | yes | wasm/js/optim-small.d.ts Functions/Precision declare B/E in both types; wasm/examples/fixture_results.rs entries/additional cover dispatch and errors; JS replay in gate checks native wire results. Full successful extension-fit replay is a separate F4 gap. |
 | D5.7, D5.8, D5.9 | yes | go/*_test.go independently replays base and extension data in both types; go/optimsmall_test.go TestErrors and options_part2_test.go TestStop exercise shared API; go/powell_test.go TestEveryRustFunctionHasAGoFunction audits parity. |
 | D5.10, D5.11 | yes | go/cgo/optimsmallcgo.go declares B; go/cgo/optimsmallcgo_test.go replays base fixtures and typed errors. Missing E is deferred under D5.15, not graded. |
 | D5.12, D5.13 | yes | python/tests/test_part1.py and test_part2.py exercise declared wrappers, _f32, callback exceptions, status/detail and workspace utilities; test_threads.py checks independent calls. |
-| D5.14 | no | F4: C replay covers base operations only; native wasm/Python replay lacks successful weighted/robust LM and bounded NM/Powell oracle fits, and derivatives lack full fresh replay. This is test coverage, not an absent-function finding. |
+| D5.14 | yes | Recheck 2: F4 closed in Recheck 1 (capi/tests/replay.rs). |
 | D5.15 | yes | Go cgo E, pyo3 and SIMD absent on this base are deferred; no missing-function grade assigned for unfinished bindings. Pure Go, C, wasm and ctypes expose their declared scope. |
-| D6.1, D6.2 | no | F2: check_fn_docs passes section structure, but rg of src function docs finds no explicit f32 precision rule; src/linalg.rs cholesky_logdet calls libm::log in f64 then rounds each term. No published-coefficient formula was identified. |
+| D6.1, D6.2 | yes | Recheck 2: closed in Recheck 1 (src/linalg.rs docs). |
 | D6.3, D6.4 | yes | check_fn_docs: public function sections ok; gate cargo doctests compile examples; src/outcome.rs, options.rs, module Errors docs and C header describe stops, budgets, mutations and per-call detail. |
-| D7.1 | no | F2: tools/oracle/gen_gradient_richardson.py ROWS contains literal reference outputs and a 60-digit header without a high-precision calculation. Analytic values can be correct; header is not calculation provenance. Other generator routes do not call the crate. |
-| D7.2 | SKIPPED | F3: newer Richardson/Hessian specs lack numeric bounds; fresh supplemental bounds are exploratory, not certification. Matrix standard-error probes use max(1,o) rather than component scale, disclosed here; protected fixture tolerances unchanged. |
-| D7.3 | no | F4: extension binding dispatch smoke coverage is not full O/X/P replay; F3 includes missing pinned sources and independent matrix S/X for fresh scalar families. |
+| D7.1 | yes | Recheck 2: closed in Recheck 1 (no literal ROWS table). |
+| D7.2 | SKIPPED | F3, Recheck 2: spec/hessian_fd.yaml, gradient_richardson.yaml, cholesky_extras.yaml and covariance_extras.yaml state no numeric bound; the opt_ sweep factor 16 does not come from the float mirror. |
+| D7.3 | yes | Recheck 2: F4 closed in Recheck 1; fresh matrix S/X added by the F3 helper completion. |
 | D7.4 | yes | Both ignored sverif tests name grade C F1; all unavailable/incomplete checks are grouped under F3 with explicit reasons rather than yes. |
-| D7.5 | SKIPPED | F3: required gate exits 1 at its final XLL Wine harness: wineserver cannot create its server directory in the read-only user runtime area. Every preceding gate step passed. Local TMPDIR/XDG_CACHE_HOME and an additional local XDG_RUNTIME_DIR did not resolve it; protected paths match base. |
+| D7.5 | yes | Recheck 2: required gate exits 0, last line GATE GREEN. |
 F1 — **C**, D3.17/D3.23/D4.8: `correlation` forms `sqrt(di*dj)` in caller precision, which underflows or overflows for finite SPD matrices. O at 70 digits is generated from q/sqrt(p²), not typed into a fixture. `cargo test --offline --test sverif -- --ignored` exits 101: each ignored test fails; representative f64 input p≈1e-200, q≈5e-201, expected 0.5, actual inf; large p≈1e200 gives 0.0. f32 p≈1e-30/1e30 has the same mechanism. Observed output: `test sverif_f1_correlation_large_diagonals ... FAILED`; `test sverif_f1_correlation_f32 ... FAILED`; both show `0.5` versus `got inf`; `test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s`. A stable normalization is a follow-up, not a change here.
 F2 — **B**, D1.14/D6.1/D6.2/D7.1: obsolete deferrals, absent per-function precision statements and unsupported Richardson generation precision claim. Proof: `python3 -I tools/lint/check_fn_docs.py` passes structural sections, while `rg -n f32 src/*.rs` contains no precision statement in numerical function docs; gen_gradient_richardson.py declares literal ROWS. No correctness failure inferred from literal analytic values.
 F3 — **B**, all SKIPPED entries: missing pinned oracle packages/documentation and method texts; no cargo public-api installed (root pub-use fallback used); exhaustive input-position/regime coverage, external compile-fail probe, fresh matrix S/X and missing spec numerical bounds remain unverified. These are explicit limits of this audit. Existing tests are not relabelled fresh. The final gate is also unavailable because of the read-only Wine runtime area. Coverage SKIPPED: cargo llvm-cov is installed, but llvm-tools-preview is absent; its automatic rustup component-add failed on the read-only installation (exit 1). No coverage percentage is claimed.
@@ -97,3 +109,30 @@ Acceptance evidence in `tests/sverif.rs`: Given generated rows for each optimize
 Focused validation: `nice -n 10 cargo test --offline --locked -j 2 --test sverif` passes with zero ignored. `cargo clippy --offline --locked -j 2 --test sverif -- -D warnings`, Ruff, rustfmt and whitespace checks pass. Repeating pinned generation preserves every byte of the 246 added sweep rows and table header.
 
 Merge with the derivative position sweeps (2026-12-08). The optimizer rows are named `opt_*`, because `sweep_*` names the derivative position rows. This closes the "optimizer regime sweeps are not written" item of Recheck 1; the grade is not re-assessed here. The pinned packages were not available to this session, so `fresh_points.tsv` was not regenerated: a script joined the two generator-written tables in generator row order, renamed the optimizer rows and recomputed the payload checksum. No value was typed. A comparison run of the merged generator with mpmath 1.3.0, numpy 2.3.5 and scipy 1.16.3 (nothing written) gave the same 486 `sweep_*` and `opt_*` row names, oracle values and bounds; 72 scipy cross values differed by at most 7e-12.
+
+## Recheck 2 (2026-12-08)
+
+Base commit 8d102cc7b46c00d620047833e0241eb2e5f3932f. No file outside docs/ is changed.
+
+Findings:
+
+- F1 closed (earlier). Its two tests pass.
+- F2 closed (earlier; D1.14 by the deferral correction).
+- F3 **open, grade B**. Closed in this recheck: D1.10, D2.5, D2.6, D2.8 to D2.17, D4.10, D4.11. Still SKIPPED: D1.12, D2.1 to D2.4, D2.7, D3.1, D3.12, D3.21, D7.2.
+- F4 closed (earlier).
+
+No check showed wrong code. F3 is missing proof, so it has no failing test and no `#[ignore]`.
+
+Commands and output:
+
+- `cargo test --offline --locked -j 2 --test sverif`: `11 passed; 0 failed; 0 ignored`.
+- `cargo test --offline --locked -j 2 --test lm_weighted --test mutants_2_brent_powell`: 2 passed and 9 passed.
+
+Tightened-bound runs (temporary edits of tests/sverif.rs, reverted, not committed; failures printed instead of asserted):
+
+- coupled_ rows with the bound divided by 64: no row exceeds it.
+- opt_ rows against `xtol (1 + |o|) + 4 eps |o| + sqrt(8 eps F / c)`, the golden and lm spec formula at k=1, without the Nelder-Mead ftol term. F comes from the generated bound; sqrt(c) was set to 1.415 (golden, brent), 2.646 (n-D) and 0.656, 2.62, 10.4 (weighted regimes); the last term was dropped for the affine golden and brent regime. The scipy comparison was not repeated at this bound; it passes at the committed bound. Three rows exceed it (error over bound): opt_brent_min regime 2, 1.32 (f64) and 1.95 (f32), an endpoint minimum where the curvature term does not apply; opt_lm_cauchy f64 regime 2 component 1, 1.68, where c is only an estimate for a robust loss. The spec k comes from the float mirror and was not derived here, so these rows are recorded, not graded as errors.
+
+Tools: `python3 -I` imports mpmath 1.3.0, numpy 2.3.5 and scipy 1.16.3. The separate pinned environment (1.4.1, 2.5.5, 1.18.1) was not run: the permission rules of this session did not allow it. The generator requires the pinned versions, so tests/sverif/generated/fresh_points.tsv was not regenerated; a byte-identical regeneration of the merged table is still unconfirmed.
+
+SVERIF: B 2026-12-08 8d102cc7b46c00d620047833e0241eb2e5f3932f
