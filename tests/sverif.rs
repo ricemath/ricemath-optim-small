@@ -591,6 +591,389 @@ fn external_crate_cannot_implement_float() {
     );
 }
 
+// ---- Special-value matrix: every floating input position of every public function. ----
+mod special_matrix {
+    use ricemath_optim_small::lm::{
+        Loss, levenberg_marquardt_robust, levenberg_marquardt_weighted, lm_robust_work_len,
+    };
+    use ricemath_optim_small::{
+        Float, Options, bracket::bracket_min, brent::brent_min, cholesky_factor, cholesky_solve,
+        covariance, covariance::correlation, covariance::covariance_unscaled,
+        covariance::standard_errors, diff::derivative_richardson, diff::gradient_richardson,
+        diff::hessian_fd, golden::golden, gradient_fd, jacobian_fd, levenberg_marquardt,
+        levenberg_marquardt_fd, linalg::cholesky_inverse, linalg::cholesky_logdet,
+        linalg::cholesky_rank1_update, lm_work_len, nelder_mead, nelder_mead::nelder_mead_bounded,
+        nelder_mead_work_len, powell, powell::powell_bounded, powell_work_len,
+    };
+
+    fn specials<T: Float>() -> [T; 7] {
+        let (subnormal, max) = if T::MANTISSA_DIGITS == 53 {
+            (f64::MIN_POSITIVE / 4.0, f64::MAX)
+        } else {
+            (f64::from(f32::MIN_POSITIVE) / 4.0, f64::from(f32::MAX))
+        };
+        [
+            T::ZERO,
+            -T::ONE,
+            T::NAN,
+            T::INFINITY,
+            -T::INFINITY,
+            T::from_f64(subnormal),
+            T::from_f64(max),
+        ]
+    }
+
+    /// A vector of base values with `s` written at index `slot - first` when it falls inside.
+    fn vec_with<T: Float>(base: &[f64], first: usize, slot: usize, s: T) -> Vec<T> {
+        let mut v: Vec<T> = base.iter().map(|&b| T::from_f64(b)).collect();
+        if let Some(e) = slot.checked_sub(first).and_then(|i| v.get_mut(i)) {
+            *e = s;
+        }
+        v
+    }
+    fn one<T: Float>(base: f64, first: usize, slot: usize, s: T) -> T {
+        vec_with(&[base], first, slot, s)[0]
+    }
+    /// Options whose five floating fields start at slot `first`.
+    fn opts_at<T: Float>(first: usize, slot: usize, s: T) -> Options<T> {
+        let mut o = Options::<T>::default();
+        o.max_iter = 40;
+        o.max_evals = 400;
+        for (i, field) in [
+            &mut o.xtol_abs,
+            &mut o.xtol_rel,
+            &mut o.ftol_abs,
+            &mut o.ftol_rel,
+            &mut o.gtol,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if slot == first + i {
+                *field = s;
+            }
+        }
+        o
+    }
+    fn xy<T: Float>(k: usize, s: T) -> Vec<T> {
+        vec_with(&[1.0, 2.0], 0, k, s)
+    }
+    fn quad<T: Float>(x: &[T]) -> T {
+        x.iter()
+            .fold(T::ZERO, |a, &v| a + (v - T::ONE) * (v - T::ONE))
+    }
+    fn bowl<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(T) -> T {
+        move |x: T| {
+            if k == at {
+                s
+            } else {
+                (x - T::ONE) * (x - T::ONE)
+            }
+        }
+    }
+    fn surf<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(&[T]) -> T {
+        move |x: &[T]| if k == at { s } else { quad(x) }
+    }
+
+    type Probe<T> = fn(usize, T) -> bool;
+
+    /// One matrix row: public name, floating slots, slots where a non-finite value must be
+    /// rejected, and the probe returning `is_err`.
+    type Row<T> = (&'static str, usize, &'static [usize], Probe<T>);
+
+    const SQ: &[f64] = &[4.0, 1.0, 1.0, 3.0];
+    const LOW: &[f64] = &[2.0, 0.0, 0.5, 1.5];
+    const JAC: &[f64] = &[1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+
+    fn lm_res<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(&[T], &mut [T]) {
+        move |x: &[T], r: &mut [T]| {
+            for (i, out) in r.iter_mut().enumerate() {
+                let t = T::from_len(i);
+                *out = x[0] + t * x[1] - t;
+            }
+            if k == at {
+                r[0] = s;
+            }
+        }
+    }
+    fn lm_jac<T: Float>(k: usize, at: usize, s: T) -> impl FnMut(&[T], &mut [T]) {
+        move |_: &[T], j: &mut [T]| {
+            for (i, row) in j.chunks_exact_mut(2).enumerate() {
+                row[0] = T::ONE;
+                row[1] = T::from_len(i);
+            }
+            if k == at {
+                j[0] = s;
+            }
+        }
+    }
+    fn row<T: Float>(n: &'static str, c: usize, r: &'static [usize], p: Probe<T>) -> Row<T> {
+        (n, c, r, p)
+    }
+    const SEVEN: &[usize] = &[0, 1, 2, 3, 4, 5, 6];
+    const TEN: &[usize] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+    fn rows<T: Float>() -> Vec<Row<T>> {
+        let parts = [
+            rows_scalar(),
+            rows_linalg(),
+            rows_simplex(),
+            rows_lm(),
+            rows_len(),
+        ];
+        parts.into_iter().flatten().collect()
+    }
+
+    fn rows_scalar<T: Float>() -> Vec<Row<T>> {
+        vec![
+            row("golden", 8, SEVEN, |k, s| {
+                golden(
+                    bowl(k, 7, s),
+                    one(0.0, 0, k, s),
+                    one(3.0, 1, k, s),
+                    &opts_at(2, k, s),
+                )
+                .is_err()
+            }),
+            row("brent_min", 8, SEVEN, |k, s| {
+                brent_min(
+                    bowl(k, 7, s),
+                    one(0.0, 0, k, s),
+                    one(3.0, 1, k, s),
+                    &opts_at(2, k, s),
+                )
+                .is_err()
+            }),
+            row("bracket_min", 8, SEVEN, |k, s| {
+                bracket_min(
+                    bowl(k, 7, s),
+                    one(0.0, 0, k, s),
+                    one(0.5, 1, k, s),
+                    &opts_at(2, k, s),
+                )
+                .is_err()
+            }),
+            row("derivative_richardson", 2, &[0], |k, s| {
+                derivative_richardson(|x| if k == 1 { s } else { x * x }, one(1.0, 0, k, s))
+                    .is_err()
+            }),
+            row("gradient_fd", 3, &[0, 1], |k, s| {
+                gradient_fd(surf(k, 2, s), &mut xy(k, s), &mut [T::ZERO; 2]).is_err()
+            }),
+            row("gradient_richardson", 3, &[0, 1], |k, s| {
+                gradient_richardson(surf(k, 2, s), &mut xy(k, s), &mut [T::ZERO; 2]).is_err()
+            }),
+            row("hessian_fd", 3, &[0, 1], |k, s| {
+                hessian_fd(surf(k, 2, s), &mut xy(k, s), &mut [T::ZERO; 4]).is_err()
+            }),
+            row("jacobian_fd", 5, &[0, 1], |k, s| {
+                let mut x = xy(k, s);
+                let r0 = vec_with::<T>(&[1.0, 2.0], 2, k, s);
+                let step = |x: &[T], r: &mut [T]| {
+                    r[0] = if k == 4 { s } else { x[0] };
+                    r[1] = x[1];
+                };
+                jacobian_fd(step, &mut x, &r0, &mut [T::ZERO; 4], &mut [T::ZERO; 8]).is_err()
+            }),
+        ]
+    }
+
+    fn rows_linalg<T: Float>() -> Vec<Row<T>> {
+        vec![
+            row("cholesky_factor", 4, &[], |k, s| {
+                cholesky_factor(&mut vec_with::<T>(SQ, 0, k, s), 2).is_err()
+            }),
+            row("cholesky_solve", 6, &[], |k, s| {
+                let l = vec_with::<T>(LOW, 0, k, s);
+                let mut b = vec_with::<T>(&[1.0, 2.0], 4, k, s);
+                cholesky_solve(&l, 2, &mut b).is_err()
+            }),
+            row("cholesky_logdet", 4, &[], |k, s| {
+                cholesky_logdet(&vec_with::<T>(LOW, 0, k, s), 2).is_err()
+            }),
+            row("cholesky_inverse", 4, &[], |k, s| {
+                cholesky_inverse(&vec_with::<T>(LOW, 0, k, s), 2, &mut [T::ZERO; 4]).is_err()
+            }),
+            row("cholesky_rank1_update", 6, &[4, 5], |k, s| {
+                let mut l = vec_with::<T>(LOW, 0, k, s);
+                let mut v = vec_with::<T>(&[1.0, 2.0], 4, k, s);
+                cholesky_rank1_update(&mut l, 2, &mut v).is_err()
+            }),
+            row("covariance", 7, &[], |k, s| {
+                let jac = vec_with::<T>(JAC, 0, k, s);
+                let cost = one(0.5, 6, k, s);
+                covariance(&jac, 3, 2, cost, &mut [T::ZERO; 4], &mut [T::ZERO; 16]).is_err()
+            }),
+            row("covariance_unscaled", 6, &[], |k, s| {
+                let jac = vec_with::<T>(JAC, 0, k, s);
+                covariance_unscaled(&jac, 3, 2, &mut [T::ZERO; 4], &mut [T::ZERO; 16]).is_err()
+            }),
+            row("standard_errors", 4, &[], |k, s| {
+                standard_errors(&vec_with::<T>(SQ, 0, k, s), 2, &mut [T::ZERO; 2]).is_err()
+            }),
+            row("correlation", 4, &[], |k, s| {
+                correlation(&vec_with::<T>(SQ, 0, k, s), 2, &mut [T::ZERO; 4]).is_err()
+            }),
+        ]
+    }
+
+    fn rows_simplex<T: Float>() -> Vec<Row<T>> {
+        vec![
+            row("nelder_mead", 8, SEVEN, |k, s| {
+                let mut x = xy(k, s);
+                nelder_mead(surf(k, 7, s), &mut x, &opts_at(2, k, s), &mut [T::ZERO; 32]).is_err()
+            }),
+            row("powell", 8, SEVEN, |k, s| {
+                let mut x = xy(k, s);
+                powell(surf(k, 7, s), &mut x, &opts_at(2, k, s), &mut [T::ZERO; 64]).is_err()
+            }),
+            row("nelder_mead_bounded", 12, TEN, |k, s| {
+                let mut x = xy(k, s);
+                let lo = vec_with::<T>(&[-5.0, -5.0], 2, k, s);
+                let hi = vec_with::<T>(&[5.0, 5.0], 4, k, s);
+                let o = opts_at(6, k, s);
+                nelder_mead_bounded(surf(k, 11, s), &mut x, &lo, &hi, &o, &mut [T::ZERO; 32])
+                    .is_err()
+            }),
+            row("powell_bounded", 12, TEN, |k, s| {
+                let mut x = xy(k, s);
+                let lo = vec_with::<T>(&[-5.0, -5.0], 2, k, s);
+                let hi = vec_with::<T>(&[5.0, 5.0], 4, k, s);
+                let o = opts_at(6, k, s);
+                powell_bounded(surf(k, 11, s), &mut x, &lo, &hi, &o, &mut [T::ZERO; 64]).is_err()
+            }),
+        ]
+    }
+
+    fn rows_lm<T: Float>() -> Vec<Row<T>> {
+        vec![
+            row("levenberg_marquardt", 9, SEVEN, |k, s| {
+                let mut x = xy(k, s);
+                let o = opts_at(2, k, s);
+                levenberg_marquardt(
+                    lm_res(k, 7, s),
+                    lm_jac(k, 8, s),
+                    &mut x,
+                    3,
+                    &o,
+                    &mut [T::ZERO; 64],
+                )
+                .is_err()
+            }),
+            row("levenberg_marquardt_fd", 8, SEVEN, |k, s| {
+                let mut x = xy(k, s);
+                let o = opts_at(2, k, s);
+                levenberg_marquardt_fd(lm_res(k, 7, s), &mut x, 3, &o, &mut [T::ZERO; 64]).is_err()
+            }),
+            row("levenberg_marquardt_weighted", 12, SEVEN, |k, s| {
+                let mut x = xy(k, s);
+                let w = vec_with::<T>(&[1.0, 1.0, 1.0], 9, k, s);
+                let o = opts_at(2, k, s);
+                let (res, jac) = (lm_res(k, 7, s), lm_jac(k, 8, s));
+                levenberg_marquardt_weighted(res, jac, &w, &mut x, 3, &o, &mut [T::ZERO; 64])
+                    .is_err()
+            }),
+            row("levenberg_marquardt_robust", 10, SEVEN, |k, s| {
+                let scale = one(1.0, 9, k, s);
+                let o = opts_at(2, k, s);
+                let mut failed = false;
+                for loss in [
+                    Loss::Linear,
+                    Loss::SoftL1,
+                    Loss::Huber,
+                    Loss::Cauchy,
+                    Loss::Arctan,
+                ] {
+                    let mut x = xy(k, s);
+                    let (res, jac) = (lm_res(k, 7, s), lm_jac(k, 8, s));
+                    failed |= levenberg_marquardt_robust(
+                        res,
+                        jac,
+                        loss,
+                        scale,
+                        &mut x,
+                        3,
+                        &o,
+                        &mut [T::ZERO; 96],
+                    )
+                    .is_err();
+                }
+                failed
+            }),
+        ]
+    }
+    fn rows_len<T: Float>() -> Vec<Row<T>> {
+        vec![
+            row("nelder_mead_work_len", 0, &[], |_, _| {
+                nelder_mead_work_len(2) == 0
+            }),
+            row("powell_work_len", 0, &[], |_, _| powell_work_len(2) == 0),
+            row("lm_work_len", 0, &[], |_, _| lm_work_len(3, 2) == 0),
+            row("lm_robust_work_len", 0, &[], |_, _| {
+                lm_robust_work_len(3, 2) == 0
+            }),
+        ]
+    }
+    fn special_matrix<T: Float>() {
+        for (name, slots, reject, probe) in rows::<T>() {
+            for slot in 0..slots.max(1) {
+                for (i, s) in specials::<T>().into_iter().enumerate() {
+                    let failed = probe(slot, s);
+                    if !s.is_finite() && reject.contains(&slot) {
+                        assert!(failed, "{name} slot {slot} special {i} must be an error");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn special_values_each_floating_position_both_types() {
+        special_matrix::<f64>();
+        special_matrix::<f32>();
+    }
+
+    fn public_functions(sources: &[&str]) -> Vec<String> {
+        let lines = sources.iter().flat_map(|t| t.lines());
+        lines
+            .filter_map(|l| {
+                l.strip_prefix("pub const fn ")
+                    .or(l.strip_prefix("pub fn "))
+            })
+            .map(|r| r.split(['<', '(']).next().unwrap().to_string())
+            .collect()
+    }
+    fn matrix_covers(sources: &[&str], matrix: &[&str]) -> bool {
+        public_functions(sources)
+            .iter()
+            .all(|n| matrix.contains(&n.as_str()))
+    }
+
+    const PUBLIC_SOURCES: [&str; 9] = [
+        include_str!("../src/bracket.rs"),
+        include_str!("../src/brent.rs"),
+        include_str!("../src/covariance.rs"),
+        include_str!("../src/diff.rs"),
+        include_str!("../src/golden.rs"),
+        include_str!("../src/linalg.rs"),
+        include_str!("../src/lm.rs"),
+        include_str!("../src/nelder_mead.rs"),
+        include_str!("../src/powell.rs"),
+    ];
+
+    #[test]
+    fn special_value_matrix_guard_lists_every_public_function() {
+        let names: Vec<&str> = rows::<f64>().iter().map(|r| r.0).collect();
+        assert!(matrix_covers(&PUBLIC_SOURCES, &names));
+        assert!(public_functions(&PUBLIC_SOURCES).len() >= 28);
+        // A public function that is absent from the matrix makes the guard fail.
+        let mut sources = PUBLIC_SOURCES.to_vec();
+        sources.push("pub fn brand_new_function<T>(x: T) -> T {\n");
+        assert!(!matrix_covers(&sources, &names));
+        assert!(!matrix_covers(&PUBLIC_SOURCES, &names[1..]));
+    }
+}
+
 // F3 (D3.12, D3.21): trace the sampled points of each difference helper and
 // compare the actual denominator. With f(x) = x the quotient is exactly 1 only
 // if the divisor is the representable step between the sampled points.
