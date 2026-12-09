@@ -25,6 +25,14 @@ ricemath-optim-small = "0.1"
 
 For `no_std`, add `default-features = false` to this dependency.
 
+For JavaScript, install the npm package:
+
+```sh
+npm install @ricemath/optim-small
+```
+
+See [docs/wasm.md](docs/wasm.md).
+
 ## Example
 
 Find a bounded scalar minimum with Brent's method. This example uses a dimensionless quadratic.
@@ -131,7 +139,8 @@ Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 ### WebAssembly and JavaScript
 
 The repository of this crate also contains a WebAssembly module with a JavaScript wrapper (`wasm/`) for every function in f64 and f32.
-Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+Install it with `npm install @ricemath/optim-small`.
+Status: complete, published on npm. See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
