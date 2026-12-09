@@ -973,3 +973,86 @@ mod special_matrix {
         assert!(!matrix_covers(&PUBLIC_SOURCES, &names[1..]));
     }
 }
+
+// F3 (D3.12, D3.21): trace the sampled points of each difference helper and
+// compare the actual denominator. With f(x) = x the quotient is exactly 1 only
+// if the divisor is the representable step between the sampled points.
+fn step_trace<T: Float>(x0: T) {
+    use ricemath_optim_small::diff::{gradient_fd, jacobian_fd};
+    let mut seen = Vec::new();
+    let mut g = [T::ZERO];
+    let mut x = [x0];
+    gradient_fd(
+        |v: &[T]| {
+            seen.push(v[0]);
+            v[0]
+        },
+        &mut x,
+        &mut g,
+    )
+    .unwrap();
+    assert_eq!(x[0], x0, "x restored");
+    assert_eq!(seen.len(), 2);
+    assert!(seen[0] != seen[1], "samples must differ at {x0:?}");
+    assert_eq!(g[0], T::ONE, "gradient_fd denominator at {x0:?}");
+    let mut seen = Vec::new();
+    let mut jac = [T::ZERO];
+    jacobian_fd(
+        |v: &[T], r: &mut [T]| {
+            seen.push(v[0]);
+            r[0] = v[0];
+        },
+        &mut x,
+        &[x0],
+        &mut jac,
+        &mut [T::ZERO],
+    )
+    .unwrap();
+    assert_eq!(seen.len(), 1);
+    assert!(seen[0] != x0, "sample must move at {x0:?}");
+    assert_eq!(jac[0], T::ONE, "jacobian_fd denominator at {x0:?}");
+}
+
+#[test]
+fn sverif_f3_step_denominators_both_types() {
+    for x in [0.0, 1e-300, 5e-324, -3e-310, 1.0, -1.0, 1e8, 1e16, -1e300] {
+        step_trace::<f64>(x);
+    }
+    for x in [0.0, 1e-30, 1e-45, -2e-40, 1.0, 16_777_216.0, -1e30] {
+        step_trace::<f32>(x);
+    }
+}
+
+fn bounded<T: Float>(centre: f64, lo: f64, hi: f64, start: f64) -> T {
+    use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
+    let c = T::from_f64(centre);
+    let mut x = [T::from_f64(start)];
+    nelder_mead_bounded(
+        |v: &[T]| (v[0] - c) * (v[0] - c),
+        &mut x,
+        &[T::from_f64(lo)],
+        &[T::from_f64(hi)],
+        &options::<T>(),
+        &mut [T::ZERO; 7],
+    )
+    .unwrap();
+    x[0]
+}
+
+fn box_faces<T: Float>(tol: f64) {
+    let (lo, hi) = (-1.0, 1.0);
+    for start in [-1.0, 0.0, 1.0] {
+        // minimum below the face, at the face, above the face, inside
+        for (centre, want) in [(-3.0, lo), (lo, lo), (hi, hi), (3.0, hi), (0.25, 0.25)] {
+            let got = bounded::<T>(centre, lo, hi, start).to_f64();
+            assert!(got >= lo && got <= hi, "outside box: {got}");
+            assert!((got - want).abs() <= tol, "c={centre} s={start} got {got}");
+        }
+    }
+}
+
+#[test]
+fn sverif_f3_box_faces_both_sides_and_equality() {
+    box_faces::<f64>(1e-5);
+    box_faces::<f32>(1e-2);
+}
