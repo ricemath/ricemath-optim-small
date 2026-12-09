@@ -416,3 +416,32 @@ check_fn_docs: public function sections ok
     Checking ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work)
     Checking ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/capi)
     Checking ricemath-optim-small-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.75s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: self-test ok (3 planted faults found)
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/capi)
+    Finished `release` profile [optimized] target(s) in 8.87s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/capi/examples/example.c.
+1501 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/capi/tests/smoke.c.
+5600 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/capi)
+   Compiling ricemath-optim-small-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/wasm)
