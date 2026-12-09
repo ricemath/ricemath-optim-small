@@ -171,3 +171,7 @@ Base commit e1a158bc6e1c12d28063e9b78717cb07ba732855. The owner allowed one test
 The follow-up rows are renumbered without the F5 row.
 
 SVERIF: B 2026-12-09 e1a158bc6e1c12d28063e9b78717cb07ba732855
+
+## Special-value input matrix (F3, D3.1)
+
+`tests/sverif.rs` module `special_matrix` substitutes zero, negative, NaN, both infinities, a subnormal and the largest finite value into each floating argument, array element, option field and callback result of every public function, one at a time, in f32 and f64. No call may panic; non-finite `x`, bounds, bracket ends, options and rank-1 vectors must return an error. A guard reads the public function names from `src/` and fails when one is missing from the matrix.
