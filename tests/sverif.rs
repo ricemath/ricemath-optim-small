@@ -741,11 +741,21 @@ mod special_matrix {
     const TEN: &[usize] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
     fn rows<T: Float>() -> Vec<Row<T>> {
-        [rows_scalar(), rows_linalg(), rows_simplex(), rows_lm(), rows_len()].concat()
+        [
+            rows_scalar(),
+            rows_linalg(),
+            rows_simplex(),
+            rows_lm(),
+            rows_len(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     fn rows_scalar<T: Float>() -> Vec<Row<T>> {
         vec![
+            row("golden", 8, SEVEN, |k, s| {
                 golden(
                     bowl(k, 7, s),
                     one(0.0, 0, k, s),
@@ -937,7 +947,6 @@ mod special_matrix {
             }),
         ]
     }
-
 
     fn special_matrix<T: Float>() {
         for row in rows::<T>() {
