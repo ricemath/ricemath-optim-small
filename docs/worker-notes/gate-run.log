@@ -1797,3 +1797,11 @@ ok 19 - Given a count above 2^53, when returned, then Excel receives decimal dig
 
 == XLL: UDF harness under wine
 wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/target/xll/wine'
+XLL replay: 888 rows, 93 f64 replayed, 389 unregistered f64 skipped, 0 differences
+=OPTIMSMALL.CHOLESKY_FACTOR({4,2;2,3},2) | 2; 2; 1; 1.41421356237
+=OPTIMSMALL.COVARIANCE({1;1},2,1,1,{0},{0;0}) | 1
+=OPTIMSMALL.LM_WORK_LEN(3,2) | 26
+=OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!
+XLL: thirteen registrations, C bit comparisons, invalid inputs: 0 failures
+
+GATE GREEN
