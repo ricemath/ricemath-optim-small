@@ -1381,3 +1381,17 @@ ok  	github.com/ricemath/ricemath-optim-small-rust/go/cgo	0.055s
 ?   	github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.09s
+
+== C library: C99 smoke test
+265 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Blocking waiting for file lock on package cache
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117204-091c85719a6d47d4b696e19f3a86ea54/demand-867dfaf082c241aa81dd760a7df8fa86-20261208-215948/work/capi)
