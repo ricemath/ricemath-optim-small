@@ -2,6 +2,7 @@ package optimsmall
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -64,7 +65,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func readLocal(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := os.ReadFile(filepath.Clean(name))
 	if err != nil {
 		t.Fatal(err)
 	}
