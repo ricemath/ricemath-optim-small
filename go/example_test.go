@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	optimsmall "github.com/ricemath/ricemath-optim-small-rust/go"
+	optimsmall "ricemath.com/optim-small"
 )
 
 func ExampleGolden() {

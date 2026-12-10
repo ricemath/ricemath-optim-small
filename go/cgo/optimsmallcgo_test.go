@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package optimsmallcgo
 
@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	pure "github.com/ricemath/ricemath-optim-small-rust/go"
-	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
+	pure "ricemath.com/optim-small"
+	"ricemath.com/optim-small/internal/fixture"
 )
 
 func identity(x float64) float64 { return x }
@@ -174,7 +174,7 @@ func options(c row) pure.Options[float64] {
 
 func rows(t testing.TB) []row {
 	t.Helper()
-	table, err := fixture.Read("../../tests/fixtures/cases.tsv")
+	table, err := fixture.Read("../testdata/fixtures/cases.tsv")
 	if err != nil {
 		t.Fatal(err)
 	}
