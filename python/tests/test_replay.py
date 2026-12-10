@@ -170,13 +170,28 @@ def test_build_commands_per_platform() -> None:
 
     base = build_commands("linux")
     assert base[0] == [
-        "/usr/bin/env", "nice", "-n10", "cargo", "build", "--offline", "--locked",
-        "-j2", "--release", "--package=libm", "--message-format=json",
+        "/usr/bin/env",
+        "nice",
+        "-n10",
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "-j2",
+        "--release",
+        "--package=libm",
+        "--message-format=json",
     ]
     assert base[1] == ["/usr/bin/env", "rustc", "--print", "sysroot"]
     assert base[2] == [
-        "/usr/bin/env", "nice", "-n10", "rustc", "--crate-type=cdylib",
-        "--extern=libm=libm.rlib", "-ocallbacks", "-",
+        "/usr/bin/env",
+        "nice",
+        "-n10",
+        "rustc",
+        "--crate-type=cdylib",
+        "--extern=libm=libm.rlib",
+        "-ocallbacks",
+        "-",
     ]
     assert base[3] == "callbacks"
 
@@ -188,8 +203,16 @@ def native_math() -> ctypes.CDLL:
     library_name = build_commands()[3]
     if sys.platform == "win32":
         built = subprocess.run(
-            ["cargo", "build", "--offline", "--locked", "-j2", "--release", "--package=libm",
-             "--message-format=json"],
+            [
+                shutil.which("cargo") or "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j2",
+                "--release",
+                "--package=libm",
+                "--message-format=json",
+            ],
             capture_output=True,
             text=True,
             check=True,
@@ -197,8 +220,19 @@ def native_math() -> ctypes.CDLL:
         )
     else:
         built = subprocess.run(
-            ["/usr/bin/env", "nice", "-n10", "cargo", "build", "--offline", "--locked", "-j2",
-             "--release", "--package=libm", "--message-format=json"],
+            [
+                "/usr/bin/env",
+                "nice",
+                "-n10",
+                "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j2",
+                "--release",
+                "--package=libm",
+                "--message-format=json",
+            ],
             capture_output=True,
             text=True,
             check=True,
@@ -223,14 +257,20 @@ def native_math() -> ctypes.CDLL:
     # The temporary directory must use the repository's selected Rust toolchain.
     if sys.platform == "win32":
         sysroot = subprocess.run(
-            ["rustc", "--print", "sysroot"],
+            [shutil.which("rustc") or "rustc", "--print", "sysroot"],
             capture_output=True,
             text=True,
             check=True,
             cwd=root,
         ).stdout.strip()
         subprocess.run(
-            ["rustc", "--crate-type=cdylib", "--extern=libm=libm.rlib", f"-o{library_name}", "-"],
+            [
+                shutil.which("rustc") or "rustc",
+                "--crate-type=cdylib",
+                "--extern=libm=libm.rlib",
+                "-ocallbacks.dll",
+                "-",
+            ],
             input=source,
             text=True,
             capture_output=True,
@@ -247,8 +287,16 @@ def native_math() -> ctypes.CDLL:
             cwd=root,
         ).stdout.strip()
         subprocess.run(
-            ["/usr/bin/env", "nice", "-n10", "rustc", "--crate-type=cdylib",
-             "--extern=libm=libm.rlib", f"-o{library_name}", "-"],
+            [
+                "/usr/bin/env",
+                "nice",
+                "-n10",
+                "rustc",
+                "--crate-type=cdylib",
+                "--extern=libm=libm.rlib",
+                "-ocallbacks",
+                "-",
+            ],
             input=source,
             text=True,
             capture_output=True,
