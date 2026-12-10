@@ -76,33 +76,24 @@ func readLocal(t *testing.T, name string) string {
 	return string(data)
 }
 
-func firstExample(t *testing.T) (code, output []string) {
-	t.Helper()
-	source := readLocal(t, "example_test.go")
-	part := regexp.MustCompile(`(?s)// docs:start\n(.*?)\n\s*// docs:end.*?// Output:\n((?:\t// [^\n]*\n?)+)`).FindStringSubmatch(source)
-	if part == nil {
-		t.Fatal("example_test.go has no marked example")
+func untab(text string) []string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimPrefix(line, "\t")
 	}
-	for _, line := range strings.Split(part[1], "\n") {
-		code = append(code, strings.TrimPrefix(line, "\t"))
-	}
-	for _, line := range strings.Split(strings.TrimSpace(part[2]), "\n") {
-		output = append(output, strings.TrimPrefix(strings.TrimSpace(line), "// "))
-	}
-	return code, output
+	return lines
 }
 
 func TestReadmeSectionsInOrder(t *testing.T) {
-	readme := readLocal(t, "README.md")
-	pos := 0
-	headings := []string{
-		"# optimsmall\n", "\n## Install\n", "\n## Example\n", "\n## Functions\n", "\n## Errors\n",
-		"\n## Accuracy\n", "\n## Versions\n", "\n## Documentation\n", "\n## Licence\n",
-	}
-	for _, heading := range headings {
+	readme, pos := readLocal(t, "README.md"), 0
+	for _, name := range strings.Fields("optimsmall Install Example Functions Errors Accuracy Versions Documentation Licence") {
+		heading := "\n## " + name + "\n"
+		if name == "optimsmall" {
+			heading = "# optimsmall\n"
+		}
 		i := strings.Index(readme[pos:], heading)
 		if i < 0 {
-			t.Fatalf("README.md lacks %q after byte %d", strings.TrimSpace(heading), pos)
+			t.Fatalf("README.md lacks %q after byte %d", name, pos)
 		}
 		pos += i + len(heading)
 	}
@@ -113,21 +104,21 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 
 func TestReadmeExampleAndOutput(t *testing.T) {
 	readme := readLocal(t, "README.md")
-	code, want := firstExample(t)
+	part := regexp.MustCompile(`(?s)// docs:start\n(.*?)\n\s*// docs:end.*?// Output:\n((?:\t// [^\n]*\n?)+)`).FindStringSubmatch(readLocal(t, "example_test.go"))
 	goBlock := regexp.MustCompile("(?s)```go\n(.*?)\n```").FindStringSubmatch(readme)
 	textBlock := regexp.MustCompile("(?s)```text\n(.*?)\n```").FindStringSubmatch(readme)
-	if goBlock == nil || textBlock == nil {
-		t.Fatal("README.md lacks the go block or the text block")
+	if part == nil || goBlock == nil || textBlock == nil {
+		t.Fatal("missing marked example, go block or text block")
 	}
-	body := make([]string, 0, 32)
-	for _, line := range strings.Split(goBlock[1], "\n") {
-		body = append(body, strings.TrimPrefix(line, "\t"))
-	}
-	text := strings.Join(body, "\n")
-	for _, line := range code {
+	text := strings.Join(untab(goBlock[1]), "\n")
+	for _, line := range untab(part[1]) {
 		if !strings.Contains(text, line) {
 			t.Errorf("README.md go block lacks the example line %q", line)
 		}
+	}
+	var want []string
+	for _, line := range strings.Split(strings.TrimSpace(part[2]), "\n") {
+		want = append(want, strings.TrimPrefix(strings.TrimSpace(line), "// "))
 	}
 	sameLines(t, "README.md", strings.Split(textBlock[1], "\n"), want)
 }
@@ -136,17 +127,12 @@ func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
 	link := regexp.MustCompile(`\]\(([^)]*)\)`)
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, m := range link.FindAllStringSubmatch(readLocal(t, name), -1) {
-			target := m[1]
-			if strings.HasPrefix(target, "https://") {
+			file, _, _ := strings.Cut(m[1], "#")
+			if strings.HasPrefix(file, "https://") {
 				continue
 			}
-			if strings.Contains(target, "://") {
-				t.Errorf("%s: link %q is not https", name, target)
-				continue
-			}
-			file, _, _ := strings.Cut(target, "#")
-			if _, err := os.Stat(file); err != nil {
-				t.Errorf("%s: link %q names no file in go/", name, target)
+			if _, err := os.Stat(file); err != nil || strings.Contains(file, "://") {
+				t.Errorf("%s: link %q is not https or a file in go/", name, m[1])
 			}
 		}
 	}
@@ -155,11 +141,8 @@ func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
 func TestChangelogTopVersion(t *testing.T) {
 	log := readLocal(t, "CHANGELOG.md")
 	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(log)
-	if m == nil || m[1] != Version {
-		t.Errorf("top version of CHANGELOG.md is %v, Version is %q", m, Version)
-	}
-	if !strings.Contains(log, "go/v<version>") {
-		t.Error("CHANGELOG.md lacks the tag form go/v<version>")
+	if m == nil || m[1] != Version || !strings.Contains(log, "go/v<version>") {
+		t.Errorf("CHANGELOG.md top version %v, Version %q, or the tag form is missing", m, Version)
 	}
 }
 
