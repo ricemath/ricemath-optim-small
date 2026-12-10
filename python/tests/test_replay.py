@@ -185,14 +185,25 @@ def test_build_commands_per_platform() -> None:
 def native_math() -> ctypes.CDLL:
     """Build callback math against the same existing libm dependency as the reference."""
     root = Path(__file__).resolve().parents[2]
-    cargo_command, sysroot_command, rustc_command, library_name = build_commands()
-    built = subprocess.run(
-        cargo_command,
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=root,
-    )
+    library_name = build_commands()[3]
+    if sys.platform == "win32":
+        built = subprocess.run(
+            ["cargo", "build", "--offline", "--locked", "-j2", "--release", "--package=libm",
+             "--message-format=json"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        )
+    else:
+        built = subprocess.run(
+            ["/usr/bin/env", "nice", "-n10", "cargo", "build", "--offline", "--locked", "-j2",
+             "--release", "--package=libm", "--message-format=json"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        )
     libraries = [
         path
         for line in built.stdout.splitlines()
@@ -210,22 +221,41 @@ def native_math() -> ctypes.CDLL:
     shutil.copyfile(libraries[0], directory / "libm.rlib")
     library = directory / library_name
     # The temporary directory must use the repository's selected Rust toolchain.
-    sysroot = subprocess.run(
-        sysroot_command,
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=root,
-    ).stdout.strip()
-    subprocess.run(
-        rustc_command,
-        input=source,
-        text=True,
-        capture_output=True,
-        check=True,
-        cwd=directory,
-        env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
-    )
+    if sys.platform == "win32":
+        sysroot = subprocess.run(
+            ["rustc", "--print", "sysroot"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        ).stdout.strip()
+        subprocess.run(
+            ["rustc", "--crate-type=cdylib", "--extern=libm=libm.rlib", f"-o{library_name}", "-"],
+            input=source,
+            text=True,
+            capture_output=True,
+            check=True,
+            cwd=directory,
+            env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
+        )
+    else:
+        sysroot = subprocess.run(
+            ["/usr/bin/env", "rustc", "--print", "sysroot"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        ).stdout.strip()
+        subprocess.run(
+            ["/usr/bin/env", "nice", "-n10", "rustc", "--crate-type=cdylib",
+             "--extern=libm=libm.rlib", f"-o{library_name}", "-"],
+            input=source,
+            text=True,
+            capture_output=True,
+            check=True,
+            cwd=directory,
+            env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
+        )
     result = ctypes.CDLL(str(library))
     for name in ("exp",):
         for suffix, kind in (("", ctypes.c_double), ("f", ctypes.c_float)):
