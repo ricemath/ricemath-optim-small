@@ -42,7 +42,7 @@ func replayCholesky[T Float](t *testing.T) {
 }
 
 func replayMatrices[T Float](t *testing.T, name string, count, oracle int, run func(*testing.T, []string) []T) {
-	table, err := fixture.Read(repoPath(t, "tests/data/" + name + selectValue(is32[T](), "_f32", "") + ".tsv"))
+	table, err := fixture.Read(repoPath(t, "tests/data/"+name+selectValue(is32[T](), "_f32", "")+".tsv"))
 	failIf(t, err != nil || len(table.Rows) != count, name, err)
 	t.Logf("%s f32=%v: rows=%d", name, is32[T](), len(table.Rows))
 	for _, row := range table.Rows {

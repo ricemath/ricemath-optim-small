@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"math"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -94,7 +93,7 @@ func TestPowellProperties(t *testing.T) {
 
 func replayPowellBounded[T Float](t *testing.T, file string) {
 	t.Helper()
-	table, err := fixture.Read(repoPath(t, "tests/data/" + file))
+	table, err := fixture.Read(repoPath(t, "tests/data/"+file))
 	if err != nil {
 		t.Fatal(err)
 	}

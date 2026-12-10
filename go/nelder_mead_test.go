@@ -81,7 +81,7 @@ func TestNelderMeadEvaluationLimitKeepsTheBestVertex(t *testing.T) {
 
 func replayNMBounded[T Float](t *testing.T, file string) {
 	t.Helper()
-	table, err := fixture.Read(repoPath(t, "tests/data/" + file))
+	table, err := fixture.Read(repoPath(t, "tests/data/"+file))
 	if err != nil {
 		t.Fatal(err)
 	}

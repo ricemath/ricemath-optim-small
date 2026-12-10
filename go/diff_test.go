@@ -39,7 +39,7 @@ func replayDiff[T Float](t *testing.T) {
 	}
 	for _, name := range []string{"gradient_richardson", "hessian_fd"} {
 		suffix := map[bool]string{true: "_f32"}[is32[T]()]
-		table, err := fixture.Read(repoPath(t, "tests/data/" + name + suffix + ".tsv"))
+		table, err := fixture.Read(repoPath(t, "tests/data/"+name+suffix+".tsv"))
 		failIf(t, err != nil, err)
 		for _, row := range table.Rows {
 			replayOracleDiff[T](t, name, row)
