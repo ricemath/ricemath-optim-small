@@ -39,14 +39,18 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if !found || !strings.HasPrefix(after, "\n```text\n") {
 		t.Fatal("docs/go.md lacks the expected output block")
 	}
-	got := strings.Split(block, "\n")
+	sameLines(t, "docs/go.md", strings.Split(block, "\n"), want)
+}
+
+func sameLines(t *testing.T, name string, got, want []string) {
+	t.Helper()
 	for i := 0; i < len(want) || i < len(got); i++ {
 		switch {
 		case i >= len(got) || i >= len(want):
-			t.Errorf("output line %d: document %d lines, example %d lines", i+1, len(got), len(want))
+			t.Errorf("output line %d: %s %d lines, example %d lines", i+1, name, len(got), len(want))
 			return
 		case got[i] != want[i]:
-			t.Errorf("output line %d: document %q, example %q", i+1, got[i], want[i])
+			t.Errorf("output line %d: %s %q, example %q", i+1, name, got[i], want[i])
 		}
 	}
 }
