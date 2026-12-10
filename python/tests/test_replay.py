@@ -11,6 +11,7 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -119,24 +120,72 @@ class Single(float):
 _MATH_DIRECTORY = tempfile.TemporaryDirectory(prefix="optim-replay-")
 
 
+def build_commands(platform: str = sys.platform) -> tuple[list[str], list[str], list[str], str]:
+    """Return the cargo, sysroot and rustc command lists and the library output name.
+
+    Windows cannot start /usr/bin/env or nice, and it loads a DLL rather than a bare file name.
+    """
+    if platform == "win32":
+        prefix: list[str] = []
+        library_name = "callbacks.dll"
+    else:
+        prefix = ["/usr/bin/env", "nice", "-n10"]
+        library_name = "callbacks"
+    cargo = [
+        *prefix,
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "-j2",
+        "--release",
+        "--package=libm",
+        "--message-format=json",
+    ]
+    if platform == "win32":
+        sysroot = ["rustc", "--print", "sysroot"]
+    else:
+        sysroot = ["/usr/bin/env", "rustc", "--print", "sysroot"]
+    rustc = [
+        *prefix,
+        "rustc",
+        "--crate-type=cdylib",
+        "--extern=libm=libm.rlib",
+        f"-o{library_name}",
+        "-",
+    ]
+    return cargo, sysroot, rustc, library_name
+
+
+def test_build_commands_per_platform() -> None:
+    """Given a platform name, when the command lists are built, then Windows has no env or nice."""
+    cargo, sysroot, rustc, name = build_commands("win32")
+    for command in (cargo, sysroot, rustc):
+        assert not any(element.startswith("/") for element in command), command
+        assert "nice" not in command, command
+    assert name == "callbacks.dll"
+    assert rustc[0] == "rustc" and cargo[0] == "cargo" and sysroot[0] == "rustc"
+
+    base = build_commands("linux")
+    assert base[0] == [
+        "/usr/bin/env", "nice", "-n10", "cargo", "build", "--offline", "--locked",
+        "-j2", "--release", "--package=libm", "--message-format=json",
+    ]
+    assert base[1] == ["/usr/bin/env", "rustc", "--print", "sysroot"]
+    assert base[2] == [
+        "/usr/bin/env", "nice", "-n10", "rustc", "--crate-type=cdylib",
+        "--extern=libm=libm.rlib", "-ocallbacks", "-",
+    ]
+    assert base[3] == "callbacks"
+
+
 @functools.cache
 def native_math() -> ctypes.CDLL:
     """Build callback math against the same existing libm dependency as the reference."""
     root = Path(__file__).resolve().parents[2]
+    cargo_command, sysroot_command, rustc_command, library_name = build_commands()
     built = subprocess.run(
-        [
-            "/usr/bin/env",
-            "nice",
-            "-n10",
-            "cargo",
-            "build",
-            "--offline",
-            "--locked",
-            "-j2",
-            "--release",
-            "--package=libm",
-            "--message-format=json",
-        ],
+        cargo_command,
         capture_output=True,
         text=True,
         check=True,
@@ -157,26 +206,17 @@ def native_math() -> ctypes.CDLL:
     )
     directory = Path(_MATH_DIRECTORY.name)
     shutil.copyfile(libraries[0], directory / "libm.rlib")
-    library = directory / "callbacks"
+    library = directory / library_name
     # The temporary directory must use the repository's selected Rust toolchain.
     sysroot = subprocess.run(
-        ["/usr/bin/env", "rustc", "--print", "sysroot"],
+        sysroot_command,
         capture_output=True,
         text=True,
         check=True,
         cwd=root,
     ).stdout.strip()
     subprocess.run(
-        [
-            "/usr/bin/env",
-            "nice",
-            "-n10",
-            "rustc",
-            "--crate-type=cdylib",
-            "--extern=libm=libm.rlib",
-            "-ocallbacks",
-            "-",
-        ],
+        rustc_command,
         input=source,
         text=True,
         capture_output=True,
