@@ -125,15 +125,7 @@ func TestReadmeExampleAndOutput(t *testing.T) {
 			t.Errorf("README.md go block lacks the example line %q", line)
 		}
 	}
-	got := strings.Split(textBlock[1], "\n")
-	for i := 0; i < len(want) || i < len(got); i++ {
-		if i >= len(got) || i >= len(want) {
-			t.Fatalf("output line %d: README.md %d lines, example %d lines", i+1, len(got), len(want))
-		}
-		if got[i] != want[i] {
-			t.Errorf("output line %d: README.md %q, example %q", i+1, got[i], want[i])
-		}
-	}
+	sameLines(t, "README.md", strings.Split(textBlock[1], "\n"), want)
 }
 
 func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
