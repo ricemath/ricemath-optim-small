@@ -9,6 +9,18 @@
 | 3: types and fixture replay gate | done |
 | 4: wrapper guide and example | done |
 
+## Install from npm
+
+Install the package with this command:
+
+```sh
+npm install @ricemath/optim-small
+```
+
+Use Node 22 or later. The package is an ES module only.
+Import `load` from `@ricemath/optim-small`.
+Read the [npm page](https://www.npmjs.com/package/@ricemath/optim-small) for examples.
+
 ## Build
 
 The owner installs the target once: `rustup target add wasm32-unknown-unknown`.
@@ -28,7 +40,7 @@ Run the example with `node wasm/js/example.mjs target/wasm32-unknown-unknown/rel
 - `f32` calls round inputs and callback values to f32; the outputs are widened exactly.
 - A list may have at most 16777216 values; a longer list is a bad call (status 100).
 - A panic in the module is a `WebAssembly.RuntimeError`; the instance is not used after it.
-- The package `@ricemath/optim-small` is private and is not published.
+- The package `@ricemath/optim-small` is public on npm.
 
 ## Module ABI
 
@@ -107,7 +119,7 @@ Loss numbers are Linear=0, SoftL1=1, Huber=2, Cauchy=3, Arctan=4. Unknown losses
 
 ## JavaScript wrapper
 
-Files: `wasm/js/optim-small.js` (ES module, JSDoc types, no import, no network), `optim-small.d.ts` (hand-written declarations) and `package.json` (`@ricemath/optim-small`, private).
+Files: `wasm/js/optim-small.js` (ES module, JSDoc types, no import, no network), `optim-small.d.ts` (hand-written declarations) and `package.json` (`@ricemath/optim-small`, public).
 The wrapper computes nothing: it writes the argument list, calls the module and decodes the result list.
 
 | Export | Purpose |

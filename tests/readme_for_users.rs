@@ -91,7 +91,12 @@ fn readme_lists_each_language_with_status_and_document() {
             .split("\n### ")
             .next()
             .expect("language body");
-        let status = body.contains("Status: complete, not yet published.")
+        // Only the JavaScript package is on a package registry (npm).
+        let on_npm = title == "### WebAssembly and JavaScript"
+            && body.contains("npm install @ricemath/optim-small")
+            && body.contains("Status: complete, published on npm.");
+        let status = on_npm
+            || body.contains("Status: complete, not yet published.")
             || body.contains("Status: partial.");
         assert!(status, "{title} has no status");
         assert!(

@@ -61,10 +61,11 @@ jobs:
           manylinux: auto
           # Linux: the build runs in the manylinux container, so the C library is built there too.
           before-script-linux: |
-            cd ..
-            cargo build --release --locked -p ricemath-optim-small-capi
-            mkdir -p python/pyrmathoptimsmall/_lib
-            cp target/release/${{ matrix.lib }} python/pyrmathoptimsmall/_lib/
+            # The script runs in the same shell as maturin, in the folder python/: no `cd`, or maturin
+            # looks for pyo3/Cargo.toml in the wrong folder ("Couldn't detect the binding type").
+            cargo build --release --locked -p ricemath-optim-small-capi --manifest-path ../Cargo.toml
+            mkdir -p pyrmathoptimsmall/_lib
+            cp ../target/release/${{ matrix.lib }} pyrmathoptimsmall/_lib/
       # The replay test runs against the installed wheel, from a folder outside the checkout.
       - name: Install the wheel and replay through the pyo3 module
         shell: bash
@@ -124,6 +125,6 @@ jobs:
             esac
           done
       - name: publish to PyPI (trusted publishing)
-        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist

@@ -12,6 +12,7 @@ citations:
   - source: "Normal-equation covariance of a least-squares fit (task method; no source text read)"
     locator: missing
     read: none
+bound: "|got - o| <= k eps scale; covariance_unscaled: scale = max|o|, k = the power of two >= max(16, 16 n cond(J^T J), 4 x mirror error in bound units); standard_errors: k = 4, scale = o_i; correlation: k = 8, scale = 1"
 validation:
   - route: O
     test: tests/covariance_extras.rs

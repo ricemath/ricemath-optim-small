@@ -12,6 +12,7 @@ citations:
   - source: "Central finite differences (task method; no source text read)"
     locator: missing
     read: none
+bound: "|H_ij - o_ij| <= k sqrt(eps) scale, scale = max(1, |f(x)|) / max(1, |x_i x_j|); k = the power of two >= 4 x the float-mirror error in bound units, at least 16 (sweep rows: k = 32, scale = |slope|)"
 validation:
   - route: O
     test: tests/hessian_fd.rs
