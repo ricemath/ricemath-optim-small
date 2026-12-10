@@ -18,10 +18,10 @@ A pure Go port of every public function of this crate.
 
 ## Use
 
-- Module path: `github.com/ricemath/ricemath-optim-small-rust/go`, package `optimsmall`.
+- Module path: `ricemath.com/optim-small`, package `optimsmall`.
 - Go 1.24 or newer, standard library only.
 - The package is not published. Use it from a clone with a `replace` line in your `go.mod`:
-  `replace github.com/ricemath/ricemath-optim-small-rust/go => ../path/to/clone/go`.
+  `replace ricemath.com/optim-small => ../path/to/clone/go`.
 
 ## API
 
@@ -127,7 +127,7 @@ name = a, text = invalid input a: must be finite
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-optim-small-rust/go/cgo` as `optimsmallcgo`.
+Import `ricemath.com/optim-small/cgo` as `optimsmallcgo`.
 Build the static library from the repository root before building the Go package:
 
 ```sh

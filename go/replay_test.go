@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
+	"ricemath.com/optim-small/internal/fixture"
 )
 
 type (
@@ -208,7 +208,7 @@ func replay[T Float](t replayLogger, name string, fn func(replayCase) (replayOut
 	if is32[T]() {
 		file = "cases_f32.tsv"
 	}
-	table, err := fixture.Read("../tests/fixtures/" + file)
+	table, err := fixture.Read("testdata/fixtures/" + file)
 	if err != nil {
 		t.Errorf("failed rows: %v", err)
 		return replayReport{}
