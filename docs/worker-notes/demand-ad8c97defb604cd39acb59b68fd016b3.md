@@ -2,3 +2,4 @@ Plan: move the three replay command lists in python/tests/test_replay.py into a 
 Edited test_replay.py: added build_commands helper and test; next: wire native_math, run tests and gate.
 - 2026-12-10T05:06:20Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-ad8c97defb604cd39acb59b68fd016b3.md, python/tests/test_replay.py.
 - 2026-12-10T05:07:20Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-ad8c97defb604cd39acb59b68fd016b3.md, python/tests/test_replay.py.
+Helper verified by extracting the function (pytest import of pyrmathoptimsmall fails here: module not built). Gate running in background, python lint passed; waiting for GATE GREEN. Next: commit.
