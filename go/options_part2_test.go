@@ -212,6 +212,7 @@ func TestReplayAdaptersRejectInvalidResults(t *testing.T) {
 }
 
 func TestOptionsGivenDocumentationWhenCheckedThenMatchRust(t *testing.T) {
+	repoPath(t, "tools/lint/check_fn_docs.py")
 	sections := "/// # Usage\n/// # Examples\n/// # See also\n"
 	cases := []struct {
 		name, source string
