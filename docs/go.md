@@ -20,8 +20,8 @@ A pure Go port of every public function of this crate.
 
 - Module path: `ricemath.com/optim-small`, package `optimsmall`.
 - Go 1.24 or newer, standard library only.
-- The package is not published. Use it from a clone with a `replace` line in your `go.mod`:
-  `replace ricemath.com/optim-small => ../path/to/clone/go`.
+- Install from the module proxy: `go get ricemath.com/optim-small@latest`.
+- See [go/README.md](../go/README.md) for the module README.
 
 ## API
 
