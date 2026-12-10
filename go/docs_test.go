@@ -90,8 +90,11 @@ func firstExample(t *testing.T) (code, output []string) {
 func TestReadmeSectionsInOrder(t *testing.T) {
 	readme := readLocal(t, "README.md")
 	pos := 0
-	for _, heading := range []string{"# optimsmall\n", "\n## Install\n", "\n## Example\n", "\n## Functions\n", "\n## Errors\n",
-		"\n## Accuracy\n", "\n## Versions\n", "\n## Documentation\n", "\n## Licence\n"} {
+	headings := []string{
+		"# optimsmall\n", "\n## Install\n", "\n## Example\n", "\n## Functions\n", "\n## Errors\n",
+		"\n## Accuracy\n", "\n## Versions\n", "\n## Documentation\n", "\n## Licence\n",
+	}
+	for _, heading := range headings {
 		i := strings.Index(readme[pos:], heading)
 		if i < 0 {
 			t.Fatalf("README.md lacks %q after byte %d", strings.TrimSpace(heading), pos)
