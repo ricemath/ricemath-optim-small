@@ -10,16 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
+	"ricemath.com/optim-small/internal/fixture"
 )
 
 func TestVersionAndModule(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
-	check(t, err == nil, fmt.Sprint(err))
+	data := repoFile(t, "Cargo.toml")
 	check(t, strings.Contains(string(data), "\nversion = \""+Version+"\"\n"), "version differs from Cargo.toml")
-	data, err = os.ReadFile("go.mod")
+	data, err := os.ReadFile("go.mod")
 	check(t, err == nil, fmt.Sprint(err))
-	if string(data) != "module github.com/ricemath/ricemath-optim-small-rust/go\n\ngo 1.24\n" {
+	if string(data) != "module ricemath.com/optim-small\n\ngo 1.24\n" {
 		t.Fatalf("unexpected go.mod: %s", data)
 	}
 	if _, err = os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
@@ -84,7 +83,7 @@ func TestIterationValueFormatting(t *testing.T) {
 func TestFixtureTables(t *testing.T) {
 	columns := strings.Fields("function problem variant a b x0 xtol ftol max_evals extra index error o o_dec unit scale k x evals")
 	for name, count := range map[string]int{"cases.tsv": 545, "cases_f32.tsv": 469} {
-		table, err := fixture.Read("../tests/fixtures/" + name)
+		table, err := fixture.Read("testdata/fixtures/" + name)
 		check(t, err == nil, fmt.Sprint(err))
 		if len(table.Rows) != count || !reflect.DeepEqual(table.Columns, columns) {
 			t.Fatalf("%s: rows=%d columns=%v", name, len(table.Rows), table.Columns)

@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package optimsmallcgo
 
@@ -36,7 +36,7 @@ import (
 	"runtime/cgo"
 	"unsafe"
 
-	pure "github.com/ricemath/ricemath-optim-small-rust/go"
+	pure "ricemath.com/optim-small"
 )
 
 type callbacks struct {

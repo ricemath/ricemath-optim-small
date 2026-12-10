@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-optim-small-rust/go
+module ricemath.com/optim-small
 
 go 1.24

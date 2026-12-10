@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
+	"ricemath.com/optim-small/internal/fixture"
 )
 
 func weightedModel[T Float](name string, x []T, t T) (value, dScale, dShape T) {
@@ -79,7 +79,7 @@ func replayLm[T Float](t *testing.T) {
 		t.Logf("%s f32=%v: %+v", name, is32[T](), report)
 	}
 	for _, name := range []string{"lm_robust", "lm_weighted"} {
-		table, err := fixture.Read("../tests/data/" + name + selectValue(is32[T](), "_f32", "") + ".tsv")
+		table, err := fixture.Read(repoPath(t, "tests/data/" + name + selectValue(is32[T](), "_f32", "") + ".tsv"))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-optim-small-rust/go/internal/fixture"
+	"ricemath.com/optim-small/internal/fixture"
 )
 
 func replayPowell[T Float](t *testing.T, want int, inactive bool) {
@@ -94,7 +94,7 @@ func TestPowellProperties(t *testing.T) {
 
 func replayPowellBounded[T Float](t *testing.T, file string) {
 	t.Helper()
-	table, err := fixture.Read("../tests/data/" + file)
+	table, err := fixture.Read(repoPath(t, "tests/data/" + file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	names := make(map[string]bool)
 	pattern := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z0-9_]+)`)
 	for _, module := range strings.Fields("bracket brent covariance diff golden linalg lm nelder_mead powell") {
-		data, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
+		data, err := fs.ReadFile(repoDir(t, "src"), module+".rs")
 		if err != nil {
 			t.Fatal(err)
 		}
