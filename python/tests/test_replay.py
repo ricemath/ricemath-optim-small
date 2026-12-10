@@ -164,7 +164,8 @@ def test_build_commands_per_platform() -> None:
         assert not any(element.startswith("/") for element in command), command
         assert "nice" not in command, command
     assert name == "callbacks.dll"
-    assert rustc[0] == "rustc" and cargo[0] == "cargo"
+    assert rustc[0] == "rustc"
+    assert cargo[0] == "cargo"
     assert sysroot[0] == "rustc"
 
     base = build_commands("linux")
