@@ -116,9 +116,9 @@ func TestReadmeExampleAndOutput(t *testing.T) {
 			t.Errorf("README.md go block lacks the example line %q", line)
 		}
 	}
-	var want []string
-	for _, line := range strings.Split(strings.TrimSpace(part[2]), "\n") {
-		want = append(want, strings.TrimPrefix(strings.TrimSpace(line), "// "))
+	want := strings.Split(strings.TrimSpace(part[2]), "\n")
+	for i, line := range want {
+		want[i] = strings.TrimPrefix(strings.TrimSpace(line), "// ")
 	}
 	sameLines(t, "README.md", strings.Split(textBlock[1], "\n"), want)
 }
