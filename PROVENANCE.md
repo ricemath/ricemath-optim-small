@@ -7,6 +7,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | mpmath | 1.4.1 | BSD-3-Clause | documentation | the oracle (routes O and S), imported by `tools/oracle/formulas.py` |
 | numpy | 2.5.5 | BSD-3-Clause | documentation | the float64 and float32 mirror of the methods in the generator (tolerance factors, evaluation counts); route X values of `cholesky_solve` |
 | scipy (`scipy.optimize`) | 1.18.1 | BSD-3-Clause | documentation | route X values (`minimize_scalar` bounded, `minimize` Nelder-Mead and Powell, `least_squares` lm, `approx_fprime`); called only, source not read |
+| scipy.optimize reference page (`https://docs.scipy.org/doc/scipy-1.18.1/reference/optimize.html`) | 1.18.1 | BSD-3-Clause | documentation | the list of public names for the D1.12 crosswalk in `docs/sverif/report.md`; owner decision 2026-12-10; documentation only, no code; saved as `docs/sources/scipy-1.18.1-optimize.html` |
 | Kiefer (1953); Brent (1973, book); Nelder and Mead (1965); Lagarias, Reeds, Wright and Wright (1998); Powell (1964); Levenberg (1944); Marquardt (1963); Madsen, Nielsen and Tingleff (2004, lecture notes); Golub and Van Loan, Matrix Computations | as published | papers and books (cite, no text copied) | text | the methods; not read for the seed (`read: none`), not on the machine of the seed session |
 
 The Rust code is written new from the mathematics: golden-section search, Brent's golden and parabolic
