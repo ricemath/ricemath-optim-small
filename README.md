@@ -146,7 +146,7 @@ Status: complete, published on npm. See [docs/wasm.md](docs/wasm.md).
 
 The repository of this crate also contains a complete port for Go (`go/`, package `optimsmall`, standard library only, `float32` and `float64`).
 Install: `go get ricemath.com/optim-small@latest`. Documentation: https://pkg.go.dev/ricemath.com/optim-small
-Status: complete. See [docs/go.md](docs/go.md).
+Status: complete, not yet published. See [docs/go.md](docs/go.md).
 
 ### Perl
 
