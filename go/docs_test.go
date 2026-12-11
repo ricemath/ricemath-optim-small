@@ -141,7 +141,7 @@ func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
 func TestChangelogTopVersion(t *testing.T) {
 	log := readLocal(t, "CHANGELOG.md")
 	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(log)
-	if m == nil || m[1] != Version || !strings.Contains(log, "go/v<version>") {
+	if len(m) < 2 || m[1] != Version || !strings.Contains(log, "go/v<version>") {
 		t.Errorf("CHANGELOG.md top version %v, Version %q, or the tag form is missing", m, Version)
 	}
 }
