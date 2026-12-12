@@ -11,6 +11,7 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -123,25 +124,45 @@ _MATH_DIRECTORY = tempfile.TemporaryDirectory(prefix="optim-replay-")
 def native_math() -> ctypes.CDLL:
     """Build callback math against the same existing libm dependency as the reference."""
     root = Path(__file__).resolve().parents[2]
-    built = subprocess.run(
-        [
-            "/usr/bin/env",
-            "nice",
-            "-n10",
-            "cargo",
-            "build",
-            "--offline",
-            "--locked",
-            "-j2",
-            "--release",
-            "--package=libm",
-            "--message-format=json",
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=root,
-    )
+    if sys.platform == "win32":
+        built = subprocess.run(
+            [
+                r"C:\Windows\System32\cmd.exe",
+                "/c",
+                "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j2",
+                "--release",
+                "--package=libm",
+                "--message-format=json",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        )
+    else:
+        built = subprocess.run(
+            [
+                "/usr/bin/env",
+                "nice",
+                "-n10",
+                "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j2",
+                "--release",
+                "--package=libm",
+                "--message-format=json",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        )
     libraries = [
         path
         for line in built.stdout.splitlines()
@@ -157,33 +178,59 @@ def native_math() -> ctypes.CDLL:
     )
     directory = Path(_MATH_DIRECTORY.name)
     shutil.copyfile(libraries[0], directory / "libm.rlib")
-    library = directory / "callbacks"
+    library = directory / ("callbacks.dll" if sys.platform == "win32" else "callbacks")
     # The temporary directory must use the repository's selected Rust toolchain.
-    sysroot = subprocess.run(
-        ["/usr/bin/env", "rustc", "--print", "sysroot"],
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=root,
-    ).stdout.strip()
-    subprocess.run(
-        [
-            "/usr/bin/env",
-            "nice",
-            "-n10",
-            "rustc",
-            "--crate-type=cdylib",
-            "--extern=libm=libm.rlib",
-            "-ocallbacks",
-            "-",
-        ],
-        input=source,
-        text=True,
-        capture_output=True,
-        check=True,
-        cwd=directory,
-        env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
-    )
+    if sys.platform == "win32":
+        sysroot = subprocess.run(
+            [r"C:\Windows\System32\cmd.exe", "/c", "rustc", "--print", "sysroot"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        ).stdout.strip()
+        subprocess.run(
+            [
+                r"C:\Windows\System32\cmd.exe",
+                "/c",
+                "rustc",
+                "--crate-type=cdylib",
+                "--extern=libm=libm.rlib",
+                "-ocallbacks.dll",
+                "-",
+            ],
+            input=source,
+            text=True,
+            capture_output=True,
+            check=True,
+            cwd=directory,
+            env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
+        )
+    else:
+        sysroot = subprocess.run(
+            ["/usr/bin/env", "rustc", "--print", "sysroot"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=root,
+        ).stdout.strip()
+        subprocess.run(
+            [
+                "/usr/bin/env",
+                "nice",
+                "-n10",
+                "rustc",
+                "--crate-type=cdylib",
+                "--extern=libm=libm.rlib",
+                "-ocallbacks",
+                "-",
+            ],
+            input=source,
+            text=True,
+            capture_output=True,
+            check=True,
+            cwd=directory,
+            env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
+        )
     result = ctypes.CDLL(str(library))
     for name in ("exp",):
         for suffix, kind in (("", ctypes.c_double), ("f", ctypes.c_float)):
