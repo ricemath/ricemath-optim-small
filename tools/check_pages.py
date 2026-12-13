@@ -1,12 +1,10 @@
-#!/usr/bin/env python3
 """Check the user pages: function sections, plain words, Languages line, footer, banned text.
 
 Run: python3 tools/check_pages.py   or   python3 tools/check_pages.py --self-test
 """
-import glob
-import os
 import re
 import sys
+from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-optim-small/blob/main/"
 U = B + "docs/pages/under-construction.md#"
@@ -20,7 +18,7 @@ _L = [
     ("Excel", B + "docs/excel.md"), ("PHP (under construction)", U + "php"),
     ("Swift (under construction)", U + "swift"), ("Visual Basic (under construction)", U + "vb"),
 ]
-LANGUAGES = "**Languages:** " + " | ".join("[%s](%s)" % (n, u) for n, u in _L)
+LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({u})" for n, u in _L)
 FOOTER = (
     "---\n"
     "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -42,7 +40,7 @@ NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
 def crate_functions(lib):
     """Public functions re-exported at the crate root (lower-case names)."""
     names = []
-    for body in re.findall(r"^pub use [a-z_]+::(\{[^}]*\}|\w+);", lib, re.M):
+    for body in re.findall(r"^pub use [a-z_]+::(\{[^}]*\}|\w+);", lib, re.MULTILINE):
         names += [n for n in re.findall(r"\w+", body) if n[0].islower()]
     return names
 
@@ -55,66 +53,73 @@ def norm(name, funcs):
 def plain_words(text):
     """Map each ### header name to its '**In plain words:**' paragraph."""
     out = {}
-    for m in re.finditer(r"^### +`?(\w+)[^\n]*\n(.*?)(?=^#{1,3} |\Z)", text, re.M | re.S):
-        p = re.search(r"^\*\*In plain words:\*\*.*?(?=\n\s*\n|\Z)", m.group(2), re.M | re.S)
+    for m in re.finditer(r"^### +`?(\w+)[^\n]*\n(.*?)(?=^#{1,3} |\Z)", text, re.MULTILINE | re.DOTALL):
+        p = re.search(r"^\*\*In plain words:\*\*.*?(?=\n\s*\n|\Z)", m.group(2), re.MULTILINE | re.DOTALL)
         out[m.group(1)] = p.group(0).strip() if p else None
     return out
 
 
+def _page_errs(path, text, fset, ref):
+    errs = []
+    if LANGUAGES not in text.splitlines():
+        errs.append(path + ": the Languages line is missing or changed")
+    if FOOTER not in text:
+        errs.append(path + ": the footer text is missing or changed")
+    if path not in NO_RELEASE and "## Release notes" not in text:
+        errs.append(path + ": the ## Release notes section is missing")
+    body, _, tail = text.partition("\n" + TECH)
+    if "\n## " in tail:
+        errs.append(path + ": ## Technical notes is not the last section")
+    errs += [f"{path}: banned text {w!r} outside {TECH}" for w in BANNED if w in body]
+    if path in NO_RELEASE:
+        return errs
+    heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.MULTILINE)}
+    left = set()
+    for line in re.findall(r"^Not in this language:(.*)$", text, re.MULTILINE):
+        left |= {norm(t, fset) for t in re.findall(r"\w+", line)}
+    for key, name in fset.items():
+        if key in heads and key in ref:
+            if ref[key] not in text:
+                errs.append(f"{path}: plain words of {name} differ from {FUNCS}")
+        elif key not in heads and key not in left:
+            errs.append(f"{path}: function {name} is not documented and not in a "
+                        "'Not in this language' line")
+    return errs
+
+
+def _func_errs(files, fset, ref):
+    if FUNCS not in files:
+        return [FUNCS + ": page is missing"]
+    errs = []
+    got = {norm(k, fset): v for k, v in plain_words(files[FUNCS]).items()}
+    for key, name in fset.items():
+        if key not in got:
+            errs.append(f"{FUNCS}: no ### header for function {name}")
+        elif not got[key]:
+            errs.append(f"{FUNCS}: no In plain words paragraph for {name}")
+        else:
+            ref[key] = got[key]
+    return errs
+
+
 def check(files, lib):
     """files: path -> text. Returns a list of 'path: fault' strings."""
-    errs = []
     fset = {norm(f, ()): f for f in crate_functions(lib)}
     ref = {}
-    if FUNCS not in files:
-        errs.append(FUNCS + ": page is missing")
-    else:
-        got = {norm(k, fset): v for k, v in plain_words(files[FUNCS]).items()}
-        for key, name in fset.items():
-            if key not in got:
-                errs.append("%s: no ### header for function %s" % (FUNCS, name))
-            elif not got[key]:
-                errs.append("%s: no In plain words paragraph for %s" % (FUNCS, name))
-            else:
-                ref[key] = got[key]
+    errs = _func_errs(files, fset, ref)
     for path, text in sorted(files.items()):
-        if MARKER not in text:
-            continue
-        if LANGUAGES not in text.splitlines():
-            errs.append(path + ": the Languages line is missing or changed")
-        if FOOTER not in text:
-            errs.append(path + ": the footer text is missing or changed")
-        if path not in NO_RELEASE and "## Release notes" not in text:
-            errs.append(path + ": the ## Release notes section is missing")
-        body, _, tail = text.partition("\n" + TECH)
-        if "\n## " in tail:
-            errs.append(path + ": ## Technical notes is not the last section")
-        for word in BANNED:
-            if word in body:
-                errs.append("%s: banned text %r outside %s" % (path, word, TECH))
-        if path in NO_RELEASE:
-            continue
-        heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.M)}
-        left = set()
-        for line in re.findall(r"^Not in this language:(.*)$", text, re.M):
-            left |= {norm(t, fset) for t in re.findall(r"\w+", line)}
-        for key, name in fset.items():
-            if key in heads and key in ref:
-                if ref[key] not in text:
-                    errs.append("%s: plain words of %s differ from %s" % (path, name, FUNCS))
-            elif key not in heads and key not in left:
-                errs.append("%s: function %s is not documented and not in a "
-                            "'Not in this language' line" % (path, name))
+        if MARKER in text:
+            errs += _page_errs(path, text, fset, ref)
     return errs
 
 
 def self_test():
     lib = "pub use error::Error;\npub use a::{f_one, g_two};\npub use b::h;\n"
     assert crate_functions(lib) == ["f_one", "g_two", "h"]
-    tail = "\n%s\n\n## Release notes\n\nx\n\n%s\n\n%s\n" % (LANGUAGES, FOOTER, MARKER)
+    tail = f"\n{LANGUAGES}\n\n## Release notes\n\nx\n\n{FOOTER}\n\n{MARKER}\n"
     fn = "# t\n" + "".join(
-        "\n### %s\n\n**In plain words:** Answer for %s.\n" % (n, n) for n in ("f_one", "g_two", "h"))
-    good = {FUNCS: fn + "\n%s\n\n%s\n\n%s\n" % (LANGUAGES, FOOTER, MARKER),
+        f"\n### {n}\n\n**In plain words:** Answer for {n}.\n" for n in ("f_one", "g_two", "h"))
+    good = {FUNCS: f"{fn}\n{LANGUAGES}\n\n{FOOTER}\n\n{MARKER}\n",
             "go/README.md": "# go\n\n### NewFOne\n\n**In plain words:** Answer for f_one.\n"
             "\n### GTwo\n\n**In plain words:** Answer for g_two.\n\n"
             "Not in this language: h\n" + tail}
@@ -137,7 +142,7 @@ def self_test():
     bad("go/README.md", "# go\n", "# go\n\nSee PLAN.md.\n", "banned")
     ok = dict(good)
     ok["go/README.md"] = good["go/README.md"].replace(
-        "\n" + MARKER, "\n%s\n\nPLAN.md and mutants.\n\n%s" % (TECH, MARKER))
+        "\n" + MARKER, f"\n{TECH}\n\nPLAN.md and mutants.\n\n{MARKER}")
     assert check(ok, lib) == [], check(ok, lib)
     print("check_pages self-test: ok")
 
@@ -145,14 +150,12 @@ def self_test():
 def main():
     if "--self-test" in sys.argv:
         return self_test()
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    root = Path(__file__).resolve().parent.parent
     files = {}
     for pat in PAGES:
-        for p in glob.glob(os.path.join(root, pat)):
-            with open(p, encoding="utf-8") as fh:
-                files[os.path.relpath(p, root).replace(os.sep, "/")] = fh.read()
-    with open(os.path.join(root, "src/lib.rs"), encoding="utf-8") as fh:
-        errs = check(files, fh.read())
+        for p in root.glob(pat):
+            files[p.relative_to(root).as_posix()] = p.read_text(encoding="utf-8")
+    errs = check(files, (root / "src/lib.rs").read_text(encoding="utf-8"))
     for e in errs:
         print("check_pages:", e)
     if errs:
