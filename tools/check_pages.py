@@ -92,7 +92,7 @@ def check(files, lib):
         for word in BANNED:
             if word in body:
                 errs.append("%s: banned text %r outside %s" % (path, word, TECH))
-        if path == FUNCS:
+        if path in NO_RELEASE:
             continue
         heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.M)}
         left = set()
