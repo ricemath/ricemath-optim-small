@@ -73,6 +73,11 @@ def _page_errs(path, text, fset, ref):
     errs += [f"{path}: banned text {w!r} outside {TECH}" for w in BANNED if w in body]
     if path in NO_RELEASE:
         return errs
+    return errs + _doc_errs(path, text, fset, ref)
+
+
+def _doc_errs(path, text, fset, ref):
+    errs = []
     heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.MULTILINE)}
     left = set()
     for line in re.findall(r"^Not in this language:(.*)$", text, re.MULTILINE):
