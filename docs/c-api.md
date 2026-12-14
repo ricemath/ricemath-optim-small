@@ -907,6 +907,24 @@ After status 3, the best result is written to `out`. After any other error, the 
 
 The tests compare the Rust results with values that a separate program made in 70-digit arithmetic. The C functions give the same bits as the Rust functions: the C tests compare the results of both. The bound for each function is in the function tests, and the comparison fails if an error is larger than its bound. The `float` type has fewer digits than `double`, so its results differ in the last digits. This page does not state one largest error, because the error depends on the function and the problem.
 
+## Prebuilt archives
+
+Prebuilt C archives are on the releases page: https://github.com/ricemath/ricemath-optim-small/releases
+
+Each archive is named `ricemath-optim-small-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds `include/ricemath_optimsmall.h`, the shared library, the static library, and the license files.
+
+Each release has a `SHA256SUMS.txt` file. Put it in the same folder as the archives. Then run `sha256sum -c SHA256SUMS.txt`.
+
 ## Release notes
 
 - Not released. The C library is in this repository only. Its first version has a static and a shared library with a header file. Each function works with `double` and `float` and takes C callbacks. A static library for `no_std` targets is also built.
