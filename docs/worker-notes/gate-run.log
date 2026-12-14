@@ -1612,3 +1612,42 @@ perl/t/21-dist.t syntax OK
 perl/t/lib/Replay.pm syntax OK
 
 == Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/OptimSmall/Error.pm source OK
+perl/lib/Math/RiceMath/OptimSmall/FFI.pm source OK
+perl/lib/Math/RiceMath/OptimSmall.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+--- perl/t/00-dist.t	2026-12-14 16:48:08.994425323 -0600
++++ -	2026-12-14 16:50:31.206449994 -0600
+@@ -72,14 +72,17 @@
+ ok -f $workflow_path, 'CPAN workflow exists';
+ if ( -f $workflow_path ) {
+     open my $workflow, q{<}, $workflow_path or croak "Cannot open $workflow_path: $OS_ERROR";
+-    my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> } // q{};
++    my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
++        // q{};
+     close $workflow or croak "Cannot close $workflow_path: $OS_ERROR";
+     like $workflow_text, qr/tags:\s*\[\s*['"]?v\*['"]?\s*,\s*['"]?perl-v\*['"]?\s*\]/xms,
+         'workflow triggers on v* and perl-v* tags';
+-    like $workflow_text, qr/^\s{2}workflow_dispatch:\s*$/xms, 'workflow supports manual test runs';
++    like $workflow_text, qr/^\s{2}workflow_dispatch:\s*$/xms,  'workflow supports manual test runs';
+     like $workflow_text, qr/^\s{4}environment:\s*cpan\s*$/xms, 'publish uses the cpan environment';
+-    like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms, 'publish checks MetaCPAN duplicates';
+-    my $tag_gate = q{if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))};
++    like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
++        'publish checks MetaCPAN duplicates';
++    my $tag_gate
++        = q{if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))};
+     ok index( $workflow_text, $tag_gate ) >= 0, 'publish is restricted to tag pushes';
+     like $workflow_text, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
+ }
