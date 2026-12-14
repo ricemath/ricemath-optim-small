@@ -20,8 +20,9 @@ ok lives { require Math::RiceMath::OptimSmall; }, "public module loads";
 open my $manifest, q{<}, "$dist/MANIFEST" or croak "Cannot open MANIFEST: $OS_ERROR";
 my @listed = <$manifest>;
 chomp @listed;
-my $generated
-    = qr{\A (?: META [.] (?:yml|json) | MYMETA [.] (?:yml|json) | Makefile (?: [.]old )? | pm_to_blib | blib / .* ) \z}xms;
+my $meta      = qr{(?: MY )? META [.] (?: yml | json )}xms;
+my $build     = qr{Makefile (?: [.]old )? | pm_to_blib | blib/.*}xms;
+my $generated = qr{\A (?: $meta | $build ) \z}xms;
 @listed = sort grep { $_ !~ $generated } @listed;
 close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 my @actual;
