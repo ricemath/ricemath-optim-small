@@ -16,8 +16,9 @@ is [ Math::RiceMath::OptimSmall::FFI::library_names('linux') ],
     ['libricemath_optim_small_capi.so'], 'Linux name';
 
 # Given a path list, when split, then the platform separator is used.
-is [ Math::RiceMath::OptimSmall::FFI::env_dirs( 'a;b', 'MSWin32' ) ], [ 'a', 'b' ], 'Windows separator';
-is [ Math::RiceMath::OptimSmall::FFI::env_dirs( 'a:b', 'linux' ) ],   [ 'a', 'b' ], 'Unix separator';
+is [ Math::RiceMath::OptimSmall::FFI::env_dirs( 'a;b', 'MSWin32' ) ], [ 'a', 'b' ],
+    'Windows separator';
+is [ Math::RiceMath::OptimSmall::FFI::env_dirs( 'a:b', 'linux' ) ], [ 'a', 'b' ], 'Unix separator';
 
 # Given a version, when checked, then it is strict.
 require version;
@@ -42,7 +43,7 @@ if ( !defined $found ) {
 else {
     my $minimum = golden( sub { ( $_[0] - 2 )**2 }, 0, 4 );
     ok abs( $minimum->{x} - 2 ) < 1e-3, 'golden finds 2';
-    ok lm_work_len( 3, 2 ) > 0, 'lm_work_len is positive';
+    ok lm_work_len( 3, 2 ) > 0,         'lm_work_len is positive';
 }
 
 done_testing;

@@ -137,7 +137,7 @@ sub env_dirs {
     my ( $value, $os ) = @_;
     return () if !defined $value || $value eq q{};
     my $separator = ( $os // $OSNAME ) eq 'MSWin32' ? q{;} : q{:};
-    return grep { length } split /\Q$separator\E/xms, $value;
+    return grep {length} split /\Q$separator\E/xms, $value;
 }
 
 sub first_in {
@@ -156,7 +156,7 @@ sub alien_path {
         require Alien::RiceMath;
         Alien::RiceMath->dynamic_libs;
     };
-    my ($alien) = grep { -f } @found;
+    my ($alien) = grep {-f} @found;
     return $alien;
 }
 
@@ -175,7 +175,8 @@ sub find_library {
     $os //= $OSNAME;
     my @names = library_names($os);
     my $root  = dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) );
-    my $fallback = File::Spec->rel2abs( File::Spec->catfile( $root, 'target', 'release', $names[-1] ) );
+    my $fallback
+        = File::Spec->rel2abs( File::Spec->catfile( $root, 'target', 'release', $names[-1] ) );
     my $explicit = $ENV{RICEMATH_OPTIMSMALL_LIB};
     my $variable = 'RICEMATH_OPTIMSMALL_LIB';
     if ( !defined $explicit || $explicit eq q{} ) {
@@ -190,15 +191,15 @@ sub find_library {
         Math::RiceMath::OptimSmall::Error->missing(
             "C library not found: $variable ($explicit); repository default ($fallback); $hint");
     }
-    my @share = map { File::Spec->catdir( $_, 'auto', 'share', 'dist', 'Math-RiceMath-OptimSmall' ) } @INC;
-    my @system = ( env_dirs( $ENV{LD_LIBRARY_PATH}, $os ), env_dirs( $ENV{DYLD_LIBRARY_PATH}, $os ) );
+    my @share
+        = map { File::Spec->catdir( $_, 'auto', 'share', 'dist', 'Math-RiceMath-OptimSmall' ) }
+        @INC;
+    my @system
+        = ( env_dirs( $ENV{LD_LIBRARY_PATH}, $os ), env_dirs( $ENV{DYLD_LIBRARY_PATH}, $os ) );
     push @system, env_dirs( $ENV{PATH}, $os ) if $os eq 'MSWin32';
     push @system, qw(/usr/local/lib /usr/lib /opt/homebrew/lib);
-    my $path = alien_path()
-        // first_in( \@share, \@names )
-        // checklib_path()
-        // first_in( \@system, \@names )
-        // ( -f $fallback ? $fallback : undef );
+    my $path = alien_path() // first_in( \@share, \@names ) // checklib_path()
+        // first_in( \@system, \@names ) // ( -f $fallback ? $fallback : undef );
     return $path if defined $path;
     Math::RiceMath::OptimSmall::Error->missing(
         "C library not found: RICEMATH_OPTIMSMALL_LIB is not set; searched share dir, system paths and repository default ($fallback); $hint"
