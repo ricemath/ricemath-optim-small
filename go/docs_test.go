@@ -120,6 +120,10 @@ func examplePairs(doc, tag string) []examplePair {
 		if !found {
 			return pairs
 		}
+		if strings.HasPrefix(code, "func ") {
+			i = next
+			continue
+		}
 		out, after, ok := fenced(lines, next, "text")
 		if !ok {
 			return pairs
