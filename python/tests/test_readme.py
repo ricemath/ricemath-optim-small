@@ -1,5 +1,6 @@
 """Check the PyPI readme of the Python package: example output, links and text rules."""
 
+import os
 import re
 import subprocess
 import sys
@@ -32,6 +33,7 @@ def test_readme_example_output() -> None:
             [sys.executable, "-"],
             input=code,
             cwd=ROOT,
+            env={**os.environ, "PYTHONPATH": str(ROOT / "python")},
             capture_output=True,
             text=True,
             check=True,
