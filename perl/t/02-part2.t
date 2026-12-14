@@ -5,16 +5,27 @@ use warnings;
 use Test2::V0;
 use Math::RiceMath::OptimSmall qw(golden);
 use English                    qw(-no_match_vars);
+use FindBin                    qw($Bin);
 use Carp                       qw(croak);
+
+# Given a bare CPAN tester, when no C library is installed, then native tests skip.
+sub skip_without_library {
+    return if -e "$Bin/../../.git";
+    return if defined $ENV{RICEMATH_OPTIMSMALL_LIB} || defined $ENV{RICEMATH_OPTIM_SMALL_LIB};
+    return if eval { Math::RiceMath::OptimSmall::FFI::find_library(); };
+    plan( skip_all => 'native C library is not installed' );
+    return;
+}
+skip_without_library();
 
 # Given a missing override, when first called, then both search locations are named.
 {
-    local $ENV{RICEMATH_OPTIM_SMALL_LIB} = '/nonexistent/optim-small-library';
+    local $ENV{RICEMATH_OPTIMSMALL_LIB} = '/nonexistent/optim-small-library';
     my $error = dies {
         golden( sub { return 0; }, -1, 1 );
     };
     isa_ok $error, ['Math::RiceMath::OptimSmall::Error::LibraryNotFound'];
-    like "$error", qr/RICEMATH_OPTIM_SMALL_LIB.*target\/release/xms, 'lookup diagnostics';
+    like "$error", qr/RICEMATH_OPTIMSMALL_LIB.*target\/release/xms, 'lookup diagnostics';
 }
 
 # Given two inputs per precision, when called, then the recorded Rust core bits agree.
@@ -93,7 +104,7 @@ for my $name (qw(golden gradient_fd jacobian_fd)) {
 }
 
 # Given exported names, when POD is checked, then every name is documented.
-open my $pod, q{<}, 'perl/lib/Math/RiceMath/OptimSmall.pm' or croak $OS_ERROR;
+open my $pod, q{<}, "$Bin/../lib/Math/RiceMath/OptimSmall.pm" or croak $OS_ERROR;
 my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$pod> };
 close $pod or croak $OS_ERROR;
 $text =~ s/.*__END__//xms;
