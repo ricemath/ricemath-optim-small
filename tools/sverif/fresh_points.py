@@ -9,6 +9,7 @@ import io
 import math
 import re
 import sys
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -554,7 +555,7 @@ def trace_rows(dtype: type, fo: ModuleType) -> list:
                 points.append(list(v))
                 return list(v)
 
-            with mp.workdps(70) if m.mp else _null():
+            with mp.workdps(70) if m.mp else nullcontext():
                 runner(m, precision, record)
             traces.append(points[:TRACE_LIMIT])
         exact, drift = traces
@@ -568,16 +569,6 @@ def trace_rows(dtype: type, fo: ModuleType) -> list:
                 numbers = [format(float(v), ".17g"), "-", format(bound, ".17g")]
                 rows.append([f"trace_{name}", precision, str(index), str(coord), *numbers])
     return rows
-
-
-class _null:
-    """A context manager that does nothing."""
-
-    def __enter__(self) -> None:
-        """Enter."""
-
-    def __exit__(self, *_: object) -> None:
-        """Leave."""
 
 
 def fixture_inputs(dtype: type) -> set:
@@ -632,6 +623,7 @@ def main() -> None:
         with mp.workdps(100):
             rows.extend(supplemental(dtype, fo))
             rows.extend(optimizer_sweeps(dtype, fo))
+            rows.extend(trace_rows(dtype, fo))
         for raw in (1e-30, 1e30) if dtype is np.float32 else (1e-200, 1e200):
             p, q = float(dtype(raw)), float(dtype(raw / 2))
             with mp.workdps(70):
