@@ -632,7 +632,7 @@ mod readme_examples {
 
         // Jacobian of the line fit above: one row (t, 1) for each of the four measurements.
         let jacobian = [0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0];
-        let cost = 0.0225;
+        let cost = 0.009;
         let mut cov = [0.0; 4];
         let mut work = [0.0; 6];
         covariance(&jacobian, 4, 2, cost, &mut cov, &mut work)?;

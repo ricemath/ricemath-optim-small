@@ -666,7 +666,7 @@ use ricemath_optim_small::{Error, covariance};
 
 // Jacobian of the line fit above: one row (t, 1) for each of the four measurements.
 let jacobian = [0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0];
-let cost = 0.0225;
+let cost = 0.009;
 let mut cov = [0.0; 4];
 let mut work = [0.0; 6];
 covariance(&jacobian, 4, 2, cost, &mut cov, &mut work)?;
@@ -677,7 +677,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-var(a) = 0.00450, var(b) = 0.01575, cov(a, b) = -0.00675
+var(a) = 0.00180, var(b) = 0.00630, cov(a, b) = -0.00270
 ```
 
 - **Method:** Linearized covariance `s²(JᵀJ)⁻¹` with `s² = 2 cost / (m - n)`, found with a Cholesky factor.
