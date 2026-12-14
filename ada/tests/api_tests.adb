@@ -18,6 +18,16 @@ is
          procedure Equal (Actual, Expected : String);
          procedure Equal_Real (Actual, Expected : Real);
          procedure Check_Special (Not_Number, Positive_Infinity : Real);
+         procedure Equal_Value (Value : Real; Expected : String);
+
+         procedure Equal_Value (Value : Real; Expected : String) is
+         begin
+            Equal
+              (Display ((Iteration_Limit, 0, 0, 0.0, Value, 0, Count'Last)),
+               "limit reached after 0 iterations and 4294967295 evaluations, "
+               & "best value "
+               & Expected);
+         end Equal_Value;
 
          procedure Equal_Real (Actual, Expected : Real) is
          begin
@@ -49,6 +59,16 @@ is
          AUnit.Assertions.Assert
            (Mantissa_Digits = Real'Machine_Mantissa, "mantissa");
          Check_Special (NaN, Infinity);
+         --  Given extreme and signed values, retain Rust display spelling.
+         Equal_Value (0.0, "0");
+         Equal_Value (-0.0, "-0");
+         Equal_Value (-1.25, "-1.25");
+         Equal_Value (1.0E20, "100000000000000000000");
+         Equal_Value (1.0E-10, "0.0000000001");
+         Equal_Value (NaN, "NaN");
+         Equal_Value (Infinity, "inf");
+         Equal_Value (-Infinity, "-inf");
+         Equal (Display ((Invalid_Input, 0, 0, "", "")), "invalid input : ");
          --  Given each Rust error, display the same text.
          Equal
            (Display ((Invalid_Input, 1, 14, "a", "must be finite")),
