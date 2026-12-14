@@ -5,3 +5,4 @@ I will run focused checks and the project gate before handing over.
 The AUnit harness failed before the implementation existed. Added generic records and IEEE constants; strict build now exposes style issues, which I am resolving before gate integration.
 Strict compilation caught deferred-constant elaboration and constant-test warnings. Moved IEEE representation conversion into a generic function; rebuilding the AUnit harness now.
 AUnit now passes for Float and Long_Float, and silver proof passes. Added all five optional gate steps and regression checks for missing tools, failures, and Cargo/Alire version agreement.
+Full gate is running. Added text cases for signed zero, infinities, NaN, fixed decimal notation, empty input names, maximum counts, and the largest finite values.

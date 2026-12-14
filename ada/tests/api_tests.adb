@@ -65,6 +65,11 @@ is
          Equal_Value (-1.25, "-1.25");
          Equal_Value (1.0E20, "100000000000000000000");
          Equal_Value (1.0E-10, "0.0000000001");
+         Equal_Value
+           (Max,
+            (if Real'Size = 32
+             then "34028235" & String'(1 .. 31 => '0')
+             else "17976931348623157" & String'(1 .. 292 => '0')));
          Equal_Value (NaN, "NaN");
          Equal_Value (Infinity, "inf");
          Equal_Value (-Infinity, "-inf");
