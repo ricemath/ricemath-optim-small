@@ -9,14 +9,11 @@ use FindBin qw($Bin);
 use Carp    qw(croak);
 
 # Given a bare CPAN tester, when no C library is installed, then native tests skip.
-sub skip_without_library {
-    return if -e "$Bin/../../.git";
-    return if defined $ENV{RICEMATH_OPTIMSMALL_LIB} || defined $ENV{RICEMATH_OPTIM_SMALL_LIB};
-    return if eval { Math::RiceMath::OptimSmall::FFI::find_library(); };
-    plan( skip_all => 'native C library is not installed' );
-    return;
-}
-skip_without_library();
+plan( skip_all => 'native C library is not installed' )
+    if !-e "$Bin/../../.git"
+    && !defined $ENV{RICEMATH_OPTIMSMALL_LIB}
+    && !defined $ENV{RICEMATH_OPTIM_SMALL_LIB}
+    && !eval { Math::RiceMath::OptimSmall::FFI::find_library(); };
 
 # Given two inputs per precision, when each function runs, then the Rust core bits agree.
 # The bits in __DATA__ were recorded from one run of direct Rust core calls (both precisions).
