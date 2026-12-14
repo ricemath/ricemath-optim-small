@@ -1,2 +1,3 @@
 Fix staticcheck U1000: func untab unused in go/docs_test.go:81. Plan: remove or use it; run gate.
 - 2026-12-14T10:11:15Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-2f6f515ffbaa4bf6a91f46529fef2dc5.md.
+- 2026-12-14T10:12:16Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-2f6f515ffbaa4bf6a91f46529fef2dc5.md.
