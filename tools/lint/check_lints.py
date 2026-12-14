@@ -8,8 +8,8 @@ R2 tools/lint/clippy.toml, ruff.toml, clang-tidy.yaml and .cargo/config.toml equ
    equal the standard (json).
 R3 no `allow(` lint attribute (also in cfg_attr) in .rs files; each `expect(` attribute has
    `reason = "`; in .py files a noqa comment is allowed only in python/tests/test_replay.py,
-   at most three, each exactly `# noqa: S603, S607` on a `subprocess.run(` line, with a
-   `# reason: <text>` comment on the line above.
+   at most three, each with the S603 and S607 codes only on a `subprocess.run(` line, and
+   a `# reason: <text>` comment on the line above.
 R4 per file, the lint names in `#[expect(..)]` / `#![expect(..)]` (before `reason`) plus each
    NOLINT, NOLINTNEXTLINE, cppcheck-suppress and `//nolint:` marker, counted, equal
    tools/lint/baseline.txt (`<path> <count>` lines).
@@ -117,7 +117,7 @@ ALLOW = re.compile(r"#!?\[\s*(?:allow\s*\(|cfg_attr\s*\([^\]]*\ballow\s*\()")
 MARKERS = re.compile(r"NOLINTNEXTLINE|NOLINT|cppcheck-suppress|//nolint:")
 NOQA = "# " + "noqa"
 NOQA_FILE = "python/tests/test_replay.py"
-NOQA_CODES = "# noqa: S603, S607"
+NOQA_CODES = NOQA + ": S603, S607"
 NOQA_MAX = 3
 REASON = "# reason: "
 
@@ -340,7 +340,7 @@ def main() -> None:
     if faults:
         sys.exit(1)
     if total is None:
-        print("lint standard v1: self-test ok (3 planted faults found)")
+        print("lint standard v1: self-test ok (5 planted faults found)")
     else:
         print(f"lint standard v1: ok, {total} baseline exceptions")
 
