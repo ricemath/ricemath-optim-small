@@ -1,4 +1,6 @@
-# Excel XLL
+# OPTIMSMALL XLL add-in, for Excel
+
+This page holds the install and technical text of the XLL route. The main page, with every function in plain words, is [the Excel page](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md). Choose the XLL if you use 64-bit Excel for Windows and want no web server; otherwise use the Office add-in on the main page.
 
 ## Status
 
