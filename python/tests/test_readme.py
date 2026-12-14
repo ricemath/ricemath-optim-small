@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "python" / "README.md"
 STUBS = ROOT / "python" / "pyrmathoptimsmall" / "__init__.pyi"
-EXAMPLE = re.compile(r"```python\n(.+?)\n```\n\nOutput:\n\n```text\n(.*?)\n```", re.DOTALL)
+EXAMPLE = re.compile(r"```python\n((?:(?!```).)+?)\n```\n\nOutput:\n\n```text\n(.*?)\n```", re.DOTALL)
 
 
 def examples(document: str) -> list[tuple[str, str]]:
