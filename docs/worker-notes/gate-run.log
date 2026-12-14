@@ -1473,3 +1473,97 @@ all doctests ran in 0.99s; merged doctests compilation took 0.92s
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/optim-small	4.483s
+ok  	ricemath.com/optim-small/cgo	1.196s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/optim-small	0.008s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/optim-small/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkPowellWorkLenGo-88     	       1	      1767 ns/op
+BenchmarkPowellWorkLenCgo-88    	       1	     17348 ns/op
+BenchmarkGoldenGo-88            	       1	      8514 ns/op
+BenchmarkGoldenCgo-88           	       1	     63926 ns/op
+PASS
+ok  	ricemath.com/optim-small/cgo	0.051s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/optim-small	1.885s
+?   	ricemath.com/optim-small/cgo	[no test files]
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.15s
+
+== C library: C99 smoke test
+265 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.10s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example of the user page docs/c-api.md, output as in the page
+check_page: 17 examples ok
+
+== WebAssembly: build the module
+    Finished `release` profile [optimized] target(s) in 0.10s
+
+== WebAssembly: npm page wasm/js/README.md, its example and links
+TAP version 13
+#     Finished `release` profile [optimized] target(s) in 0.02s
+# Subtest: Given the npm page, then its sections are in the order of the list
+ok 1 - Given the npm page, then its sections are in the order of the list
+  ---
+  duration_ms: 3.323707
+  type: 'test'
+  ...
+# Subtest: Given the npm page, then every link starts with https:// and no line names the old repository
+ok 2 - Given the npm page, then every link starts with https:// and no line names the old repository
+  ---
+  duration_ms: 5.160425
+  type: 'test'
+  ...
+# Subtest: Given a line with a relative link or the old repository name, then the check names the line
+ok 3 - Given a line with a relative link or the old repository name, then the check names the line
+  ---
+  duration_ms: 0.546528
+  type: 'test'
+  ...
+# Subtest: Given the installed package, when the Node example and every function example run, then each prints the text of the page
+ok 4 - Given the installed package, when the Node example and every function example run, then each prints the text of the page
+  ---
+  duration_ms: 9696.907396
+  type: 'test'
+  ...
+# Subtest: Given the public functions of the Rust crate, then each has a section in the page
+ok 5 - Given the public functions of the Rust crate, then each has a section in the page
+  ---
+  duration_ms: 1.389082
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9845.250849
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+18 files already formatted
+
+== Python: pyo3 module python/pyo3 (fmt, clippy with the copied lints, test, build)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
