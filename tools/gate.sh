@@ -399,6 +399,9 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "C library: every example of the user page docs/c-api.md, output as in the page"
+sh capi/tests/check_page.sh docs/c-api.md target/release/libricemath_optim_small_capi.a target/capi/page
+
 step "WebAssembly: build the module"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-optim-small-wasm
 

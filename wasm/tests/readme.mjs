@@ -16,15 +16,16 @@ const readme = await readFile(join(pkgDir, 'README.md'), 'utf8');
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 
 const HEADINGS = [
-  '# @ricemath/optim-small',
+  '# @ricemath/optim-small, for JavaScript and TypeScript',
   '## Install',
-  '## Example (Node)',
-  '## Example (browser)',
+  '## Quick start',
   '## Functions',
   '## Errors',
-  '## Numbers and accuracy',
-  '## Documentation',
-  '## Licence',
+  '## Number types',
+  '## Accuracy',
+  '## Release notes',
+  '## Help',
+  '## Technical notes',
 ];
 
 /** Heading lines of levels 1 and 2, outside code blocks. @param {string} text */
@@ -40,7 +41,7 @@ const headings = (text) => {
 const badLines = (text) => text.split('\n').flatMap((line, i) => {
   const targets = [...line.matchAll(/\]\(\s*([^)]*)\)|^\s*\[[^\]]+\]:\s*(\S+)|(?:href|src)="([^"]*)"|(http:\/\/\S+)/g)]
     .map((match) => match[1] ?? match[2] ?? match[3] ?? match[4] ?? '');
-  const found = targets.filter((target) => !target.startsWith('https://')).map((target) => `bad link "${target}"`);
+  const found = targets.filter((target) => !target.startsWith('https://') && !target.startsWith('#')).map((target) => `bad link "${target}"`);
   if (line.includes('ricemath-optim-small-rust')) found.push('old repository name');
   return found.map((what) => `line ${String(i + 1)}: ${what}: ${line}`);
 });
@@ -61,23 +62,48 @@ test('Given a line with a relative link or the old repository name, then the che
   ]);
 });
 
-test('Given the installed package, when the first Node example runs, then it prints the commented output', async () => {
-  const section = readme.split('\n## Example (Node)\n')[1]?.split('\n## ')[0] ?? '';
-  const code = /^```js\n([\s\S]*?)^```$/m.exec(section)?.[1];
-  assert.ok(code, 'no js code block under "## Example (Node)"');
-  const expected = [...code.matchAll(/\/\/ prints: (.*)$/gm)].map((match) => match[1]);
-  assert.ok(expected.length > 0, 'the example has no "// prints:" comment');
-
+/** Builds the package, installs the tarball offline in a temporary folder and calls body(folder). @param {(tmp: string) => Promise<void>} body */
+const withInstalled = async (body) => {
   run('bash', [join(root, 'wasm', 'build-npm.sh')], root);
   const tmp = await mkdtemp(join(tmpdir(), 'optim-small-readme-'));
   try {
     const [info] = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', tmp], pkgDir));
     await writeFile(join(tmp, 'package.json'), '{"name":"readme-check","private":true}\n');
     run('npm', ['install', '--offline', '--no-audit', '--no-fund', '--no-package-lock', join(tmp, info.filename)], tmp);
-    await writeFile(join(tmp, 'example.mjs'), code);
-    const actual = run(process.execPath, ['example.mjs'], tmp).trimEnd().split('\n');
-    assert.deepEqual(actual, expected);
+    await body(tmp);
   } finally {
     await rm(tmp, { recursive: true, force: true });
+  }
+};
+
+test('Given the installed package, when the Node example and every function example run, then each prints the text of the page', async () => {
+  const section = readme.split('\n### Node\n')[1]?.split('\n### ')[0] ?? '';
+  const code = /^```js\n([\s\S]*?)^```$/m.exec(section)?.[1];
+  assert.ok(code, 'no js code block under "### Node"');
+  const expected = [...code.matchAll(/\/\/ prints: (.*)$/gm)].map((match) => match[1]);
+  assert.ok(expected.length > 0, 'the example has no "// prints:" comment');
+  // Each function section has a js block followed by a text block: its real printed result.
+  const prelude = "import { load, OptimSmallError } from '@ricemath/optim-small';\nconst m = await load();\n";
+  const cases = [...readme.matchAll(/^### `(\w+)`\n[\s\S]*?^```js\n([\s\S]*?)^```\n\n^```text\n([\s\S]*?)^```$/gm)]
+    .map((match) => ({ name: match[1], source: match[2], shown: match[3].trimEnd() }));
+  assert.ok(cases.length >= 15, `only ${String(cases.length)} function examples`);
+  await withInstalled(async (tmp) => {
+    await writeFile(join(tmp, 'example.mjs'), code);
+    assert.deepEqual(run(process.execPath, ['example.mjs'], tmp).trimEnd().split('\n'), expected);
+    for (const { name, source, shown } of cases) {
+      await writeFile(join(tmp, `case-${name}.mjs`), prelude + source);
+      assert.equal(run(process.execPath, [`case-${name}.mjs`], tmp).trimEnd(), shown, name);
+    }
+  });
+});
+
+test('Given the public functions of the Rust crate, then each has a section in the page', () => {
+  const names = ['bracketMin', 'golden', 'brentMin', 'nelderMead', 'nelderMeadWorkLen', 'powell', 'powellWorkLen',
+    'levenbergMarquardt', 'levenbergMarquardtFd', 'lmWorkLen', 'covariance', 'gradientFd', 'jacobianFd', 'choleskyFactor', 'choleskySolve'];
+  for (const name of names) {
+    const body = readme.split(`\n### \`${name}\`\n`)[1]?.split('\n### ')[0] ?? '';
+    for (const label of ['**In plain words:**', '- **Call:**', '- **Inputs:**', '- **Result:**', '- **Errors:**', '- **Example:**', '- **Method:**']) {
+      assert.ok(body.includes(label), `${name} has no ${label}`);
+    }
   }
 });
