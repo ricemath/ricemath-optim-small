@@ -217,10 +217,15 @@ func TestPerlPageShowsTheSameResults(t *testing.T) {
 	}
 }
 
+// withoutCode removes the fenced code blocks of a page.
+func withoutCode(text string) string {
+	return regexp.MustCompile("(?s)\n *```.*?\n *```").ReplaceAllString(text, "")
+}
+
 func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
 	link := regexp.MustCompile(`\]\(([^)]*)\)`)
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		for _, m := range link.FindAllStringSubmatch(readLocal(t, name), -1) {
+		for _, m := range link.FindAllStringSubmatch(withoutCode(readLocal(t, name)), -1) {
 			file, _, _ := strings.Cut(m[1], "#")
 			if file == "" || strings.HasPrefix(file, "https://") {
 				continue
