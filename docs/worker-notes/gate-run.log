@@ -1583,3 +1583,32 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 ........................................................................ [ 89%]
 ...............s..........                                               [100%]
 239 passed, 3 skipped in 13.59s
+
+== Python: maturin wheel (pyo3 module and ctypes layer), fresh venv, import and replay
+    Finished `release` profile [optimized] target(s) in 0.03s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathoptimsmall/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathoptimsmall-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
+..................                                                       [100%]
+18 passed in 2.15s
+wheel target/wheels/pyrmathoptimsmall-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl: pyo3 module and ctypes layer installed and replayed
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/OptimSmall/Error.pm syntax OK
+perl/lib/Math/RiceMath/OptimSmall/FFI.pm syntax OK
+perl/lib/Math/RiceMath/OptimSmall.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
