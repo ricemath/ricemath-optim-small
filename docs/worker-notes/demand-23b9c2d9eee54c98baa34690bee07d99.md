@@ -1,2 +1,3 @@
 Plan: add pathspec exclusion for milestone records to OLD_PREFIX git grep in tools/gate.sh, then run gate.
 Replaced ':!docs/planning/' with ':!docs/planning/milestone_*.md' in gate old-name grep; running gate.
+- 2026-12-14T18:03:28Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-23b9c2d9eee54c98baa34690bee07d99.md, tools/gate.sh.
