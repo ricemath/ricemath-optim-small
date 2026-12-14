@@ -1,4 +1,4 @@
-+RNo_Goto_Statements
-+RNo_Abort_Statements
++RRestrictions:No_Goto_Statements
++RRestrictions:No_Abort_Statements
 +RRecursive_Subprograms
 +RMetrics_Cyclomatic_Complexity:20
