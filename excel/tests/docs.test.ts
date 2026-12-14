@@ -80,19 +80,36 @@ await test("Given the guide, when inspected, then every id and required section 
     readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string }[] };
   for (const fn of metadata.functions) {
-    assert.ok(text.includes(`| \x60OPTIMSMALL.${fn.id}\x60 |`), `missing function ${fn.id}`);
+    assert.ok(text.includes(`\n### \x60${fn.id}\x60\n`), `missing function ${fn.id}`);
   }
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(text.includes(`\n## ${section}\n`), `missing section ${section}`);
   }
-  assert.match(text, /Owner steps/);
+  assert.match(text, /owner steps/);
   assert.doesNotMatch(text, /TODO/);
+});
+
+await test("Given each function section, when its example is read, then the line is in the checked output", (): void => {
+  const text = readFileSync(document, "utf8");
+  const output = block(text, "text", marker).text.split("\n");
+  let found = 0;
+  for (const section of text.split("\n### ").slice(1)) {
+    const part = /\*\*Example:\*\* the formula[^`]*```text\n([^`]*)```/.exec(section);
+    if (!part?.[1]) continue;
+    for (const line of part[1].trimEnd().split("\n")) {
+      assert.ok(output.includes(line), `example line not in the output block: ${line}`);
+      found++;
+    }
+  }
+  assert.ok(found >= 5, "function sections must hold the checked example lines");
 });
