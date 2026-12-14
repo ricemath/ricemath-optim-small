@@ -451,6 +451,135 @@ def optimizer_sweeps(dtype: type, fo: ModuleType) -> list:
     return rows
 
 
+TRACE_LIMIT = 48
+
+
+def trace_scalar_f(regime: int, m: object) -> Callable:
+    """Return the 1-D trace objective of a regime in the number type m."""
+    c = m.c
+    center = c(0.37109375) + c(regime) * c(0.21875)
+
+    def scalar(z: object) -> object:
+        d = z - center
+        if regime == 1:
+            return c(3.0) + d * d + d * d * d * d / c(8.0)
+        return d * d + c(regime * 8.0)
+
+    return scalar
+
+
+def trace_problems(mirror: ModuleType) -> list:
+    """Return (name, runner) pairs; runner(m, o, record) runs one mirror method and records."""
+    tol = {"f64": 1e-7, "f32": 1e-4}
+
+    def golden_like(method: str, regime: int) -> Callable:
+        def run(m: object, precision: str, record: Callable) -> None:
+            f = trace_scalar_f(regime, m)
+            center = m.c(0.37109375) + m.c(regime) * m.c(0.21875)
+            lo, hi = center - m.c(2.0), center + m.c(2.0)
+            if regime == 1:
+                lo, hi = hi, lo
+            o = mirror.Opts(tol[precision], tol[precision], 0.0, 0.0)
+            getattr(mirror, method)(lambda z: f(record([z])[0]), lo, hi, o, m)
+
+        return run
+
+    def bracket(regime: int) -> Callable:
+        def run(m: object, precision: str, record: Callable) -> None:
+            c = m.c
+            top = c(0.37109375) + c(9.0)
+
+            def f(z: object) -> object:
+                d = z - top
+                return d * d + c(8.0)
+
+            a, b = c(0.37109375), c(0.87109375)
+            if regime == 1:
+                a, b = b, a
+            o = mirror.Opts(tol[precision], tol[precision], 0.0, 0.0)
+            mirror.bracket_min(lambda z: f(record([z])[0]), a, b, o, m)
+
+        return run
+
+    def simplex(m: object, precision: str, record: Callable) -> None:
+        c = m.c
+
+        def f(v: list) -> object:
+            x, y = record(v)
+            a, b = c(1.0) - x, y - x * x
+            return a * a + c(100.0) * (b * b)
+
+        o = mirror.Opts(tol[precision], tol[precision], tol[precision], tol[precision])
+        mirror.nelder_mead(f, [c(-1.2), c(1.0)], o, m)
+
+    def lm(m: object, precision: str, record: Callable) -> None:
+        c = m.c
+
+        def res(v: list) -> list:
+            x, y = record(v)
+            return [c(10.0) * (y - x * x), c(1.0) - x]
+
+        def jac(v: list) -> list:
+            return [c(-20.0) * v[0], c(10.0), c(-1.0), c(0.0)]
+
+        o = mirror.Opts(tol[precision], tol[precision], 0.0, 0.0)
+        mirror.levenberg_marquardt(res, jac, [c(-1.2), c(1.0)], o, m)
+
+    return [
+        *((f"golden_{r}", golden_like("golden", r)) for r in (0, 1)),
+        *((f"brent_min_{r}", golden_like("brent_min", r)) for r in (0, 1)),
+        *((f"bracket_min_{r}", bracket(r)) for r in (0, 1)),
+        ("nelder_mead_0", simplex),
+        ("levenberg_marquardt_0", lm),
+    ]
+
+
+def trace_rows(dtype: type, fo: ModuleType) -> list:
+    """Trace every callback point of the mirror in exact arithmetic (70 digits) and in the type.
+
+    The row is trace_<method>_<problem>, precision, call index, coordinate, exact point, "-",
+    bound. The bound is from the spacing of the type and the drift of the mirror in the type.
+    """
+    mp, np = fo.mp, fo.np
+    mirror = importlib.import_module("mirror")
+    precision = "f64" if dtype is np.float64 else "f32"
+    eps = float(np.finfo(dtype).eps)
+    rows = []
+    for name, runner in trace_problems(mirror):
+        traces = []
+        for m in (fo.Num(None, dtype), fo.Num(dtype)):
+            points: list = []
+
+            def record(v: list, points: list = points) -> list:
+                points.append(list(v))
+                return list(v)
+
+            with mp.workdps(70) if m.mp else _null():
+                runner(m, precision, record)
+            traces.append(points[:TRACE_LIMIT])
+        exact, drift = traces
+        assert len(exact) == len(drift) > 3, (name, len(exact), len(drift))
+        for index, (point, other) in enumerate(zip(exact, drift, strict=True)):
+            for coord, (v, w) in enumerate(zip(point, other, strict=True)):
+                scale = max(1.0, abs(float(v)))
+                unit = 16 * eps * scale * (index + 2)
+                ratio = abs(float(w) - float(v)) / unit
+                bound = unit * 2.0 ** math.ceil(math.log2(max(1.0, 4.0 * ratio)))
+                numbers = [format(float(v), ".17g"), "-", format(bound, ".17g")]
+                rows.append([f"trace_{name}", precision, str(index), str(coord), *numbers])
+    return rows
+
+
+class _null:
+    """A context manager that does nothing."""
+
+    def __enter__(self) -> None:
+        """Enter."""
+
+    def __exit__(self, *_: object) -> None:
+        """Leave."""
+
+
 def fixture_inputs(dtype: type) -> set:
     """Collect rounded scalar and coordinate inputs from both protected fixtures."""
     used = set()
