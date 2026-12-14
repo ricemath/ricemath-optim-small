@@ -81,9 +81,10 @@ if ( -f $workflow_path ) {
     like $workflow_text, qr/^\s{4}environment:\s*cpan\s*$/xms, 'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
         'publish checks MetaCPAN duplicates';
-    my $tag_gate
-        = q{if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))};
-    ok index( $workflow_text, $tag_gate ) >= 0, 'publish is restricted to tag pushes';
+    my $tag_gate = $workflow_text =~ /\bif:\s*github[.]event_name\s*==\s*['"]?push['"]?/xms
+        && $workflow_text =~ /startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)/xms
+        && $workflow_text =~ /startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
+    ok $tag_gate, 'publish is restricted to v* and perl-v* tag pushes';
     like $workflow_text, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
 }
 
