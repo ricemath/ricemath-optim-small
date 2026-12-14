@@ -1,15 +1,946 @@
-# C library
+# ricemath_optimsmall, for C
 
-`capi/` is a thin C layer over the Rust crate, with no formula of its own.
-Results preserve the bits of the corresponding Rust result. The library has no
-shared mutable state and is not published. It provides static and shared libraries.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-## Build and link
+This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
+You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
+Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
+Example: you measure how fast a cup of tea cools, at ten times. You want the cooling rate that matches your ten readings best. You give the library a rule that shows how far a guess is from the readings. The library returns the best rate and tells you how sure it is.
+The library is small. It does not use extra memory by itself, so it also runs on small devices.
 
-From the checkout root, build the host libraries:
+This page is for the C library of `ricemath-optim-small`. It is a thin C layer over the Rust crate. It has no formula of its own. It gives a static library and a shared library, and one header file, `ricemath_optimsmall.h`. The header also works in C++, because it has `extern "C"` guards.
+
+## Install
+
+The C library is in this repository only. It is in no package registry. Build it from a checkout. You need a Rust toolchain (`cargo`) and a C99 compiler.
 
 ```sh
 cargo build --release -p ricemath-optim-small-capi
+```
+
+This command makes `target/release/libricemath_optim_small_capi.a` (static) and the shared library in the same folder.
+
+- Supported: C99 compilers on Linux. The same build also makes a `no_std` static library for small devices (see Technical notes).
+- The header is `capi/include/ricemath_optimsmall.h`. Use the include line `#include "ricemath_optimsmall.h"`.
+
+Link a program with the static library:
+
+```sh
+cc -std=c99 -I capi/include prog.c target/release/libricemath_optim_small_capi.a -ldl -lpthread -lm -o prog
+./prog
+```
+
+Or link it with the shared library:
+
+```sh
+cc -std=c99 -I capi/include prog.c -L target/release -lricemath_optim_small_capi -lm -o prog
+LD_LIBRARY_PATH=target/release ./prog
+```
+
+## Quick start
+
+This program finds the lowest point of the curve (x - 1)^2 + 2 between -4 and 5.
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double curve(double x, void *ctx) {
+    (void)ctx;
+    return (x - 1) * (x - 1) + 2;
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_scalar r;
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_brent_min(curve, NULL, -4, 5, &options, &r, NULL);
+    printf("status %d x %.6f value %.6f\n", (int)status, r.x, r.value);
+    return status;
+}
+```
+
+```text
+status 0 x 1.000000 value 2.000000
+```
+
+This program shows an error. The matrix is not positive definite, so the factorization fails. The `detail` struct tells which column failed.
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    double a[4] = {1, 2, 2, 1};
+    rm_optimsmall_error_detail detail;
+    int32_t status = rm_optimsmall_cholesky_factor(a, 4, 2, &detail);
+    printf("status %d kind %s column %llu\n", (int)status, rm_optimsmall_error_kind_name(status),
+           (unsigned long long)detail.index);
+    return 0;
+}
+```
+
+```text
+status 4 kind not_positive_definite column 1
+```
+
+## Functions
+
+Each function name has the prefix `rm_optimsmall_`. A function with the suffix `_f32` uses `float` instead of `double`. The three work-length functions have one form for both precisions.
+
+- Arguments follow the order of the Rust function. The context pointer `ctx` follows the callbacks. Each slice is a pointer and then its length `<name>_len`. Then come `out` (or `out_evaluations`) and `detail`.
+- Every function that can fail returns an `int32_t` status. 0 is success. `detail` is the last argument. It may be NULL.
+- Lengths are `size_t` counts of elements, not bytes. Counts in results are `uint32_t`.
+- Memory: the caller owns all memory. The library allocates nothing. It keeps no pointer after the call. Strings from `rm_optimsmall_error_kind_name` and `rm_optimsmall_version` are static: do not free them.
+- NULL: `ctx` and `detail` may be NULL. Every other pointer must not be NULL, also a slice of length 0. A NULL gives status kind 5.
+- The caller must give valid, aligned, writable memory for the stated lengths. Output slices and structs must not overlap each other or `detail`. The library does not check this.
+
+Callbacks:
+
+| Type | Contract |
+|---|---|
+| `rm_optimsmall_fn1` | `double f(double x, void *ctx)`: returns the objective at `x`. |
+| `rm_optimsmall_fn_n` | `double f(const double *x, size_t n, void *ctx)`: returns the objective at the `n` values of `x`. |
+| `rm_optimsmall_fn_vec` | `void f(const double *x, size_t n, double *out, size_t out_len, void *ctx)`: fills every element of `out[0..out_len]` with residuals, or with a Jacobian in row-major order (`m * n` entries). |
+
+Each type has an `_f32` form. A callback runs on the calling thread. It must not unwind, throw across the boundary, or keep the pointers. `ctx` is passed unchanged.
+
+Options. Make the `rm_optimsmall_options` struct with `rm_optimsmall_options_default(&options, detail)`, and then change a field.
+
+| Field | Type | Default | Meaning and limits |
+|---|---|---|---|
+| `xtol_abs` | `double` | square root of epsilon | Stop when the step is smaller than this, in the units of the input. At least 0, finite. |
+| `xtol_rel` | `double` | square root of epsilon | Same, relative to the input. No unit. |
+| `ftol_abs` | `double` | epsilon | Stop when the objective changes less than this, in the units of the objective. |
+| `ftol_rel` | `double` | epsilon | Same, relative. No unit. |
+| `gtol` | `double` | 0 | Stop when the gradient is smaller than this. |
+| `max_iter` | `uint32_t` | 10000 | Number of rounds. At least 1. |
+| `max_evals` | `uint32_t` | 100000 | Number of calls of your rule. At least 1. |
+
+The cost of a least-squares fit is half the sum of the squared residuals. Matrices are row-major.
+
+The index below links to the sections. Each section has the declaration in `Call`.
+
+- [`bracket_min`](#bracket_min)
+- [`golden`](#golden)
+- [`brent_min`](#brent_min)
+- [`nelder_mead`](#nelder_mead)
+- [`nelder_mead_work_len`](#nelder_mead_work_len)
+- [`powell`](#powell)
+- [`powell_work_len`](#powell_work_len)
+- [`levenberg_marquardt`](#levenberg_marquardt)
+- [`levenberg_marquardt_fd`](#levenberg_marquardt_fd)
+- [`lm_work_len`](#lm_work_len)
+- [`covariance`](#covariance)
+- [`gradient_fd`](#gradient_fd)
+- [`jacobian_fd`](#jacobian_fd)
+- [`cholesky_factor`](#cholesky_factor)
+- [`cholesky_solve`](#cholesky_solve)
+
+These functions work in the same way as the ones above. Their declarations are in the header. `n = x_len` for the functions with a slice `x`.
+
+| Function | Arguments before `detail` | Purpose |
+|---|---|---|
+| `nelder_mead_bounded`, `powell_bounded` | `f, ctx, x, lower, upper, options, work, out` | Minimize without slopes, inside bounds. |
+| `levenberg_marquardt_weighted` | `residual, jacobian, ctx, weights, x, m, options, work, out` | Fit weighted least squares. |
+| `levenberg_marquardt_robust` | `residual, jacobian, ctx, loss, f_scale, x, m, options, work, out` | Fit with a robust loss: 0 linear, 1 soft L1, 2 Huber, 3 Cauchy, 4 arctan. |
+| `lm_robust_work_len` | `m, n` | Work length of the robust fit. |
+| `covariance_unscaled` | `jac, m, n, cov, work` | Covariance with unit cost. Work `n*n + n`. |
+| `standard_errors`, `correlation` | `cov, n, se` or `corr` | Standard errors or the correlation matrix. |
+| `gradient_richardson`, `derivative_richardson`, `hessian_fd` | `f, ctx, x, out, out_evaluations` | Better slopes by Richardson extrapolation, and the Hessian. |
+| `cholesky_logdet`, `cholesky_inverse`, `cholesky_rank1_update` | `l, n, out` or `v` | Log determinant, inverse and update from the factor. |
+| `error_kind`, `error_kind_name`, `version` | `status` or none | Read a status, and the library version. |
+
+### `bracket_min`
+
+**In plain words:** Finds an interval that surely holds a valley, when you only know two start points. Use it before `golden` or `brent_min` when you do not know where to search.
+
+- **Call:** `int32_t rm_optimsmall_bracket_min(rm_optimsmall_fn1 f, void * ctx, double a, double b, const rm_optimsmall_options * options, rm_optimsmall_bracket * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_optimsmall_fn1` | your units | Your rule. | Not NULL. Must return a finite number at the start points. |
+| `ctx` | `void *` | none | Passed to `f` unchanged. | May be NULL. |
+| `a` | `double` | your units | First start point. | Finite. Not equal to `b`. |
+| `b` | `double` | your units | Second start point. | Finite. Not equal to `a`. |
+| `options` | `const rm_optimsmall_options *` | see Options | The search settings. | Not NULL. |
+| `out` | `rm_optimsmall_bracket *` | none | The result. | Not NULL. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `out`: three points `a`, `b`, `c` (your units), their values `fa`, `fb`, `fc` and `evaluations`. The value `fb` is not above `fa` and `fc`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `a` or `b` is not finite, `a` equals `b`, or an option is not valid. `detail.field` names it. Correct that argument.
+  - Kind 2 `non_finite_value`: `f(a)` is not finite. Make the rule return a finite number.
+  - Kind 3 `iteration_limit`: the search used all `max_evals` calls. `out->b`, `out->fb` and `out->evaluations` hold the best point; the other fields are NaN. Raise the limit.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double curve(double x, void *ctx) {
+    (void)ctx;
+    return (x - 1) * (x - 1) + 2;
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_bracket r;
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_bracket_min(curve, NULL, 5, 4, &options, &r, NULL);
+    printf("%d %.6f %.6f %.6f %u\n", (int)status, r.a, r.b, r.c, (unsigned)r.evaluations);
+    return 0;
+}
+```
+
+```text
+0 2.381966 -0.236068 -4.472136 5
+```
+
+- **Method:** It walks downhill with steps that grow by the golden ratio, until the curve goes up again.
+- **Single precision:** `rm_optimsmall_bracket_min_f32` takes `float` and `rm_optimsmall_bracket_f32`.
+
+### `golden`
+
+**In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
+
+- **Call:** `int32_t rm_optimsmall_golden(rm_optimsmall_fn1 f, void * ctx, double a, double b, const rm_optimsmall_options * options, rm_optimsmall_scalar * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_optimsmall_fn1` | your units | Your rule. | Not NULL. |
+| `ctx` | `void *` | none | Passed to `f` unchanged. | May be NULL. |
+| `a` | `double` | your units | First limit of the interval. | Finite. Not equal to `b`. |
+| `b` | `double` | your units | Second limit of the interval. | Finite. Not equal to `a`. |
+| `options` | `const rm_optimsmall_options *` | see Options | The search settings. | Not NULL. |
+| `out` | `rm_optimsmall_scalar *` | none | The result. | Not NULL. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `out`: `x` (the best input), `value` (the function value at `x`), `lo` and `hi` (the last interval), `iterations`, `evaluations` (counts) and `stop` (reason code, see Errors).
+- **Errors:**
+  - Kind 1 `invalid_input`: `a` or `b` is not finite, `a` equals `b`, or an option is not valid. `detail.field` names it. Correct that argument.
+  - Kind 2 `non_finite_value`: both first values are not finite. Make the rule return a finite number.
+  - Kind 3 `iteration_limit`: the search reached `max_iter` or `max_evals`. `out` holds the best `x`, `value` and counts; `lo` and `hi` are NaN and `stop` is 4. Raise the limit or loosen a tolerance.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double curve(double x, void *ctx) {
+    (void)ctx;
+    return (x - 1) * (x - 1) + 2;
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_scalar r;
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_golden(curve, NULL, -4, 5, &options, &r, NULL);
+    printf("%d %.6f %.6f %d\n", (int)status, r.x, r.value, (int)r.stop);
+    return 0;
+}
+```
+
+```text
+0 1.000000 2.000000 0
+```
+
+- **Method:** It cuts the interval by the golden ratio at each step, and keeps the part that holds the lower point.
+- **Single precision:** `rm_optimsmall_golden_f32` takes `float` and `rm_optimsmall_scalar_f32`.
+
+### `brent_min`
+
+**In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
+
+- **Call:** `int32_t rm_optimsmall_brent_min(rm_optimsmall_fn1 f, void * ctx, double a, double b, const rm_optimsmall_options * options, rm_optimsmall_scalar * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:** The same as `golden`: `f`, `ctx`, `a` and `b` (your units, finite, `a` not equal to `b`), `options` (not NULL), `out` (not NULL) and `detail` (may be NULL).
+- **Result:** The same `rm_optimsmall_scalar` as `golden`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `a` or `b` is not finite, `a` equals `b`, or an option is not valid. Correct that argument.
+  - Kind 2 `non_finite_value`: the rule gave a value that is not finite. Make the rule return a finite number.
+  - Kind 3 `iteration_limit`: the search reached `max_iter` or `max_evals`. `out` holds the best result. Raise the limit or loosen a tolerance.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double curve(double x, void *ctx) {
+    (void)ctx;
+    return (x - 1) * (x - 1) + 2;
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_scalar r;
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_brent_min(curve, NULL, -4, 5, &options, &r, NULL);
+    printf("%d %.6f %.6f %u\n", (int)status, r.x, r.value, (unsigned)r.evaluations);
+    return 0;
+}
+```
+
+```text
+0 1.000000 2.000000 6
+```
+
+- **Method:** It fits a parabola through the best points and jumps to its lowest point. When the jump is not good, it takes a golden-ratio step.
+- **Single precision:** `rm_optimsmall_brent_min_f32` takes `float` and `rm_optimsmall_scalar_f32`.
+
+### `nelder_mead`
+
+**In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it for rough or noisy rules.
+
+- **Call:** `int32_t rm_optimsmall_nelder_mead(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_optimsmall_fn_n` | your units | Your rule of `n` inputs. | Not NULL. |
+| `ctx` | `void *` | none | Passed to `f` unchanged. | May be NULL. |
+| `x` | `double *` | your units | The start point. The best point is written back to it. | Not NULL. `x_len` = `n` at least 1. Finite values. |
+| `x_len` | `size_t` | elements | Number of inputs. | At least 1. |
+| `options` | `const rm_optimsmall_options *` | see Options | The search settings. | Not NULL. |
+| `work` | `double *` | none | Spare numbers. | Not NULL. `work_len` at least `nelder_mead_work_len(n)`. |
+| `work_len` | `size_t` | elements | Length of `work`. | See above. |
+| `out` | `rm_optimsmall_minimum *` | none | The result. | Not NULL. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `out`: `value` (the lowest value), `iterations`, `evaluations`, `jacobians` (0 here) and `stop`. The best point is in `x`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, `work` is too short, or an option is not valid. `detail.field` names it. Correct that argument.
+  - Kind 2 `non_finite_value`: your rule gave a value that is not finite at the start point. Make it return a finite number.
+  - Kind 3 `iteration_limit`: the search used all its rounds or calls. `x` and `out` hold the best result (`jacobians` is `UINT32_MAX`, `stop` is 4). Raise the limit.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double rosenbrock(const double *x, size_t n, void *ctx) {
+    (void)n;
+    (void)ctx;
+    double a = x[1] - x[0] * x[0];
+    double b = 1 - x[0];
+    return 100 * a * a + b * b;
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double x[2] = {-1.2, 1};
+    double work[15];
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_nelder_mead(rosenbrock, NULL, x, 2, &options, work, 15, &r, NULL);
+    printf("%d %.4f %.4f %.3e %u\n", (int)status, x[0], x[1], r.value, (unsigned)r.evaluations);
+    return 0;
+}
+```
+
+```text
+0 1.0000 1.0000 6.117e-18 276
+```
+
+- **Method:** It moves a small shape of n+1 points (a simplex) downhill by reflection, expansion, contraction and shrink.
+- **Single precision:** `rm_optimsmall_nelder_mead_f32` takes `float` and `rm_optimsmall_minimum_f32`.
+
+### `nelder_mead_work_len`
+
+**In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
+
+- **Call:** `size_t rm_optimsmall_nelder_mead_work_len(size_t n);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | elements | Number of inputs. | Small enough that the arithmetic fits `size_t`. No check. |
+
+- **Result:** `size_t`, in elements of the precision you use: `(n + 1)n + (n + 1) + 3n`. It is the same for `double` and `float`.
+- **Errors:** None. The function has no status and no `detail`.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    printf("%zu\n", rm_optimsmall_nelder_mead_work_len(2));
+    return 0;
+}
+```
+
+```text
+15
+```
+
+- **Method:** It adds the sizes of the points of the simplex, their values, the centre and two trial points.
+
+### `powell`
+
+**In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it when the rule is smooth.
+
+- **Call:** `int32_t rm_optimsmall_powell(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:** The same as `nelder_mead`. `work_len` must be at least `powell_work_len(n)`.
+- **Result:** The same `rm_optimsmall_minimum`. The best point is in `x`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, `work` is too short, or an option is not valid. Correct that argument.
+  - Kind 2 `non_finite_value`: your rule gave a value that is not finite at the start point. Make it return a finite number.
+  - Kind 3 `iteration_limit`: the search used all its rounds or calls. `x` and `out` hold the best result. Raise the limit.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double rosenbrock(const double *x, size_t n, void *ctx) {
+    (void)n;
+    (void)ctx;
+    double a = x[1] - x[0] * x[0];
+    double b = 1 - x[0];
+    return 100 * a * a + b * b;
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double x[2] = {-1.2, 1};
+    double work[10];
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_powell(rosenbrock, NULL, x, 2, &options, work, 10, &r, NULL);
+    printf("%d %.4f %.4f %.3e %u\n", (int)status, x[0], x[1], r.value, (unsigned)r.evaluations);
+    return 0;
+}
+```
+
+```text
+0 1.0000 1.0000 6.342e-24 533
+```
+
+- **Method:** It searches for the lowest point along one direction at a time, and then replaces a direction by the net move.
+- **Single precision:** `rm_optimsmall_powell_f32` takes `float` and `rm_optimsmall_minimum_f32`.
+
+### `powell_work_len`
+
+**In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
+
+- **Call:** `size_t rm_optimsmall_powell_work_len(size_t n);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | elements | Number of inputs. | Small enough that the arithmetic fits `size_t`. No check. |
+
+- **Result:** `size_t`, in elements: `n*n + 3n`.
+- **Errors:** None. The function has no status and no `detail`.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    printf("%zu\n", rm_optimsmall_powell_work_len(2));
+    return 0;
+}
+```
+
+```text
+10
+```
+
+- **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+### `levenberg_marquardt`
+
+**In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
+
+- **Call:** `int32_t rm_optimsmall_levenberg_marquardt(rm_optimsmall_fn_vec residual, rm_optimsmall_fn_vec jacobian, void * ctx, double * x, size_t x_len, size_t m, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `residual` | `rm_optimsmall_fn_vec` | your units | Fills `m` residuals (model minus measurement) at `x`. | Not NULL. |
+| `jacobian` | `rm_optimsmall_fn_vec` | your units | Fills the `m * n` slopes at `x`, row by row (one row for each residual). | Not NULL. |
+| `ctx` | `void *` | none | Passed to both callbacks unchanged. | May be NULL. |
+| `x` | `double *` | your units | The start values of the `n` parameters. The best values are written back. | Not NULL. Finite. |
+| `x_len` | `size_t` | elements | Number of parameters `n`. | At least 1. |
+| `m` | `size_t` | elements | Number of residuals. | At least `n`. |
+| `options` | `const rm_optimsmall_options *` | see Options | The search settings. | Not NULL. |
+| `work`, `work_len` | `double *`, `size_t` | none, elements | Spare numbers. | Not NULL. At least `lm_work_len(m, n)`. |
+| `out` | `rm_optimsmall_minimum *` | none | The result. | Not NULL. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `out`: `value` (the lowest cost: half the sum of the squared residuals), `iterations`, `evaluations`, `jacobians` (number of Jacobian calls) and `stop`. The best parameters are in `x`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, `m` is smaller than `n`, `work` is too short, or an option is not valid. Correct that argument.
+  - Kind 2 `non_finite_value`: a residual or slope is not finite at the start. Correct the model or the start values.
+  - Kind 3 `iteration_limit`: the fit used all its rounds or calls. `x` and `out` hold the best result. Raise the limit or loosen a tolerance.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static const double y[4] = {1, 3, 4, 7};
+
+static void residual(const double *p, size_t n, double *out, size_t len, void *ctx) {
+    (void)n;
+    (void)ctx;
+    for (size_t i = 0; i < len; ++i) {
+        out[i] = p[0] + p[1] * (double)i - y[i];
+    }
+}
+
+static void jacobian(const double *p, size_t n, double *out, size_t len, void *ctx) {
+    (void)p;
+    (void)n;
+    (void)ctx;
+    for (size_t i = 0; i < len / 2; ++i) {
+        out[2 * i] = 1;
+        out[2 * i + 1] = (double)i;
+    }
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double p[2] = {0, 0};
+    double work[30];
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_levenberg_marquardt(residual, jacobian, NULL, p, 2, 4, &options, work, 30, &r, NULL);
+    printf("%d %.4f %.4f %.4f\n", (int)status, p[0], p[1], r.value);
+    return 0;
+}
+```
+
+```text
+0 0.9000 1.9000 0.3500
+```
+
+- **Method:** It takes steps that blend the Gauss-Newton step and the steepest descent step, and it solves each step with a Cholesky factorization.
+- **Single precision:** `rm_optimsmall_levenberg_marquardt_f32` takes `float` and `rm_optimsmall_minimum_f32`.
+
+### `levenberg_marquardt_fd`
+
+**In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
+
+- **Call:** `int32_t rm_optimsmall_levenberg_marquardt_fd(rm_optimsmall_fn_vec residual, void * ctx, double * x, size_t x_len, size_t m, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:** The same as `levenberg_marquardt`, without the `jacobian` callback.
+- **Result:** The same `rm_optimsmall_minimum`. The best parameters are in `x`.
+- **Errors:** The same as `levenberg_marquardt`: kind 1 (correct the argument that `detail.field` names), kind 2 (the residual is not finite: correct the model), kind 3 (raise the limit) and kind 5 (a required pointer is NULL).
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static const double y[4] = {1, 3, 4, 7};
+
+static void residual(const double *p, size_t n, double *out, size_t len, void *ctx) {
+    (void)n;
+    (void)ctx;
+    for (size_t i = 0; i < len; ++i) {
+        out[i] = p[0] + p[1] * (double)i - y[i];
+    }
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double p[2] = {0, 0};
+    double work[30];
+    rm_optimsmall_options_default(&options, NULL);
+    int32_t status = rm_optimsmall_levenberg_marquardt_fd(residual, NULL, p, 2, 4, &options, work, 30, &r, NULL);
+    printf("%d %.4f %.4f %.4f\n", (int)status, p[0], p[1], r.value);
+    return 0;
+}
+```
+
+```text
+0 0.9000 1.9000 0.3500
+```
+
+- **Method:** It is the same method as `levenberg_marquardt`, with slopes from forward finite differences.
+- **Single precision:** `rm_optimsmall_levenberg_marquardt_fd_f32` takes `float` and `rm_optimsmall_minimum_f32`.
+
+### `lm_work_len`
+
+**In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
+
+- **Call:** `size_t rm_optimsmall_lm_work_len(size_t m, size_t n);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `m` | `size_t` | elements | Number of residuals. | Small enough that the arithmetic fits `size_t`. No check. |
+| `n` | `size_t` | elements | Number of parameters. | Same. |
+
+- **Result:** `size_t`, in elements: `m*n + 2m + 2n*n + 3n`. It serves both fitting functions.
+- **Errors:** None. The function has no status and no `detail`.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    printf("%zu\n", rm_optimsmall_lm_work_len(4, 2));
+    return 0;
+}
+```
+
+```text
+30
+```
+
+- **Method:** It adds the sizes of the table of slopes, the residuals, and the small tables of the step.
+
+### `covariance`
+
+**In plain words:** Tells you how uncertain your fitted values are. Use it after a fit, to give error bars to the values.
+
+- **Call:** `int32_t rm_optimsmall_covariance(const double * jac, size_t jac_len, size_t m, size_t n, double cost, double * cov, size_t cov_len, double * work, size_t work_len, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `jac`, `jac_len` | `const double *`, `size_t` | your units | The `m * n` slopes at the fit, row-major. | Not NULL. `jac_len` = `m*n`. |
+| `m` | `size_t` | elements | Number of residuals. | Greater than `n`. |
+| `n` | `size_t` | elements | Number of parameters. | At least 1. |
+| `cost` | `double` | your units squared | The cost of the fit (`out->value`). | Finite, at least 0. |
+| `cov`, `cov_len` | `double *`, `size_t` | none | The result table. | Not NULL. `cov_len` = `n*n`. |
+| `work`, `work_len` | `double *`, `size_t` | none | Spare numbers. | Not NULL. At least `n*n + n`. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `cov`: the `n * n` covariance table, row-major.
+- **Errors:**
+  - Kind 1 `invalid_input`: a length is wrong, `m` is not above `n`, or `cost` is not valid. Correct that argument.
+  - Kind 4 `not_positive_definite`: the slopes are dependent, so the table cannot be inverted. `detail.index` is the failed column. Change the model so each parameter has its own effect.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static const double y[4] = {1, 3, 4, 7};
+
+static void residual(const double *p, size_t n, double *out, size_t len, void *ctx) {
+    (void)n;
+    (void)ctx;
+    for (size_t i = 0; i < len; ++i) {
+        out[i] = p[0] + p[1] * (double)i - y[i];
+    }
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double p[2] = {0, 0};
+    double work[30];
+    double jac[8] = {1, 0, 1, 1, 1, 2, 1, 3};
+    double cov[4];
+    double cwork[6];
+    rm_optimsmall_options_default(&options, NULL);
+    rm_optimsmall_levenberg_marquardt_fd(residual, NULL, p, 2, 4, &options, work, 30, &r, NULL);
+    int32_t status = rm_optimsmall_covariance(jac, 8, 4, 2, r.value, cov, 4, cwork, 6, NULL);
+    printf("%d %.4f %.4f %.4f\n", (int)status, cov[0], cov[1], cov[3]);
+    return 0;
+}
+```
+
+```text
+0 0.2450 -0.1050 0.0700
+```
+
+- **Method:** It inverts the product of the slope table with itself, by Cholesky factorization, and scales it by the residual variance.
+- **Single precision:** `rm_optimsmall_covariance_f32` takes `float`.
+
+### `gradient_fd`
+
+**In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
+
+- **Call:** `int32_t rm_optimsmall_gradient_fd(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, double * g, size_t g_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_optimsmall_fn_n` | your units | Your rule of `n` inputs. | Not NULL. |
+| `ctx` | `void *` | none | Passed to `f` unchanged. | May be NULL. |
+| `x`, `x_len` | `double *`, `size_t` | your units | The point. The library changes it and restores it. | Not NULL. Finite. |
+| `g`, `g_len` | `double *`, `size_t` | objective per input unit | The result slopes. | Not NULL. `g_len` = `x_len`. |
+| `out_evaluations` | `uint32_t *` | calls | Number of calls of `f`. | Not NULL. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `g`: the `n` slopes. It writes the number of calls to `*out_evaluations`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, or `g_len` is not `x_len`. Correct that argument.
+  - Kind 2 `non_finite_value`: `f` gave a value that is not finite. Make it return a finite number.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double bowl(const double *x, size_t n, void *ctx) {
+    (void)n;
+    (void)ctx;
+    return x[0] * x[0] + 3 * x[1] * x[1];
+}
+
+int main(void) {
+    double x[2] = {1, 2};
+    double g[2];
+    uint32_t evaluations;
+    int32_t status = rm_optimsmall_gradient_fd(bowl, NULL, x, 2, g, 2, &evaluations, NULL);
+    printf("%d %.6f %.6f %u\n", (int)status, g[0], g[1], (unsigned)evaluations);
+    return 0;
+}
+```
+
+```text
+0 2.000000 12.000000 4
+```
+
+- **Method:** It uses central finite differences with a step of about the cube root of the machine precision times the input.
+- **Single precision:** `rm_optimsmall_gradient_fd_f32` takes `float`.
+
+### `jacobian_fd`
+
+**In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.
+
+- **Call:** `int32_t rm_optimsmall_jacobian_fd(rm_optimsmall_fn_vec f, void * ctx, double * x, size_t x_len, const double * r0, size_t r0_len, double * jac, size_t jac_len, double * work, size_t work_len, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_optimsmall_fn_vec` | your units | Your rule. It fills `m` results. | Not NULL. |
+| `ctx` | `void *` | none | Passed to `f` unchanged. | May be NULL. |
+| `x`, `x_len` | `double *`, `size_t` | your units | The point. The library changes it and restores it. | Not NULL. Finite. |
+| `r0`, `r0_len` | `const double *`, `size_t` | your units | The results of `f` at `x`. | Not NULL. `r0_len` = `m`. |
+| `jac`, `jac_len` | `double *`, `size_t` | result per input unit | The result table, row-major. | Not NULL. `jac_len` = `m*n`. |
+| `work`, `work_len` | `double *`, `size_t` | none | Spare numbers. | Not NULL. `work_len` = `m`. |
+| `out_evaluations` | `uint32_t *` | calls | Number of calls of `f`. | Not NULL. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes `jac`: the `m * n` slopes, one row for each result. It writes the number of calls to `*out_evaluations`.
+- **Errors:**
+  - Kind 1 `invalid_input`: a length is wrong or `x` is not finite. Correct that argument.
+  - Kind 2 `non_finite_value`: `f` gave a value that is not finite. Make it return a finite number.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static void pair(const double *x, size_t n, double *out, size_t len, void *ctx) {
+    (void)n;
+    (void)len;
+    (void)ctx;
+    out[0] = x[0] * x[1];
+    out[1] = x[0] + 2 * x[1];
+}
+
+int main(void) {
+    double x[2] = {3, 4};
+    double r0[2];
+    double jac[4];
+    double work[2];
+    uint32_t evaluations;
+    pair(x, 2, r0, 2, NULL);
+    int32_t status = rm_optimsmall_jacobian_fd(pair, NULL, x, 2, r0, 2, jac, 4, work, 2, &evaluations, NULL);
+    printf("%d %.4f %.4f %.4f %.4f %u\n", (int)status, jac[0], jac[1], jac[2], jac[3], (unsigned)evaluations);
+    return 0;
+}
+```
+
+```text
+0 4.0000 3.0000 1.0000 2.0000 2
+```
+
+- **Method:** It uses forward finite differences with a step of about the square root of the machine precision times the input.
+- **Single precision:** `rm_optimsmall_jacobian_fd_f32` takes `float`.
+
+### `cholesky_factor`
+
+**In plain words:** Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
+
+- **Call:** `int32_t rm_optimsmall_cholesky_factor(double * a, size_t a_len, size_t n, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a`, `a_len` | `double *`, `size_t` | your units | The matrix, row-major. The lower triangle is replaced by the factor. | Not NULL. `a_len` = `n*n`. Symmetric, positive definite. |
+| `n` | `size_t` | elements | Size of the matrix. | At least 1. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 writes the lower triangle of the factor `L` into `a`, in place. The upper triangle is not part of the result.
+- **Errors:**
+  - Kind 1 `invalid_input`: `a_len` is not `n*n`, or `n` is 0. Correct that argument.
+  - Kind 4 `not_positive_definite`: a pivot is not positive. `detail.index` is the failed column. The columns before it may be overwritten. Check that the matrix is symmetric and positive definite.
+  - Kind 5 `null_pointer`: `a` is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    double a[4] = {4, 2, 2, 3};
+    int32_t status = rm_optimsmall_cholesky_factor(a, 4, 2, NULL);
+    printf("%d %.6f %.6f %.6f\n", (int)status, a[0], a[2], a[3]);
+    return 0;
+}
+```
+
+```text
+0 2.000000 1.000000 1.414214
+```
+
+- **Method:** It writes the matrix A as L times the mirror of L, column by column.
+- **Single precision:** `rm_optimsmall_cholesky_factor_f32` takes `float`.
+
+### `cholesky_solve`
+
+**In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
+
+- **Call:** `int32_t rm_optimsmall_cholesky_solve(const double * l, size_t l_len, size_t n, double * b, size_t b_len, rm_optimsmall_error_detail * detail);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `l`, `l_len` | `const double *`, `size_t` | your units | The factor from `cholesky_factor`. | Not NULL. `l_len` = `n*n`. |
+| `n` | `size_t` | elements | Size of the matrix. | At least 1. |
+| `b`, `b_len` | `double *`, `size_t` | your units | The right-hand side. The solution replaces it. | Not NULL. `b_len` = `n`. |
+| `detail` | `rm_optimsmall_error_detail *` | none | Error detail. | May be NULL. |
+
+- **Result:** Status 0 replaces `b` with the solution `x` of `A x = b`.
+- **Errors:**
+  - Kind 1 `invalid_input`: a length is wrong, or `n` is 0. Correct that argument.
+  - Kind 4 `not_positive_definite`: a diagonal element of `l` is not positive. `detail.index` names it. Use a factor from `cholesky_factor`.
+  - Kind 5 `null_pointer`: `l` or `b` is NULL.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    double a[4] = {4, 2, 2, 3};
+    double b[2] = {2, 1};
+    rm_optimsmall_cholesky_factor(a, 4, 2, NULL);
+    int32_t status = rm_optimsmall_cholesky_solve(a, 4, 2, b, 2, NULL);
+    printf("%d %.6f %.6f\n", (int)status, b[0], b[1]);
+    return 0;
+}
+```
+
+```text
+0 0.500000 0.000000
+```
+
+- **Method:** It solves with the triangle forward, and then with its mirror backward.
+- **Single precision:** `rm_optimsmall_cholesky_solve_f32` takes `float`.
+
+## Errors
+
+Success is 0. The kind is the low byte of the status: `rm_optimsmall_error_kind(status)`. An error that belongs to an argument has the status `kind + 256 * (position + 1)`. The `position` is the zero-based position of the C argument, with `ctx` and length arguments counted. An error with no argument is just the kind. Pass the full status to `rm_optimsmall_error_kind_name`. It returns the name below, or `unknown`.
+
+| Kind | Name | Macro | Cause |
+|---|---|---|---|
+| 0 | `ok` | `RM_OPTIMSMALL_OK` | No error. |
+| 1 | `invalid_input` | `RM_OPTIMSMALL_INVALID_INPUT` | An argument or an option is not valid. |
+| 2 | `non_finite_value` | `RM_OPTIMSMALL_NON_FINITE_VALUE` | Your rule gave a value that is not finite. |
+| 3 | `iteration_limit` | `RM_OPTIMSMALL_ITERATION_LIMIT` | The search used all its rounds or calls. The best result is written. |
+| 4 | `not_positive_definite` | `RM_OPTIMSMALL_NOT_POSITIVE_DEFINITE` | A matrix pivot is not positive. |
+| 5 | `null_pointer` | `RM_OPTIMSMALL_NULL_POINTER` | A required pointer is NULL. |
+| 6 | `panic` | `RM_OPTIMSMALL_PANIC` | The library had an internal error. |
+| 7 | `unknown_error` | `RM_OPTIMSMALL_UNKNOWN_ERROR` | The error kind is not known. |
+
+`rm_optimsmall_version()` returns the library version as a static string.
+
+The stop reason in a result (`stop`, an `int32_t`) is one of these:
+
+| Macro (`RM_OPTIMSMALL_STOP_...`) | Code | Meaning |
+|---|---|---|
+| `TOLERANCE` | 0 | A tolerance of the method was met. |
+| `GRADIENT` | 1 | The gradient tolerance was met. |
+| `SMALL_STEP` | 2 | The step was small enough. |
+| `NO_PROGRESS` | 3 | No new point can be made. |
+| `UNKNOWN` | 4 | The reason is not known or not available. |
+
+Error detail. Pass a pointer to your own `rm_optimsmall_error_detail` as the last argument to learn more. The library writes it on every call, and clears it to zero on success. NULL is allowed. Use one struct for each call in progress. The library keeps no error state.
+
+| Field | C type | Meaning |
+|---|---|---|
+| `code` | `int32_t` | The returned status. |
+| `set` | `uint32_t` | Bits that say which numeric fields are present: `RM_OPTIMSMALL_DETAIL_EXPECTED` (1), `FOUND` (2), `INDEX` (4), `EXPECTED_VALUE` (8), `FOUND_VALUE` (16). |
+| `expected`, `found`, `index` | `uint64_t` | Counts or a column. `found` holds the evaluations (kind 2) or the iterations (kind 3). `index` holds the failed column (kind 4). |
+| `expected_value`, `found_value` | `double` | Values, when the bits are set. |
+| `field` | `char[32]` | The name of the failed input, NUL-terminated. |
+| `reason` | `char[128]` | The reason text, NUL-terminated. |
+
+Read a number only when its bit is set in `set`. A value of 0 can be a real value.
+
+After status 3, the best result is written to `out`. After any other error, the output struct and `out_evaluations` do not change. A slice may keep changes that the core made: finite-difference functions restore `x`, and a failed Cholesky factorization may have overwritten earlier columns.
+
+## Number types
+
+- `double` is the main type. The `_f32` functions use `float`, with the structs `rm_optimsmall_options_f32`, `rm_optimsmall_scalar_f32`, `rm_optimsmall_bracket_f32` and `rm_optimsmall_minimum_f32`. Callbacks have `_f32` forms.
+- Sizes and lengths are `size_t`. Counts and limits are `uint32_t`. Status and `stop` are `int32_t`.
+- The default tolerances depend on the precision: the square root of epsilon for `xtol_abs` and `xtol_rel`, and epsilon for `ftol_abs` and `ftol_rel`.
+- You define the units of parameters, objective values and residuals. Scale residuals to compatible units.
+- Independent calls may run on different threads with separate memory. The library has no shared state.
+
+## Accuracy
+
+The tests compare the Rust results with values that a separate program made in 70-digit arithmetic. The C functions give the same bits as the Rust functions: the C tests compare the results of both. The bound for each function is in the function tests, and the comparison fails if an error is larger than its bound. The `float` type has fewer digits than `double`, so its results differ in the last digits. This page does not state one largest error, because the error depends on the function and the problem.
+
+## Prebuilt archives
+
+Prebuilt C archives are on the releases page: https://github.com/ricemath/ricemath-optim-small/releases
+
+Each archive is named `ricemath-optim-small-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds `include/ricemath_optimsmall.h`, the shared library, the static library, and the license files.
+
+Each release has a `SHA256SUMS.txt` file. Put it in the same folder as the archives. Then run `sha256sum -c SHA256SUMS.txt`.
+
+## Release notes
+
+- Not released. The C library is in this repository only. Its first version has a static and a shared library with a header file. Each function works with `double` and `float` and takes C callbacks. A static library for `no_std` targets is also built.
+
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues).
+
+## Technical notes
+
+The header is generated from `capi/src/lib.rs`. The gate checks that it is current. To make it again:
+
+```sh
+python3 -I tools/gen_capi.py
 ```
 
 The gate builds the `no_std` static library for an installed microcontroller target:
@@ -18,200 +949,13 @@ The gate builds the `no_std` static library for an installed microcontroller tar
 cargo rustc --offline --locked -j 2 --release -p ricemath-optim-small-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
 ```
 
-Link a C99 program on Linux against the static library:
+The std build catches internal Rust panics and returns kind 6. Callback unwinding is forbidden and cannot be made safe by this catch. The `no_std` firmware build has no unwind catch and its panic handler spins. The error codes are stable for the .NET, Java, Perl and Ada bindings.
 
-```sh
-cc -std=c99 -I capi/include prog.c target/release/libricemath_optim_small_capi.a -ldl -lpthread -lm -o prog
-./prog
-```
+Layout of `rm_optimsmall_error_detail`: size 208 bytes. `code` at offset 0, `set` 4, `expected` 8, `found` 16, `index` 24, `expected_value` 32, `found_value` 40, `field` 48, `reason` 80. For kind 1 the fields `field` and `reason` hold the core name and reason, with `set` = 0. For kind 5 they hold the C argument name and `the pointer is null`. For kind 6 the reason is `the library had an internal error`.
 
-Or link against the shared library:
+Result details: status 3 writes the best result. For a scalar search, `lo` and `hi` are NaN and `stop` is 4. For a bracket, `b`, `fb` and `evaluations` are filled, and `a`, `c`, `fa` and `fc` are NaN. For a slice minimizer, `x` holds the best point, `out` holds the best value, iterations and evaluations, `jacobians` is `UINT32_MAX` and `stop` is 4. Covariance uses the final Jacobian and the fitted cost, not the residual sum of squares. Length helpers do not validate dimensions.
 
-```sh
-cc -std=c99 -I capi/include prog.c -L target/release -lricemath_optim_small_capi -lm -o prog
-LD_LIBRARY_PATH=target/release ./prog
-```
-
-Include `ricemath_optimsmall.h`. The header is generated from `capi/src/lib.rs`;
-the gate checks that it is current. To regenerate it:
-
-```sh
-python3 -I tools/gen_capi.py
-```
-
-## Names, callbacks and storage
-
-`rm_optimsmall_<function>` uses `double`; the `_f32` suffix uses `float`.
-The three work-length helpers are shared by both precisions. Arguments follow
-the Rust function order, with `ctx` following the callback(s), each slice expanded
-to its pointer and `_len`, then any `out` (or `out_evaluations`) and `detail`.
-The header gives the complete declarations and the required integer types.
-
-| Callback | Contract |
-|---|---|
-| `rm_optimsmall_fn1` | Returns the objective at scalar `x`. |
-| `rm_optimsmall_fn_n` | Returns the objective at `x`, a read-only array of `n` parameters. |
-| `rm_optimsmall_fn_vec` | Fills every element of `out[0..out_len]` with residuals or a row-major Jacobian. |
-
-Each callback has an `_f32` version. `ctx` is passed unchanged, may be NULL,
-and must remain valid for the call. Callbacks run synchronously on the calling
-thread. They must not unwind, throw across the boundary, or retain the supplied
-slice pointers. A Jacobian callback writes `m * n` entries in residual-major order.
-
-Lengths are `size_t` element counts, not byte counts. Required pointers, including
-callbacks and slice pointers with length zero, must be non-NULL. Storage must be
-aligned and valid for the stated lengths; mutable storage must be writable and
-uniquely borrowed. Slices and output structs must not overlap. These validity and
-overlap requirements are caller obligations, not runtime checks. `detail` must
-also be disjoint from every other argument. The library allocates no work memory.
-
-## Options and results
-
-Initialize `rm_optimsmall_options` with `rm_optimsmall_options_default(&options, detail)`;
-use the `_f32` variants for float. Defaults depend on the precision:
-`xtol_abs` and `xtol_rel` are the square root of epsilon, `ftol_abs` and
-`ftol_rel` are epsilon, `gtol` is zero, `max_iter` is 10000 and `max_evals` is 100000.
-Tolerances must be finite and nonnegative; limits must be positive. Position and
-objective absolute tolerances use the caller’s units; relative tolerances are
-dimensionless. Least-squares cost is half the sum of squared residuals.
-
-`rm_optimsmall_scalar` contains `x`, `value`, bracket endpoints `lo`, `hi`,
-`iterations`, `evaluations`, and `stop`. `rm_optimsmall_bracket` contains
-`a`, `b`, `c`, `fa`, `fb`, `fc`, and `evaluations`. `rm_optimsmall_minimum`
-contains `value`, `iterations`, `evaluations`, `jacobians`, and `stop`; its point
-is in the mutable `x` slice. Each result also has an `_f32` layout.
-Counts are `uint32_t`, and `stop` is `int32_t`:
-
-| Stop macro suffix (`RM_OPTIMSMALL_STOP_`) | Code | Meaning |
-|---|---|---|
-| `TOLERANCE` | 0 | Method tolerance met. |
-| `GRADIENT` | 1 | Gradient tolerance met. |
-| `SMALL_STEP` | 2 | Step small enough. |
-| `NO_PROGRESS` | 3 | No new point can be made. |
-| `UNKNOWN` | 4 | Unrecognized or unavailable stop reason. |
-
-Status 0 writes results and evaluation outputs. Status 3 (`IterationLimit`) also
-writes the best point, value and counts: scalar `lo` and `hi` are NaN and `stop`
-is 4; bracket `b`, `fb`, and `evaluations` are filled, while `a`, `c`, `fa`, and
-`fc` are NaN. Slice minimizers leave the best point in `x`, write the best value,
-iterations and evaluations to `out`, set `jacobians` to `UINT32_MAX`, and `stop`
-to 4. Other errors leave output structs and `out_evaluations` unchanged.
-Slices retain the core’s mutations on every status: finite differences restore
-`x` even on errors; minimizers keep the best point according to their core rules;
-a failed Cholesky factorization may have overwritten earlier columns. Work and
-partially filled derivative or covariance slices are not error results.
-
-## Functions and work lengths
-
-All names below have the `rm_optimsmall_` prefix. In the table, a slice name
-stands for its pointer immediately followed by `<name>_len`. Fallible functions
-return `int32_t` status and take optional `detail` last; work-length helpers return
-`size_t` directly, without `detail` or a precision suffix.
-
-| Function | Arguments before `detail` | Result or slice written |
-|---|---|---|
-| `golden` | `f, ctx, a, b, options, out` | Scalar minimum on the interval. |
-| `brent_min` | `f, ctx, a, b, options, out` | Scalar minimum on the interval. |
-| `bracket_min` | `f, ctx, a, b, options, out` | Downhill bracket from two starts. |
-| `nelder_mead` | `f, ctx, x, options, work, out` | Minimum and best `x`. |
-| `nelder_mead_work_len` | `n` | `(n + 1)n + (n + 1) + 3n` elements. |
-| `powell` | `f, ctx, x, options, work, out` | Minimum and best `x`. |
-| `powell_work_len` | `n` | `n*n + 3n` elements. |
-| `levenberg_marquardt` | `residual, jacobian, ctx, x, m, options, work, out` | Minimum cost and best `x`. |
-| `levenberg_marquardt_fd` | `residual, ctx, x, m, options, work, out` | Minimum cost and best `x`, using finite differences. |
-| `lm_work_len` | `m, n` | `m*n + 2m + 2n*n + 3n` elements for either LM method. |
-| `covariance` | `jac, m, n, cost, cov, work` | Row-major `n*n` covariance; requires `m > n`, work `n*n + n`. |
-| `covariance_unscaled` | `jac, m, n, cov, work` | Row-major `n*n` covariance with unit cost; work `n*n + n`. |
-| `standard_errors` | `cov, n, se` | Square roots of the covariance diagonal, `n` entries. |
-| `correlation` | `cov, n, corr` | Row-major `n*n` correlation matrix. |
-| `levenberg_marquardt_weighted` | `residual, jacobian, ctx, weights, x, m, options, work, out` | Minimum weighted cost and best `x`. |
-| `levenberg_marquardt_robust` | `residual, jacobian, ctx, loss, f_scale, x, m, options, work, out` | Robust minimum; `loss` 0 linear, 1 soft L1, 2 Huber, 3 Cauchy, 4 arctan. |
-| `lm_robust_work_len` | `m, n` | Weighted LM work length plus `2m + n` elements. |
-| `nelder_mead_bounded` | `f, ctx, x, lower, upper, options, work, out` | Minimum and best `x` inside the bounds. |
-| `powell_bounded` | `f, ctx, x, lower, upper, options, work, out` | Minimum and best `x` inside the bounds. |
-| `gradient_fd` | `f, ctx, x, g, out_evaluations` | Central-difference gradient, `n` entries. |
-| `jacobian_fd` | `f, ctx, x, r0, jac, work, out_evaluations` | Forward-difference `m*n` Jacobian; baseline `r0` has `m` entries, work `m`. |
-| `cholesky_factor` | `a, n` | Lower triangle of row-major `n*n` matrix, in place. |
-| `cholesky_solve` | `l, n, b` | Solves with the lower factor, replacing `b` (`n` entries). |
-| `gradient_richardson` | `f, ctx, x, g, out_evaluations` | Richardson gradient, restoring `x`. |
-| `derivative_richardson` | `f, ctx, x, out, out_evaluations` | Scalar Richardson derivative. |
-| `hessian_fd` | `f, ctx, x, hess, out_evaluations` | Row-major Hessian, restoring `x`. |
-| `cholesky_logdet` | `l, n, out` | Log determinant from a lower factor. |
-| `cholesky_inverse` | `l, n, out` | Row-major inverse from a lower factor. |
-| `cholesky_rank1_update` | `l, n, v` | Updates lower factor in place; `v` is scratch. |
-
-For slice methods `n = x_len`; matrices are row-major. Length helpers do not
-validate dimensions. Reserve their returned count in elements of the selected
-precision, with valid small dimensions whose arithmetic fits `size_t`.
-Covariance uses the final Jacobian and the fitted cost, not the residual sum of squares.
-
-## Status and error details
-
-Success is 0. An error associated with an argument uses
-`kind + 256 * (position + 1)`, where `position` is the zero-based C argument
-position, including `ctx` and length arguments. Errors without an argument use
-just `kind`. An option field identifies the position of `options`, while `field`
-keeps the core option name, such as `xtol_abs`. These codes are stable for the
-.NET, Java, Perl and Ada bindings.
-
-| Kind | Name from `rm_optimsmall_error_kind_name` |
-|---|---|
-| 0 | `ok` |
-| 1 | `invalid_input` |
-| 2 | `non_finite_value` |
-| 3 | `iteration_limit` |
-| 4 | `not_positive_definite` |
-| 5 | `null_pointer` |
-| 6 | `panic` |
-| 7 | `unknown_error` |
-
-`rm_optimsmall_error_kind(status)` extracts the low byte. Pass the full status
-to `rm_optimsmall_error_kind_name`; unrecognized kinds return `unknown`.
-`rm_optimsmall_version()` returns the Rust crate version. These three fixed
-functions return static data or values, take no detail argument, and their strings
-must not be freed.
-
-The shared `rm_optimsmall_error_detail` serves both precisions. Every fallible
-call writes it when non-NULL, clearing all fields to zero on success. NULL is
-allowed and does not change the status. Use one caller-owned struct for each
-call in progress, including concurrent or nested calls; no library error state
-is stored. Its size is 208 bytes, with this layout:
-
-| Field | C type | Offset |
-|---|---|---|
-| `code` | `int32_t` | 0 |
-| `set` | `uint32_t` | 4 |
-| `expected` | `uint64_t` | 8 |
-| `found` | `uint64_t` | 16 |
-| `index` | `uint64_t` | 24 |
-| `expected_value` | `double` | 32 |
-| `found_value` | `double` | 40 |
-| `field` | `char[32]` | 48 |
-| `reason` | `char[128]` | 80 |
-
-`code` is the returned status. `field` and `reason` are NUL-terminated with
-zero-filled tails. Numeric presence is determined by `set`, even when a present
-value is zero. The `RM_OPTIMSMALL_DETAIL_` bits are `EXPECTED` (1), `FOUND` (2),
-`INDEX` (4), `EXPECTED_VALUE` (8), and `FOUND_VALUE` (16), respectively.
-Absent fields are zero; do not use an index sentinel to determine presence.
-
-`InvalidInput` fills the core name in `field` and the core reason in `reason`,
-with `set = 0`. `NonFiniteValue` fills evaluations in `found`; `IterationLimit`
-fills iterations in `found`, both with the `FOUND` bit. `NotPositiveDefinite`
-fills the failed column in `index` with the `INDEX` bit. A required NULL pointer
-fills the C argument name and `the pointer is null`, with `set = 0`.
-Panic fills the reason `the library had an internal error`; unknown errors
-have no additional metadata. Unused strings and numeric fields remain zero.
-
-The std build catches internal Rust panics and returns kind 6. Callback unwinding
-is forbidden and cannot be made safe by this catch. The no_std firmware build
-has no unwind catch and its panic handler spins. Independent calls may run on
-separate threads with disjoint storage and suitable callback contexts.
-
-## Example
-
-The complete C99 program is [capi/examples/example.c](../capi/examples/example.c).
-The gate builds it against both libraries and compares each output with this block.
+The complete C99 program [capi/examples/example.c](https://github.com/ricemath/ricemath-optim-small/blob/main/capi/examples/example.c) is built by the gate against both libraries. The gate compares each output with this block. The script `capi/tests/check_page.sh` builds and runs every C example of this page and compares each output with the text block after it.
 
 <!-- expected output of capi/examples/example.c -->
 ```text
@@ -222,3 +966,10 @@ covariance: 0.244999992951577 -0.104999994802894 -0.104999994802894 0.0699999970
 brent_min_f32: 2 1 5 6 0
 golden: 3 3 iteration_limit 1.90983005625053 3 1
 ```
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

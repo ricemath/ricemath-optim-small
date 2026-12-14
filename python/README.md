@@ -1,10 +1,14 @@
 # pyrmathoptimsmall
 
-`pyrmathoptimsmall` finds the minimum of small functions in Python.
-It gives scalar minimization (bracket, golden section, Brent), Nelder-Mead, Powell and Levenberg-Marquardt.
-It also gives finite-difference derivatives, Cholesky factors and covariance of a least-squares fit.
-It is for scientists and engineers who fit models with a few parameters.
-Each function calls the Rust core, so Python gets the same bits as the Rust result.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
+
+This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
+You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
+Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
+Example: you measure how fast a cup of tea cools, at ten times. You want the cooling rate that matches your ten readings best. You give the library a rule that shows how far a guess is from the readings. The library returns the best rate and tells you how sure it is.
+The library is small. It does not use extra memory by itself, so it also runs on small devices.
+
+This package is for people who write Python. You need no knowledge of Rust. The calculations run in the Rust library [`ricemath-optim-small`](https://crates.io/crates/ricemath-optim-small), so Python gets the same results as Rust.
 
 ## Install
 
@@ -12,21 +16,21 @@ Each function calls the Rust core, so Python gets the same bits as the Rust resu
 pip install pyrmathoptimsmall
 ```
 
-The package needs Python 3.11 or newer.
-Each wheel uses the abi3 interface, so one wheel works on all Python versions from 3.11.
-Wheels are built for these platforms:
+- Python 3.11 or newer. One wheel (a ready package file) works on all these Python versions.
+- Linux x86_64 and aarch64, macOS x86_64 and arm64 (macOS 11.0 or newer), and Windows AMD64.
+- The package needs no other package.
 
-- Linux x86_64 and aarch64 (manylinux)
-- macOS x86_64 and arm64 (macOS 11.0 or newer)
-- Windows AMD64
+Import it in your program:
 
-The wheel has no runtime dependency.
+```python
+import pyrmathoptimsmall as optim
+```
 
-See the [install guide](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-notes.md).
+More help: the [install guide](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python-notes.md).
 
-## Example
+## Quick start
 
-Find the minimum of `(x - 2)² + 1` between 0 and 5 with Brent's method:
+Find the lowest point of `(x - 2)² + 1` between 0 and 5 with Brent's method:
 
 ```python
 import pyrmathoptimsmall as optim
@@ -43,62 +47,1368 @@ x = 2.000000, f(x) = 1.000000
 TOLERANCE
 ```
 
-## What you can calculate
+A wrong call raises an error. Here both limits are the same number:
 
-Each function has an f64 form and an `_f32` form, for example `brent_min` and `brent_min_f32`.
+```python
+import pyrmathoptimsmall as optim
 
-- Scalar minimum: `bracket_min` finds a downhill bracket. `golden` and `brent_min` find the minimum in an interval.
-- Vector minimum: `nelder_mead` and `powell` minimize without a gradient.
-  `nelder_mead_bounded` and `powell_bounded` keep x between lower and upper bounds.
-- Least squares: `levenberg_marquardt` uses your Jacobian. `levenberg_marquardt_fd` uses a forward-difference Jacobian.
-  `levenberg_marquardt_weighted` uses weighted residuals. `levenberg_marquardt_robust` uses a robust loss.
-- Derivatives: `gradient_fd`, `gradient_richardson`, `jacobian_fd`, `hessian_fd` and `derivative_richardson`.
-- Cholesky: `cholesky_factor`, `cholesky_solve`, `cholesky_inverse`, `cholesky_logdet` and `cholesky_rank1_update`.
-- Fit statistics: `covariance`, `covariance_unscaled`, `standard_errors` and `correlation`.
-- Work lengths: `lm_work_len`, `lm_robust_work_len`, `nelder_mead_work_len` and `powell_work_len`.
-- Options: `options_default` and `options_default_f32` give the tolerances and limits for each precision.
+try:
+    optim.brent_min(lambda x: x * x, 1.0, 1.0)
+except optim.InvalidInputError as error:
+    print("error:", error.name, "-", error.reason)
+```
 
-The results are the immutable records `Scalar`, `Bracket`, `Minimum` and `Derivative`.
-`Stop` is an IntEnum that gives the stop reason: `TOLERANCE` (0), `GRADIENT` (1), `SMALL_STEP` (2), `NO_PROGRESS` (3) and `UNKNOWN` (4).
-`__version__` gives the version of the Rust crate.
+Output:
 
-## Errors and number types
+```text
+error: b - must differ from a
+```
 
-A native failure raises a subclass of `OptimSmallError`:
+## Functions
 
-- `InvalidInputError` (also `ValueError`)
-- `NonFiniteValueError` (also `ArithmeticError`)
-- `IterationLimitError` (also `ArithmeticError`)
-- `NotPositiveDefiniteError` (also `ArithmeticError`)
-- `NullPointerError` (also `ValueError`)
-- `PanicError` (also `RuntimeError`)
-- `UnknownError` (for other kinds)
+Each function has an `f64` form (64-bit numbers) and an `_f32` form (32-bit numbers), for example `brent_min` and `brent_min_f32`. The section of a function names its `_f32` form.
 
-Each error has the fields `status`, `kind`, `kind_name`, `name`, `reason` and `position`.
-It can also have `expected`, `found`, `index`, `expected_value` and `found_value`.
-An absent numeric field is `None`, not zero.
-`LibraryNotFoundError` is an `OSError`.
-The package raises it at import time when it cannot find the native library.
+Click a name to read its section.
 
-A function without a suffix calculates in f64.
-A function with the `_f32` suffix calculates in f32.
-Both forms return Python floats; an f32 value becomes a Python float exactly.
-Give input arrays as sequences of floats, and mutable arrays and work as lists.
-Matrices are row-major.
+- **Settings:** [`options_default`](#options_default)
+- **One input: find the lowest point of a curve:** [`bracket_min`](#bracket_min), [`golden`](#golden), [`brent_min`](#brent_min)
+- **Several inputs, without slopes:** [`nelder_mead`](#nelder_mead), [`nelder_mead_bounded`](#nelder_mead_bounded), [`nelder_mead_work_len`](#nelder_mead_work_len), [`powell`](#powell), [`powell_bounded`](#powell_bounded), [`powell_work_len`](#powell_work_len)
+- **Fit a model to measurements:** [`levenberg_marquardt`](#levenberg_marquardt), [`levenberg_marquardt_fd`](#levenberg_marquardt_fd), [`levenberg_marquardt_weighted`](#levenberg_marquardt_weighted), [`levenberg_marquardt_robust`](#levenberg_marquardt_robust), [`lm_work_len`](#lm_work_len), [`lm_robust_work_len`](#lm_robust_work_len)
+- **Uncertainty of a fit:** [`covariance`](#covariance), [`covariance_unscaled`](#covariance_unscaled), [`standard_errors`](#standard_errors), [`correlation`](#correlation)
+- **Slopes:** [`gradient_fd`](#gradient_fd), [`gradient_richardson`](#gradient_richardson), [`derivative_richardson`](#derivative_richardson), [`hessian_fd`](#hessian_fd), [`jacobian_fd`](#jacobian_fd)
+- **Matrices with Cholesky factors:** [`cholesky_factor`](#cholesky_factor), [`cholesky_solve`](#cholesky_solve), [`cholesky_inverse`](#cholesky_inverse), [`cholesky_logdet`](#cholesky_logdet), [`cholesky_rank1_update`](#cholesky_rank1_update)
+
+## Settings
+
+### `options_default`
+
+- **In plain words:** Gives the usual search settings for 64-bit numbers. Use it when you have no reason to change the settings.
+- **Call:** `def options_default() -> Options`
+  The `_f32` form is `options_default_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  None.
+
+- **Result:** `Options`. A frozen record with `xtol_abs`, `xtol_rel`, `ftol_abs`, `ftol_rel`, `gtol` (floats: tolerances) and `max_iter`, `max_evals` (ints: limits). A tolerance says how small a change must be before the search stops.
+- **Errors:**
+
+  - None. This function does not fail.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+o = optim.options_default()
+print(o.max_iter, o.max_evals)
+print(f"{o.xtol_abs:.3e}")
+```
+
+Output:
+
+```text
+10000 100000
+1.490e-08
+```
+
+- **Method:** It returns fixed values: the square root of the machine precision for `xtol_abs` and `xtol_rel`, the machine precision for `ftol_abs` and `ftol_rel`, 0 for `gtol`, 10000 iterations and 100000 evaluations.
+
+## One input: find the lowest point of a curve
+
+### `bracket_min`
+
+- **In plain words:** Finds an interval that surely holds a valley, when you only know two start points. Use it before `golden` or `brent_min` when you do not know where to search.
+- **Call:** `def bracket_min(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Bracket`
+  The `_f32` form is `bracket_min_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of one float | input to output | Your function. It takes one float and returns one float. | It must return finite numbers. |
+  | `a` | float | input units | One limit of the interval. | Finite. `a` and `b` must differ. |
+  | `b` | float | input units | The other limit of the interval. | Finite. `a` and `b` must differ. |
+  | `options` | Options or None | none | The search settings. `None` uses `options_default()`. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+
+- **Result:** `Bracket`. Three points `a`, `b`, `c` (floats, in the units of your input) with their values `fa`, `fb`, `fc` (floats, in the units of your function) and `evaluations` (int, the number of calls of `f`). The middle value `fb` is not above `fa` or `fc`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `a` or `b` is not finite, `a` equals `b`, or an option is not valid. To correct it: give two finite, different start points and valid options.
+  - `NonFiniteValueError` (also `ArithmeticError`): `f(a)` is not a finite number. To correct it: check your function at the start points.
+  - `IterationLimitError` (also `ArithmeticError`): The search used all `max_evals` calls, for example when the curve only goes down. To correct it: raise `max_evals`, or start from other points.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+r = optim.bracket_min(lambda x: (x - 2.0) ** 2, 0.0, 1.0)
+print(f"a = {r.a:.3f}, b = {r.b:.3f}, c = {r.c:.3f}")
+print(r.fb <= r.fa and r.fb <= r.fc)
+```
+
+Output:
+
+```text
+a = 1.000, b = 2.618, c = 5.236
+True
+```
+
+- **Method:** It walks downhill with steps that grow by the golden ratio, until the curve goes up again.
+
+### `golden`
+
+- **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
+- **Call:** `def golden(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Scalar`
+  The `_f32` form is `golden_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of one float | input to output | Your function. It takes one float and returns one float. | It must return finite numbers. |
+  | `a` | float | input units | One limit of the interval. | Finite. `a` and `b` must differ. |
+  | `b` | float | input units | The other limit of the interval. | Finite. `a` and `b` must differ. |
+  | `options` | Options or None | none | The search settings. `None` uses `options_default()`. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+
+- **Result:** `Scalar`. `x` (float, input units): the best input. `value` (float, function units): the function value at `x`. `lo`, `hi` (floats, input units): the last interval. `iterations` and `evaluations` (ints): the work done. `stop` (`Stop`): why the search stopped. `Stop` is an `IntEnum` with `TOLERANCE` (0), `GRADIENT` (1), `SMALL_STEP` (2), `NO_PROGRESS` (3) and `UNKNOWN` (4).
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `a` or `b` is not finite, `a` equals `b`, or an option is not valid. To correct it: give two finite, different limits and valid options.
+  - `NonFiniteValueError` (also `ArithmeticError`): Both first values are not finite numbers. To correct it: check your function inside the interval.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. To correct it: raise the limits.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+r = optim.golden(lambda x: (x - 2.0) ** 2 + 1.0, 0.0, 5.0)
+print(f"x = {r.x:.4f}, value = {r.value:.4f}")
+print(r.stop.name)
+```
+
+Output:
+
+```text
+x = 2.0000, value = 1.0000
+TOLERANCE
+```
+
+- **Method:** It cuts the interval by the golden ratio at each step, and keeps the part that holds the lower point.
+
+### `brent_min`
+
+- **In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
+- **Call:** `def brent_min(f: Callable[[float], float], a: float, b: float, options: Options | None=None) -> Scalar`
+  The `_f32` form is `brent_min_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of one float | input to output | Your function. It takes one float and returns one float. | It must return finite numbers. |
+  | `a` | float | input units | One limit of the interval. | Finite. `a` and `b` must differ. |
+  | `b` | float | input units | The other limit of the interval. | Finite. `a` and `b` must differ. |
+  | `options` | Options or None | none | The search settings. `None` uses `options_default()`. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+
+- **Result:** `Scalar`. `x` (float, input units): the best input. `value` (float, function units): the function value at `x`. `lo`, `hi` (floats, input units): the last interval. `iterations` and `evaluations` (ints): the work done. `stop` (`Stop`): why the search stopped. `Stop` is an `IntEnum` with `TOLERANCE` (0), `GRADIENT` (1), `SMALL_STEP` (2), `NO_PROGRESS` (3) and `UNKNOWN` (4).
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `a` or `b` is not finite, `a` equals `b`, or an option is not valid. To correct it: give two finite, different limits and valid options.
+  - `NonFiniteValueError` (also `ArithmeticError`): The first value is not a finite number. To correct it: check your function inside the interval.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. To correct it: raise the limits.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+r = optim.brent_min(lambda x: (x - 2.0) ** 2 + 1.0, 0.0, 5.0)
+print(f"x = {r.x:.4f}, value = {r.value:.4f}")
+print(r.stop.name)
+```
+
+Output:
+
+```text
+x = 2.0000, value = 1.0000
+TOLERANCE
+```
+
+- **Method:** It fits a parabola through the best points and jumps to its lowest point. When the jump is not good, it takes a golden-ratio step.
+
+## Several inputs, without slopes
+
+### `nelder_mead`
+
+- **In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it for rough or noisy rules.
+- **Call:** `def nelder_mead(f: Callable[[tuple[float, ...]], float], x: list[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `nelder_mead_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | list of float | input units | The start point. The best point replaces it. | Not empty. Each number is finite. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `nelder_mead_work_len(n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. To correct it: give a good start point, valid options, or a longer `work` list.
+  - `NonFiniteValueError` (also `ArithmeticError`): The value at the start is not finite. To correct it: check your function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best point is still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p):
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+x = [0.0, 0.0]
+work = [0.0] * optim.nelder_mead_work_len(2)
+r = optim.nelder_mead(f, x, optim.options_default(), work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It moves a small shape of n+1 points (a simplex) downhill by reflection, expansion, contraction and shrink.
+
+### `nelder_mead_bounded`
+
+- **In plain words:** Finds the inputs that give the lowest value, like `nelder_mead`, but keeps each input between a lower and an upper bound. Use it when an input has a limit that you cannot cross.
+- **Call:** `def nelder_mead_bounded(f: Callable[[tuple[float, ...]], float], x: list[float], lower: Sequence[float], upper: Sequence[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `nelder_mead_bounded_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | list of float | input units | The start point. The best point replaces it. | Not empty. Each number is finite. |
+  | `lower` | sequence of float | input units | The lowest allowed value of each input. | Finite. One for each input. `lower <= x`. |
+  | `upper` | sequence of float | input units | The highest allowed value of each input. | Finite. One for each input. `x <= upper`. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `nelder_mead_work_len(n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x`, `lower` or `upper` is not valid (empty, not finite, a different length, or `x` outside the bounds), an option is not valid, or `work` is too short. To correct it: give bounds that hold the start point.
+  - `NonFiniteValueError` (also `ArithmeticError`): The value at the start is not finite. To correct it: check your function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best point is still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p):
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+x = [0.0, 0.0]
+work = [0.0] * optim.nelder_mead_work_len(2)
+r = optim.nelder_mead_bounded(f, x, [0.0, -1.0], [3.0, 3.0], optim.options_default(), work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -1.000
+value = 1.000000
+```
+
+- **Method:** It is `nelder_mead` with a simplex that is clipped to the bounds.
+
+### `nelder_mead_work_len`
+
+- **In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
+- **Call:** `def nelder_mead_work_len(n: int) -> int`
+  The `_f32` form is `nelder_mead_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: (n + 1) times n, plus n + 1, plus 3 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+print(optim.nelder_mead_work_len(2))
+```
+
+Output:
+
+```text
+15
+```
+
+- **Method:** It adds the sizes of the points of the simplex, their values, the centre and two trial points.
+
+### `powell`
+
+- **In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it when the rule is smooth.
+- **Call:** `def powell(f: Callable[[tuple[float, ...]], float], x: list[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `powell_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | list of float | input units | The start point. The best point replaces it. | Not empty. Each number is finite. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `powell_work_len(n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. To correct it: give a good start point, valid options, or a longer `work` list.
+  - `NonFiniteValueError` (also `ArithmeticError`): The value at the start is not finite. To correct it: check your function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`, or a line search failed. The best point is still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p):
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+x = [0.0, 0.0]
+work = [0.0] * optim.powell_work_len(2)
+r = optim.powell(f, x, optim.options_default(), work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It searches for the lowest point along one direction at a time, and then replaces a direction by the net move.
+
+### `powell_bounded`
+
+- **In plain words:** Finds the inputs that give the lowest value, like `powell`, but keeps each input between a lower and an upper bound. Use it when an input has a limit that you cannot cross.
+- **Call:** `def powell_bounded(f: Callable[[tuple[float, ...]], float], x: list[float], lower: Sequence[float], upper: Sequence[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `powell_bounded_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | list of float | input units | The start point. The best point replaces it. | Not empty. Each number is finite. |
+  | `lower` | sequence of float | input units | The lowest allowed value of each input. | Finite. One for each input. `lower <= x`. |
+  | `upper` | sequence of float | input units | The highest allowed value of each input. | Finite. One for each input. `x <= upper`. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `powell_work_len(n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x`, `lower` or `upper` is not valid (empty, not finite, a different length, or `x` outside the bounds), an option is not valid, or `work` is too short. To correct it: give bounds that hold the start point.
+  - `NonFiniteValueError` (also `ArithmeticError`): The value at the start is not finite. To correct it: check your function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best point is still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p):
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+x = [0.0, 0.0]
+work = [0.0] * optim.powell_work_len(2)
+r = optim.powell_bounded(f, x, [0.0, -1.0], [3.0, 3.0], optim.options_default(), work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -1.000
+value = 1.000000
+```
+
+- **Method:** It is `powell` with the line searches kept inside the bounds.
+
+### `powell_work_len`
+
+- **In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
+- **Call:** `def powell_work_len(n: int) -> int`
+  The `_f32` form is `powell_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: n times n, plus 3 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+print(optim.powell_work_len(2))
+```
+
+Output:
+
+```text
+10
+```
+
+- **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+## Fit a model to measurements
+
+### `levenberg_marquardt`
+
+- **In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
+- **Call:** `def levenberg_marquardt(residual: Callable[[tuple[float, ...], list[float]], None], jacobian: Callable[[tuple[float, ...], list[float]], None], x: list[float], m: int, options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `levenberg_marquardt_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `residual` | function of (tuple, list) | model values to residuals | Your function. It gets the model values as a tuple and writes the `m` residuals into the list. | It must write finite numbers. |
+  | `jacobian` | function of (tuple, list) | model values to slopes | Your function. It writes the `m` by `n` table of slopes into the list, row by row. | It must write finite numbers. |
+  | `x` | list of float | model units | The start values of the model. The best values replace it. | Not empty. Each number is finite. |
+  | `m` | int | count | The number of residuals. | At least the length of `x`. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `lm_work_len(m, n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, `m` is less than the length of `x`, an option is not valid, or `work` is too short. To correct it: give a good start point, a larger `m`, valid options, or a longer `work` list (use `lm_work_len`).
+  - `NonFiniteValueError` (also `ArithmeticError`): The first residuals are not finite. To correct it: check your residual function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best values are still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+t = [1.0, 2.0, 3.0]
+y = [2.1, 3.9, 6.2]
+
+
+def residual(x, out):
+    for i in range(3):
+        out[i] = x[0] * t[i] - y[i]
+
+
+def jacobian(x, out):
+    for i in range(3):
+        out[i] = t[i]
+
+
+x = [1.0]
+work = [0.0] * optim.lm_work_len(3, 1)
+r = optim.levenberg_marquardt(residual, jacobian, x, 3, optim.options_default(), work)
+print(f"slope = {x[0]:.4f}, cost = {r.value:.4f}")
+```
+
+Output:
+
+```text
+slope = 2.0357, cost = 0.0211
+```
+
+- **Method:** It takes steps that blend the Gauss-Newton step and the steepest descent step, and it solves each step with a Cholesky factorization.
+
+### `levenberg_marquardt_fd`
+
+- **In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
+- **Call:** `def levenberg_marquardt_fd(residual: Callable[[tuple[float, ...], list[float]], None], x: list[float], m: int, options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `levenberg_marquardt_fd_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `residual` | function of (tuple, list) | model values to residuals | Your function. It gets the model values as a tuple and writes the `m` residuals into the list. The library may call it near the edge of the allowed values. | It must write finite numbers. |
+  | `x` | list of float | model units | The start values of the model. The best values replace it. | Not empty. Each number is finite. |
+  | `m` | int | count | The number of residuals. | At least the length of `x`. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `lm_work_len(m, n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, `m` is less than the length of `x`, an option is not valid, or `work` is too short. To correct it: give a good start point, a larger `m`, valid options, or a longer `work` list (use `lm_work_len`).
+  - `NonFiniteValueError` (also `ArithmeticError`): A residual is not finite. To correct it: check your residual function.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best values are still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+t = [1.0, 2.0, 3.0]
+y = [2.1, 3.9, 6.2]
+
+
+def residual(x, out):
+    for i in range(3):
+        out[i] = x[0] * t[i] - y[i]
+
+
+def jacobian(x, out):
+    for i in range(3):
+        out[i] = t[i]
+
+
+x = [1.0]
+work = [0.0] * optim.lm_work_len(3, 1)
+r = optim.levenberg_marquardt_fd(residual, x, 3, optim.options_default(), work)
+print(f"slope = {x[0]:.4f}, cost = {r.value:.4f}")
+```
+
+Output:
+
+```text
+slope = 2.0357, cost = 0.0211
+```
+
+- **Method:** It is the same method as `levenberg_marquardt`, with slopes from forward finite differences.
+
+### `levenberg_marquardt_weighted`
+
+- **In plain words:** Fits a model to your measurements, when some measurements count more than others. Use it when you know how much to trust each measurement.
+- **Call:** `def levenberg_marquardt_weighted(residual: Callable[[tuple[float, ...], list[float]], None], jacobian: Callable[[tuple[float, ...], list[float]], None], weights: Sequence[float], x: list[float], m: int, options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `levenberg_marquardt_weighted_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `residual` | function of (tuple, list) | model values to residuals | Your function. It gets the model values as a tuple and writes the `m` residuals into the list. | It must write finite numbers. |
+  | `jacobian` | function of (tuple, list) | model values to slopes | Your function. It writes the `m` by `n` table of slopes into the list, row by row. | It must write finite numbers. |
+  | `weights` | sequence of float | none | One weight for each residual. A weight multiplies the squared residual. | Finite and at least 0. One for each of the `m` residuals. |
+  | `x` | list of float | model units | The start values of the model. The best values replace it. | Not empty. Each number is finite. |
+  | `m` | int | count | The number of residuals. | At least the length of `x`. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `lm_work_len(m, n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or not finite, `m` is less than the length of `x`, a weight is not valid, an option is not valid, or `work` is too short. The error name is `weights` for a bad weight. To correct it: give valid weights and a long enough `work` list.
+  - `NonFiniteValueError` (also `ArithmeticError`): The first residuals are not finite. To correct it: check your residual function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best values are still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+t = [1.0, 2.0, 3.0]
+y = [2.1, 3.9, 6.2]
+
+
+def residual(x, out):
+    for i in range(3):
+        out[i] = x[0] * t[i] - y[i]
+
+
+def jacobian(x, out):
+    for i in range(3):
+        out[i] = t[i]
+
+
+x = [1.0]
+work = [0.0] * optim.lm_work_len(3, 1)
+r = optim.levenberg_marquardt_weighted(
+    residual, jacobian, [1.0, 1.0, 4.0], x, 3, optim.options_default(), work
+)
+print(f"slope = {x[0]:.4f}, cost = {r.value:.4f}")
+```
+
+Output:
+
+```text
+slope = 2.0561, cost = 0.0255
+```
+
+- **Method:** It is `levenberg_marquardt` on residuals and slopes that are scaled by the square roots of the weights.
+
+### `levenberg_marquardt_robust`
+
+- **In plain words:** Fits a model to your measurements, when a few measurements may be wrong. A robust loss gives less power to large residuals. Use it when your data has outliers.
+- **Call:** `def levenberg_marquardt_robust(residual: Callable[[tuple[float, ...], list[float]], None], jacobian: Callable[[tuple[float, ...], list[float]], None], loss: int, f_scale: float, x: list[float], m: int, options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `levenberg_marquardt_robust_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `residual` | function of (tuple, list) | model values to residuals | Your function. It gets the model values as a tuple and writes the `m` residuals into the list. | It must write finite numbers. |
+  | `jacobian` | function of (tuple, list) | model values to slopes | Your function. It writes the `m` by `n` table of slopes into the list, row by row. | It must write finite numbers. |
+  | `loss` | int | none | The loss code: 0 linear, 1 soft L1, 2 Huber, 3 Cauchy, 4 arctan. | 0 to 4. |
+  | `f_scale` | float | residual units | The size of a residual that you still call normal. A larger residual counts less. | Finite and above 0. |
+  | `x` | list of float | model units | The start values of the model. The best values replace it. | Not empty. Each number is finite. |
+  | `m` | int | count | The number of residuals. | At least the length of `x`. |
+  | `options` | Options | none | The search settings. Pass `options_default()` for the usual values. | Each tolerance is finite and at least 0. `max_iter` and `max_evals` are at least 1. |
+  | `work` | list of float | same as the data | Spare numbers for the method. The function changes them. | At least `lm_robust_work_len(m, n)` numbers. |
+
+- **Result:** `Minimum`. `value` (float): the final value of the function, or for a fit the cost (half the sum of the squared residuals). `iterations`, `evaluations` and `jacobians` (ints): the work done. `stop` (`Stop`): why the search stopped. The best point is written into `x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or not finite, `m` is less than the length of `x`, `loss` or `f_scale` is not valid, an option is not valid, or `work` is too short. The error name is `f_scale` for a bad scale. To correct it: give a loss from 0 to 4, a positive `f_scale`, and a long enough `work` list.
+  - `NonFiniteValueError` (also `ArithmeticError`): The first residuals are not finite. To correct it: check your residual function at the start point.
+  - `IterationLimitError` (also `ArithmeticError`): The search reached `max_iter` or `max_evals`. The best values are still in `x`. To correct it: raise the limits, or start nearer the answer.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+t = [1.0, 2.0, 3.0]
+y = [2.1, 3.9, 16.2]
+
+
+def residual(x, out):
+    for i in range(3):
+        out[i] = x[0] * t[i] - y[i]
+
+
+def jacobian(x, out):
+    for i in range(3):
+        out[i] = t[i]
+
+
+x = [1.0]
+work = [0.0] * optim.lm_robust_work_len(3, 1)
+r = optim.levenberg_marquardt_robust(
+    residual, jacobian, 2, 1.0, x, 3, optim.options_default(), work
+)
+print(f"slope = {x[0]:.4f}, cost = {r.value:.4f}")
+```
+
+Output:
+
+```text
+slope = 3.1000, cost = 8.7000
+```
+
+- **Method:** It is `levenberg_marquardt` with a robust loss on the residuals.
+
+### `lm_work_len`
+
+- **In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
+- **Call:** `def lm_work_len(m: int, n: int) -> int`
+  The `_f32` form is `lm_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `m` | int | count | The number of residuals. | A whole number. |
+  | `n` | int | count | The number of model values. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: m times n, plus 2 times m, plus 2 times n times n, plus 3 times n.
+- **Errors:**
+
+  - None. It does not fail. For very large numbers the result stops at the largest whole number.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+print(optim.lm_work_len(3, 1))
+```
+
+Output:
+
+```text
+14
+```
+
+- **Method:** It adds the sizes of the table of slopes, the residuals, and the small tables of the step.
+
+### `lm_robust_work_len`
+
+- **In plain words:** Tells you how many spare numbers `levenberg_marquardt_robust` needs. Call it before you make the `work` list.
+- **Call:** `def lm_robust_work_len(m: int, n: int) -> int`
+  The `_f32` form is `lm_robust_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `m` | int | count | The number of residuals. | A whole number. |
+  | `n` | int | count | The number of model values. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list.
+- **Errors:**
+
+  - None. It does not fail.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+print(optim.lm_robust_work_len(3, 1))
+```
+
+Output:
+
+```text
+21
+```
+
+- **Method:** It adds the sizes of the tables that the robust method keeps.
+
+## Uncertainty of a fit
+
+### `covariance`
+
+- **In plain words:** Tells you how uncertain your fitted values are. Use it after a fit, to give error bars to the values.
+- **Call:** `def covariance(jac: Sequence[float], m: int, n: int, cost: float, cov: list[float], work: list[float]) -> None`
+  The `_f32` form is `covariance_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `jac` | sequence of float | slope units | The table of slopes at the fitted values, `m` rows and `n` columns, row by row. | At least `m` times `n` numbers. |
+  | `m` | int | count | The number of residuals. | More than `n`. |
+  | `n` | int | count | The number of model values. | At least 1. |
+  | `cost` | float | residual units squared | Half the sum of the squared residuals. | Finite and at least 0. |
+  | `cov` | list of float | model units squared | The output table, `n` by `n`, row by row. | At least `n` times `n` numbers. |
+  | `work` | list of float | same as the data | Spare numbers. The function changes them. | At least `n` times `n`, plus `n` numbers. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, `m` is not more than `n`, a list is too short, or `cost` is not finite or is below 0. To correct it: give a full table, `m` more than `n`, and a good cost.
+  - `NotPositiveDefiniteError` (also `ArithmeticError`): The table of slopes has no full rank (for example a column of zeros). To correct it: remove the model value that has no effect, or change the data.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+jac = [1.0, 2.0, 3.0]
+cov = [0.0]
+work = [0.0, 0.0]
+optim.covariance(jac, 3, 1, 0.05, cov, work)
+print(f"{cov[0]:.6f}")
+```
+
+Output:
+
+```text
+0.003571
+```
+
+- **Method:** It inverts the product of the slope table with itself, by Cholesky factorization, and scales it by the residual variance.
+
+### `covariance_unscaled`
+
+- **In plain words:** Tells you how uncertain your fitted values are, when you already know the error of each measurement. Use it for a weighted fit with known standard deviations.
+- **Call:** `def covariance_unscaled(jac: Sequence[float], m: int, n: int, cov: list[float], work: list[float]) -> None`
+  The `_f32` form is `covariance_unscaled_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `jac` | sequence of float | slope units | The table of slopes at the fitted values, `m` rows and `n` columns, row by row. | At least `m` times `n` numbers. |
+  | `m` | int | count | The number of residuals. | More than `n`. |
+  | `n` | int | count | The number of model values. | At least 1. |
+  | `cov` | list of float | model units squared | The output table, `n` by `n`, row by row. | At least `n` times `n` numbers. |
+  | `work` | list of float | same as the data | Spare numbers. The function changes them. | At least `n` times `n`, plus `n` numbers. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, `m` is less than `n`, or a list is too short. To correct it: give a full table and long enough lists.
+  - `NotPositiveDefiniteError` (also `ArithmeticError`): The table of slopes has no full rank (for example a column of zeros). To correct it: remove the model value that has no effect, or change the data.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+jac = [1.0, 2.0, 3.0]
+cov = [0.0]
+work = [0.0, 0.0]
+optim.covariance_unscaled(jac, 3, 1, cov, work)
+print(f"{cov[0]:.6f}")
+```
+
+Output:
+
+```text
+0.071429
+```
+
+- **Method:** It inverts the product of the slope table with itself, by Cholesky factorization. It does not scale the result.
+
+### `standard_errors`
+
+- **In plain words:** Gives the error bar of each fitted value from a covariance table. Use it after `covariance`.
+- **Call:** `def standard_errors(cov: Sequence[float], n: int, se: list[float]) -> None`
+  The `_f32` form is `standard_errors_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `cov` | sequence of float | model units squared | The covariance table, `n` by `n`, row by row. | At least `n` times `n` numbers. |
+  | `n` | int | count | The number of model values. | At least 1. |
+  | `se` | list of float | model units | The output list of error bars. | At least `n` places. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or a list is too short. To correct it: give `n` at least 1 and long enough lists.
+  - `NonFiniteValueError` (also `ArithmeticError`): A diagonal value is not finite or is below 0. To correct it: check the covariance table.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+se = [0.0, 0.0]
+optim.standard_errors([4.0, 1.0, 1.0, 9.0], 2, se)
+print(se)
+```
+
+Output:
+
+```text
+[2.0, 3.0]
+```
+
+- **Method:** It takes the square root of each diagonal value.
+
+### `correlation`
+
+- **In plain words:** Shows how strongly each pair of fitted values moves together. Use it after `covariance`. A value near 1 or -1 means the two values depend on each other.
+- **Call:** `def correlation(cov: Sequence[float], n: int, corr: list[float]) -> None`
+  The `_f32` form is `correlation_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `cov` | sequence of float | model units squared | The covariance table, `n` by `n`, row by row. | At least `n` times `n` numbers. |
+  | `n` | int | count | The number of model values. | At least 1. |
+  | `corr` | list of float | none | The output table, `n` by `n`, row by row. | At least `n` times `n` numbers. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or a list is too short. To correct it: give `n` at least 1 and long enough lists.
+  - `NonFiniteValueError` (also `ArithmeticError`): A diagonal value is not finite or is not above 0. To correct it: check the covariance table.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+corr = [0.0] * 4
+optim.correlation([4.0, 1.0, 1.0, 9.0], 2, corr)
+print([round(v, 4) for v in corr])
+```
+
+Output:
+
+```text
+[1.0, 0.1667, 0.1667, 1.0]
+```
+
+- **Method:** It divides each covariance by the product of the two error bars.
+
+## Slopes
+
+### `gradient_fd`
+
+- **In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
+- **Call:** `def gradient_fd(f: Callable[[tuple[float, ...]], float], x: Sequence[float], g: list[float]) -> int`
+  The `_f32` form is `gradient_fd_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | sequence of float | input units | The point. The function restores it at the end. | Not empty. Each number is finite. |
+  | `g` | list of float | function units per input unit | The output list of slopes. | At least as many places as `x`. |
+
+- **Result:** `int`. The number of calls of `f` (2 for each input). The slopes are in `g`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, or `g` is too short. To correct it: give a good point and a long enough list.
+  - `NonFiniteValueError` (also `ArithmeticError`): A value of `f` is not finite. To correct it: check your function near the point.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+g = [0.0, 0.0]
+n = optim.gradient_fd(lambda p: p[0] ** 2 + 3.0 * p[1], [1.0, 2.0], g)
+print(n)
+print([round(v, 4) for v in g])
+```
+
+Output:
+
+```text
+4
+[2.0, 3.0]
+```
+
+- **Method:** It uses central finite differences with a step of about the cube root of the machine precision times the input.
+
+### `gradient_richardson`
+
+- **In plain words:** Finds the slopes of a rule with several inputs, at one point, with a more exact method than `gradient_fd`. It calls your rule more often. Use it when you need slopes with small error.
+- **Call:** `def gradient_richardson(f: Callable[[tuple[float, ...]], float], x: Sequence[float], g: list[float]) -> int`
+  The `_f32` form is `gradient_richardson_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | sequence of float | input units | The point. The function restores it at the end. | Not empty. Each number is finite. |
+  | `g` | list of float | function units per input unit | The output list of slopes. | At least as many places as `x`. |
+
+- **Result:** `int`. The number of calls of `f`. The slopes are in `g`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, or `g` is too short. To correct it: give a good point and a long enough list.
+  - `NonFiniteValueError` (also `ArithmeticError`): A value of `f` is not finite. To correct it: check your function near the point.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+g = [0.0, 0.0]
+n = optim.gradient_richardson(lambda p: p[0] ** 2 + 3.0 * p[1], [1.0, 2.0], g)
+print(n)
+print([round(v, 6) for v in g])
+```
+
+Output:
+
+```text
+8
+[2.0, 3.0]
+```
+
+- **Method:** It uses central differences with Richardson extrapolation.
+
+### `derivative_richardson`
+
+- **In plain words:** Finds the slope of a rule with one input, at one point, and gives the number of calls. Use it to check the slope of a function.
+- **Call:** `def derivative_richardson(f: Callable[[float], float], x: float) -> Derivative`
+  The `_f32` form is `derivative_richardson_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of one float | input to output | Your function. It takes one float and returns one float. | It must return finite numbers. |
+  | `x` | float | input units | The point. | Finite. |
+
+- **Result:** `Derivative`. `value` (float, function units per input unit): the slope. `evaluations` (int): the number of calls of `f`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is not finite. To correct it: give a finite point.
+  - `NonFiniteValueError` (also `ArithmeticError`): A value of `f` is not finite. To correct it: check your function near the point.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+d = optim.derivative_richardson(lambda x: x**3, 2.0)
+print(f"{d.value:.6f}")
+print(d.evaluations)
+```
+
+Output:
+
+```text
+12.000000
+4
+```
+
+- **Method:** It uses central differences with Richardson extrapolation.
+
+### `hessian_fd`
+
+- **In plain words:** Finds the table of second slopes of a rule with several inputs, at one point. It shows how the slopes change. Use it to see how curved a function is.
+- **Call:** `def hessian_fd(f: Callable[[tuple[float, ...]], float], x: Sequence[float], hess: list[float]) -> int`
+  The `_f32` form is `hessian_fd_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of a tuple of floats | inputs to output | Your function. It takes the point as a tuple of floats and returns one float. | It must return finite numbers. |
+  | `x` | sequence of float | input units | The point. The function restores it at the end. | Not empty. Each number is finite. |
+  | `hess` | list of float | function units per input unit squared | The output table, `n` by `n`, row by row. | At least `n` times `n` places. |
+
+- **Result:** `int`. The number of calls of `f`. The table is in `hess`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, or `hess` is too short. To correct it: give a good point and a long enough list.
+  - `NonFiniteValueError` (also `ArithmeticError`): A value of `f` is not finite. To correct it: check your function near the point.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+h = [0.0] * 4
+optim.hessian_fd(lambda p: p[0] ** 2 + p[0] * p[1], [1.0, 2.0], h)
+print([round(v, 3) + 0.0 for v in h])
+```
+
+Output:
+
+```text
+[2.0, 1.0, 1.0, 0.0]
+```
+
+- **Method:** It uses central finite differences of the function values.
+
+### `jacobian_fd`
+
+- **In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.
+- **Call:** `def jacobian_fd(f: Callable[[tuple[float, ...], list[float]], None], x: Sequence[float], r0: Sequence[float], jac: list[float], work: list[float]) -> int`
+  The `_f32` form is `jacobian_fd_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `f` | function of (tuple, list) | inputs to results | Your function. It gets the point as a tuple and writes a list of results. | It must write finite numbers. |
+  | `x` | sequence of float | input units | The point. The function restores it at the end. | Not empty. Each number is finite. |
+  | `r0` | sequence of float | result units | The results of `f` at `x`. | Not empty. Up to date. |
+  | `jac` | list of float | result units per input unit | The output table, row by row. | At least `m` times `n` places (`m` is the length of `r0`, `n` the length of `x`). |
+  | `work` | list of float | result units | Spare numbers. | At least `m` places. |
+
+- **Result:** `int`. The number of calls of `f` (one for each input). The table is in `jac`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `x` is empty or holds a number that is not finite, `r0` is empty, or `jac` or `work` is too short. To correct it: give a good point and long enough lists.
+  - `NonFiniteValueError` (also `ArithmeticError`): A result of `f` is not finite. To correct it: check your function near the point.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(x, out):
+    out[0] = x[0] * x[1]
+    out[1] = x[0] + x[1]
+
+
+x = [2.0, 3.0]
+r0 = [0.0, 0.0]
+f(x, r0)
+jac = [0.0] * 4
+work = [0.0] * 2
+optim.jacobian_fd(f, x, r0, jac, work)
+print([round(v, 3) for v in jac])
+```
+
+Output:
+
+```text
+[3.0, 2.0, 1.0, 1.0]
+```
+
+- **Method:** It uses forward finite differences with a step of about the square root of the machine precision times the input.
+
+## Matrices with Cholesky factors
+
+### `cholesky_factor`
+
+- **In plain words:** Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
+- **Call:** `def cholesky_factor(a: list[float], n: int) -> None`
+  The `_f32` form is `cholesky_factor_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `a` | list of float | matrix units | The matrix, row by row. Only the lower triangle counts. The result replaces the lower triangle. | At least `n` times `n` numbers. Symmetric and positive definite. |
+  | `n` | int | count | The size of the matrix. | At least 1. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or `a` is too short. To correct it: give `n` at least 1 and lists of the full length.
+  - `NotPositiveDefiniteError` (also `ArithmeticError`): The matrix is not positive definite: a pivot is not above zero. To correct it: check that the matrix is symmetric and positive definite.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+a = [4.0, 2.0, 2.0, 3.0]
+optim.cholesky_factor(a, 2)
+print(f"{a[0]:.4f} {a[2]:.4f} {a[3]:.4f}")
+```
+
+Output:
+
+```text
+2.0000 1.0000 1.4142
+```
+
+- **Method:** It writes the matrix A as L times the mirror of L, column by column.
+
+### `cholesky_solve`
+
+- **In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
+- **Call:** `def cholesky_solve(l: Sequence[float], n: int, b: list[float]) -> None`
+  The `_f32` form is `cholesky_solve_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `l` | sequence of float | matrix units | The factor from `cholesky_factor`, row by row. | At least `n` times `n` numbers. |
+  | `n` | int | count | The size of the matrix. | At least 1. |
+  | `b` | list of float | right-hand side units | The right-hand side. The answer replaces the first `n` numbers. | At least `n` numbers. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or `l` or `b` is too short. To correct it: give `n` at least 1 and lists of the full length.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+a = [4.0, 2.0, 2.0, 3.0]
+optim.cholesky_factor(a, 2)
+b = [2.0, 5.0]
+optim.cholesky_solve(a, 2, b)
+print([round(v, 4) for v in b])
+```
+
+Output:
+
+```text
+[-0.5, 2.0]
+```
+
+- **Method:** It solves with the triangle forward, and then with its mirror backward.
+
+### `cholesky_inverse`
+
+- **In plain words:** Gives the inverse of a symmetric matrix, after you have split it. Use it when you need the whole inverse and not only one solution.
+- **Call:** `def cholesky_inverse(l: Sequence[float], n: int, out: list[float]) -> None`
+  The `_f32` form is `cholesky_inverse_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `l` | sequence of float | matrix units | The factor from `cholesky_factor`, row by row. | At least `n` times `n` numbers. |
+  | `n` | int | count | The size of the matrix. | At least 1. |
+  | `out` | list of float | inverse of matrix units | The output table, row by row. | At least `n` times `n` places. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or `l` or `out` is too short. To correct it: give `n` at least 1 and lists of the full length.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+a = [4.0, 2.0, 2.0, 3.0]
+optim.cholesky_factor(a, 2)
+inv = [0.0] * 4
+optim.cholesky_inverse(a, 2, inv)
+print([round(v, 4) for v in inv])
+```
+
+Output:
+
+```text
+[0.375, -0.25, -0.25, 0.5]
+```
+
+- **Method:** It solves for each column of the identity matrix with the factor.
+
+### `cholesky_logdet`
+
+- **In plain words:** Gives the natural logarithm of the determinant of a symmetric matrix, after you have split it. Use it in statistics, for example for a likelihood.
+- **Call:** `def cholesky_logdet(l: Sequence[float], n: int) -> float`
+  The `_f32` form is `cholesky_logdet_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `l` | sequence of float | matrix units | The factor from `cholesky_factor`, row by row. | At least `n` times `n` numbers. |
+  | `n` | int | count | The size of the matrix. | At least 1. |
+
+- **Result:** `float`. The natural logarithm of the determinant. It has no unit.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or `l` is too short. To correct it: give `n` at least 1 and lists of the full length.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+a = [4.0, 2.0, 2.0, 3.0]
+optim.cholesky_factor(a, 2)
+print(f"{optim.cholesky_logdet(a, 2):.4f}")
+```
+
+Output:
+
+```text
+2.0794
+```
+
+- **Method:** It adds the logarithms of the diagonal of the factor, and doubles the sum.
+
+### `cholesky_rank1_update`
+
+- **In plain words:** Changes a factor so that it matches the matrix plus a column times itself. Use it when the matrix gets one new data point, and you do not want to split it again.
+- **Call:** `def cholesky_rank1_update(l: list[float], n: int, v: list[float]) -> None`
+  The `_f32` form is `cholesky_rank1_update_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `l` | list of float | matrix units | The factor from `cholesky_factor`, row by row. The new factor replaces it. | At least `n` times `n` numbers. |
+  | `n` | int | count | The size of the matrix. | At least 1. |
+  | `v` | list of float | matrix units | The column to add. The function uses it as work space and may change it. | At least `n` numbers. |
+
+- **Result:** `None`. Nothing. The answer is written into the list that you pass.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0, or `l` or `v` is too short. To correct it: give `n` at least 1 and lists of the full length.
+  - `NonFiniteValueError` (also `ArithmeticError`): The new factor is not finite. To correct it: check the numbers in `v`.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+a = [4.0, 2.0, 2.0, 3.0]
+optim.cholesky_factor(a, 2)
+optim.cholesky_rank1_update(a, 2, [1.0, 0.0])
+print(f"{a[0]:.4f} {a[2]:.4f} {a[3]:.4f}")
+```
+
+Output:
+
+```text
+2.2361 0.8944 1.4832
+```
+
+- **Method:** It uses a sequence of plane rotations on the factor.
+
+## Errors
+
+A failure raises a subclass of `OptimSmallError`. Each class below also has a built-in base class:
+
+- `InvalidInputError` (also `ValueError`): an input is not valid.
+- `NonFiniteValueError` (also `ArithmeticError`): a value is infinity or not a number.
+- `IterationLimitError` (also `ArithmeticError`): the search reached a limit.
+- `NotPositiveDefiniteError` (also `ArithmeticError`): a matrix is not positive definite.
+- `NullPointerError` (also `ValueError`) and `PanicError` (also `RuntimeError`): internal failures that you should not see.
+- `UnknownError` (also `RuntimeError`): any other failure.
+- `LibraryNotFoundError` (also `OSError`): the package cannot find its compiled library when you import it.
+
+Each error has these attributes: `status`, `kind`, `kind_name`, `name`, `reason` and `position`. It can also have `expected`, `found`, `index`, `expected_value` and `found_value`. An attribute that does not apply is `None`, not zero.
+
+```python
+import pyrmathoptimsmall as optim
+
+try:
+    optim.brent_min(lambda x: x * x, 1.0, 1.0)
+except optim.InvalidInputError as error:
+    print(error.kind_name)
+    print(error.name)
+    print(error.position)
+    print(isinstance(error, ValueError))
+```
+
+Output:
+
+```text
+invalid_input
+b
+3
+True
+```
+
+## Number types
+
+- A function without a suffix calculates in 64-bit floats (`f64`). A function with the `_f32` suffix calculates in 32-bit floats (`f32`).
+- Both forms return Python floats. A 32-bit value becomes a Python float exactly.
+- Give input arrays as sequences of floats. Give output arrays and work space as lists. The function changes these lists.
+- Matrices are stored row by row in one list.
+- A function that you pass gets its point as a tuple of floats. A function that writes results gets a list to fill.
 
 ## Accuracy
 
-The validation report records 1,014 fixture rows: 545 for f64 and 469 for f32, with 120 expected-error rows.
-The fixtures compare the Rust core with mpmath at 70 digits.
-The Python tests replay the fixture rows and compare the bits with the Rust core results.
-See the [validation report](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/validation-report.json)
-and the [Python guide](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python.md).
+The test suite has 1,014 cases: 545 for 64-bit numbers and 469 for 32-bit numbers. 120 of them are cases that must give an error.
+Each case compares the Rust result with a reference value. The reference values come from mpmath, a Python library that calculates with 70 digits.
+The Python tests give the same results, bit for bit, as the Rust library.
+The largest error is 1.979 times the rounding step of the number type, scaled by the size of the result. That is the worst of all cases, for `brent_min` in 64-bit numbers.
+See the [validation report](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/validation-report.json).
 
-## Rust core
+## Release notes
 
-The package calls the Rust crate [`ricemath-optim-small`](https://crates.io/crates/ricemath-optim-small).
-The source is at <https://github.com/ricemath/ricemath-optim-small>.
+Newest first. Only changes that a Python user can see.
 
-## Licence
+### 0.1.1 (2026-12-13)
 
-`MIT OR Apache-2.0`
+- First release of `pyrmathoptimsmall` on PyPI.
+- It works with 64-bit and 32-bit numbers.
+
+The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues). For the inner workings (how the package finds its library, and the Rust core), read the [Python guide](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python.md).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

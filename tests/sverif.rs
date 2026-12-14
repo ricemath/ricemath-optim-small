@@ -48,6 +48,9 @@ fn check<T: Float>(extreme: bool) {
         {
             continue;
         }
+        if c[0].starts_with("trace_") {
+            continue;
+        }
         if (c[0] == "correlation_extreme") != extreme {
             continue;
         }
@@ -1055,4 +1058,128 @@ fn box_faces<T: Float>(tol: f64) {
 fn sverif_f3_box_faces_both_sides_and_equality() {
     box_faces::<f64>(1e-5);
     box_faces::<f32>(1e-2);
+}
+
+const TRACE_NAMES: &str = "golden_0 golden_1 brent_min_0 brent_min_1 bracket_min_0 bracket_min_1
+    nelder_mead_0 levenberg_marquardt_0";
+
+/// Record every point the method passes to the callback for one trace problem.
+fn trace_run<T: Float>(name: &str) -> Vec<Vec<T>> {
+    use ricemath_optim_small::{bracket_min, brent_min, golden, lm::*, nelder_mead::*};
+    let c = |v: f64| T::from_f64(v);
+    let tol = c(if T::MANTISSA_DIGITS == 53 { 1e-7 } else { 1e-4 });
+    let mut o = ricemath_optim_small::Options::<T>::default();
+    (o.xtol_abs, o.xtol_rel, o.ftol_abs, o.ftol_rel, o.gtol) =
+        (tol, tol, T::ZERO, T::ZERO, T::ZERO);
+    let mut seen: Vec<Vec<T>> = Vec::new();
+    let regime = name.chars().last().unwrap().to_digit(10).unwrap();
+    let center = c(0.371_093_75) + c(f64::from(regime)) * c(0.218_75);
+    let scalar = |z: T| {
+        let d = z - center;
+        if regime == 1 {
+            c(3.0) + d * d + d * d * d * d / c(8.0)
+        } else {
+            d * d + c(f64::from(regime) * 8.0)
+        }
+    };
+    if name.starts_with("golden") || name.starts_with("brent_min") {
+        let (mut lo, mut hi) = (center - T::TWO, center + T::TWO);
+        if regime == 1 {
+            (lo, hi) = (hi, lo);
+        }
+        let f = |z: T| {
+            seen.push(vec![z]);
+            scalar(z)
+        };
+        if name.starts_with("golden") {
+            let _ = golden(f, lo, hi, &o);
+        } else {
+            let _ = brent_min(f, lo, hi, &o);
+        }
+    } else if name.starts_with("bracket_min") {
+        let top = c(0.371_093_75) + c(9.0);
+        let f = |z: T| {
+            seen.push(vec![z]);
+            (z - top) * (z - top) + c(8.0)
+        };
+        let (mut a, mut b) = (c(0.371_093_75), c(0.871_093_75));
+        if regime == 1 {
+            (a, b) = (b, a);
+        }
+        let _ = bracket_min(f, a, b, &o);
+    } else if name.starts_with("nelder_mead") {
+        (o.ftol_abs, o.ftol_rel) = (tol, tol);
+        let f = |v: &[T]| {
+            seen.push(v.to_vec());
+            let (a, b) = (T::ONE - v[0], v[1] - v[0] * v[0]);
+            a * a + c(100.0) * (b * b)
+        };
+        let mut work = [T::ZERO; 32];
+        let _ = nelder_mead(f, &mut [c(-1.2), T::ONE], &o, &mut work);
+    } else {
+        let res = |v: &[T], r: &mut [T]| {
+            seen.push(v.to_vec());
+            r[0] = c(10.0) * (v[1] - v[0] * v[0]);
+            r[1] = T::ONE - v[0];
+        };
+        let jac = |v: &[T], j: &mut [T]| {
+            j.copy_from_slice(&[c(-20.0) * v[0], c(10.0), -T::ONE, T::ZERO]);
+        };
+        let mut work = [T::ZERO; 64];
+        let _ = levenberg_marquardt(res, jac, &mut [c(-1.2), T::ONE], 2, &o, &mut work);
+    }
+    seen
+}
+
+fn check_traces<T: Float>() {
+    let precision = if T::MANTISSA_DIGITS == 53 {
+        "f64"
+    } else {
+        "f32"
+    };
+    let table = include_str!("sverif/generated/fresh_points.tsv");
+    for name in TRACE_NAMES.split_whitespace() {
+        let prefix = format!("trace_{name}\t{precision}\t");
+        let rows: Vec<Vec<&str>> = table
+            .lines()
+            .filter(|l| l.starts_with(&prefix))
+            .map(|l| l.split('\t').collect())
+            .collect();
+        if rows.is_empty() {
+            // The trace rows are written by tools/sverif/fresh_points.py on the pinned box.
+            eprintln!("trace rows for {name} ({precision}) not generated yet");
+            continue;
+        }
+        let seen = trace_run::<T>(name);
+        let steps = rows
+            .iter()
+            .map(|r| r[2].parse::<usize>().unwrap())
+            .max()
+            .unwrap()
+            + 1;
+        assert!(
+            seen.len() >= steps,
+            "{name}: {} points, need {steps}",
+            seen.len()
+        );
+        for row in &rows {
+            let index = row[2].parse::<usize>().unwrap();
+            let coord = row[3].parse::<usize>().unwrap();
+            let (oracle, bound) = (
+                row[4].parse::<f64>().unwrap(),
+                row[6].parse::<f64>().unwrap(),
+            );
+            let got = seen[index][coord].to_f64();
+            assert!(
+                (got - oracle).abs() <= bound,
+                "{name}[{index}][{coord}]: {got} vs {oracle}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fresh_method_traces_both_types() {
+    check_traces::<f64>();
+    check_traces::<f32>();
 }
