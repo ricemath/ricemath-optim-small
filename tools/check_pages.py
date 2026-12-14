@@ -37,7 +37,7 @@ FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
 
 
-def crate_functions(lib):
+def crate_functions(lib: str) -> list[str]:
     """Public functions re-exported at the crate root (lower-case names)."""
     names = []
     for body in re.findall(r"^pub use [a-z_]+::(\{[^}]*\}|\w+);", lib, re.MULTILINE):
@@ -45,21 +45,24 @@ def crate_functions(lib):
     return names
 
 
-def norm(name, funcs):
+def norm(name: str, funcs: object) -> str:
+    """Compare names without case and without underscores; drop a Go New prefix."""
     n = re.sub(r"[^a-z0-9]", "", name.lower())
     return n[3:] if n not in funcs and n.startswith("new") and n[3:] in funcs else n
 
 
-def plain_words(text):
+def plain_words(text: str) -> dict[str, str | None]:
     """Map each ### header name to its '**In plain words:**' paragraph."""
     out = {}
-    for m in re.finditer(r"^### +`?(\w+)[^\n]*\n(.*?)(?=^#{1,3} |\Z)", text, re.MULTILINE | re.DOTALL):
-        p = re.search(r"^\*\*In plain words:\*\*.*?(?=\n\s*\n|\Z)", m.group(2), re.MULTILINE | re.DOTALL)
+    head = r"^### +`?(\w+)[^\n]*\n(.*?)(?=^#{1,3} |\Z)"
+    para = r"^\*\*In plain words:\*\*.*?(?=\n\s*\n|\Z)"
+    for m in re.finditer(head, text, re.MULTILINE | re.DOTALL):
+        p = re.search(para, m.group(2), re.MULTILINE | re.DOTALL)
         out[m.group(1)] = p.group(0).strip() if p else None
     return out
 
 
-def _page_errs(path, text, fset, ref):
+def _page_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
     errs = []
     if LANGUAGES not in text.splitlines():
         errs.append(path + ": the Languages line is missing or changed")
@@ -76,7 +79,7 @@ def _page_errs(path, text, fset, ref):
     return errs + _doc_errs(path, text, fset, ref)
 
 
-def _doc_errs(path, text, fset, ref):
+def _doc_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
     errs = []
     heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.MULTILINE)}
     left = set()
@@ -92,7 +95,7 @@ def _doc_errs(path, text, fset, ref):
     return errs
 
 
-def _func_errs(files, fset, ref):
+def _func_errs(files: dict, fset: dict, ref: dict) -> list[str]:
     if FUNCS not in files:
         return [FUNCS + ": page is missing"]
     errs = []
@@ -107,7 +110,7 @@ def _func_errs(files, fset, ref):
     return errs
 
 
-def check(files, lib):
+def check(files: dict, lib: str) -> list[str]:
     """files: path -> text. Returns a list of 'path: fault' strings."""
     fset = {norm(f, ()): f for f in crate_functions(lib)}
     ref = {}
@@ -118,7 +121,8 @@ def check(files, lib):
     return errs
 
 
-def self_test():
+def self_test() -> None:
+    """Run the built-in cases."""
     lib = "pub use error::Error;\npub use a::{f_one, g_two};\npub use b::h;\n"
     assert crate_functions(lib) == ["f_one", "g_two", "h"]
     tail = f"\n{LANGUAGES}\n\n## Release notes\n\nx\n\n{FOOTER}\n\n{MARKER}\n"
@@ -130,7 +134,7 @@ def self_test():
             "Not in this language: h\n" + tail}
     assert check(good, lib) == [], check(good, lib)
 
-    def bad(path, old, new, word):
+    def bad(path: str, old: str, new: str, word: str) -> None:
         files = dict(good)
         assert old in files[path], old
         files[path] = files[path].replace(old, new, 1)
@@ -152,9 +156,11 @@ def self_test():
     print("check_pages self-test: ok")
 
 
-def main():
+def main() -> None:
+    """Check the pages, or run the self-test."""
     if "--self-test" in sys.argv:
-        return self_test()
+        self_test()
+        return
     root = Path(__file__).resolve().parent.parent
     files = {}
     for pat in PAGES:
