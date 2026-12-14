@@ -3,3 +3,4 @@ I will use the Rust API as the definition and the Go layout as a guide.
 I will keep build outputs under target/ada and verify missing-tool behavior.
 I will run focused checks and the project gate before handing over.
 The AUnit harness failed before the implementation existed. Added generic records and IEEE constants; strict build now exposes style issues, which I am resolving before gate integration.
+Strict compilation caught deferred-constant elaboration and constant-test warnings. Moved IEEE representation conversion into a generic function; rebuilding the AUnit harness now.

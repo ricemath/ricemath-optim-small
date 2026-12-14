@@ -1,4 +1,5 @@
 with Ricemath_Optim_Status;
+with Ricemath_Optim_Special;
 
 --  IEEE constants and error formatting use floating-point operations.
 
@@ -34,9 +35,9 @@ package Ricemath_Optim_Small with SPARK_Mode => Off is
    Infinity        : constant Real;
 
    type Error
-     (Kind          : Error_Kind := Invalid_Input;
-      Name_Length   : Natural := 0;
-      Reason_Length : Natural := 0)
+     (Kind          : Error_Kind;
+      Name_Length   : Natural;
+      Reason_Length : Natural)
    is record
       case Kind is
          when Invalid_Input =>
@@ -79,4 +80,8 @@ package Ricemath_Optim_Small with SPARK_Mode => Off is
       Max_Iter           : Count := 10_000;
       Max_Evals          : Count := 100_000;
    end record;
+private
+   function Special is new Ricemath_Optim_Special (Real);
+   NaN      : constant Real := Special (True);
+   Infinity : constant Real := Special (False);
 end Ricemath_Optim_Small;

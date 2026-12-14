@@ -1,45 +1,8 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with Ada.Unchecked_Conversion;
-with Interfaces;
-with System;
 
 package body Ricemath_Optim_Small is
-   use type Interfaces.Unsigned_8;
-   use type Interfaces.Unsigned_64;
-   use type Ricemath_Optim_Status.Error_Kind;
-   use type System.Bit_Order;
    package Real_IO is new Ada.Text_IO.Float_IO (Real);
-
-   function Special (Quiet : Boolean) return Real;
-
-   function Special (Quiet : Boolean) return Real is
-      type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
-      function Convert is new Ada.Unchecked_Conversion (Bytes, Real);
-      Bits : Interfaces.Unsigned_64 :=
-        (if Real'Size = 32 then 16#7F80_0000# else 16#7FF0_0000_0000_0000#);
-      Data : Bytes;
-   begin
-      if Quiet then
-         Bits :=
-           Bits
-           or (if Real'Size = 32
-               then 16#0040_0000#
-               else 16#0008_0000_0000_0000#);
-      end if;
-      for J in Data'Range loop
-         Data
-           (if System.Default_Bit_Order = System.Low_Order_First
-            then J
-            else Data'Last + 1 - J) :=
-           Interfaces.Unsigned_8 (Bits and 255);
-         Bits := Interfaces.Shift_Right (Bits, 8);
-      end loop;
-      return Convert (Data);
-   end Special;
-
-   NaN      : constant Real := Special (True);
-   Infinity : constant Real := Special (False);
 
    function Trim (Text : String) return String;
    function Expand (Text : String) return String;
