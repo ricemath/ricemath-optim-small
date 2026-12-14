@@ -16,6 +16,20 @@ is
          package API is new Ricemath_Optim_Small (Real);
          use API;
          procedure Equal (Actual, Expected : String);
+         procedure Equal_Real (Actual, Expected : Real);
+         procedure Check_Special (Not_Number, Positive_Infinity : Real);
+
+         procedure Equal_Real (Actual, Expected : Real) is
+         begin
+            AUnit.Assertions.Assert (Actual = Expected, "real constant");
+         end Equal_Real;
+
+         procedure Check_Special (Not_Number, Positive_Infinity : Real) is
+         begin
+            AUnit.Assertions.Assert
+              (Not_Number /= Not_Number and Positive_Infinity > Max,
+               "non-finite constants");
+         end Check_Special;
 
          procedure Equal (Actual, Expected : String) is
          begin
@@ -23,20 +37,19 @@ is
               (Actual = Expected, Actual & " /= " & Expected);
          end Equal;
       begin
-         --  Given both real types, when constants are read, then Rust values match.
+         --  Given both real types, read the Rust constants.
          Equal (Version, "0.1.1");
+         Equal_Real (Zero, 0.0);
+         Equal_Real (One, 1.0);
+         Equal_Real (Two, 2.0);
+         Equal_Real (Half, 0.5);
+         Equal_Real (Epsilon, 2.0**(1 - Real'Machine_Mantissa));
+         Equal_Real (Max, Real'Last);
+         Equal_Real (Min_Positive, 2.0**(Real'Machine_Emin - 1));
          AUnit.Assertions.Assert
-           (Zero = 0.0 and One = 1.0 and Two = 2.0 and Half = 0.5,
-            "exact constants");
-         AUnit.Assertions.Assert
-           (Epsilon = 2.0**(1 - Real'Machine_Mantissa)
-            and Mantissa_Digits = Real'Machine_Mantissa
-            and Max = Real'Last
-            and Min_Positive = 2.0**(Real'Machine_Emin - 1),
-            "IEEE constants");
-         AUnit.Assertions.Assert
-           (NaN /= NaN and Infinity > Max, "non-finite constants");
-         --  Given each Rust error, when displayed, then the Rust text matches.
+           (Mantissa_Digits = Real'Machine_Mantissa, "mantissa");
+         Check_Special (NaN, Infinity);
+         --  Given each Rust error, display the same text.
          Equal
            (Display ((Invalid_Input, 1, 14, "a", "must be finite")),
             "invalid input a: must be finite");
