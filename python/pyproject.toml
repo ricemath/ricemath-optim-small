@@ -5,21 +5,30 @@ build-backend = "maturin"
 [project]
 name = "pyrmathoptimsmall"
 version = "0.1.1"
-description = "Small optimizers for Python: Brent, Nelder-Mead, Powell, Levenberg-Marquardt, derivatives and covariance."
+description = "Find the lowest point of a function and fit models to measured data. Small, with no other package needed."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
+keywords = ["optimization", "minimization", "least-squares", "curve-fitting", "nelder-mead", "powell", "levenberg-marquardt", "brent", "derivatives", "cholesky", "covariance", "rust"]
 readme = "README.md"
 dependencies = []
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
+    "Natural Language :: English",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Typing :: Typed",
 ]
