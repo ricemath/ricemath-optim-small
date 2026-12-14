@@ -14,3 +14,4 @@ Plan: read README.md, check_pages.py, tests; restructure README per task (sectio
 - 2026-12-14T10:09:34Z launcher: no commit for 60 s; 822 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-b5889e34822f46ddbf1ef39e22c0e6ed.md, tests/doc_examples.rs.
 - 2026-12-14T10:10:34Z launcher: no commit for 60 s; 882 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-b5889e34822f46ddbf1ef39e22c0e6ed.md, tests/doc_examples.rs.
 - 2026-12-14T10:11:35Z launcher: no commit for 60 s; 943 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-b5889e34822f46ddbf1ef39e22c0e6ed.md, tests/doc_examples.rs.
+- 2026-12-14T10:12:36Z launcher: no commit for 60 s; 1004 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-b5889e34822f46ddbf1ef39e22c0e6ed.md, tests/doc_examples.rs.
