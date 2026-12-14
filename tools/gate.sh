@@ -482,6 +482,17 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball builds and tests outside the repository"
+perl_root=$PWD
+perl_build=$(mktemp -d)
+perl_unpack=$(mktemp -d)
+trap 'rm -rf "$perl_build" "$perl_unpack"' EXIT
+cp -R perl/. "$perl_build/"
+(cd "$perl_build" && perl Makefile.PL && make distcheck && make distmeta && make dist)
+tar -xzf "$perl_build/Math-RiceMath-OptimSmall-v0.1.1.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-OptimSmall-v0.1.1" && perl Makefile.PL \
+  && RICEMATH_OPTIMSMALL_LIB="$perl_root/target/release/libricemath_optim_small_capi.so" make test)
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"

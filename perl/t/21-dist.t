@@ -13,6 +13,10 @@ use FindBin        qw($Bin);
 use Cwd            qw(abs_path getcwd);
 use Carp           qw(croak);
 
+# Outside a git clone the repository files are missing.
+plan( skip_all => 'repository checkout required' )
+    if !-e "$Bin/../../.git" || !-f "$Bin/../../Cargo.toml";
+
 my $dist = abs_path("$Bin/..");
 
 skip_all 'make is not installed' if !grep { -x File::Spec->catfile( $_, 'make' ) } File::Spec->path;
@@ -55,7 +59,7 @@ is $CHILD_ERROR, 0, 'make distcheck works' or diag $check;
 unlike $check, qr/Not\ in\ MANIFEST|No\ such\ file/xms, 'distcheck finds no MANIFEST difference';
 my $make = run( 'make', 'dist' );
 is $CHILD_ERROR, 0, 'make dist works' or diag $make;
-my @tarballs = glob 'Math-RiceMath-OptimSmall-*.tar.gz';
+my @tarballs = glob 'Math-RiceMath-OptimSmall-v0.1.1.tar.gz';
 is scalar @tarballs, 1, 'make dist writes one tarball';
 chdir $start or croak "Cannot return to $start: $OS_ERROR";
 
