@@ -1,0 +1,2 @@
+- Plan: add .github/workflows/cpan.yml, docs/perl.md Install section, README line, perl/t/00-dist.t check; run tools/gate.sh.
+- Started: reading gate, workflows, perl tests.
