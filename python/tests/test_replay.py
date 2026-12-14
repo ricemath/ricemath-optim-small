@@ -120,49 +120,95 @@ class Single(float):
 _MATH_DIRECTORY = tempfile.TemporaryDirectory(prefix="optim-replay-")
 
 
+def build_commands(platform: str = sys.platform) -> tuple[list[str], list[str], list[str], str]:
+    """Return the cargo, sysroot and rustc command lists and the library output name.
+
+    Windows cannot start /usr/bin/env or nice, and it loads a DLL rather than a bare file name.
+    """
+    if platform == "win32":
+        prefix: list[str] = []
+        library_name = "callbacks.dll"
+    else:
+        prefix = ["/usr/bin/env", "nice", "-n10"]
+        library_name = "callbacks"
+    cargo = [
+        *prefix,
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "-j2",
+        "--release",
+        "--package=libm",
+        "--message-format=json",
+    ]
+    if platform == "win32":
+        sysroot = ["rustc", "--print", "sysroot"]
+    else:
+        sysroot = ["/usr/bin/env", "rustc", "--print", "sysroot"]
+    rustc = [
+        *prefix,
+        "rustc",
+        "--crate-type=cdylib",
+        "--extern=libm=libm.rlib",
+        f"-o{library_name}",
+        "-",
+    ]
+    return cargo, sysroot, rustc, library_name
+
+
+def test_build_commands_per_platform() -> None:
+    """Given a platform name, when the command lists are built, then Windows has no env or nice."""
+    cargo, sysroot, rustc, name = build_commands("win32")
+    for command in (cargo, sysroot, rustc):
+        assert not any(element.startswith("/") for element in command), command
+        assert "nice" not in command, command
+    assert name == "callbacks.dll"
+    assert rustc[0] == "rustc"
+    assert cargo[0] == "cargo"
+    assert sysroot[0] == "rustc"
+
+    base = build_commands("linux")
+    assert base[0] == [
+        "/usr/bin/env",
+        "nice",
+        "-n10",
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "-j2",
+        "--release",
+        "--package=libm",
+        "--message-format=json",
+    ]
+    assert base[1] == ["/usr/bin/env", "rustc", "--print", "sysroot"]
+    assert base[2] == [
+        "/usr/bin/env",
+        "nice",
+        "-n10",
+        "rustc",
+        "--crate-type=cdylib",
+        "--extern=libm=libm.rlib",
+        "-ocallbacks",
+        "-",
+    ]
+    assert base[3] == "callbacks"
+
+
 @functools.cache
 def native_math() -> ctypes.CDLL:
     """Build callback math against the same existing libm dependency as the reference."""
     root = Path(__file__).resolve().parents[2]
-    if sys.platform == "win32":
-        built = subprocess.run(
-            [
-                r"C:\Windows\System32\cmd.exe",
-                "/c",
-                "cargo",
-                "build",
-                "--offline",
-                "--locked",
-                "-j2",
-                "--release",
-                "--package=libm",
-                "--message-format=json",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=root,
-        )
-    else:
-        built = subprocess.run(
-            [
-                "/usr/bin/env",
-                "nice",
-                "-n10",
-                "cargo",
-                "build",
-                "--offline",
-                "--locked",
-                "-j2",
-                "--release",
-                "--package=libm",
-                "--message-format=json",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=root,
-        )
+    cargo_command, sysroot_command, rustc_command, library_name = build_commands()
+    # reason: fixed argv of a test build with no shell and no user input
+    built = subprocess.run(  # noqa: S603
+        cargo_command,
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=root,
+    )
     libraries = [
         path
         for line in built.stdout.splitlines()
@@ -178,59 +224,26 @@ def native_math() -> ctypes.CDLL:
     )
     directory = Path(_MATH_DIRECTORY.name)
     shutil.copyfile(libraries[0], directory / "libm.rlib")
-    library = directory / ("callbacks.dll" if sys.platform == "win32" else "callbacks")
+    library = directory / library_name
     # The temporary directory must use the repository's selected Rust toolchain.
-    if sys.platform == "win32":
-        sysroot = subprocess.run(
-            [r"C:\Windows\System32\cmd.exe", "/c", "rustc", "--print", "sysroot"],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=root,
-        ).stdout.strip()
-        subprocess.run(
-            [
-                r"C:\Windows\System32\cmd.exe",
-                "/c",
-                "rustc",
-                "--crate-type=cdylib",
-                "--extern=libm=libm.rlib",
-                "-ocallbacks.dll",
-                "-",
-            ],
-            input=source,
-            text=True,
-            capture_output=True,
-            check=True,
-            cwd=directory,
-            env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
-        )
-    else:
-        sysroot = subprocess.run(
-            ["/usr/bin/env", "rustc", "--print", "sysroot"],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=root,
-        ).stdout.strip()
-        subprocess.run(
-            [
-                "/usr/bin/env",
-                "nice",
-                "-n10",
-                "rustc",
-                "--crate-type=cdylib",
-                "--extern=libm=libm.rlib",
-                "-ocallbacks",
-                "-",
-            ],
-            input=source,
-            text=True,
-            capture_output=True,
-            check=True,
-            cwd=directory,
-            env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
-        )
+    # reason: fixed argv of a test build with no shell and no user input
+    sysroot = subprocess.run(  # noqa: S603
+        sysroot_command,
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=root,
+    ).stdout.strip()
+    # reason: fixed argv of a test build with no shell and no user input
+    subprocess.run(  # noqa: S603
+        rustc_command,
+        input=source,
+        text=True,
+        capture_output=True,
+        check=True,
+        cwd=directory,
+        env=os.environ | {"RUSTUP_TOOLCHAIN": Path(sysroot).name},
+    )
     result = ctypes.CDLL(str(library))
     for name in ("exp",):
         for suffix, kind in (("", ctypes.c_double), ("f", ctypes.c_float)):
