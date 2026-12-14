@@ -7,6 +7,7 @@ generic
    type Real is digits <>;
 package Ricemath_Optim_Small with SPARK_Mode => Off is
    Version               : constant String := Ricemath_Optim_Status.Version;
+   subtype Index is Ricemath_Optim_Status.Index;
    subtype Count is Ricemath_Optim_Status.Count;
    subtype Error_Kind is Ricemath_Optim_Status.Error_Kind;
    Invalid_Input         : constant Error_Kind :=
@@ -52,7 +53,7 @@ package Ricemath_Optim_Small with SPARK_Mode => Off is
             Iterations, Limit_Evaluations : Count;
 
          when Not_Positive_Definite =>
-            Column : Natural;
+            Column : Index;
       end case;
    end record;
    function Display (Item : Error) return String;

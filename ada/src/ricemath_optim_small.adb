@@ -90,7 +90,7 @@ package body Ricemath_Optim_Small is
          when Not_Positive_Definite =>
             return
               "matrix not positive definite at column "
-              & Trim (Natural'Image (Item.Column));
+              & Trim (Index'Image (Item.Column));
       end case;
    end Display;
 end Ricemath_Optim_Small;
