@@ -72,14 +72,17 @@ my $workflow_path = "$dist/../.github/workflows/cpan.yml";
 ok -f $workflow_path, 'CPAN workflow exists';
 if ( -f $workflow_path ) {
     open my $workflow, q{<}, $workflow_path or croak "Cannot open $workflow_path: $OS_ERROR";
-    my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> } // q{};
+    my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
+        // q{};
     close $workflow or croak "Cannot close $workflow_path: $OS_ERROR";
     like $workflow_text, qr/tags:\s*\[\s*['"]?v\*['"]?\s*,\s*['"]?perl-v\*['"]?\s*\]/xms,
         'workflow triggers on v* and perl-v* tags';
-    like $workflow_text, qr/^\s{2}workflow_dispatch:\s*$/xms, 'workflow supports manual test runs';
+    like $workflow_text, qr/^\s{2}workflow_dispatch:\s*$/xms,  'workflow supports manual test runs';
     like $workflow_text, qr/^\s{4}environment:\s*cpan\s*$/xms, 'publish uses the cpan environment';
-    like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms, 'publish checks MetaCPAN duplicates';
-    my $tag_gate = q{if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))};
+    like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
+        'publish checks MetaCPAN duplicates';
+    my $tag_gate
+        = q{if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))};
     ok index( $workflow_text, $tag_gate ) >= 0, 'publish is restricted to tag pushes';
     like $workflow_text, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
 }
