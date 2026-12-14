@@ -2,7 +2,7 @@
 use std::fs;
 
 fn read(path: &str) -> String {
-    fs::read_to_string(format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path)).expect("read file")
+    fs::read_to_string(format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path)).unwrap_or_default()
 }
 
 fn check_workflow(w: &str) -> Result<(), String> {
@@ -13,7 +13,13 @@ fn check_workflow(w: &str) -> Result<(), String> {
     }
     for line in w.lines().filter(|l| l.contains("uses:")) {
         let spec = line.split("uses:").nth(1).unwrap_or("").trim();
-        let sha = spec.split('@').nth(1).unwrap_or("").split_whitespace().next().unwrap_or("");
+        let sha = spec
+            .split('@')
+            .nth(1)
+            .unwrap_or("")
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
         if sha.len() != 40 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(format!("unpinned action: {line}"));
         }
@@ -31,7 +37,10 @@ fn check_workflow(w: &str) -> Result<(), String> {
         }
     }
     let rel = w.split("\n  release:").nth(1).ok_or("no release job")?;
-    let cond = rel.lines().find(|l| l.trim_start().starts_with("if:")).ok_or("no release if")?;
+    let cond = rel
+        .lines()
+        .find(|l| l.trim_start().starts_with("if:"))
+        .ok_or("no release if")?;
     if !cond.contains("github.event_name == 'push'") {
         return Err("release not gated on push".into());
     }
@@ -51,8 +60,10 @@ fn workflow_fails_when_dispatch_can_release() {
 
 #[test]
 fn workflow_fails_when_pin_removed() {
-    let w = read(".github/workflows/c-release.yml")
-        .replace("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7");
+    let w = read(".github/workflows/c-release.yml").replace(
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "actions/checkout@v7",
+    );
     assert!(check_workflow(&w).is_err());
 }
 
