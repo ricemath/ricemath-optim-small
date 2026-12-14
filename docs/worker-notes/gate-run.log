@@ -1567,3 +1567,19 @@ All checks passed!
 
 == Python: pyo3 module python/pyo3 (fmt, clippy with the copied lints, test, build)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling pyrmathoptimsmall-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127117-362c6eb28c1c4885aa8512418398d6a2/demand-4add34280caa4533afdf165dff8b1001-20261214-163705/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 15.78s
+
+== Python: package tests under pytest (ctypes over the C library)
+...............ss....................................................... [ 29%]
+........................................................................ [ 59%]
+........................................................................ [ 89%]
+...............s..........                                               [100%]
+239 passed, 3 skipped in 13.59s
