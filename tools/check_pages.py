@@ -45,7 +45,7 @@ def crate_functions(lib: str) -> list[str]:
     return names
 
 
-def norm(name: str, funcs: object) -> str:
+def norm(name: str, funcs: dict[str, str] | tuple[()]) -> str:
     """Compare names without case and without underscores; drop a Go New prefix."""
     n = re.sub(r"[^a-z0-9]", "", name.lower())
     return n[3:] if n not in funcs and n.startswith("new") and n[3:] in funcs else n
@@ -132,10 +132,10 @@ def self_test() -> None:
             "go/README.md": "# go\n\n### NewFOne\n\n**In plain words:** Answer for f_one.\n"
             "\n### GTwo\n\n**In plain words:** Answer for g_two.\n\n"
             "Not in this language: h\n" + tail}
-    assert check(good, lib) == [], check(good, lib)
+    assert not check(good, lib), check(good, lib)
 
     def bad(path: str, old: str, new: str, word: str) -> None:
-        files = dict(good)
+        files = good.copy()
         assert old in files[path], old
         files[path] = files[path].replace(old, new, 1)
         errs = check(files, lib)
@@ -149,10 +149,10 @@ def self_test() -> None:
     bad("go/README.md", LANGUAGES, "**Languages:** none", "Languages")
     bad("go/README.md", "## Release notes", "## Notes", "Release notes")
     bad("go/README.md", "# go\n", "# go\n\nSee PLAN.md.\n", "banned")
-    ok = dict(good)
+    ok = good.copy()
     ok["go/README.md"] = good["go/README.md"].replace(
         "\n" + MARKER, f"\n{TECH}\n\nPLAN.md and mutants.\n\n{MARKER}")
-    assert check(ok, lib) == [], check(ok, lib)
+    assert not check(ok, lib), check(ok, lib)
     print("check_pages self-test: ok")
 
 
