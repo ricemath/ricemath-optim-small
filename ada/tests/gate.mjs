@@ -54,3 +54,9 @@ test('Given the crate versions, when compared, then they equal Cargo.toml', () =
   assert.equal(readFileSync('ada/alire.toml', 'utf8').match(/^version = "([^"]+)"/m)[1], version);
   assert.match(readFileSync('ada/src/ricemath_optim_status.ads', 'utf8'), new RegExp(`"${version.replaceAll('.', '\\.')}"`));
 });
+
+test('Given failing gprbuild, when the Ada build runs, then the gate fails', () => {
+  const result = run(undefined, 'gprbuild');
+  assert.equal(result.status, 7, result.stderr);
+  assert.doesNotMatch(result.stdout, /GATE GREEN/);
+});
