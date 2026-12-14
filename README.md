@@ -67,7 +67,7 @@ This program gives an error on purpose. The error is a value that you can match.
 ```rust
 use ricemath_optim_small::{Error, Options, brent_min};
 
-fn main() -> Result<(), Error<f64>> {
+fn main() {
     // Both endpoints are the same. The call gives an error and does not panic.
     let options = Options::<f64>::default();
     match brent_min(|x: f64| x * x, 1.0, 1.0, &options) {
@@ -75,7 +75,6 @@ fn main() -> Result<(), Error<f64>> {
         Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
         Err(error) => println!("error: {error}"),
     }
-    Ok(())
 }
 ```
 
@@ -371,10 +370,9 @@ pub fn nelder_mead_work_len(n: usize) -> usize
 - **Example:**
 
 ```rust
-use ricemath_optim_small::{Error, nelder_mead_work_len};
+use ricemath_optim_small::nelder_mead_work_len;
 
 println!("work length for 3 parameters = {}", nelder_mead_work_len(3));
-Ok::<(), Error<f64>>(())
 ```
 
 Result:
@@ -459,10 +457,9 @@ pub fn powell_work_len(n: usize) -> usize
 - **Example:**
 
 ```rust
-use ricemath_optim_small::{Error, powell_work_len};
+use ricemath_optim_small::powell_work_len;
 
 println!("work length for 3 parameters = {}", powell_work_len(3));
-Ok::<(), Error<f64>>(())
 ```
 
 Result:
@@ -618,10 +615,9 @@ pub fn lm_work_len(m: usize, n: usize) -> usize
 - **Example:**
 
 ```rust
-use ricemath_optim_small::{Error, lm_work_len};
+use ricemath_optim_small::lm_work_len;
 
 println!("work length for 4 residuals and 2 parameters = {}", lm_work_len(4, 2));
-Ok::<(), Error<f64>>(())
 ```
 
 Result:
