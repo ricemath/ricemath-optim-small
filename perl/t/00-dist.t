@@ -19,6 +19,7 @@ ok lives { require Math::RiceMath::OptimSmall; }, "public module loads";
 # Given MANIFEST, when compared with the dist, then neither side has missing files.
 open my $manifest, q{<}, "$dist/MANIFEST" or croak "Cannot open MANIFEST: $OS_ERROR";
 my @listed = <$manifest>;
+close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 chomp @listed;
 
 # MakeMaker appends descriptions after file names in a generated MANIFEST.
@@ -27,7 +28,6 @@ my $meta      = qr{(?: MY )? META [.] (?: yml | json )}xms;
 my $build     = qr{Makefile (?: [.]old )? | pm_to_blib | blib/.*}xms;
 my $generated = qr{\A (?: $meta | $build ) \z}xms;
 @listed = sort grep { $_ !~ $generated } @listed;
-close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 my @actual;
 find(
     {   wanted => sub {
