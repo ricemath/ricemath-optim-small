@@ -469,40 +469,48 @@ def trace_scalar_f(regime: int, m: object) -> Callable:
     return scalar
 
 
-def trace_problems(mirror: ModuleType) -> list:
-    """Return (name, runner) pairs; runner(m, o, record) runs one mirror method and records."""
-    tol = {"f64": 1e-7, "f32": 1e-4}
+TRACE_TOL = {"f64": 1e-7, "f32": 1e-4}
 
-    def golden_like(method: str, regime: int) -> Callable:
-        def run(m: object, precision: str, record: Callable) -> None:
-            f = trace_scalar_f(regime, m)
-            center = m.c(0.37109375) + m.c(regime) * m.c(0.21875)
-            lo, hi = center - m.c(2.0), center + m.c(2.0)
-            if regime == 1:
-                lo, hi = hi, lo
-            o = mirror.Opts(tol[precision], tol[precision], 0.0, 0.0)
-            getattr(mirror, method)(lambda z: f(record([z])[0]), lo, hi, o, m)
 
-        return run
+def trace_scalar_run(mirror: ModuleType, method: str, regime: int) -> Callable:
+    """Return a runner of golden or brent_min on the trace objective of a regime."""
 
-    def bracket(regime: int) -> Callable:
-        def run(m: object, precision: str, record: Callable) -> None:
-            c = m.c
-            top = c(0.37109375) + c(9.0)
+    def run(m: object, precision: str, record: Callable) -> None:
+        f = trace_scalar_f(regime, m)
+        center = m.c(0.37109375) + m.c(regime) * m.c(0.21875)
+        lo, hi = center - m.c(2.0), center + m.c(2.0)
+        if regime == 1:
+            lo, hi = hi, lo
+        o = mirror.Opts(TRACE_TOL[precision], TRACE_TOL[precision], 0.0, 0.0)
+        getattr(mirror, method)(lambda z: f(record([z])[0]), lo, hi, o, m)
 
-            def f(z: object) -> object:
-                d = z - top
-                return d * d + c(8.0)
+    return run
 
-            a, b = c(0.37109375), c(0.87109375)
-            if regime == 1:
-                a, b = b, a
-            o = mirror.Opts(tol[precision], tol[precision], 0.0, 0.0)
-            mirror.bracket_min(lambda z: f(record([z])[0]), a, b, o, m)
 
-        return run
+def trace_bracket_run(mirror: ModuleType, regime: int) -> Callable:
+    """Return a runner of bracket_min on a far parabola from two start orders."""
 
-    def simplex(m: object, precision: str, record: Callable) -> None:
+    def run(m: object, precision: str, record: Callable) -> None:
+        c = m.c
+        top = c(0.37109375) + c(9.0)
+
+        def f(z: object) -> object:
+            d = z - top
+            return d * d + c(8.0)
+
+        a, b = c(0.37109375), c(0.87109375)
+        if regime == 1:
+            a, b = b, a
+        o = mirror.Opts(TRACE_TOL[precision], TRACE_TOL[precision], 0.0, 0.0)
+        mirror.bracket_min(lambda z: f(record([z])[0]), a, b, o, m)
+
+    return run
+
+
+def trace_simplex_run(mirror: ModuleType) -> Callable:
+    """Return a runner of nelder_mead on the Rosenbrock function."""
+
+    def run(m: object, precision: str, record: Callable) -> None:
         c = m.c
 
         def f(v: list) -> object:
@@ -510,10 +518,16 @@ def trace_problems(mirror: ModuleType) -> list:
             a, b = c(1.0) - x, y - x * x
             return a * a + c(100.0) * (b * b)
 
-        o = mirror.Opts(tol[precision], tol[precision], tol[precision], tol[precision])
-        mirror.nelder_mead(f, [c(-1.2), c(1.0)], o, m)
+        t = TRACE_TOL[precision]
+        mirror.nelder_mead(f, [c(-1.2), c(1.0)], mirror.Opts(t, t, t, t), m)
 
-    def lm(m: object, precision: str, record: Callable) -> None:
+    return run
+
+
+def trace_lm_run(mirror: ModuleType) -> Callable:
+    """Return a runner of levenberg_marquardt on the Rosenbrock residuals."""
+
+    def run(m: object, precision: str, record: Callable) -> None:
         c = m.c
 
         def res(v: list) -> list:
@@ -523,15 +537,20 @@ def trace_problems(mirror: ModuleType) -> list:
         def jac(v: list) -> list:
             return [c(-20.0) * v[0], c(10.0), c(-1.0), c(0.0)]
 
-        o = mirror.Opts(tol[precision], tol[precision], 0.0, 0.0)
+        o = mirror.Opts(TRACE_TOL[precision], TRACE_TOL[precision], 0.0, 0.0)
         mirror.levenberg_marquardt(res, jac, [c(-1.2), c(1.0)], o, m)
 
+    return run
+
+
+def trace_problems(mirror: ModuleType) -> list:
+    """Return (name, runner) pairs; runner(m, precision, record) runs one mirror method."""
     return [
-        *((f"golden_{r}", golden_like("golden", r)) for r in (0, 1)),
-        *((f"brent_min_{r}", golden_like("brent_min", r)) for r in (0, 1)),
-        *((f"bracket_min_{r}", bracket(r)) for r in (0, 1)),
-        ("nelder_mead_0", simplex),
-        ("levenberg_marquardt_0", lm),
+        *((f"golden_{r}", trace_scalar_run(mirror, "golden", r)) for r in (0, 1)),
+        *((f"brent_min_{r}", trace_scalar_run(mirror, "brent_min", r)) for r in (0, 1)),
+        *((f"bracket_min_{r}", trace_bracket_run(mirror, r)) for r in (0, 1)),
+        ("nelder_mead_0", trace_simplex_run(mirror)),
+        ("levenberg_marquardt_0", trace_lm_run(mirror)),
     ]
 
 
