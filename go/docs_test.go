@@ -1,7 +1,9 @@
 package optimsmall
 
 import (
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -86,41 +88,133 @@ func untab(text string) []string {
 
 func TestReadmeSectionsInOrder(t *testing.T) {
 	readme, pos := readLocal(t, "README.md"), 0
-	for _, name := range strings.Fields("optimsmall Install Example Functions Errors Accuracy Versions Documentation Licence") {
-		heading := "\n## " + name + "\n"
-		if name == "optimsmall" {
-			heading = "# optimsmall\n"
-		}
+	for _, name := range strings.Fields("Install Quick-start Functions Errors Number-types Accuracy Release-notes Help Technical-notes") {
+		heading := "\n## " + strings.ReplaceAll(name, "-", " ") + "\n"
 		i := strings.Index(readme[pos:], heading)
 		if i < 0 {
-			t.Fatalf("README.md lacks %q after byte %d", name, pos)
+			t.Fatalf("README.md lacks %q after byte %d", heading, pos)
 		}
 		pos += i + len(heading)
 	}
-	if !strings.Contains(readme, "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/optim-small.svg)](https://pkg.go.dev/ricemath.com/optim-small)") {
-		t.Error("README.md lacks the badge")
+	if !strings.HasPrefix(readme, "# optimsmall, for Go\n") {
+		t.Error("README.md lacks its title")
 	}
 }
 
-func TestReadmeExampleAndOutput(t *testing.T) {
-	readme := readLocal(t, "README.md")
-	part := regexp.MustCompile(`(?s)// docs:start\n(.*?)\n\s*// docs:end.*?// Output:\n((?:\t// [^\n]*\n?)+)`).FindStringSubmatch(readLocal(t, "example_test.go"))
-	goBlock := regexp.MustCompile("(?s)```go\n(.*?)\n```").FindStringSubmatch(readme)
-	textBlock := regexp.MustCompile("(?s)```text\n(.*?)\n```").FindStringSubmatch(readme)
-	if part == nil || goBlock == nil || textBlock == nil {
-		t.Fatal("missing marked example, go block or text block")
+// examplePair is one example block of a page and the printed result that follows it.
+type examplePair struct{ code, output string }
+
+// fenced reads the next fenced block with the given tag from line i. It removes the indent of the fence.
+func fenced(lines []string, i int, tag string) (string, int, bool) {
+	for ; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) != "```"+tag {
+			continue
+		}
+		indent := lines[i][:len(lines[i])-len(strings.TrimLeft(lines[i], " "))]
+		var body []string
+		for i++; i < len(lines) && strings.TrimSpace(lines[i]) != "```"; i++ {
+			body = append(body, strings.TrimPrefix(lines[i], indent))
+		}
+		return strings.Join(body, "\n"), i + 1, true
 	}
-	text := strings.Join(untab(goBlock[1]), "\n")
-	for _, line := range untab(part[1]) {
-		if !strings.Contains(text, line) {
-			t.Errorf("README.md go block lacks the example line %q", line)
+	return "", i, false
+}
+
+// examplePairs returns each block of the language with the text block that follows it.
+func examplePairs(doc, tag string) []examplePair {
+	lines, pairs := strings.Split(doc, "\n"), []examplePair(nil)
+	for i := 0; ; {
+		code, next, found := fenced(lines, i, tag)
+		if !found {
+			return pairs
+		}
+		out, after, ok := fenced(lines, next, "text")
+		if !ok {
+			return pairs
+		}
+		pairs, i = append(pairs, examplePair{code, out}), after
+	}
+}
+
+func TestReadmeExamplesRun(t *testing.T) {
+	pairs := examplePairs(readLocal(t, "README.md"), "go")
+	if len(pairs) < 30 {
+		t.Fatalf("README.md has %d examples", len(pairs))
+	}
+	var parts []string
+	var want []string
+	for _, pair := range pairs {
+		if strings.HasPrefix(pair.code, "package main") {
+			if got := runGo(t, pair.code); got != pair.output {
+				t.Errorf("program printed %q, README.md shows %q", got, pair.output)
+			}
+			continue
+		}
+		parts, want = append(parts, pair.code), append(want, pair.output)
+	}
+	var program strings.Builder
+	program.WriteString("package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"math\"\n\n\toptimsmall \"ricemath.com/optim-small\"\n)\n\nvar (\n\t_ = errors.New\n\t_ = math.Pi\n)\n\n")
+	for i, code := range parts {
+		fmt.Fprintf(&program, "func ex%d() {\n", i)
+		for _, line := range strings.Split(code, "\n") {
+			program.WriteString("\t" + line + "\n")
+		}
+		program.WriteString("}\n\n")
+	}
+	program.WriteString("func main() {\n")
+	for i := range parts {
+		fmt.Fprintf(&program, "\tfmt.Println(\"=== %d\")\n\tex%d()\n", i, i)
+	}
+	program.WriteString("}\n")
+	got := strings.Split(runGo(t, program.String()), "=== ")[1:]
+	if len(got) != len(want) {
+		t.Fatalf("%d outputs, %d examples", len(got), len(want))
+	}
+	for i, out := range got {
+		if _, text, _ := strings.Cut(out, "\n"); strings.TrimRight(text, "\n") != want[i] {
+			t.Errorf("example %d printed %q, README.md shows %q", i, text, want[i])
 		}
 	}
-	want := strings.Split(strings.TrimSpace(part[2]), "\n")
-	for i, line := range want {
-		want[i] = strings.TrimPrefix(strings.TrimSpace(line), "// ")
+}
+
+// runGo runs a main program inside this module and returns its output without the final newline.
+func runGo(t *testing.T, source string) string {
+	t.Helper()
+	dir, err := os.MkdirTemp(".", "doctmp")
+	if err != nil {
+		t.Fatal(err)
 	}
-	sameLines(t, "README.md", strings.Split(textBlock[1], "\n"), want)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("go", "run", "./"+dir).CombinedOutput()
+	if err != nil {
+		t.Fatalf("go run: %v\n%s", err, out)
+	}
+	return strings.TrimRight(string(out), "\n")
+}
+
+func TestPerlPageShowsTheSameResults(t *testing.T) {
+	var goFn, perlFn []examplePair
+	for _, pair := range examplePairs(readLocal(t, "README.md"), "go") {
+		if !strings.HasPrefix(pair.code, "package main") {
+			goFn = append(goFn, pair)
+		}
+	}
+	for _, pair := range examplePairs(string(repoFile(t, "docs/perl.md")), "perl") {
+		if !strings.HasPrefix(pair.code, "#!") {
+			perlFn = append(perlFn, pair)
+		}
+	}
+	if len(goFn) != len(perlFn) || len(goFn) == 0 {
+		t.Fatalf("Go page has %d function examples, Perl page has %d", len(goFn), len(perlFn))
+	}
+	for i := range goFn {
+		if goFn[i].output != perlFn[i].output {
+			t.Errorf("example %d: Go page shows %q, Perl page shows %q", i, goFn[i].output, perlFn[i].output)
+		}
+	}
 }
 
 func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
@@ -128,7 +222,7 @@ func TestDocLinksAreRelativeOrHTTPS(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, m := range link.FindAllStringSubmatch(readLocal(t, name), -1) {
 			file, _, _ := strings.Cut(m[1], "#")
-			if strings.HasPrefix(file, "https://") {
+			if file == "" || strings.HasPrefix(file, "https://") {
 				continue
 			}
 			if _, err := os.Stat(file); err != nil || strings.Contains(file, "://") {
