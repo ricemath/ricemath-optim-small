@@ -8,3 +8,4 @@ Tried: first full gate reached Go staticcheck; it failed writing its default cac
 Next: rerun with staticcheck cache under /tmp to complete gate.
 - 2026-12-14T23:47:34Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: docs/worker-notes/demand-539beb9b5d4e4c69a2d5b05fcd36d242.md, perl/t/00-dist.t, perl/t/00-dist.t.tdy.
 - 2026-12-14T23:48:35Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: docs/worker-notes/demand-539beb9b5d4e4c69a2d5b05fcd36d242.md, perl/t/00-dist.t, perl/t/00-dist.t.tdy.
+- 2026-12-14T23:49:37Z launcher: no commit for 61 s; 275 s elapsed. Files changed so far: docs/worker-notes/demand-539beb9b5d4e4c69a2d5b05fcd36d242.md, perl/t/00-dist.t, perl/t/00-dist.t.tdy.
