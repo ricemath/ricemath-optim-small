@@ -78,14 +78,6 @@ func readLocal(t *testing.T, name string) string {
 	return string(data)
 }
 
-func untab(text string) []string {
-	lines := strings.Split(text, "\n")
-	for i, line := range lines {
-		lines[i] = strings.TrimPrefix(line, "\t")
-	}
-	return lines
-}
-
 func TestReadmeSectionsInOrder(t *testing.T) {
 	readme, pos := readLocal(t, "README.md"), 0
 	for _, name := range strings.Fields("Install Quick-start Functions Errors Number-types Accuracy Release-notes Help Technical-notes") {
