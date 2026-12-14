@@ -34,7 +34,7 @@ package Ricemath_Optim_Small with SPARK_Mode => Off is
    Infinity        : constant Real;
 
    type Error
-     (Kind          : Error_Kind;
+     (Kind          : Error_Kind := Invalid_Input;
       Name_Length   : Natural := 0;
       Reason_Length : Natural := 0)
    is record
@@ -79,8 +79,4 @@ package Ricemath_Optim_Small with SPARK_Mode => Off is
       Max_Iter           : Count := 10_000;
       Max_Evals          : Count := 100_000;
    end record;
-private
-   function Special (Quiet : Boolean) return Real;
-   NaN      : constant Real := Special (True);
-   Infinity : constant Real := Special (False);
 end Ricemath_Optim_Small;

@@ -11,6 +11,8 @@ package body Ricemath_Optim_Small is
    use type System.Bit_Order;
    package Real_IO is new Ada.Text_IO.Float_IO (Real);
 
+   function Special (Quiet : Boolean) return Real;
+
    function Special (Quiet : Boolean) return Real is
       type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
       function Convert is new Ada.Unchecked_Conversion (Bytes, Real);
@@ -35,6 +37,9 @@ package body Ricemath_Optim_Small is
       end loop;
       return Convert (Data);
    end Special;
+
+   NaN      : constant Real := Special (True);
+   Infinity : constant Real := Special (False);
 
    function Trim (Text : String) return String;
    function Expand (Text : String) return String;

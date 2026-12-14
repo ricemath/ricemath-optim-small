@@ -58,7 +58,8 @@ is
             "non-finite function value at the start (1 evaluations)");
          Equal
            (Display ((Iteration_Limit, 0, 0, 1.0, 0.5, 3, 5)),
-            "limit reached after 3 iterations and 5 evaluations, best value 0.5");
+            "limit reached after 3 iterations and 5 evaluations, "
+            & "best value 0.5");
          Equal
            (Display ((Not_Positive_Definite, 0, 0, 2)),
             "matrix not positive definite at column 2");
