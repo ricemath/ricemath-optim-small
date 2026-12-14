@@ -1,0 +1,6 @@
+name = "ricemath_optim_small"
+version = "0.1.1"
+description = "Small dense optimization with caller-owned work memory"
+authors = ["Kevin J. Rice"]
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_optim_small.gpr"]

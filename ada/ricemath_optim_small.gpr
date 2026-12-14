@@ -1,0 +1,10 @@
+project Ricemath_Optim_Small is
+   Build := external ("ADA_BUILD_DIR", "../target/ada");
+   for Source_Dirs use ("src");
+   for Object_Dir use Build & "/obj";
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-gnaty", "-ffp-contract=off", "-O1");
+   end Compiler;
+end Ricemath_Optim_Small;
