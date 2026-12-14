@@ -6,7 +6,7 @@ Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 
 | D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9 | yes | 17 implemented specs; typed f32/f64 calls in tests/sverif.rs and module replay tests; shared types in src/lib.rs and lm::Loss. |
 | D1.10 | yes | Recheck 2: external_crate_cannot_implement_float passes (the implementing crate fails to compile, the control crate compiles); typed f32/f64 calls in tests/sverif.rs. |
 | D1.11 | yes | check_specs: 17 specs (17 implemented), 29 items, all consistent; rg -n todo!/unimplemented!/panic! src/ produced no matches. |
-| D1.12 | SKIPPED | F3, Recheck 2: no pinned upstream documentation is listed in PROVENANCE.md; no name-by-name crosswalk was made. |
+| D1.12 | SKIPPED | F3, 2026-12-14: the owner-selected SciPy 1.18.1 optimize reference page is absent in this offline checkout; NEEDS_INPUT.json requests it at docs/sources/scipy-1.18.1-optimize.html. Licence verification and the pinned PROVENANCE.md row remain pending; no name-by-name crosswalk was made. |
 | D1.13 | yes | PLAN.md scope adjustments 1, 2, 5 and Later enumerate exclusions; no excluded algorithm claimed implemented. |
 | D1.14 | yes | Recheck 2: closed by the D1.14 deferral correction below (PLAN.md Later). |
 | D1.15 | yes | tests/sverif.rs fresh_oracle_both_types independently checks all four workspace formulas at n=2,4,5; covariance uses n*n+n scratch. |
