@@ -120,16 +120,93 @@ sub load_platypus {
     return;
 }
 
+my $release_url = 'https://github.com/ricemath/ricemath-optim-small/releases';
+
+# Platform file names for the shared C library, best name first.
+sub library_names {
+    my ($os) = @_;
+    $os //= $OSNAME;
+    return ( 'ricemath_optim_small_capi.dll', 'libricemath_optim_small_capi.dll' )
+        if $os eq 'MSWin32';
+    return ('libricemath_optim_small_capi.dylib') if $os eq 'darwin';
+    return ('libricemath_optim_small_capi.so');
+}
+
+# Directories from a path-list variable; the separator depends on the platform.
+sub env_dirs {
+    my ( $value, $os ) = @_;
+    return () if !defined $value || $value eq q{};
+    my $separator = ( $os // $OSNAME ) eq 'MSWin32' ? q{;} : q{:};
+    return grep { length } split /\Q$separator\E/xms, $value;
+}
+
+sub first_in {
+    my ( $dirs, $names ) = @_;
+    for my $dir ( @{$dirs} ) {
+        for my $name ( @{$names} ) {
+            my $path = File::Spec->catfile( $dir, $name );
+            return $path if -f $path;
+        }
+    }
+    return;
+}
+
+sub optional_path {
+    my ( $names, $os ) = @_;
+    my @found = eval {
+        require Alien::RiceMath;
+        Alien::RiceMath->dynamic_libs;
+    };
+    my ($alien) = grep { -f } @found;
+    return $alien if defined $alien;
+    my $check = eval {
+        require FFI::CheckLib;
+        FFI::CheckLib::find_lib( lib => 'ricemath_optim_small_capi' );
+    };
+    return $check if defined $check && -f $check;
+    return;
+}
+
+# Resolve the library path in a fixed order; die with LibraryNotFound when none exists.
+sub find_library {
+    my ($os) = @_;
+    $os //= $OSNAME;
+    my @names = library_names($os);
+    my $root  = dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) );
+    my $fallback = File::Spec->rel2abs( File::Spec->catfile( $root, 'target', 'release', $names[-1] ) );
+    my $explicit = $ENV{RICEMATH_OPTIMSMALL_LIB};
+    my $variable = 'RICEMATH_OPTIMSMALL_LIB';
+    if ( !defined $explicit || $explicit eq q{} ) {
+        $explicit = $ENV{RICEMATH_OPTIM_SMALL_LIB};
+        $variable = 'RICEMATH_OPTIM_SMALL_LIB';
+    }
+    my $names_text = join q{ or }, @names;
+    my $hint       = "set RICEMATH_OPTIMSMALL_LIB to the full path of $names_text; "
+        . "prebuilt archives are at $release_url";
+    if ( defined $explicit && $explicit ne q{} ) {
+        return $explicit if -f $explicit;
+        Math::RiceMath::OptimSmall::Error->missing(
+            "C library not found: $variable ($explicit); repository default ($fallback); $hint");
+    }
+    my @share = map { File::Spec->catdir( $_, 'auto', 'share', 'dist', 'Math-RiceMath-OptimSmall' ) } @INC;
+    my @system = ( env_dirs( $ENV{LD_LIBRARY_PATH}, $os ), env_dirs( $ENV{DYLD_LIBRARY_PATH}, $os ) );
+    push @system, env_dirs( $ENV{PATH}, $os ) if $os eq 'MSWin32';
+    push @system, qw(/usr/local/lib /usr/lib /opt/homebrew/lib);
+    my $path = optional_path( \@names, $os )
+        // first_in( [ grep { !ref } @share ], \@names )
+        // first_in( \@system, \@names )
+        // ( -f $fallback ? $fallback : undef );
+    return $path if defined $path;
+    Math::RiceMath::OptimSmall::Error->missing(
+        "C library not found: RICEMATH_OPTIMSMALL_LIB is not set; searched share dir, system paths and repository default ($fallback); $hint"
+    );
+    return;
+}
+
 sub library {
     return $ffi if $ffi;
     load_platypus();
-    my $root     = dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) );
-    my $fallback = File::Spec->rel2abs( "$root/target/release/libricemath_optim_small_capi."
-            . ( $OSNAME eq 'darwin' ? 'dylib' : 'so' ) );
-    my $path = $ENV{RICEMATH_OPTIM_SMALL_LIB} // $fallback;
-    Math::RiceMath::OptimSmall::Error->missing(
-        "C library not found: RICEMATH_OPTIM_SMALL_LIB ($path); repository default ($fallback)")
-        if !-f $path;
+    my $path   = find_library();
     my $loaded = FFI::Platypus->new( api => 2 );
     $loaded->lib($path);
     return $ffi = $loaded;
