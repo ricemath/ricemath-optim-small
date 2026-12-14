@@ -186,7 +186,8 @@ def native_math() -> ctypes.CDLL:
     """Build callback math against the same existing libm dependency as the reference."""
     root = Path(__file__).resolve().parents[2]
     cargo_command, sysroot_command, rustc_command, library_name = build_commands()
-    built = subprocess.run(
+    # reason: fixed argv of a test build with no shell and no user input
+    built = subprocess.run(  # noqa: S603, S607
         cargo_command,
         capture_output=True,
         text=True,
@@ -210,14 +211,16 @@ def native_math() -> ctypes.CDLL:
     shutil.copyfile(libraries[0], directory / "libm.rlib")
     library = directory / library_name
     # The temporary directory must use the repository's selected Rust toolchain.
-    sysroot = subprocess.run(
+    # reason: fixed argv of a test build with no shell and no user input
+    sysroot = subprocess.run(  # noqa: S603, S607
         sysroot_command,
         capture_output=True,
         text=True,
         check=True,
         cwd=root,
     ).stdout.strip()
-    subprocess.run(
+    # reason: fixed argv of a test build with no shell and no user input
+    subprocess.run(  # noqa: S603, S607
         rustc_command,
         input=source,
         text=True,
