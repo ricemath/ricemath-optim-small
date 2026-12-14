@@ -41,7 +41,7 @@ const headings = (text) => {
 const badLines = (text) => text.split('\n').flatMap((line, i) => {
   const targets = [...line.matchAll(/\]\(\s*([^)]*)\)|^\s*\[[^\]]+\]:\s*(\S+)|(?:href|src)="([^"]*)"|(http:\/\/\S+)/g)]
     .map((match) => match[1] ?? match[2] ?? match[3] ?? match[4] ?? '');
-  const found = targets.filter((target) => !target.startsWith('https://')).map((target) => `bad link "${target}"`);
+  const found = targets.filter((target) => !target.startsWith('https://') && !target.startsWith('#')).map((target) => `bad link "${target}"`);
   if (line.includes('ricemath-optim-small-rust')) found.push('old repository name');
   return found.map((what) => `line ${String(i + 1)}: ${what}: ${line}`);
 });
