@@ -100,9 +100,7 @@ def test_readme_sections() -> None:
 def test_readme_links_absolute() -> None:
     """Given the readme, when its links are read, then each is absolute or an in-page link."""
     document = README.read_text()
-    links = re.findall(r"\]\(([^)]+)\)", document) + re.findall(
-        r"<([a-z]+:[^>]+)>", document
-    )
+    links = re.findall(r"\]\(([^)]+)\)", document) + re.findall(r"<([a-z]+:[^>]+)>", document)
     assert links
     anchors = set(re.findall(r"^#+ +`?(\w+)", document, re.MULTILINE))
     for link in links:
@@ -137,9 +135,7 @@ def test_pyproject_readme_and_urls() -> None:
     assert not any(c.startswith("License ::") for c in project["classifiers"])
     urls = project["urls"]
     for key in ("Homepage", "Documentation", "Repository", "Issues", "Changelog"):
-        assert urls[key].startswith(
-            "https://github.com/ricemath/ricemath-optim-small"
-        ), key
+        assert urls[key].startswith("https://github.com/ricemath/ricemath-optim-small"), key
 
 
 def test_python_guide_install() -> None:

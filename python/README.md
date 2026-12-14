@@ -34,6 +34,7 @@ Find the lowest point of `(x - 2)² + 1` between 0 and 5 with Brent's method:
 
 ```python
 import pyrmathoptimsmall as optim
+
 result = optim.brent_min(lambda x: (x - 2.0) ** 2 + 1.0, 0.0, 5.0)
 print(f"x = {result.x:.6f}, f(x) = {result.value:.6f}")
 print(result.stop.name)
@@ -50,6 +51,7 @@ A wrong call raises an error. Here both limits are the same number:
 
 ```python
 import pyrmathoptimsmall as optim
+
 try:
     optim.brent_min(lambda x: x * x, 1.0, 1.0)
 except optim.InvalidInputError as error:
@@ -96,6 +98,7 @@ Click a name to read its section.
 
 ```python
 import pyrmathoptimsmall as optim
+
 o = optim.options_default()
 print(o.max_iter, o.max_evals)
 print(f"{o.xtol_abs:.3e}")
@@ -137,6 +140,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 r = optim.bracket_min(lambda x: (x - 2.0) ** 2, 0.0, 1.0)
 print(f"a = {r.a:.3f}, b = {r.b:.3f}, c = {r.c:.3f}")
 print(r.fb <= r.fa and r.fb <= r.fc)
@@ -176,6 +180,7 @@ True
 
 ```python
 import pyrmathoptimsmall as optim
+
 r = optim.golden(lambda x: (x - 2.0) ** 2 + 1.0, 0.0, 5.0)
 print(f"x = {r.x:.4f}, value = {r.value:.4f}")
 print(r.stop.name)
@@ -215,6 +220,7 @@ TOLERANCE
 
 ```python
 import pyrmathoptimsmall as optim
+
 r = optim.brent_min(lambda x: (x - 2.0) ** 2 + 1.0, 0.0, 5.0)
 print(f"x = {r.x:.4f}, value = {r.value:.4f}")
 print(r.stop.name)
@@ -256,6 +262,8 @@ TOLERANCE
 
 ```python
 import pyrmathoptimsmall as optim
+
+
 def f(p):
     return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
 
@@ -303,6 +311,8 @@ value = 0.000000
 
 ```python
 import pyrmathoptimsmall as optim
+
+
 def f(p):
     return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
 
@@ -343,6 +353,7 @@ value = 1.000000
 
 ```python
 import pyrmathoptimsmall as optim
+
 print(optim.nelder_mead_work_len(2))
 ```
 
@@ -379,6 +390,8 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
+
 def f(p):
     return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
 
@@ -426,6 +439,8 @@ value = 0.000000
 
 ```python
 import pyrmathoptimsmall as optim
+
+
 def f(p):
     return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
 
@@ -466,6 +481,7 @@ value = 1.000000
 
 ```python
 import pyrmathoptimsmall as optim
+
 print(optim.powell_work_len(2))
 ```
 
@@ -506,6 +522,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 t = [1.0, 2.0, 3.0]
 y = [2.1, 3.9, 6.2]
 
@@ -560,6 +577,7 @@ slope = 2.0357, cost = 0.0211
 
 ```python
 import pyrmathoptimsmall as optim
+
 t = [1.0, 2.0, 3.0]
 y = [2.1, 3.9, 6.2]
 
@@ -616,6 +634,7 @@ slope = 2.0357, cost = 0.0211
 
 ```python
 import pyrmathoptimsmall as optim
+
 t = [1.0, 2.0, 3.0]
 y = [2.1, 3.9, 6.2]
 
@@ -632,7 +651,9 @@ def jacobian(x, out):
 
 x = [1.0]
 work = [0.0] * optim.lm_work_len(3, 1)
-r = optim.levenberg_marquardt_weighted(residual, jacobian, [1.0, 1.0, 4.0], x, 3, optim.options_default(), work)
+r = optim.levenberg_marquardt_weighted(
+    residual, jacobian, [1.0, 1.0, 4.0], x, 3, optim.options_default(), work
+)
 print(f"slope = {x[0]:.4f}, cost = {r.value:.4f}")
 ```
 
@@ -673,6 +694,7 @@ slope = 2.0561, cost = 0.0255
 
 ```python
 import pyrmathoptimsmall as optim
+
 t = [1.0, 2.0, 3.0]
 y = [2.1, 3.9, 16.2]
 
@@ -689,7 +711,9 @@ def jacobian(x, out):
 
 x = [1.0]
 work = [0.0] * optim.lm_robust_work_len(3, 1)
-r = optim.levenberg_marquardt_robust(residual, jacobian, 2, 1.0, x, 3, optim.options_default(), work)
+r = optim.levenberg_marquardt_robust(
+    residual, jacobian, 2, 1.0, x, 3, optim.options_default(), work
+)
 print(f"slope = {x[0]:.4f}, cost = {r.value:.4f}")
 ```
 
@@ -722,6 +746,7 @@ slope = 3.1000, cost = 8.7000
 
 ```python
 import pyrmathoptimsmall as optim
+
 print(optim.lm_work_len(3, 1))
 ```
 
@@ -754,6 +779,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 print(optim.lm_robust_work_len(3, 1))
 ```
 
@@ -793,6 +819,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 jac = [1.0, 2.0, 3.0]
 cov = [0.0]
 work = [0.0, 0.0]
@@ -833,6 +860,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 jac = [1.0, 2.0, 3.0]
 cov = [0.0]
 work = [0.0, 0.0]
@@ -871,6 +899,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 se = [0.0, 0.0]
 optim.standard_errors([4.0, 1.0, 1.0, 9.0], 2, se)
 print(se)
@@ -907,6 +936,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 corr = [0.0] * 4
 optim.correlation([4.0, 1.0, 1.0, 9.0], 2, corr)
 print([round(v, 4) for v in corr])
@@ -945,6 +975,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 g = [0.0, 0.0]
 n = optim.gradient_fd(lambda p: p[0] ** 2 + 3.0 * p[1], [1.0, 2.0], g)
 print(n)
@@ -983,6 +1014,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 g = [0.0, 0.0]
 n = optim.gradient_richardson(lambda p: p[0] ** 2 + 3.0 * p[1], [1.0, 2.0], g)
 print(n)
@@ -1020,7 +1052,8 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
-d = optim.derivative_richardson(lambda x: x ** 3, 2.0)
+
+d = optim.derivative_richardson(lambda x: x**3, 2.0)
 print(f"{d.value:.6f}")
 print(d.evaluations)
 ```
@@ -1057,6 +1090,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 h = [0.0] * 4
 optim.hessian_fd(lambda p: p[0] ** 2 + p[0] * p[1], [1.0, 2.0], h)
 print([round(v, 3) + 0.0 for v in h])
@@ -1095,6 +1129,8 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
+
 def f(x, out):
     out[0] = x[0] * x[1]
     out[1] = x[0] + x[1]
@@ -1141,6 +1177,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 a = [4.0, 2.0, 2.0, 3.0]
 optim.cholesky_factor(a, 2)
 print(f"{a[0]:.4f} {a[2]:.4f} {a[3]:.4f}")
@@ -1176,6 +1213,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 a = [4.0, 2.0, 2.0, 3.0]
 optim.cholesky_factor(a, 2)
 b = [2.0, 5.0]
@@ -1213,6 +1251,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 a = [4.0, 2.0, 2.0, 3.0]
 optim.cholesky_factor(a, 2)
 inv = [0.0] * 4
@@ -1249,6 +1288,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 a = [4.0, 2.0, 2.0, 3.0]
 optim.cholesky_factor(a, 2)
 print(f"{optim.cholesky_logdet(a, 2):.4f}")
@@ -1285,6 +1325,7 @@ Output:
 
 ```python
 import pyrmathoptimsmall as optim
+
 a = [4.0, 2.0, 2.0, 3.0]
 optim.cholesky_factor(a, 2)
 optim.cholesky_rank1_update(a, 2, [1.0, 0.0])
@@ -1315,6 +1356,7 @@ Each error has these attributes: `status`, `kind`, `kind_name`, `name`, `reason`
 
 ```python
 import pyrmathoptimsmall as optim
+
 try:
     optim.brent_min(lambda x: x * x, 1.0, 1.0)
 except optim.InvalidInputError as error:
