@@ -1,0 +1,10 @@
+with "aunit";
+with "../ricemath_optim_small.gpr";
+project Tests is
+   Build := external ("ADA_BUILD_DIR", "../../target/ada");
+   for Source_Dirs use (".");
+   for Object_Dir use Build & "/tests";
+   for Exec_Dir use Build & "/bin";
+   for Main use ("run_tests.adb");
+   package Compiler renames Ricemath_Optim_Small.Compiler;
+end Tests;
