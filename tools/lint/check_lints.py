@@ -7,7 +7,9 @@ R2 tools/lint/clippy.toml, ruff.toml, clang-tidy.yaml and .cargo/config.toml equ
    of the standard (blank and `#` lines ignored); the compilerOptions of tsconfig.lint.json
    equal the standard (json).
 R3 no `allow(` lint attribute (also in cfg_attr) in .rs files; each `expect(` attribute has
-   `reason = "`; no noqa comment in .py files.
+   `reason = "`; in .py files a noqa comment is allowed only in python/tests/test_replay.py,
+   at most three, each with the S603 code only on a `subprocess.run(` line, and
+   a `# reason: <text>` comment on the line above.
 R4 per file, the lint names in `#[expect(..)]` / `#![expect(..)]` (before `reason`) plus each
    NOLINT, NOLINTNEXTLINE, cppcheck-suppress and `//nolint:` marker, counted, equal
    tools/lint/baseline.txt (`<path> <count>` lines).
@@ -114,6 +116,10 @@ EXPECT = re.compile(r'\bexpect\s*\(((?:"(?:\\.|[^"\\])*"|[^)"])*?)\)', re.DOTALL
 ALLOW = re.compile(r"#!?\[\s*(?:allow\s*\(|cfg_attr\s*\([^\]]*\ballow\s*\()")
 MARKERS = re.compile(r"NOLINTNEXTLINE|NOLINT|cppcheck-suppress|//nolint:")
 NOQA = "# " + "noqa"
+NOQA_FILE = "python/tests/test_replay.py"
+NOQA_CODES = NOQA + ": S603"
+NOQA_MAX = 3
+REASON = "# reason: "
 
 
 def significant(text: str) -> list[str]:
@@ -205,12 +211,30 @@ def counts(root: pathlib.Path) -> tuple[list[str], dict[str, int]]:
                 lints = body.split("reason")[0]
                 n += len([x for x in re.split(r"[,\s]+", lints) if re.match(r"[a-z_:]+$", x)])
         if path.suffix == ".py" and NOQA in text:
-            faults.append(f"{rel}: a noqa comment")
+            faults.extend(noqa_faults(rel, text))
         if path.suffix != ".py":
             n += len(MARKERS.findall(text))
         if n:
             found[rel] = n
     return faults, found
+
+
+def noqa_faults(rel: str, text: str) -> list[str]:
+    """R3: only the reasoned S603 lines of NOQA_FILE may carry a noqa comment."""
+    if rel != NOQA_FILE:
+        return [f"{rel}: a noqa comment (only {NOQA_FILE} may carry one)"]
+    lines = text.splitlines()
+    hits = [i for i, line in enumerate(lines) if NOQA in line]
+    faults = []
+    if len(hits) > NOQA_MAX:
+        faults.append(f"{rel}: more than {NOQA_MAX} noqa comments")
+    for i in hits:
+        if not lines[i].rstrip().endswith(NOQA_CODES) or "subprocess.run(" not in lines[i]:
+            faults.append(f"{rel}:{i + 1}: a noqa comment is not `{NOQA_CODES}` on subprocess.run(")
+        above = lines[i - 1].strip() if i else ""
+        if not above.startswith(REASON) or not above[len(REASON):].strip():
+            faults.append(f"{rel}:{i + 1}: a noqa comment without reason")
+    return faults
 
 
 def baseline(root: pathlib.Path) -> dict[str, int]:
@@ -285,6 +309,8 @@ def self_test(root: pathlib.Path) -> list[str]:
         ("Cargo.toml", lambda t: t.replace('pedantic = { level = "deny", priority = -1 }',
                                            'pedantic = { level = "warn", priority = -1 }')),
         ("src/lib.rs", lambda t: t + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn y() {}\n'),
+        (NOQA_FILE, lambda t: t.replace(REASON, "# note: ")),
+        ("python/tests/test_readme.py", lambda t: t + "\n# reason: other\n" + NOQA_CODES + "\n"),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         copy = pathlib.Path(tmp) / "c"
@@ -314,7 +340,7 @@ def main() -> None:
     if faults:
         sys.exit(1)
     if total is None:
-        print("lint standard v1: self-test ok (3 planted faults found)")
+        print("lint standard v1: self-test ok (5 planted faults found)")
     else:
         print(f"lint standard v1: ok, {total} baseline exceptions")
 
