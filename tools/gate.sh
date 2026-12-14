@@ -372,6 +372,51 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
 (cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 && test "$(go list -m)" = ricemath.com/optim-small && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
 
+
+# BEGIN ADA STEPS
+export ADA_BUILD_DIR="$PWD/target/ada"
+# Include the system project directory for tools with a separate GPR runtime.
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr"
+ada_tool() {
+  if ! command -v gprbuild >/dev/null 2>&1; then
+    printf 'SKIPPED: gprbuild\n'
+    return 1
+  elif ! command -v "$1" >/dev/null 2>&1; then
+    printf 'SKIPPED: %s\n' "$1"
+    return 1
+  fi
+}
+step "Ada: strict Ada 2022 build"
+if ada_tool gprbuild; then
+  nice -n 10 gprbuild -p -j2 -P ada/ricemath_optim_small.gpr
+fi
+step "Ada: gnatformat --check"
+if ada_tool gnatformat; then
+  gnatformat --check --no-project ada/src/*.ad? ada/tests/*.ad?
+fi
+step "Ada: gnatcheck"
+if ada_tool gnatcheck; then
+  gnatcheck -P ada/ricemath_optim_small.gpr -U \
+    -o "$ADA_BUILD_DIR/gnatcheck.out" --rules -from=ada/gnatcheck.rules
+fi
+step "Ada: SPARK silver proof, level 2"
+if ada_tool gnatprove; then
+  nice -n 10 gnatprove -P ada/ricemath_optim_small.gpr -U -j2 \
+    --level=2 --mode=silver --checks-as-errors=on
+fi
+step "Ada: AUnit tests, Float and Long_Float"
+if ada_tool gprls; then
+  if gprls -P aunit >/dev/null 2>&1; then
+    nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
+    "$ADA_BUILD_DIR/bin/run_tests"
+  else
+    printf 'SKIPPED: AUnit\n'
+  fi
+fi
+# END ADA STEPS
+step "Ada: gate regression tests and version agreement"
+node --test ada/tests/gate.mjs
+
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 step "C library: release build"

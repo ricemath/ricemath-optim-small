@@ -73,8 +73,13 @@ package Ricemath_Optim_Small with SPARK_Mode => Off is
       Iterations, Evaluations, Jacobians : Count;
       Reason                             : Stop;
    end record;
+   --  These are sqrt(EPSILON), rounded once from binary64.
+   Root_Epsilon_64 : constant Long_Float :=
+     (if Real'Machine_Mantissa = 24
+      then 0.000_345_266_977_092_251_2
+      else 0.000_000_014_901_161_193_847_656);
    type Options is record
-      Xtol_Abs, Xtol_Rel : Real;
+      Xtol_Abs, Xtol_Rel : Real := Real (Root_Epsilon_64);
       Ftol_Abs, Ftol_Rel : Real := Epsilon;
       Gtol               : Real := Zero;
       Max_Iter           : Count := 10_000;
