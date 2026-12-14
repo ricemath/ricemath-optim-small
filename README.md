@@ -57,7 +57,9 @@ fn main() -> Result<(), Error<f64>> {
 Result:
 
 ```text
-(pending)
+x = 2.000000
+value = 0.000e0
+evaluations = 6
 ```
 
 This program gives an error on purpose. The error is a value that you can match. It does not panic.
@@ -80,7 +82,7 @@ fn main() -> Result<(), Error<f64>> {
 Result:
 
 ```text
-(pending)
+bad input b: must differ from a
 ```
 
 ## Functions
@@ -182,7 +184,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+x = 2.00000, evaluations = 40, stop = Tolerance
 ```
 
 - **Method:** Golden-section search (Kiefer, 1953). It assumes one valley (a unimodal objective) in the interval.
@@ -227,7 +229,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+x = 1.50000, value = 1.00000, evaluations = 6
 ```
 
 - **Method:** Brent's method (Brent, 1973): golden-section steps and parabolic steps. It assumes one valley in the interval.
@@ -279,7 +281,8 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+a = 1.000, b = 2.618, c = 5.236
+fa = 1.000, fb = 0.382, fc = 10.472
 ```
 
 - **Method:** Downhill search with golden-ratio growth of the step.
@@ -338,7 +341,8 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+x = [1.000, -2.000, 0.500]
+value = 7.1e-17, stop = Tolerance
 ```
 
 - **Method:** Nelder-Mead simplex method (Nelder and Mead, 1965). It has no box limits in this function.
@@ -376,7 +380,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+work length for 3 parameters = 25
 ```
 
 - **Method:** The formula `(n + 1)n + (n + 1) + 3n`.
@@ -425,7 +429,8 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+x = [1.000, -2.000, 0.500]
+value = 4.9e-32, stop = Tolerance
 ```
 
 - **Method:** Powell's direction-set method (Powell, 1964) with a bracket search and Brent line searches.
@@ -463,7 +468,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+work length for 3 parameters = 18
 ```
 
 - **Method:** The formula `n² + 3n`.
@@ -527,7 +532,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+a = 1.9800, b = 1.0300, cost = 0.0090
 ```
 
 - **Method:** Levenberg-Marquardt damping (Levenberg, 1944; Marquardt, 1963) with the gain-ratio rule (Madsen, Nielsen and Tingleff, 2004).
@@ -583,7 +588,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+a = 1.9800, b = 1.0300, cost = 0.0090
 ```
 
 - **Method:** The same damping method as `levenberg_marquardt`, with a forward-difference Jacobian.
@@ -622,7 +627,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+work length for 4 residuals and 2 parameters = 30
 ```
 
 - **Method:** The formula `mn + 2m + 2n² + 3n`.
@@ -672,7 +677,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+var(a) = 0.00450, var(b) = 0.01575, cov(a, b) = -0.00675
 ```
 
 - **Method:** Linearized covariance `s²(JᵀJ)⁻¹` with `s² = 2 cost / (m - n)`, found with a Cholesky factor.
@@ -716,7 +721,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+g = [4.00000, 3.00000], evaluations = 4
 ```
 
 - **Method:** Central differences. The function restores `x` also when it gives an error.
@@ -766,7 +771,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+J = [1.0000, 2.0000, 1.0000, -1.0000], evaluations = 2
 ```
 
 - **Method:** Forward differences. The function restores `x`.
@@ -808,7 +813,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+L = [2.00000, -, 1.00000, 1.41421]
 ```
 
 - **Method:** Cholesky factorization. It reads and writes only the lower triangle.
@@ -853,7 +858,7 @@ Ok::<(), Error<f64>>(())
 Result:
 
 ```text
-(pending)
+x = [1.00000, 1.00000]
 ```
 
 - **Method:** Forward and backward substitution with the factor `L`.

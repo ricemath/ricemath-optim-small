@@ -436,12 +436,12 @@ mod readme_examples {
         static OUT: RefCell<String> = const { RefCell::new(String::new()) };
     }
 
-    pub fn take() -> String {
+    pub(crate) fn take() -> String {
         OUT.with(|out| out.take())
     }
 
     // The examples call `println!`. This macro keeps the text, so a test can compare it.
-    pub fn push(text: &str) {
+    pub(crate) fn push(text: &str) {
         OUT.with(|out| {
             let mut out = out.borrow_mut();
             out.push_str(text);
@@ -457,10 +457,10 @@ mod readme_examples {
 
     macro_rules! example {
         ($name:ident, $body:block) => {
-            pub mod $name {
+            pub(crate) mod $name {
                 use super::*;
 
-                pub fn run() -> String {
+                pub(crate) fn run() -> String {
                     let result: Result<(), Error<f64>> = (|| $body)();
                     result.expect("the example runs");
                     take()
@@ -469,7 +469,7 @@ mod readme_examples {
         };
     }
 
-    pub mod quick_ok {
+    pub(crate) mod quick_ok {
         use ricemath_optim_small::{Error, Options, brent_min};
 
         fn main() -> Result<(), Error<f64>> {
@@ -482,13 +482,13 @@ mod readme_examples {
             Ok(())
         }
 
-        pub fn run() -> String {
+        pub(crate) fn run() -> String {
             main().expect("the example runs");
             super::take()
         }
     }
 
-    pub mod quick_err {
+    pub(crate) mod quick_err {
         use ricemath_optim_small::{Error, Options, brent_min};
 
         fn main() -> Result<(), Error<f64>> {
@@ -502,7 +502,7 @@ mod readme_examples {
             Ok(())
         }
 
-        pub fn run() -> String {
+        pub(crate) fn run() -> String {
             main().expect("the example runs");
             super::take()
         }
@@ -706,19 +706,4 @@ fn readme_example_runs() -> Vec<String> {
         readme_examples::cholesky_factor::run(),
         readme_examples::cholesky_solve::run(),
     ]
-}
-
-#[test]
-fn dump_readme_example_outputs() {
-    let runs = readme_example_runs();
-    let names = ["quick_ok", "quick_err", "golden", "brent_min", "bracket_min", "nelder_mead", "nelder_mead_work_len", "powell", "powell_work_len", "levenberg_marquardt", "levenberg_marquardt_fd", "lm_work_len", "covariance", "gradient_fd", "jacobian_fd", "cholesky_factor", "cholesky_solve"];
-    let mut text = String::from("{");
-    for (i, (name, run)) in names.iter().zip(runs).enumerate() {
-        if i > 0 {
-            text.push(',');
-        }
-        text.push_str(&format!("{name:?}:{run:?}"));
-    }
-    text.push('}');
-    std::fs::write("/tmp/gen_optim_rust/out.json", text).unwrap();
 }
