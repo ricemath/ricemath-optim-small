@@ -10,7 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "python" / "README.md"
 STUBS = ROOT / "python" / "pyrmathoptimsmall" / "__init__.pyi"
-EXAMPLE = re.compile(r"```python\n((?:(?!```).)+?)\n```\n\nOutput:\n\n```text\n(.*?)\n```", re.DOTALL)
+EXAMPLE = re.compile(
+    r"```python\n((?:(?!```).)+?)\n```\n\nOutput:\n\n```text\n(.*?)\n```",
+    re.DOTALL,
+)
 
 
 def examples(document: str) -> list[tuple[str, str]]:
@@ -47,7 +50,15 @@ def test_readme_function_sections() -> None:
     """Given the readme, when compared with the stubs, then each function has a full section."""
     document = README.read_text()
     stubs = STUBS.read_text()
-    labels = ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method")
+    labels = (
+        "In plain words",
+        "Call",
+        "Inputs",
+        "Result",
+        "Errors",
+        "Example",
+        "Method",
+    )
     for name in public_functions():
         assert f"\n### `{name}`\n" in document, name
         section = document.split(f"\n### `{name}`\n", 1)[1].split("\n#", 1)[0]
@@ -89,7 +100,9 @@ def test_readme_sections() -> None:
 def test_readme_links_absolute() -> None:
     """Given the readme, when its links are read, then each is absolute or an in-page link."""
     document = README.read_text()
-    links = re.findall(r"\]\(([^)]+)\)", document) + re.findall(r"<([a-z]+:[^>]+)>", document)
+    links = re.findall(r"\]\(([^)]+)\)", document) + re.findall(
+        r"<([a-z]+:[^>]+)>", document
+    )
     assert links
     anchors = set(re.findall(r"^#+ +`?(\w+)", document, re.MULTILINE))
     for link in links:
@@ -102,7 +115,14 @@ def test_readme_links_absolute() -> None:
 def test_readme_forbidden_text() -> None:
     """Given the readme, when read, then it has no repository work text."""
     document = README.read_text()
-    for text in ("factory-progress", "dev-0", "owner", "path/to/", "fixture", "PLAN.md"):
+    for text in (
+        "factory-progress",
+        "dev-0",
+        "owner",
+        "path/to/",
+        "fixture",
+        "PLAN.md",
+    ):
         assert text not in document, text
 
 
@@ -117,7 +137,9 @@ def test_pyproject_readme_and_urls() -> None:
     assert not any(c.startswith("License ::") for c in project["classifiers"])
     urls = project["urls"]
     for key in ("Homepage", "Documentation", "Repository", "Issues", "Changelog"):
-        assert urls[key].startswith("https://github.com/ricemath/ricemath-optim-small"), key
+        assert urls[key].startswith(
+            "https://github.com/ricemath/ricemath-optim-small"
+        ), key
 
 
 def test_python_guide_install() -> None:
