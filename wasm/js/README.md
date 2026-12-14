@@ -1,6 +1,14 @@
-# @ricemath/optim-small
+# @ricemath/optim-small, for JavaScript and TypeScript
 
-This package calculates minima of functions and fits nonlinear least-squares models. It has golden section, Brent, Nelder-Mead, Powell, Levenberg-Marquardt, Cholesky and finite-difference functions. The code is the Rust crate `ricemath-optim-small`. The JavaScript wrapper computes nothing. Every number comes from the packaged `.wasm` file.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
+
+This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
+You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
+Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
+Example: you measure how fast a cup of tea cools, at ten times. You want the cooling rate that matches your ten readings best. You give the library a rule that shows how far a guess is from the readings. The library returns the best rate and tells you how sure it is.
+The library is small. It does not use extra memory by itself, so it also runs on small devices.
+
+This package is the JavaScript and TypeScript form of the Rust crate `ricemath-optim-small`. The JavaScript code computes nothing. Every number comes from the packaged `.wasm` file (WebAssembly, a compact code format that Node and browsers run).
 
 ## Install
 
@@ -8,9 +16,17 @@ This package calculates minima of functions and fits nonlinear least-squares mod
 npm install @ricemath/optim-small
 ```
 
-Use Node 22 or later, or a browser. The package is an ES module only. Use `import`.
+- Supported: Node 22 or later, and current browsers that run WebAssembly.
+- The package is an ES module only. Use `import`. It has type declarations for TypeScript.
+- Release 0.1.1 is on npm (2026-12-10).
 
-## Example (Node)
+```js
+import { load, OptimSmallError, STATUS } from '@ricemath/optim-small';
+```
+
+## Quick start
+
+### Node
 
 Save this program as `example.mjs`. Run it with `node example.mjs`.
 
@@ -38,7 +54,7 @@ try {
 }
 ```
 
-## Example (browser)
+### Browser
 
 ```js
 import { load } from '@ricemath/optim-small';
@@ -60,9 +76,7 @@ const fromModule = await load(module);
 
 ## Functions
 
-`load(source)` is asynchronous. It returns `version`, `exports`, `functionNames`, `f64` and `f32`. The package also exports `STATUS` and `OptimSmallError`.
-
-`f64` and `f32` each have the members in this table.
+`load(source)` is asynchronous. It returns `version`, `exports`, `functionNames`, `f64` and `f32`. The package also exports `STATUS` and `OptimSmallError`. `f64` and `f32` each have the members in this table.
 
 | Members | Arguments | Purpose |
 |---|---|---|
@@ -89,7 +103,520 @@ const fromModule = await load(module);
 | `lmWorkLen`, `lmRobustWorkLen` | `m, n` | Give the work length of the Rust function. |
 | `call` | `name, args, callbacks?` | Make a raw call by function name. |
 
-Matrices are row-major lists. `options` has seven fields, and all are required: `xtol_abs`, `xtol_rel`, `ftol_abs`, `ftol_rel`, `gtol`, `max_iter` and `max_evals`. `loss` is `linear`, `softL1`, `huber`, `cauchy`, `arctan` or its number. The functions `residual` and `jacobian` get `(x, out)`. They must fill `out`.
+Matrices are row-major lists (row after row in one list). `options` has seven fields, and all are required: `xtol_abs`, `xtol_rel`, `ftol_abs`, `ftol_rel`, `gtol`, `max_iter` and `max_evals`. `loss` is `linear`, `softL1`, `huber`, `cauchy`, `arctan` or its number. The functions `residual` and `jacobian` get `(x, out)`. They must fill `out`.
+
+The members `golden`, `brentMin`, `bracketMin`, `nelderMead`, `powell`, `levenbergMarquardt`, `levenbergMarquardtFd`, `covariance`, `gradientFd`, `jacobianFd`, `choleskyFactor`, `choleskySolve` and the three `...WorkLen` members have their own section below. The other members work in the same way. They are `nelderMeadBounded`, `powellBounded`, `levenbergMarquardtWeighted`, `levenbergMarquardtRobust`, `lmRobustWorkLen`, `gradientRichardson`, `derivativeRichardson`, `hessianFd`, `choleskyLogdet`, `choleskyInverse`, `choleskyRank1Update`, `covarianceUnscaled`, `standardErrors`, `correlation` and `call`. Their arguments are in the table above and in `optim-small.d.ts`.
+
+In the sections below, `m` is the loaded module. Each example starts with the lines `import { load } from '@ricemath/optim-small'; const m = await load();`. The text block after each example is its printed result.
+
+- [`bracketMin`](#bracketmin)
+- [`golden`](#golden)
+- [`brentMin`](#brentmin)
+- [`nelderMead`](#neldermead)
+- [`nelderMeadWorkLen`](#neldermeadworklen)
+- [`powell`](#powell)
+- [`powellWorkLen`](#powellworklen)
+- [`levenbergMarquardt`](#levenbergmarquardt)
+- [`levenbergMarquardtFd`](#levenbergmarquardtfd)
+- [`lmWorkLen`](#lmworklen)
+- [`covariance`](#covariance)
+- [`gradientFd`](#gradientfd)
+- [`jacobianFd`](#jacobianfd)
+- [`choleskyFactor`](#choleskyfactor)
+- [`choleskySolve`](#choleskysolve)
+
+### `bracketMin`
+
+**In plain words:** Finds an interval that surely holds a valley, when you only know two start points. Use it before `golden` or `brent_min` when you do not know where to search.
+
+- **Call:** `m.f64.bracketMin(f, a, b, options)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | your units | Your rule. It gets one number and returns one number. | Must return a finite number at the start points. |
+| `a` | `number` | your units | First start point. | Finite. Not equal to `b`. |
+| `b` | `number` | your units | Second start point. | Finite. Not equal to `a`. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+
+- **Result:** An object `Bracket`: three points `a`, `b`, `c` (your units), their values `fa`, `fb`, `fc` and `evaluations`. The value `fb` is not above `fa` and `fc`.
+- **Errors:**
+  - `invalid_input` (status 1): `a` or `b` is not finite, `a` equals `b`, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): `f(a)` is not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search used all `max_evals` calls, for example when the curve only goes down. `e.values` holds the best point. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const r = m.f64.bracketMin((x) => (x - 1) * (x - 1) + 2, 5, 4, options);
+console.log(r.a, r.b, r.c, r.evaluations);
+```
+
+```text
+2.381966011250105 -0.2360679774997898 -4.47213595499958 5
+```
+
+- **Method:** It walks downhill with steps that grow by the golden ratio, until the curve goes up again.
+- **Single precision:** use `m.f32.bracketMin`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `golden`
+
+**In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
+
+- **Call:** `m.f64.golden(f, a, b, options)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | your units | Your rule. It gets one number and returns one number. | Must return a finite number at the start points. |
+| `a` | `number` | your units | First limit of the interval. | Finite. Not equal to `b`. |
+| `b` | `number` | your units | Second limit of the interval. | Finite. Not equal to `a`. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+
+- **Result:** An object `Scalar`: `x` (the best input), `value` (the function value at `x`), `bracket` (`[lo, hi]`, the last interval), `iterations`, `evaluations` (counts) and `stop` (reason code: 0 tolerance, 1 gradient, 2 small step, 3 no progress, 4 unknown).
+- **Errors:**
+  - `invalid_input` (status 1): `a` or `b` is not finite, `a` equals `b`, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): both first values are not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search reached `max_iter` or `max_evals`. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const r = m.f64.golden((x) => (x - 1) * (x - 1) + 2, -4, 5, options);
+console.log(r.x.toFixed(6), r.value.toFixed(6), r.stop);
+```
+
+```text
+1.000000 2.000000 0
+```
+
+- **Method:** It cuts the interval by the golden ratio at each step, and keeps the part that holds the lower point.
+- **Single precision:** use `m.f32.golden`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `brentMin`
+
+**In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
+
+- **Call:** `m.f64.brentMin(f, a, b, options)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number) => number` | your units | Your rule. It gets one number and returns one number. | Must return a finite number at the start points. |
+| `a` | `number` | your units | First limit of the interval. | Finite. Not equal to `b`. |
+| `b` | `number` | your units | Second limit of the interval. | Finite. Not equal to `a`. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+
+- **Result:** An object `Scalar`: `x` (the best input), `value` (the function value at `x`), `bracket` (`[lo, hi]`, the last interval), `iterations`, `evaluations` (counts) and `stop` (reason code: 0 tolerance, 1 gradient, 2 small step, 3 no progress, 4 unknown).
+- **Errors:**
+  - `invalid_input` (status 1): `a` or `b` is not finite, `a` equals `b`, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): the first value is not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search reached `max_iter` or `max_evals`. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const r = m.f64.brentMin((x) => (x - 1) * (x - 1) + 2, -4, 5, options);
+console.log(r.x.toFixed(6), r.value.toFixed(6), r.stop);
+```
+
+```text
+1.000000 2.000000 0
+```
+
+- **Method:** It fits a parabola through the best points and jumps to its lowest point. When the jump is not good, it takes a golden-ratio step.
+- **Single precision:** use `m.f32.brentMin`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `nelderMead`
+
+**In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it for rough or noisy rules.
+
+- **Call:** `m.f64.nelderMead(f, options, x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number[]) => number` | your units | Your rule. It gets a list and returns one number. | Must return a finite number. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+| `x` | `ArrayLike<number>` | your units | The start point. | At least 1 number. Each number finite. |
+
+- **Result:** An object `Minimum`: `x` (the best point, a list), `value` (the best value), `iterations`, `evaluations`, `jacobians` and `stop` (reason code: 0 tolerance, 1 gradient, 2 small step, 3 no progress, 4 unknown). The wrapper makes the work list itself. The jacobians count is the largest 32-bit value (4294967295) because this method has no Jacobian.
+- **Errors:**
+  - `invalid_input` (status 1): `x` is empty or holds a number that is not finite, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): the value at the start is not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search reached `max_iter` or `max_evals`. `e.values` holds the best point. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const rosenbrock = (x) => (1 - x[0]) ** 2 + 100 * (x[1] - x[0] ** 2) ** 2;
+const r = m.f64.nelderMead(rosenbrock, options, [-1.2, 1]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '), r.stop);
+```
+
+```text
+1.0000 1.0000 0
+```
+
+- **Method:** It moves a small shape of n+1 points (a simplex) downhill by reflection, expansion, contraction and shrink.
+- **Single precision:** use `m.f32.nelderMead`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `nelderMeadWorkLen`
+
+**In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
+
+- **Call:** `m.f64.nelderMeadWorkLen(n)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | The number of inputs. | A whole number. |
+
+- **Result:** `number` (a `bigint` above 2^53): the length of the work list, a count of numbers. The JavaScript functions make this list for you.
+- **Errors:**
+  - None. It does not fail.
+- **Example:**
+
+```js
+console.log(m.f64.nelderMeadWorkLen(2));
+```
+
+```text
+15
+```
+
+- **Method:** It adds the sizes of the points of the simplex, their values, the centre and two trial points.
+- **Single precision:** use `m.f32.nelderMeadWorkLen`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `powell`
+
+**In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it when the rule is smooth.
+
+- **Call:** `m.f64.powell(f, options, x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number[]) => number` | your units | Your rule. It gets a list and returns one number. | Must return a finite number. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+| `x` | `ArrayLike<number>` | your units | The start point. | At least 1 number. Each number finite. |
+
+- **Result:** An object `Minimum`: `x` (the best point, a list), `value` (the best value), `iterations`, `evaluations`, `jacobians` and `stop` (reason code: 0 tolerance, 1 gradient, 2 small step, 3 no progress, 4 unknown). The wrapper makes the work list itself. The jacobians count is the largest 32-bit value (4294967295) because this method has no Jacobian.
+- **Errors:**
+  - `invalid_input` (status 1): `x` is empty or holds a number that is not finite, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): the value at the start is not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search reached `max_iter` or `max_evals`, or a line search fails. `e.values` holds the best point. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const rosenbrock = (x) => (1 - x[0]) ** 2 + 100 * (x[1] - x[0] ** 2) ** 2;
+const r = m.f64.powell(rosenbrock, options, [-1.2, 1]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '), r.stop);
+```
+
+```text
+1.0000 1.0000 0
+```
+
+- **Method:** It searches for the lowest point along one direction at a time, and then replaces a direction by the net move.
+- **Single precision:** use `m.f32.powell`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `powellWorkLen`
+
+**In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
+
+- **Call:** `m.f64.powellWorkLen(n)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | The number of inputs. | A whole number. |
+
+- **Result:** `number` (a `bigint` above 2^53): the length of the work list, a count of numbers.
+- **Errors:**
+  - None. It does not fail.
+- **Example:**
+
+```js
+console.log(m.f64.powellWorkLen(2));
+```
+
+```text
+10
+```
+
+- **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+- **Single precision:** use `m.f32.powellWorkLen`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `levenbergMarquardt`
+
+**In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
+
+- **Call:** `m.f64.levenbergMarquardt(residual, jacobian, m, options, x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `residual` | `(x: number[], out: Float64Array) => void` | your units | Your rule. It writes the `m` residuals into `out`. | Must fill every place of `out`. |
+| `jacobian` | `(x: number[], out: Float64Array) => void` | residual units per model unit | Your rule. It writes the `m` by `n` table of slopes into `out`, row by row. | Must fill every place of `out`. |
+| `m` | `number` | count | The number of residuals. | At least the length of `x`. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+| `x` | `ArrayLike<number>` | your units | The start values of the model. | At least 1 number. Each number finite. |
+
+- **Result:** An object `Minimum`: `x` (the best point, a list), `value` (the best value), `iterations`, `evaluations`, `jacobians` and `stop` (reason code: 0 tolerance, 1 gradient, 2 small step, 3 no progress, 4 unknown). `value` is the final cost: half the sum of the squared residuals.
+- **Errors:**
+  - `invalid_input` (status 1): `x` is empty or holds a number that is not finite, `m` is less than the length of `x`, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): the first residuals are not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search reached `max_iter` or `max_evals`. `e.values` holds the best values. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const t = [0, 1, 2, 3];
+const y = [1.0, 0.6, 0.37, 0.22];
+const residual = (p, out) => { for (let i = 0; i < 4; i++) out[i] = p[0] * Math.exp(-p[1] * t[i]) - y[i]; };
+const jacobian = (p, out) => { for (let i = 0; i < 4; i++) { const e = Math.exp(-p[1] * t[i]); out[2 * i] = e; out[2 * i + 1] = -p[0] * t[i] * e; } };
+const r = m.f64.levenbergMarquardt(residual, jacobian, 4, options, [1, 0.1]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '), r.value.toFixed(6));
+```
+
+```text
+0.9988 0.5027 0.000020
+```
+
+- **Method:** It takes steps that blend the Gauss-Newton step and the steepest descent step, and it solves each step with a Cholesky factorization.
+- **Single precision:** use `m.f32.levenbergMarquardt`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `levenbergMarquardtFd`
+
+**In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
+
+- **Call:** `m.f64.levenbergMarquardtFd(residual, m, options, x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `residual` | `(x: number[], out: Float64Array) => void` | your units | Your rule. It writes the `m` residuals into `out`. | Must fill every place of `out`. |
+| `m` | `number` | count | The number of residuals. | At least the length of `x`. |
+| `options` | `Options` | see text | The search settings. All seven fields are required. | Each tolerance finite and at least 0. `max_iter` and `max_evals` at least 1. |
+| `x` | `ArrayLike<number>` | your units | The start values of the model. | At least 1 number. Each number finite. |
+
+- **Result:** An object `Minimum`: `x` (the best point, a list), `value` (the best value), `iterations`, `evaluations`, `jacobians` and `stop` (reason code: 0 tolerance, 1 gradient, 2 small step, 3 no progress, 4 unknown). `value` is the final cost: half the sum of the squared residuals.
+- **Errors:**
+  - `invalid_input` (status 1): `x` is empty or holds a number that is not finite, `m` is less than the length of `x`, or an option is not valid. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): a residual is not finite. Make the rule return a finite number.
+  - `iteration_limit` (status 3): the search reached `max_iter` or `max_evals`. `e.values` holds the best values. `e.values` holds the best result. Raise the limit or loosen a tolerance.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const t = [0, 1, 2, 3];
+const y = [1.0, 0.6, 0.37, 0.22];
+const residual = (p, out) => { for (let i = 0; i < 4; i++) out[i] = p[0] * Math.exp(-p[1] * t[i]) - y[i]; };
+const jacobian = (p, out) => { for (let i = 0; i < 4; i++) { const e = Math.exp(-p[1] * t[i]); out[2 * i] = e; out[2 * i + 1] = -p[0] * t[i] * e; } };
+const r = m.f64.levenbergMarquardtFd(residual, 4, options, [1, 0.1]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '), r.value.toFixed(6));
+```
+
+```text
+0.9988 0.5027 0.000020
+```
+
+- **Method:** It is the same method as `levenberg_marquardt`, with slopes from forward finite differences.
+- **Single precision:** use `m.f32.levenbergMarquardtFd`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `lmWorkLen`
+
+**In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
+
+- **Call:** `m.f64.lmWorkLen(m, n)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `m` | `number` | count | The number of residuals. | A whole number. |
+| `n` | `number` | count | The number of model values. | A whole number. |
+
+- **Result:** `number` (a `bigint` above 2^53): the length of the work list, a count of numbers.
+- **Errors:**
+  - None. It does not fail.
+- **Example:**
+
+```js
+console.log(m.f64.lmWorkLen(4, 2));
+```
+
+```text
+30
+```
+
+- **Method:** It adds the sizes of the table of slopes, the residuals, and the small tables of the step.
+- **Single precision:** use `m.f32.lmWorkLen`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `covariance`
+
+**In plain words:** Tells you how uncertain your fitted values are. Use it after a fit, to give error bars to the values.
+
+- **Call:** `m.f64.covariance(m, n, cost, jac)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `m` | `number` | count | The number of residuals. | More than `n`. |
+| `n` | `number` | count | The number of model values. | At least 1. |
+| `cost` | `number` | residual units squared | Half the sum of the squared residuals at the fit. | Finite and at least 0. |
+| `jac` | `ArrayLike<number>` | residual units per model unit | The table of slopes at the fitted values, `m` rows and `n` columns, row by row. | At least `m` times `n` numbers. |
+
+- **Result:** `readonly number[]`: the `n` by `n` covariance table, row by row. The square roots of its diagonal are the error bars, in the units of the model values.
+- **Errors:**
+  - `invalid_input` (status 1): `n` is 0, `m` is not more than `n`, `jac` is too short, or `cost` is not finite or is below 0. `input` names the failed argument. Correct that argument.
+  - `not_positive_definite` (status 4): the slope table is singular, for example when a column is all zeros. Give a symmetric positive definite matrix.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const t = [0, 1, 2, 3];
+const y = [1.0, 0.6, 0.37, 0.22];
+const residual = (p, out) => { for (let i = 0; i < 4; i++) out[i] = p[0] * Math.exp(-p[1] * t[i]) - y[i]; };
+const jacobian = (p, out) => { for (let i = 0; i < 4; i++) { const e = Math.exp(-p[1] * t[i]); out[2 * i] = e; out[2 * i + 1] = -p[0] * t[i] * e; } };
+const fit = m.f64.levenbergMarquardt(residual, jacobian, 4, options, [1, 0.1]);
+const jac = new Float64Array(8);
+jacobian(fit.x, jac);
+const cov = m.f64.covariance(4, 2, fit.value, jac);
+console.log(cov.map((v) => v.toExponential(3)).join(' '));
+```
+
+```text
+1.853e-5 1.079e-5 1.079e-5 2.142e-5
+```
+
+- **Method:** It inverts the product of the slope table with itself, by Cholesky factorization, and scales it by the residual variance.
+- **Single precision:** use `m.f32.covariance`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `gradientFd`
+
+**In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
+
+- **Call:** `m.f64.gradientFd(f, x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number[]) => number` | your units | Your rule. It gets a list and returns one number. | Must return a finite number. |
+| `x` | `ArrayLike<number>` | your units | The start point. | At least 1 number. Each number finite. |
+
+- **Result:** An object `Gradient`: `gradient` (the slopes, one for each input, in result units per input unit) and `evaluations` (2 for each input).
+- **Errors:**
+  - `invalid_input` (status 1): `x` is empty or holds a number that is not finite. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): a value of `f` is not finite. Make the rule return a finite number.
+- **Example:**
+
+```js
+const g = m.f64.gradientFd((x) => x[0] * x[0] + 3 * x[1], [1, 2]);
+console.log(g.gradient.map((v) => v.toFixed(6)).join(' '), g.evaluations);
+```
+
+```text
+2.000000 3.000000 4
+```
+
+- **Method:** It uses central finite differences with a step of about the cube root of the machine precision times the input.
+- **Single precision:** use `m.f32.gradientFd`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `jacobianFd`
+
+**In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.
+
+- **Call:** `m.f64.jacobianFd(f, x, r0)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `(x: number[], out: Float64Array) => void` | your units | Your rule. It writes its results into `out`. | Must fill every place of `out`. |
+| `x` | `ArrayLike<number>` | your units | The start point. | At least 1 number. Each number finite. |
+| `r0` | `ArrayLike<number>` | result units | The results of `f` at `x`. | Not empty. Up to date. |
+
+- **Result:** An object `JacobianResult`: `jacobian` (`m` by `n` slopes, row by row, `m` is the length of `r0`) and `evaluations` (1 for each input).
+- **Errors:**
+  - `invalid_input` (status 1): `x` is empty or holds a number that is not finite, or `r0` is empty. `input` names the failed argument. Correct that argument.
+  - `non_finite_value` (status 2): a result of `f` is not finite. Make the rule return a finite number.
+- **Example:**
+
+```js
+const f = (x, out) => { out[0] = x[0] * x[1]; out[1] = x[0] + x[1]; };
+const r0 = new Float64Array(2);
+f([1, 2], r0);
+const r = m.f64.jacobianFd(f, [1, 2], r0);
+console.log(r.jacobian.map((v) => v.toFixed(4)).join(' '), r.evaluations);
+```
+
+```text
+2.0000 1.0000 1.0000 1.0000 2
+```
+
+- **Method:** It uses forward finite differences with a step of about the square root of the machine precision times the input.
+- **Single precision:** use `m.f32.jacobianFd`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `choleskyFactor`
+
+**In plain words:** Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
+
+- **Call:** `m.f64.choleskyFactor(n, a)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | The size of the matrix. | At least 1. |
+| `a` | `ArrayLike<number>` | your units | The matrix, row by row. Only the lower triangle counts. | At least `n` times `n` numbers. |
+
+- **Result:** `readonly number[]`: the `n` by `n` list, row by row. Its lower triangle holds the factor. The input `a` is not changed.
+- **Errors:**
+  - `invalid_input` (status 1): `n` is 0 or `a` is too short. `input` names the failed argument. Correct that argument.
+  - `not_positive_definite` (status 4): the matrix has a pivot that is not above zero. Give a symmetric positive definite matrix.
+- **Example:**
+
+```js
+const l = m.f64.choleskyFactor(2, [4, 2, 2, 3]);
+console.log(l.map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+2.000000 2.000000 1.000000 1.414214
+```
+
+- **Method:** It writes the matrix A as L times the mirror of L, column by column.
+- **Single precision:** use `m.f32.choleskyFactor`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `choleskySolve`
+
+**In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
+
+- **Call:** `m.f64.choleskySolve(n, l, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `number` | count | The size of the matrix. | At least 1. |
+| `l` | `ArrayLike<number>` | your units | The factor from `choleskyFactor`, row by row. | At least `n` times `n` numbers. |
+| `b` | `ArrayLike<number>` | your units | The right-hand side. | At least `n` numbers. |
+
+- **Result:** `readonly number[]`: the answer, `n` numbers. Its units are the units of `b` divided by the units of the matrix.
+- **Errors:**
+  - `invalid_input` (status 1): `n` is 0, `l` is too short, or `b` is too short. `input` names the failed argument. Correct that argument.
+- **Example:**
+
+```js
+const l = m.f64.choleskyFactor(2, [4, 2, 2, 3]);
+console.log(m.f64.choleskySolve(2, l, [2, 1]).map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+0.500000 0.000000
+```
+
+- **Method:** It solves with the triangle forward, and then with its mirror backward.
+- **Single precision:** use `m.f32.choleskySolve`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
 
 ## Errors
 
@@ -103,21 +630,21 @@ A failed call throws `OptimSmallError`, which extends `Error`. It has these fiel
 
 The low byte of `status` is the kind. Compare `status & 255` with the `STATUS` constants.
 
-| `STATUS` | Value |
-|---|---|
-| `OK` | 0 |
-| `INVALID_INPUT` | 1 |
-| `NON_FINITE_VALUE` | 2 |
-| `ITERATION_LIMIT` | 3 |
-| `NOT_POSITIVE_DEFINITE` | 4 |
-| `NULL_POINTER` | 5 |
-| `PANIC` | 6 |
-| `UNKNOWN_ERROR` | 7 |
-| `BAD_CALL` | 100 |
+| `STATUS` | Value | `code` | Cause |
+|---|---|---|---|
+| `OK` | 0 | `ok` | No error. |
+| `INVALID_INPUT` | 1 | `invalid_input` | An argument or an option is not valid. `input` names it. |
+| `NON_FINITE_VALUE` | 2 | `non_finite_value` | Your rule gave a value that is not a finite number. |
+| `ITERATION_LIMIT` | 3 | `iteration_limit` | The search used all its rounds or calls. `values` holds the best result. |
+| `NOT_POSITIVE_DEFINITE` | 4 | `not_positive_definite` | The matrix cannot be factored. |
+| `NULL_POINTER` | 5 | `null_pointer` | A required pointer was null. |
+| `PANIC` | 6 | `panic` | The module had an internal error. |
+| `UNKNOWN_ERROR` | 7 | `unknown_error` | The error kind is not known. |
+| `BAD_CALL` | 100 | `bad_call` | An unknown name, a bad argument or a missing option. |
 
-An unknown name, a bad argument or a missing option gives `BAD_CALL`. If your callback throws, the wrapper throws the same value again after the call returns. A panic in the module gives a `WebAssembly.RuntimeError`. Do not use that instance again.
+If your callback throws, the wrapper throws the same value again after the call returns. A panic in the module gives a `WebAssembly.RuntimeError`. Do not use that instance again.
 
-## Numbers and accuracy
+## Number types
 
 - All inputs and outputs are JavaScript numbers.
 - `f64` calculates in 64-bit floating point.
@@ -125,13 +652,29 @@ An unknown name, a bad argument or a missing option gives `BAD_CALL`. If your ca
 - A count above 2^53 is a `bigint`.
 - A list can have at most 16777216 values.
 - You define the units of parameters, objective values and residuals. Scale residuals to compatible units.
-- Native parity tests cover 29 functions in both precisions. Equality of native and WebAssembly results is not yet proved for all fixtures.
 - One module instance serves one thread. Make one instance for each worker thread.
 
-## Documentation
+## Accuracy
 
-Read [docs/wasm.md](https://github.com/ricemath/ricemath-optim-small/blob/HEAD/docs/wasm.md) for the full wrapper guide.
+The tests compare the Rust results with values that a separate program made in 70-digit arithmetic. They also compare the native results with the WebAssembly results for 29 functions, in both precisions. The bound for each function is in the function tests, and the comparison fails if an error is larger than its bound. The `f32` type has fewer digits than `f64`, so its results differ from `f64` in the last digits. This page does not state one largest error, because the error depends on the function and the problem.
 
-## Licence
+## Release notes
 
-MIT OR Apache-2.0, at your choice. See the files LICENSE-MIT, LICENSE-APACHE and NOTICE in this package.
+- 0.1.1 (2026-12-10): first release of the npm package `@ricemath/optim-small`. It gives JavaScript and TypeScript programs every function of the library, in `f64` and `f32`, through WebAssembly.
+
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues).
+
+## Technical notes
+
+Read [docs/wasm.md](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/wasm.md) for the full wrapper guide. Equality of native and WebAssembly results is not yet proved for all fixtures. The wrapper is `optim-small.js`. It makes the work lists and copies each list into the module memory. The licence files LICENSE-MIT, LICENSE-APACHE and NOTICE are in the package.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
