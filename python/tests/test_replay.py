@@ -170,13 +170,28 @@ def test_build_commands_per_platform() -> None:
 
     base = build_commands("linux")
     assert base[0] == [
-        "/usr/bin/env", "nice", "-n10", "cargo", "build", "--offline", "--locked",
-        "-j2", "--release", "--package=libm", "--message-format=json",
+        "/usr/bin/env",
+        "nice",
+        "-n10",
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "-j2",
+        "--release",
+        "--package=libm",
+        "--message-format=json",
     ]
     assert base[1] == ["/usr/bin/env", "rustc", "--print", "sysroot"]
     assert base[2] == [
-        "/usr/bin/env", "nice", "-n10", "rustc", "--crate-type=cdylib",
-        "--extern=libm=libm.rlib", "-ocallbacks", "-",
+        "/usr/bin/env",
+        "nice",
+        "-n10",
+        "rustc",
+        "--crate-type=cdylib",
+        "--extern=libm=libm.rlib",
+        "-ocallbacks",
+        "-",
     ]
     assert base[3] == "callbacks"
 
@@ -187,7 +202,7 @@ def native_math() -> ctypes.CDLL:
     root = Path(__file__).resolve().parents[2]
     cargo_command, sysroot_command, rustc_command, library_name = build_commands()
     # reason: fixed argv of a test build with no shell and no user input
-    built = subprocess.run(  # noqa: S603, S607
+    built = subprocess.run(  # noqa: S603
         cargo_command,
         capture_output=True,
         text=True,
@@ -212,7 +227,7 @@ def native_math() -> ctypes.CDLL:
     library = directory / library_name
     # The temporary directory must use the repository's selected Rust toolchain.
     # reason: fixed argv of a test build with no shell and no user input
-    sysroot = subprocess.run(  # noqa: S603, S607
+    sysroot = subprocess.run(  # noqa: S603
         sysroot_command,
         capture_output=True,
         text=True,
@@ -220,7 +235,7 @@ def native_math() -> ctypes.CDLL:
         cwd=root,
     ).stdout.strip()
     # reason: fixed argv of a test build with no shell and no user input
-    subprocess.run(  # noqa: S603, S607
+    subprocess.run(  # noqa: S603
         rustc_command,
         input=source,
         text=True,

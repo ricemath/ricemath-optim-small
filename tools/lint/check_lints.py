@@ -8,7 +8,7 @@ R2 tools/lint/clippy.toml, ruff.toml, clang-tidy.yaml and .cargo/config.toml equ
    equal the standard (json).
 R3 no `allow(` lint attribute (also in cfg_attr) in .rs files; each `expect(` attribute has
    `reason = "`; in .py files a noqa comment is allowed only in python/tests/test_replay.py,
-   at most three, each with the S603 and S607 codes only on a `subprocess.run(` line, and
+   at most three, each with the S603 code only on a `subprocess.run(` line, and
    a `# reason: <text>` comment on the line above.
 R4 per file, the lint names in `#[expect(..)]` / `#![expect(..)]` (before `reason`) plus each
    NOLINT, NOLINTNEXTLINE, cppcheck-suppress and `//nolint:` marker, counted, equal
@@ -117,7 +117,7 @@ ALLOW = re.compile(r"#!?\[\s*(?:allow\s*\(|cfg_attr\s*\([^\]]*\ballow\s*\()")
 MARKERS = re.compile(r"NOLINTNEXTLINE|NOLINT|cppcheck-suppress|//nolint:")
 NOQA = "# " + "noqa"
 NOQA_FILE = "python/tests/test_replay.py"
-NOQA_CODES = NOQA + ": S603, S607"
+NOQA_CODES = NOQA + ": S603"
 NOQA_MAX = 3
 REASON = "# reason: "
 
@@ -220,7 +220,7 @@ def counts(root: pathlib.Path) -> tuple[list[str], dict[str, int]]:
 
 
 def noqa_faults(rel: str, text: str) -> list[str]:
-    """R3: only the reasoned S603/S607 lines of NOQA_FILE may carry a noqa comment."""
+    """R3: only the reasoned S603 lines of NOQA_FILE may carry a noqa comment."""
     if rel != NOQA_FILE:
         return [f"{rel}: a noqa comment (only {NOQA_FILE} may carry one)"]
     lines = text.splitlines()
