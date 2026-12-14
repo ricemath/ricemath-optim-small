@@ -61,7 +61,7 @@ int main(void) {
 ```
 
 ```text
-@@01@@
+status 0 x 1.000000 value 2.000000
 ```
 
 This program shows an error. The matrix is not positive definite, so the factorization fails. The `detail` struct tells which column failed.
@@ -81,7 +81,7 @@ int main(void) {
 ```
 
 ```text
-@@02@@
+status 4 kind not_positive_definite column 1
 ```
 
 ## Functions
@@ -196,7 +196,7 @@ int main(void) {
 ```
 
 ```text
-@@03@@
+0 2.381966 -0.236068 -4.472136 5
 ```
 
 - **Method:** It walks downhill with steps that grow by the golden ratio, until the curve goes up again.
@@ -247,7 +247,7 @@ int main(void) {
 ```
 
 ```text
-@@04@@
+0 1.000000 2.000000 0
 ```
 
 - **Method:** It cuts the interval by the golden ratio at each step, and keeps the part that holds the lower point.
@@ -287,7 +287,7 @@ int main(void) {
 ```
 
 ```text
-@@05@@
+0 1.000000 2.000000 6
 ```
 
 - **Method:** It fits a parabola through the best points and jumps to its lowest point. When the jump is not good, it takes a golden-ratio step.
@@ -345,7 +345,7 @@ int main(void) {
 ```
 
 ```text
-@@06@@
+0 1.0000 1.0000 6.117e-18 276
 ```
 
 - **Method:** It moves a small shape of n+1 points (a simplex) downhill by reflection, expansion, contraction and shrink.
@@ -377,7 +377,7 @@ int main(void) {
 ```
 
 ```text
-@@07@@
+15
 ```
 
 - **Method:** It adds the sizes of the points of the simplex, their values, the centre and two trial points.
@@ -421,7 +421,7 @@ int main(void) {
 ```
 
 ```text
-@@08@@
+0 1.0000 1.0000 6.342e-24 533
 ```
 
 - **Method:** It searches for the lowest point along one direction at a time, and then replaces a direction by the net move.
@@ -453,7 +453,7 @@ int main(void) {
 ```
 
 ```text
-@@09@@
+10
 ```
 
 - **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
@@ -523,7 +523,7 @@ int main(void) {
 ```
 
 ```text
-@@10@@
+0 0.9000 1.9000 0.3500
 ```
 
 - **Method:** It takes steps that blend the Gauss-Newton step and the steepest descent step, and it solves each step with a Cholesky factorization.
@@ -566,7 +566,7 @@ int main(void) {
 ```
 
 ```text
-@@11@@
+0 0.9000 1.9000 0.3500
 ```
 
 - **Method:** It is the same method as `levenberg_marquardt`, with slopes from forward finite differences.
@@ -599,7 +599,7 @@ int main(void) {
 ```
 
 ```text
-@@12@@
+30
 ```
 
 - **Method:** It adds the sizes of the table of slopes, the residuals, and the small tables of the step.
@@ -659,7 +659,7 @@ int main(void) {
 ```
 
 ```text
-@@13@@
+0 0.2450 -0.1050 0.0700
 ```
 
 - **Method:** It inverts the product of the slope table with itself, by Cholesky factorization, and scales it by the residual variance.
@@ -709,7 +709,7 @@ int main(void) {
 ```
 
 ```text
-@@14@@
+0 2.000000 12.000000 4
 ```
 
 - **Method:** It uses central finite differences with a step of about the cube root of the machine precision times the input.
@@ -766,7 +766,7 @@ int main(void) {
 ```
 
 ```text
-@@15@@
+0 4.0000 3.0000 1.0000 2.0000 2
 ```
 
 - **Method:** It uses forward finite differences with a step of about the square root of the machine precision times the input.
@@ -805,7 +805,7 @@ int main(void) {
 ```
 
 ```text
-@@16@@
+0 2.000000 1.000000 1.414214
 ```
 
 - **Method:** It writes the matrix A as L times the mirror of L, column by column.
@@ -847,7 +847,7 @@ int main(void) {
 ```
 
 ```text
-@@17@@
+0 0.500000 0.000000
 ```
 
 - **Method:** It solves with the triangle forward, and then with its mirror backward.
