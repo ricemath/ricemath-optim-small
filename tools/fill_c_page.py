@@ -7,14 +7,16 @@ OUT = "target/capi/page"
 PAGE = "docs/c-api.md"
 
 subprocess.run(["sh", "capi/tests/check_page.sh", PAGE, LIB, OUT], check=False, capture_output=True)
-text = open(PAGE).read()
+with open(PAGE) as fh:
+    text = fh.read()
 for i in range(1, 18):
     base = f"{OUT}/{i:02d}"
     cc = ["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-I", "capi/include",
           base + ".c", LIB, "-ldl", "-lpthread", "-lm", "-o", base + ".bin"]
-    r = subprocess.run(cc, capture_output=True, text=True)
+    r = subprocess.run(cc, capture_output=True, text=True, check=False)
     if r.returncode:
         sys.exit(f"compile {i}: {r.stderr}")
-    run = subprocess.run([base + ".bin"], capture_output=True, text=True)
+    run = subprocess.run([base + ".bin"], capture_output=True, text=True, check=False)
     text = text.replace(f"@@{i:02d}@@", run.stdout.rstrip("\n"), 1)
-open(PAGE, "w").write(text)
+with open(PAGE, "w") as fh:
+    fh.write(text)
