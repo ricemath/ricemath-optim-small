@@ -524,3 +524,29 @@ check_fn_docs: public function sections ok
 
 == lint standard v1
 lint standard v1: ok, 1 baseline exceptions
+lint standard v1: self-test ok (5 planted faults found)
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work/capi)
+    Finished `release` profile [optimized] target(s) in 8.81s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work/capi/examples/example.c.
+1501 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work/capi/tests/smoke.c.
+5600 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work/capi)
+   Compiling ricemath-optim-small-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126960-fab4b546c0b945eb93b88ce57d24da26/demand-325f0076039d450898ad17bbadfa4869-20261214-161136/work/wasm)
