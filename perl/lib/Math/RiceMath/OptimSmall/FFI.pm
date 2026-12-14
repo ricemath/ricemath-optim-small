@@ -151,14 +151,16 @@ sub first_in {
     return;
 }
 
-sub optional_path {
-    my ( $names, $os ) = @_;
+sub alien_path {
     my @found = eval {
         require Alien::RiceMath;
         Alien::RiceMath->dynamic_libs;
     };
     my ($alien) = grep { -f } @found;
-    return $alien if defined $alien;
+    return $alien;
+}
+
+sub checklib_path {
     my $check = eval {
         require FFI::CheckLib;
         FFI::CheckLib::find_lib( lib => 'ricemath_optim_small_capi' );
@@ -192,8 +194,9 @@ sub find_library {
     my @system = ( env_dirs( $ENV{LD_LIBRARY_PATH}, $os ), env_dirs( $ENV{DYLD_LIBRARY_PATH}, $os ) );
     push @system, env_dirs( $ENV{PATH}, $os ) if $os eq 'MSWin32';
     push @system, qw(/usr/local/lib /usr/lib /opt/homebrew/lib);
-    my $path = optional_path( \@names, $os )
-        // first_in( [ grep { !ref } @share ], \@names )
+    my $path = alien_path()
+        // first_in( \@share, \@names )
+        // checklib_path()
         // first_in( \@system, \@names )
         // ( -f $fallback ? $fallback : undef );
     return $path if defined $path;
