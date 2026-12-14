@@ -291,3 +291,24 @@ test('Given the release workflow, when inspected, then it publishes only from a 
   assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
   assert.match(publish, /run: cargo publish --locked\n.*\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
 });
+
+// Every program that the gate requires must be installed by the setup or be part of the runner image.
+const setup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
+const installed = {
+  'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', gofumpt: 'mvdan.cc/gofumpt@v',
+  goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
+  staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
+  mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
+  perltidy: 'perltidy', ruff: 'ruff==', tsc: 'typescript@',
+};
+for (const [tool, marker] of Object.entries(installed)) {
+  test(`Given the tool ${tool}, when the setup is read, then it installs ${marker}`, () => {
+    assert.ok(tools.includes(tool), `${tool} must be a tool of the gate`);
+    assert.ok(setup.includes(marker), `the setup does not install the tool ${tool} (${marker})`);
+  });
+}
+const image = new Set(['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'podchecker', 'prove', 'python3', 'rustup']);
+test('Given every tool of the gate, when the setup is read, then each is installed or in the runner image', () => {
+  const missing = tools.filter((tool) => !(tool in installed) && !image.has(tool));
+  assert.deepEqual(missing, [], `the setup does not install: ${missing.join(', ')}`);
+});
