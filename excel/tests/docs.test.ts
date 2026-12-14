@@ -104,7 +104,7 @@ await test("Given each function section, when its example is read, then the line
   const output = block(text, "text", marker).text.split("\n");
   let found = 0;
   for (const section of text.split("\n### ").slice(1)) {
-    const part = /\*\*Example:\*\* the formula[^`]*```text\n([^`]*)```/.exec(section);
+    const part = /\*\*Example:\*\* the formula[^\n]*\n\n```text\n([^`]*)```/.exec(section);
     if (!part?.[1]) continue;
     for (const line of part[1].trimEnd().split("\n")) {
       assert.ok(output.includes(line), `example line not in the output block: ${line}`);
