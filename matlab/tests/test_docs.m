@@ -52,7 +52,9 @@ end
 %! marker = '<!-- expected output of matlab/examples/example.m -->';
 %! tail = doc((strfind(doc, marker) + numel(marker)):end);
 %! want = strsplit(regexp(tail, '```text\n(.*?)```', 'tokens', 'once'){1}, "\n");
-%! parts = regexp(doc, 'checked by `matlab/tests/test_docs.m`\):\n\n```matlab\n.*?```\n\n```text\n(.*?)\n```', 'tokens');
+%! pat = ['checked by `matlab/tests/test_docs.m`\):\n\n```matlab\n.*?```', ...
+%!        '\n\n```text\n(.*?)\n```'];
+%! parts = regexp(doc, pat, 'tokens');
 %! assert(numel(parts) >= 4);
 %! for k = 1:numel(parts)
 %!   assert(any(strcmp(parts{k}{1}, want)), ['example line not in the output: ', parts{k}{1}]);
