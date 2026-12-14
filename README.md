@@ -1,17 +1,21 @@
 # ricemath-optim-small
 
-`ricemath-optim-small` finds minima of functions and fits nonlinear least-squares models in Rust.
-It is for engineers and scientists who need small, exact and portable optimizers.
-It has golden-section and Brent scalar minimization, Nelder-Mead and Powell derivative-free minimization, and Levenberg-Marquardt nonlinear least squares.
-You define the units of the parameters, objective values and residuals.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-- `no_std`: disable the default `std` feature to use the crate without the standard library.
-- No allocation: you give the work slices; the library allocates nothing.
+This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
+You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
+Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
+Example: you measure how fast a cup of tea cools, at ten times. You want the cooling rate that matches your ten readings best. You give the library a rule that shows how far a guess is from the readings. The library returns the best rate and tells you how sure it is.
+The library is small. It does not use extra memory by itself, so it also runs on small devices.
+
+- No allocation: you give the work slices. The library allocates nothing.
 - No unsafe code.
 - Works with `f32` and `f64`.
-- Transcendental operations go through `libm`.
+- `no_std`: turn off the default `std` feature to use the crate without the standard library.
 
 ## Install
+
+Run this command in your project:
 
 ```sh
 cargo add ricemath-optim-small
@@ -23,170 +27,910 @@ Or add this line to the `[dependencies]` table of your `Cargo.toml`:
 ricemath-optim-small = "0.1"
 ```
 
-For `no_std`, add `default-features = false` to this dependency.
+- Versions: 0.1.0 and 0.1.1 are on crates.io. Both date from 2026-12-08. Use 0.1.1.
+- Rust: version 1.85 or newer (edition 2024).
+- Platforms: any target that Rust supports. The crate has no system dependency.
+- `no_std`: add `default-features = false` to the dependency.
+- Import: `use ricemath_optim_small::{Options, brent_min};`. All functions are at the crate root.
 
-For JavaScript, install the npm package:
+The Languages line above lists the other languages. Python (PyPI `pyrmathoptimsmall`) and JavaScript (npm `@ricemath/optim-small`) have packages.
+The Go, C, Perl, MATLAB, Octave and Excel interfaces are in the repository and not in a package registry. Build them from a checkout. For Go, see [docs/go.md](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/go.md).
 
-```sh
-npm install @ricemath/optim-small
+## Quick start
+
+This program finds the lowest point of a curve and prints the result.
+
+```rust
+use ricemath_optim_small::{Error, Options, brent_min};
+
+fn main() -> Result<(), Error<f64>> {
+    // The objective is (x - 2)^2. Its lowest point is at x = 2.
+    let options = Options::<f64>::default();
+    let minimum = brent_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &options)?;
+    println!("x = {:.6}", minimum.x);
+    println!("value = {:.3e}", minimum.value);
+    println!("evaluations = {}", minimum.evaluations);
+    Ok(())
+}
 ```
 
-See [docs/wasm.md](docs/wasm.md).
+Result:
 
-## Example
+```text
+x = 2.000000
+value = 0.000e0
+evaluations = 6
+```
 
-Find a bounded scalar minimum with Brent's method. This example uses a dimensionless quadratic.
-`Scalar` contains the point, value, final bracket, evaluation and iteration counts, and stop reason.
+This program gives an error on purpose. The error is a value that you can match. It does not panic.
+
+```rust
+use ricemath_optim_small::{Error, Options, brent_min};
+
+fn main() {
+    // Both endpoints are the same. The call gives an error and does not panic.
+    let options = Options::<f64>::default();
+    match brent_min(|x: f64| x * x, 1.0, 1.0, &options) {
+        Ok(minimum) => println!("x = {}", minimum.x),
+        Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+        Err(error) => println!("error: {error}"),
+    }
+}
+```
+
+Result:
+
+```text
+bad input b: must differ from a
+```
+
+## Functions
+
+Units are yours. `U_i` means the unit of parameter `x_i`. `V` means the unit of the objective. `R` means the unit of the residuals.
+The sizes `n` (parameters) and `m` (residuals), the counts and the work lengths have no unit.
+Start at the [how-to guide index](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/index.md). It maps common questions to pages:
+
+- [Minimize a scalar function within bounds](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/minimize-scalar-function.md): golden-section search and Brent's method; downhill bracketing from two starts.
+- [Minimize a function without derivatives](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/minimize-without-derivatives.md): Nelder-Mead simplex and Powell direction-set methods.
+- [Fit nonlinear least squares](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/fit-nonlinear-least-squares.md): Levenberg-Marquardt with a caller or finite-difference Jacobian.
+- [Compute fitted parameter covariance](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
+- [Compute finite-difference derivatives](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
+- [Solve a positive definite linear system](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/solve-positive-definite-system.md): Cholesky factorization and solve.
+
+The table lists every function. Each name links to its section.
+
+| Function | What it does |
+|---|---|
+| [`golden`](#golden) | Finds the lowest point of a curve with one valley, between two known limits. |
+| [`brent_min`](#brent_min) | Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. |
+| [`bracket_min`](#bracket_min) | Finds an interval that surely holds a valley, when you only know two start points. |
+| [`nelder_mead`](#nelder_mead) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
+| [`nelder_mead_work_len`](#nelder_mead_work_len) | Tells you how many spare numbers `nelder_mead` needs. |
+| [`powell`](#powell) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
+| [`powell_work_len`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
+| [`levenberg_marquardt`](#levenberg_marquardt) | Fits a model to your measurements, when you can give the slopes of the model. |
+| [`levenberg_marquardt_fd`](#levenberg_marquardt_fd) | Fits a model to your measurements, when you cannot give the slopes of the model. |
+| [`lm_work_len`](#lm_work_len) | Tells you how many spare numbers the two fitting functions need. |
+| [`covariance`](#covariance) | Tells you how uncertain your fitted values are. |
+| [`gradient_fd`](#gradient_fd) | Finds the slopes of a rule with several inputs, at one point. |
+| [`jacobian_fd`](#jacobian_fd) | Finds the table of slopes of a rule that gives several results, at one point. |
+| [`cholesky_factor`](#cholesky_factor) | Splits a symmetric matrix into a triangle that you can reuse. |
+| [`cholesky_solve`](#cholesky_solve) | Solves a set of equations that has a symmetric matrix, after you have split the matrix. |
+
+### `golden`
+
+- **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
+- **Call:**
+
+```rust
+pub fn golden<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(T) -> T` | `x` unit to objective unit | The objective function | Must give finite values at the first points. |
+| `a` | `T` | unit of `x` | First end of the interval | Finite. Not equal to `b`. |
+| `b` | `T` | unit of `x` | Second end of the interval | Finite. Not equal to `a`. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+
+- **Result:** `Scalar<T>`: the best point, its value and the counts.
+
+Struct `Scalar<T>` (fields are public):
+
+- `x`: the best point, in `x` units.
+- `value`: the objective at `x`, in objective units.
+- `bracket`: the final interval `(low, high)`, in `x` units.
+- `iterations`: number of rounds (count).
+- `evaluations`: number of calls of your function (count).
+- `stop`: why the search stopped, a `Stop` value.
+
+Enum `Stop` (non-exhaustive):
+
+- `Tolerance`: the change became smaller than a tolerance.
+- `Gradient`: the gradient test of `gtol` was met (least squares).
+- `SmallStep`: the step became too small to continue.
+- `NoProgress`: the value did not improve.
+
+Struct `Options<T>` (fields are public). Start from `Options::<f64>::default()` and change a field:
+
+- `xtol_abs`, `xtol_rel`: absolute (`x` unit) and relative (no unit) tolerance on the position. Default: square root of the epsilon of the type.
+- `ftol_abs`, `ftol_rel`: absolute (objective unit) and relative (no unit) tolerance on the value. Default: epsilon of the type.
+- `gtol`: tolerance on the gradient `Jᵀr` for least squares. Default: 0.
+- `max_iter`: largest number of iterations. Default: 10000.
+- `max_evals`: largest number of calls of your function. Default: 100000.
+
+The methods `x_tolerance(scale)` and `f_tolerance(value)` give the tolerance at a point. The method `validate()` checks the fields.
+
+- **Errors:**
+
+- `InvalidInput`: an endpoint is not finite, the endpoints are equal, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: the objective gave NaN or infinity at the start. Change the start point or fix the objective.
+- `IterationLimit`: the search reached `max_iter` or `max_evals` before it met a tolerance. Raise the limit, relax the tolerance or change the start. The error holds the best value found.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, Options, golden};
+
+let options = Options::<f64>::default();
+let found = golden(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &options)?;
+println!("x = {:.5}, evaluations = {}, stop = {:?}", found.x, found.evaluations, found.stop);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+x = 2.00000, evaluations = 40, stop = Tolerance
+```
+
+- **Method:** Golden-section search (Kiefer, 1953). It assumes one valley (a unimodal objective) in the interval.
+
+### `brent_min`
+
+- **In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
+- **Call:**
+
+```rust
+pub fn brent_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(T) -> T` | `x` unit to objective unit | The objective function | Must give finite values at the first points. |
+| `a` | `T` | unit of `x` | First end of the interval | Finite. Not equal to `b`. |
+| `b` | `T` | unit of `x` | Second end of the interval | Finite. Not equal to `a`. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+
+- **Result:** `Scalar<T>`: the same fields as for `golden`.
+
+- **Errors:**
+
+- `InvalidInput`: an endpoint is not finite, the endpoints are equal, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: the objective gave NaN or infinity at the start. Change the start point or fix the objective.
+- `IterationLimit`: the search reached `max_iter` or `max_evals` before it met a tolerance. Raise the limit, relax the tolerance or change the start. The error holds the best value found.
+
+- **Example:**
 
 ```rust
 use ricemath_optim_small::{Error, Options, brent_min};
 
 let options = Options::<f64>::default();
-let objective = |x: f64| (x - 2.0) * (x - 2.0);
-let minimum = brent_min(objective, 0.0, 5.0, &options)?;
-assert!((minimum.x - 2.0).abs() <= options.x_tolerance(2.0));
-assert!(minimum.value >= 0.0);
-assert!(minimum.evaluations > 0);
-// Propagate input and convergence errors to the caller.
+let found = brent_min(|x: f64| (x - 1.5).powi(2) + 1.0, -4.0, 6.0, &options)?;
+println!("x = {:.5}, value = {:.5}, evaluations = {}", found.x, found.value, found.evaluations);
 Ok::<(), Error<f64>>(())
 ```
 
-For the slice-based minimizers, allocate the work slice yourself. Use the length helper of the function.
-The function leaves the best parameters in your mutable `x` slice.
-See the [changelog](CHANGELOG.md) for the changes in each release.
+Result:
 
-## What you can calculate
+```text
+x = 1.50000, value = 1.00000, evaluations = 6
+```
 
-Start at the [how-to guide index](docs/guide/index.md). It maps common questions to pages.
+- **Method:** Brent's method (Brent, 1973): golden-section steps and parabolic steps. It assumes one valley in the interval.
 
-- [Minimize a scalar function within bounds](docs/guide/minimize-scalar-function.md): golden-section search and Brent's method; downhill bracketing from two starts.
-- [Minimize a function without derivatives](docs/guide/minimize-without-derivatives.md): Nelder-Mead simplex and Powell direction-set methods.
-- [Fit nonlinear least squares](docs/guide/fit-nonlinear-least-squares.md): Levenberg-Marquardt with a caller or finite-difference Jacobian.
-- [Compute fitted parameter covariance](docs/guide/compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
-- [Compute finite-difference derivatives](docs/guide/compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
-- [Solve a positive definite linear system](docs/guide/solve-positive-definite-system.md): Cholesky factorization and solve.
+### `bracket_min`
 
-## Function index
+- **In plain words:** Finds an interval that surely holds a valley, when you only know two start points. Use it before `golden` or `brent_min` when you do not know where to search.
+- **Call:**
 
-Every free function re-exported by [the crate root](src/lib.rs) appears below.
-Units are caller-defined: `U_i` denotes parameter `x_i` units, `V` objective units, and `R`
-common residual units. Scale residuals to compatible units before summing their squares.
-`n` (parameters), `m` (residuals), evaluation counts, and workspace lengths are dimensionless counts.
-Outputs written to slices are described even when the function returns `Result<(), Error<T>>`.
+```rust
+pub fn bracket_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Bracket<T>, Error<T>>
+```
 
-| Function | Returns or writes (units) | Main inputs (units) | Method and input note |
-|---|---|---|---|
-| `golden` | `Scalar`: point and bracket (`U`), value (`V`), counts and stop | Closure `f: U → V`; endpoints `a`, `b` (`U`); options | Kiefer golden-section search; finite distinct endpoints; assumes a unimodal objective for a minimum over the interval. |
-| `brent_min` | `Scalar`: point and bracket (`U`), value (`V`), counts and stop | Closure `f: U → V`; endpoints `a`, `b` (`U`); options | Brent golden and parabolic steps; finite distinct endpoints; assumes a unimodal objective for a minimum over the interval. |
-| `bracket_min` | `Bracket`: three points (`U`), their values (`V`), evaluation count | Closure `f: U → V`; starts `a`, `b` (`U`); options | Downhill golden-ratio growth; starts are not bounds; returns `fb <= fa` and `fb <= fc`. |
-| `nelder_mead` | `Minimum`: value (`V`), counts and stop; best `x_i` (`U_i`) | Objective (`V`); mutable start `x_i` (`U_i`); options; work | Nelder-Mead simplex; finite nonempty start; no box constraints in this root function. |
-| `nelder_mead_work_len` | Workspace length (elements) | Parameter count `n` | `(n + 1)n + (n + 1) + 3n`; reserve this many float elements. |
-| `powell` | `Minimum`: value (`V`), counts and stop; best `x_i` (`U_i`) | Objective (`V`); mutable start `x_i` (`U_i`); options; work | Powell direction sets with bracket and Brent line searches; finite nonempty start. |
-| `powell_work_len` | Workspace length (elements) | Parameter count `n` | `n² + 3n`; reserve this many float elements. |
-| `levenberg_marquardt` | `Minimum`: cost `sum(r²)/2` (`R²`), counts and stop; best `x_i` (`U_i`) | Residual closure (`R`); Jacobian closure (`R/U_i`); start (`U_i`); `m`; options; work | Levenberg-Marquardt with caller Jacobian; row-major `m × n` Jacobian; `m >= n`. |
-| `levenberg_marquardt_fd` | `Minimum`: cost `sum(r²)/2` (`R²`), counts and stop; best `x_i` (`U_i`) | Residual closure (`R`); start (`U_i`); `m`; options; work | Same damping method with forward differences; Jacobian residual calls count as evaluations. |
-| `lm_work_len` | Workspace length (elements) | Residual count `m`, parameter count `n` | `mn + 2m + 2n² + 3n`; shared by both least-squares methods. |
-| `covariance` | Row-major covariance entry `cov_ij` (`U_i U_j`); success `()` | Final Jacobian (`R/U_i`); `m`, `n`; cost (`R²`); output; work | `s²(JᵀJ)⁻¹`, `s² = 2 cost / (m - n)`; `m > n`; work `n² + n`; requires positive definite `JᵀJ`. |
-| `gradient_fd` | Writes `g_i` (`V/U_i`); returns evaluation count | Objective (`V`); mutable `x_i` (`U_i`); output `g` | Central differences; `2n` evaluations; restores `x` bits, including on errors. |
-| `jacobian_fd` | Writes row-major `J_ki` (`R/U_i`); returns evaluation count | Residual closure (`R`); mutable `x_i` (`U_i`); baseline `r0` (`R`); output; work | Forward differences; `n` evaluations; restores `x`; `m = r0.len()`; work `m`. |
-| `cholesky_factor` | Writes lower factor `L` (`sqrt(A units)` for uniform-unit `A`); success `()` | Row-major symmetric positive definite `A` (caller units); order `n` | Cholesky `A = LLᵀ`; reads and overwrites only the lower triangle; requires `n²` storage. |
-| `cholesky_solve` | Replaces `b` with solution (`b units / A units` for uniform-unit `A`); success `()` | Lower factor `L` (`sqrt(A units)`); order `n`; right-hand side `b` | Solves `LLᵀx = b`; supply the factor from `cholesky_factor`; `n²` factor entries and `n` right-hand-side entries. |
+- **Inputs:**
 
-## Errors and input rules
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(T) -> T` | `x` unit to objective unit | The objective function | Must give finite values at the first points. |
+| `a` | `T` | unit of `x` | First start point (not a bound) | Finite. Not equal to `b`. |
+| `b` | `T` | unit of `x` | Second start point (not a bound) | Finite. Not equal to `a`. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
 
-Fallible functions return `Result<_, Error<T>>`. `Error<T>` is non-exhaustive; handle additional
-variants with a fallback when matching. Length helpers return `usize` and do not validate dimensions.
+- **Result:** `Bracket<T>`: three points and their values.
 
-| Error | When it occurs |
-|---|---|
-| `InvalidInput { name, reason }` | Non-finite scalar endpoints, equal endpoints, empty or non-finite parameter slices, invalid dimensions, short output/work slices, invalid options, or covariance cost that is negative or non-finite. The named argument identifies the failure. |
-| `NonFiniteValue { evaluations }` | A minimizer's starting objective or residual is NaN/infinite, or a finite-difference helper samples a non-finite value. |
-| `IterationLimit { x, value, iterations, evaluations }` | An iteration/evaluation limit, bracket growth overflow, or failed Powell line search. Carries the best value; scalar methods also carry the best point. Slice methods leave the best point in `x` and set this error's scalar `x` to NaN. |
-| `NotPositiveDefinite { column }` | A Cholesky pivot is not positive in the selected arithmetic, including factorization of `JᵀJ` for covariance. Earlier factor columns may already be overwritten. |
+Struct `Bracket<T>` (fields are public):
 
-Minimizers compare non-finite trial values as positive infinity. Finite-difference helpers instead
-reject non-finite samples. Supply a valid factor to `cholesky_solve`; it assumes valid pivots.
-Inputs are checked before computation; see [specs](spec/) and each function's rustdoc for check order.
-Options require finite nonnegative tolerances and positive limits. Absolute position and objective
-tolerances use parameter and objective units; relative tolerances are dimensionless. For least squares,
-`gtol` applies to the largest component of `Jᵀr`; scale parameters and residuals consistently.
+- `a`, `b`, `c`: three points in `x` units, with `b` between `a` and `c`.
+- `fa`, `fb`, `fc`: the objective at those points, in objective units. `fb <= fa` and `fb <= fc`.
+- `evaluations`: number of calls of your function (count).
 
-Use `f32` or `f64` throughout the closures and slices; the sealed `Float` trait supports those types.
-`Options::<f32>::default()` and `Options::<f64>::default()` choose tolerances from the type's epsilon.
-Disable the default `std` feature with `default-features = false` in the dependency table for `no_std`.
-Work slices stay with the caller. Transcendental operations go through `libm`.
+- **Errors:**
 
-## Accuracy and validation
+- `InvalidInput`: a start point is not finite, the start points are equal, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: the objective gave NaN or infinity at the start. Change the start point or fix the objective.
+- `IterationLimit`: the bracket kept growing and reached a limit or an overflow. Choose other start points.
 
-[The validation report](docs/validation-report.json) records 1,014 fixture rows: 545 for `f64`, 469 for `f32`, including 120 expected-error rows.
-Route O compares against mpmath at 70 digits; independent route S checks the oracle during fixture generation.
-Route X supplies scipy/numpy float64 comparisons where available: 264 report rows have an `x` comparison; bracketing and covariance use property checks instead.
-Route P checks invariants and evaluation counts: 616 report rows have count checks against the float mirror, alongside method-specific properties.
-`worst` is the largest route O ratio `|result - oracle| / (u × scale)`, compared with each fixture's factor `k`; it is not a global error bound. See [PLAN.md](PLAN.md) and [specs](spec/) for bounds and route details.
+- **Example:**
 
-## Other languages
+```rust
+use ricemath_optim_small::{Error, Options, bracket_min};
 
-### Python
+let options = Options::<f64>::default();
+let bracket = bracket_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 1.0, &options)?;
+println!("a = {:.3}, b = {:.3}, c = {:.3}", bracket.a, bracket.b, bracket.c);
+println!("fa = {:.3}, fb = {:.3}, fc = {:.3}", bracket.fa, bracket.fb, bracket.fc);
+Ok::<(), Error<f64>>(())
+```
 
-The repository of this crate also contains a binding over the C library for Python (package `pyrmathoptimsmall`, f64 and f32).
-Status: complete, not yet published. See [docs/python.md](docs/python.md).
+Result:
 
-### C
+```text
+a = 1.000, b = 2.618, c = 5.236
+fa = 1.000, fb = 0.382, fc = 10.472
+```
 
-The repository of this crate also contains a C library (`capi/`) that gives every function to C with the bits of the Rust result.
-Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
+- **Method:** Downhill search with golden-ratio growth of the step.
 
-### WebAssembly and JavaScript
+### `nelder_mead`
 
-The repository of this crate also contains a WebAssembly module with a JavaScript wrapper (`wasm/`) for every function in f64 and f32.
-Install it with `npm install @ricemath/optim-small`.
-Status: complete, published on npm. See [docs/wasm.md](docs/wasm.md).
+- **In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it for rough or noisy rules.
+- **Call:**
 
-### Go
+```rust
+pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+```
 
-The repository of this crate also contains a complete port for Go (`go/`, package `optimsmall`, standard library only, `float32` and `float64`).
-Install: `go get ricemath.com/optim-small@latest`. Documentation: https://pkg.go.dev/ricemath.com/optim-small
-Status: complete, not yet published. See [docs/go.md](docs/go.md).
+- **Inputs:**
 
-### Perl
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(&[T]) -> T` | `x` unit to objective unit | The objective function | Must give a finite value at the start point. |
+| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+| `work` | `&mut [T]` | none | Spare numbers that you own | At least `nelder_mead_work_len(x.len())` elements. |
 
-The repository of this crate also contains a binding over the C library for Perl (`Math::RiceMath::OptimSmall`, through FFI::Platypus).
-Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+- **Result:** `Minimum<T>`: the value, the counts and the stop reason. The best point is in `x`.
 
-### Excel (Office add-in)
+Struct `Minimum<T>` (fields are public):
 
-The repository of this crate also contains an Office.js add-in for Excel (`excel/`).
-Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
+- `value`: for a minimizer, the objective at the best point (objective unit). For least squares, the cost `sum(r²)/2` (residual unit squared).
+- `iterations`: number of rounds (count).
+- `evaluations`: number of calls of your function (count).
+- `jacobians`: number of Jacobian calculations (count).
+- `stop`: why the search stopped, a `Stop` value.
 
-### Excel (XLL add-in)
+The best parameters are in your `x` slice.
 
-The repository of this crate also contains a binding over the C library for 64-bit Excel for Windows (`excel-xll/`).
-Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+- **Errors:**
 
-### MATLAB and Octave
+- `InvalidInput`: `x` is empty or not finite, `work` is too short, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: the objective gave NaN or infinity at the start. Change the start point or fix the objective.
+- `IterationLimit`: the search reached `max_iter` or `max_evals` before it met a tolerance. Raise the limit, relax the tolerance or change the start. The error holds the best value found. The best point stays in `x`.
 
-The repository of this crate also contains a binding over the C library for MATLAB and Octave, through a MEX gateway (`matlab/`).
-Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
+- **Example:**
 
-## Citations and licence
+```rust
+use ricemath_optim_small::{Error, Options, nelder_mead, nelder_mead_work_len};
 
-The [specs](spec/) record all method citations below as `read: none`, `locator: missing`.
-No paper or book text was read to write these methods; the module docs state the mathematics used.
+let options = Options::<f64>::default();
+let mut x = [1.0, 2.0, 3.0];
+let mut work = vec![0.0; nelder_mead_work_len(x.len())];
+let objective = |p: &[f64]| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2);
+let minimum = nelder_mead(objective, &mut x, &options, &mut work)?;
+println!("x = [{:.3}, {:.3}, {:.3}]", x[0], x[1], x[2]);
+println!("value = {:.1e}, stop = {:?}", minimum.value, minimum.stop);
+Ok::<(), Error<f64>>(())
+```
 
-- Kiefer, J. (1953), *Sequential minimax search for a maximum*, Proceedings of the American Mathematical Society 4: golden-section search.
-- Brent, R. P. (1973), *Algorithms for Minimization without Derivatives*, Prentice-Hall: scalar minimization.
-- Nelder, J. A. and Mead, R. (1965), *A simplex method for function minimization*, The Computer Journal 7.
-- Lagarias, J. C., Reeds, J. A., Wright, M. H. and Wright, P. E. (1998), *Convergence properties of the Nelder-Mead simplex method in low dimensions*, SIAM Journal on Optimization 9.
-- Powell, M. J. D. (1964), *An efficient method for finding the minimum of a function of several variables without calculating derivatives*, The Computer Journal 7.
-- Levenberg, K. (1944), *A method for the solution of certain non-linear problems in least squares*, Quarterly of Applied Mathematics 2.
-- Marquardt, D. W. (1963), *An algorithm for least-squares estimation of nonlinear parameters*, Journal of the Society for Industrial and Applied Mathematics 11.
-- Madsen, K., Nielsen, H. B. and Tingleff, O. (2004), *Methods for Non-Linear Least Squares Problems*, Technical University of Denmark: gain-ratio damping.
-- Golub, G. H. and Van Loan, C. F., *Matrix Computations*: Cholesky factorization.
+Result:
 
-Bracketing, finite-difference step rules, and linearized covariance cite textbook mathematics without
-an identified source text (`read: none`, `locator: missing`). Oracle software: mpmath 1.4.1,
-numpy 2.5.5, scipy 1.18.1 (BSD-3-Clause); called for reference values only, source not read.
-The specs record numpy/scipy entries as `read: none`, with route-use notes as locators.
-See [PROVENANCE.md](PROVENANCE.md) and [NOTICE](NOTICE) for the complete record.
+```text
+x = [1.000, -2.000, 0.500]
+value = 7.1e-17, stop = Tolerance
+```
 
-Licence: MIT OR Apache-2.0, as declared in [Cargo.toml](Cargo.toml).
+- **Method:** Nelder-Mead simplex method (Nelder and Mead, 1965). It has no box limits in this function.
+
+### `nelder_mead_work_len`
+
+- **In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
+- **Call:**
+
+```rust
+pub fn nelder_mead_work_len(n: usize) -> usize
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `usize` | count | Number of parameters | None. The function does not check it. |
+
+- **Result:** `usize`: the number of elements of `work` that `nelder_mead` needs (count).
+
+- **Errors:**
+
+- None. The function cannot fail.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::nelder_mead_work_len;
+
+println!("work length for 3 parameters = {}", nelder_mead_work_len(3));
+```
+
+Result:
+
+```text
+work length for 3 parameters = 25
+```
+
+- **Method:** The formula `(n + 1)n + (n + 1) + 3n`.
+
+### `powell`
+
+- **In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it when the rule is smooth.
+- **Call:**
+
+```rust
+pub fn powell<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(&[T]) -> T` | `x` unit to objective unit | The objective function | Must give a finite value at the start point. |
+| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+| `work` | `&mut [T]` | none | Spare numbers that you own | At least `powell_work_len(x.len())` elements. |
+
+- **Result:** `Minimum<T>`: the same fields as for `nelder_mead`. The best point is in `x`.
+
+- **Errors:**
+
+- `InvalidInput`: `x` is empty or not finite, `work` is too short, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: the objective gave NaN or infinity at the start. Change the start point or fix the objective.
+- `IterationLimit`: the search reached `max_iter` or `max_evals` before it met a tolerance. Raise the limit, relax the tolerance or change the start. The error holds the best value found. A failed line search also gives this error. The best point stays in `x`.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, Options, powell, powell_work_len};
+
+let options = Options::<f64>::default();
+let mut x = [1.0, 2.0, 3.0];
+let mut work = vec![0.0; powell_work_len(x.len())];
+let objective = |p: &[f64]| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2);
+let minimum = powell(objective, &mut x, &options, &mut work)?;
+println!("x = [{:.3}, {:.3}, {:.3}]", x[0], x[1], x[2]);
+println!("value = {:.1e}, stop = {:?}", minimum.value, minimum.stop);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+x = [1.000, -2.000, 0.500]
+value = 4.9e-32, stop = Tolerance
+```
+
+- **Method:** Powell's direction-set method (Powell, 1964) with a bracket search and Brent line searches.
+
+### `powell_work_len`
+
+- **In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
+- **Call:**
+
+```rust
+pub fn powell_work_len(n: usize) -> usize
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `usize` | count | Number of parameters | None. The function does not check it. |
+
+- **Result:** `usize`: the number of elements of `work` that `powell` needs (count).
+
+- **Errors:**
+
+- None. The function cannot fail.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::powell_work_len;
+
+println!("work length for 3 parameters = {}", powell_work_len(3));
+```
+
+Result:
+
+```text
+work length for 3 parameters = 18
+```
+
+- **Method:** The formula `n² + 3n`.
+
+### `levenberg_marquardt`
+
+- **In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
+- **Call:**
+
+```rust
+pub fn levenberg_marquardt<T, R, J>(residual: R, jacobian: J, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+where T: Float, R: FnMut(&[T], &mut [T]), J: FnMut(&[T], &mut [T])
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `residual` | `FnMut(&[T], &mut [T])` | residual unit | Writes the `m` residuals for the given parameters | Must give finite values at the start. |
+| `jacobian` | `FnMut(&[T], &mut [T])` | residual unit per parameter unit | Writes the row-major `m × n` Jacobian | Finite values. |
+| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
+| `m` | `usize` | count | Number of residuals | At least the number of parameters. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+| `work` | `&mut [T]` | none | Spare numbers that you own | At least `lm_work_len(m, n)` elements. |
+
+- **Result:** `Minimum<T>`: the cost `sum(r²)/2` and the counts. The best parameters are in `x`. The fields are the same as for `nelder_mead`.
+
+- **Errors:**
+
+- `InvalidInput`: `x` is empty or not finite, `m` is smaller than the number of parameters, `work` is too short, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: a residual gave NaN or infinity at the start. Change the start point or fix a residual.
+- `IterationLimit`: the search reached `max_iter` or `max_evals` before it met a tolerance. Raise the limit, relax the tolerance or change the start. The error holds the best value found. The best point stays in `x`.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, Options, levenberg_marquardt, lm_work_len};
+
+let t = [0.0, 1.0, 2.0, 3.0];
+let y = [1.0, 3.1, 4.9, 7.0];
+// Model: y = a * t + b. The residual is the model minus the measurement.
+let residual = |p: &[f64], r: &mut [f64]| {
+    for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
+        *ri = p[0] * ti + p[1] - yi;
+    }
+};
+let jacobian = |_: &[f64], j: &mut [f64]| {
+    for (row, ti) in j.chunks_exact_mut(2).zip(t) {
+        row[0] = ti;
+        row[1] = 1.0;
+    }
+};
+let options = Options::<f64>::default();
+let mut p = [0.0, 0.0];
+let mut work = vec![0.0; lm_work_len(4, 2)];
+let fit = levenberg_marquardt(residual, jacobian, &mut p, 4, &options, &mut work)?;
+println!("a = {:.4}, b = {:.4}, cost = {:.4}", p[0], p[1], fit.value);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+a = 1.9800, b = 1.0300, cost = 0.0090
+```
+
+- **Method:** Levenberg-Marquardt damping (Levenberg, 1944; Marquardt, 1963) with the gain-ratio rule (Madsen, Nielsen and Tingleff, 2004).
+
+### `levenberg_marquardt_fd`
+
+- **In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
+- **Call:**
+
+```rust
+pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(residual: R, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `residual` | `FnMut(&[T], &mut [T])` | residual unit | Writes the `m` residuals for the given parameters | Must give finite values at the start. |
+| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
+| `m` | `usize` | count | Number of residuals | At least the number of parameters. |
+| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+| `work` | `&mut [T]` | none | Spare numbers that you own | At least `lm_work_len(m, n)` elements. |
+
+- **Result:** `Minimum<T>`: the cost `sum(r²)/2` and the counts. The best parameters are in `x`. The fields are the same as for `nelder_mead`. The calls of `residual` made for the Jacobian count as evaluations.
+
+- **Errors:**
+
+- `InvalidInput`: `x` is empty or not finite, `m` is smaller than the number of parameters, `work` is too short, or the options are not valid. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: a residual gave NaN or infinity at the start. Change the start point or fix a residual.
+- `IterationLimit`: the search reached `max_iter` or `max_evals` before it met a tolerance. Raise the limit, relax the tolerance or change the start. The error holds the best value found. The best point stays in `x`.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, Options, levenberg_marquardt_fd, lm_work_len};
+
+let t = [0.0, 1.0, 2.0, 3.0];
+let y = [1.0, 3.1, 4.9, 7.0];
+// Model: y = a * t + b. The residual is the model minus the measurement.
+let residual = |p: &[f64], r: &mut [f64]| {
+    for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
+        *ri = p[0] * ti + p[1] - yi;
+    }
+};
+let options = Options::<f64>::default();
+let mut p = [0.0, 0.0];
+let mut work = vec![0.0; lm_work_len(4, 2)];
+let fit = levenberg_marquardt_fd(residual, &mut p, 4, &options, &mut work)?;
+println!("a = {:.4}, b = {:.4}, cost = {:.4}", p[0], p[1], fit.value);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+a = 1.9800, b = 1.0300, cost = 0.0090
+```
+
+- **Method:** The same damping method as `levenberg_marquardt`, with a forward-difference Jacobian.
+
+### `lm_work_len`
+
+- **In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
+- **Call:**
+
+```rust
+pub fn lm_work_len(m: usize, n: usize) -> usize
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `m` | `usize` | count | Number of residuals | None. The function does not check it. |
+| `n` | `usize` | count | Number of parameters | None. The function does not check it. |
+
+- **Result:** `usize`: the number of elements of `work` that both fitting functions need (count).
+
+- **Errors:**
+
+- None. The function cannot fail.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::lm_work_len;
+
+println!("work length for 4 residuals and 2 parameters = {}", lm_work_len(4, 2));
+```
+
+Result:
+
+```text
+work length for 4 residuals and 2 parameters = 30
+```
+
+- **Method:** The formula `mn + 2m + 2n² + 3n`.
+
+### `covariance`
+
+- **In plain words:** Tells you how uncertain your fitted values are. Use it after a fit, to give error bars to the values.
+- **Call:**
+
+```rust
+pub fn covariance<T: Float>(jac: &[T], m: usize, n: usize, cost: T, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `jac` | `&[T]` | residual unit per parameter unit | Final Jacobian, row-major, `m × n` | At least `m * n` finite elements. |
+| `m` | `usize` | count | Number of residuals | Greater than `n`. |
+| `n` | `usize` | count | Number of parameters | At least 1. |
+| `cost` | `T` | residual unit squared | Final cost `sum(r²)/2` | Finite and not negative. |
+| `cov` | `&mut [T]` | parameter unit times parameter unit | Output, row-major `n × n` | At least `n * n` elements. |
+| `work` | `&mut [T]` | none | Spare numbers that you own | At least `n * n + n` elements. |
+
+- **Result:** `()`. The function writes the covariance matrix in `cov`. Entry `(i, j)` has the unit of parameter `i` times the unit of parameter `j`.
+
+- **Errors:**
+
+- `InvalidInput`: a length is too short, `m` is not greater than `n`, or `cost` is negative or not finite. Correct the argument that the `name` field gives.
+- `NotPositiveDefinite`: `JᵀJ` has no Cholesky factor, so the fit is not well defined. Check that the parameters are independent.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, covariance};
+
+// Jacobian of the line fit above: one row (t, 1) for each of the four measurements.
+let jacobian = [0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0];
+let cost = 0.009;
+let mut cov = [0.0; 4];
+let mut work = [0.0; 6];
+covariance(&jacobian, 4, 2, cost, &mut cov, &mut work)?;
+println!("var(a) = {:.5}, var(b) = {:.5}, cov(a, b) = {:.5}", cov[0], cov[3], cov[1]);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+var(a) = 0.00180, var(b) = 0.00630, cov(a, b) = -0.00270
+```
+
+- **Method:** Linearized covariance `s²(JᵀJ)⁻¹` with `s² = 2 cost / (m - n)`, found with a Cholesky factor.
+
+### `gradient_fd`
+
+- **In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
+- **Call:**
+
+```rust
+pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], g: &mut [T]) -> Result<u32, Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(&[T]) -> T` | `x` unit to objective unit | The objective function | Must give finite values near `x`. |
+| `x` | `&mut [T]` | one unit for each parameter | The point. The function restores it. | Not empty. All values finite. |
+| `g` | `&mut [T]` | objective unit per parameter unit | Output: the gradient | At least `x.len()` elements. |
+
+- **Result:** `u32`: the number of calls of `f` (count), `2n`. The gradient is in `g`.
+
+- **Errors:**
+
+- `InvalidInput`: `x` is empty or not finite, or `g` is too short. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: `f` gave NaN or infinity at a sample point. Move `x` or fix `f`.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, gradient_fd};
+
+let mut x = [2.0, 1.0];
+let mut g = [0.0; 2];
+let evaluations = gradient_fd(|v: &[f64]| v[0] * v[0] + 3.0 * v[1], &mut x, &mut g)?;
+println!("g = [{:.5}, {:.5}], evaluations = {}", g[0], g[1], evaluations);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+g = [4.00000, 3.00000], evaluations = 4
+```
+
+- **Method:** Central differences. The function restores `x` also when it gives an error.
+
+### `jacobian_fd`
+
+- **In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.
+- **Call:**
+
+```rust
+pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(f: F, x: &mut [T], r0: &[T], jac: &mut [T], work: &mut [T]) -> Result<u32, Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `FnMut(&[T], &mut [T])` | residual unit | Writes the residuals for the given point | Must give finite values near `x`. |
+| `x` | `&mut [T]` | one unit for each parameter | The point. The function restores it. | Not empty. All values finite. |
+| `r0` | `&[T]` | residual unit | The residuals at `x`; `m = r0.len()` | Finite. |
+| `jac` | `&mut [T]` | residual unit per parameter unit | Output: row-major `m × n` Jacobian | At least `m * n` elements. |
+| `work` | `&mut [T]` | residual unit | Spare numbers that you own | At least `m` elements. |
+
+- **Result:** `u32`: the number of calls of `f` (count), `n`. The Jacobian is in `jac`.
+
+- **Errors:**
+
+- `InvalidInput`: `x` is empty or not finite, or `jac` or `work` is too short. Correct the argument that the `name` field gives.
+- `NonFiniteValue`: `f` gave NaN or infinity at a sample point. Move `x` or fix `f`.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, jacobian_fd};
+
+let residual = |v: &[f64], r: &mut [f64]| r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
+let mut x = [2.0, 1.0];
+let mut r0 = [0.0; 2];
+residual(&x, &mut r0);
+let mut jac = [0.0; 4];
+let mut work = [0.0; 2];
+let evaluations = jacobian_fd(residual, &mut x, &r0, &mut jac, &mut work)?;
+println!("J = [{:.4}, {:.4}, {:.4}, {:.4}], evaluations = {}", jac[0], jac[1], jac[2], jac[3], evaluations);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+J = [1.0000, 2.0000, 1.0000, -1.0000], evaluations = 2
+```
+
+- **Method:** Forward differences. The function restores `x`.
+
+### `cholesky_factor`
+
+- **In plain words:** Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
+- **Call:**
+
+```rust
+pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&mut [T]` | caller unit | Symmetric matrix, row-major. On output: the lower factor `L`. | At least `n * n` elements. Positive definite. |
+| `n` | `usize` | count | Order of the matrix | At least 1. |
+
+- **Result:** `()`. The function overwrites the lower triangle of `a` with `L`, where `A = LLᵀ`. The unit of `L` is the square root of the unit of `A`.
+
+- **Errors:**
+
+- `InvalidInput`: `a` is shorter than `n * n`. Correct the argument that the `name` field gives.
+- `NotPositiveDefinite`: a pivot is not positive. The `column` field gives the column. Earlier columns of `a` may already be overwritten.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, cholesky_factor};
+
+let mut a = [4.0_f64, 2.0, 2.0, 3.0];
+cholesky_factor(&mut a, 2)?;
+println!("L = [{:.5}, -, {:.5}, {:.5}]", a[0], a[2], a[3]);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+L = [2.00000, -, 1.00000, 1.41421]
+```
+
+- **Method:** Cholesky factorization. It reads and writes only the lower triangle.
+
+### `cholesky_solve`
+
+- **In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
+- **Call:**
+
+```rust
+pub fn cholesky_solve<T: Float>(l: &[T], n: usize, b: &mut [T]) -> Result<(), Error<T>>
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `l` | `&[T]` | square root of the unit of `A` | Lower factor from `cholesky_factor` | At least `n * n` elements. Valid pivots. |
+| `n` | `usize` | count | Order of the matrix | At least 1. |
+| `b` | `&mut [T]` | unit of the right-hand side | On input: the right-hand side. On output: the solution `x`. | At least `n` elements. |
+
+- **Result:** `()`. The function replaces `b` with the solution of `LLᵀx = b`.
+
+- **Errors:**
+
+- `InvalidInput`: `l` or `b` is too short. Correct the argument that the `name` field gives.
+- The function does not check the pivots. Give it a factor from `cholesky_factor`.
+
+- **Example:**
+
+```rust
+use ricemath_optim_small::{Error, cholesky_factor, cholesky_solve};
+
+let mut a = [4.0_f64, 2.0, 2.0, 3.0];
+let mut b = [6.0, 5.0];
+cholesky_factor(&mut a, 2)?;
+cholesky_solve(&a, 2, &mut b)?;
+println!("x = [{:.5}, {:.5}]", b[0], b[1]);
+Ok::<(), Error<f64>>(())
+```
+
+Result:
+
+```text
+x = [1.00000, 1.00000]
+```
+
+- **Method:** Forward and backward substitution with the factor `L`.
+
+## Errors
+
+Each function that can fail returns `Result<_, Error<T>>`. `Error<T>` is non-exhaustive. Add a fallback arm when you match it.
+The length helpers return `usize` and check nothing.
+
+| Error | Cause | What to correct |
+|---|---|---|
+| `InvalidInput { name, reason }` | An argument is not valid. The `name` field says which one. | Change that argument. |
+| `NonFiniteValue { evaluations }` | Your function gave NaN or infinity where a finite value is needed. | Change the start point or fix your function. |
+| `IterationLimit { x, value, iterations, evaluations }` | The search hit a limit before it met a tolerance. The error holds the best value. Scalar methods also give the best point. Slice methods leave the best point in `x`, and the `x` field is NaN. | Raise the limit, relax the tolerance or change the start. |
+| `NotPositiveDefinite { column }` | A pivot of the Cholesky factorization is not positive. | Check that the matrix is symmetric and positive definite. |
+
+Minimizers treat a non-finite trial value as positive infinity. The finite-difference functions reject it.
+The functions check the inputs before they calculate.
+Options need finite, nonnegative tolerances and positive limits.
+For least squares, `gtol` applies to the largest entry of `Jᵀr`. Scale parameters and residuals in a consistent way.
+`Error<T>` implements `Display` and `core::error::Error`.
+
+## Number types
+
+- Use `f32` or `f64` in all closures and slices of one call. The sealed trait `Float` covers these two types.
+- `Options::<f32>::default()` and `Options::<f64>::default()` take their tolerances from the epsilon of the type.
+- Transcendental operations go through the `libm` crate.
+- `VERSION` is the version string of the crate.
+
+## Accuracy
+
+The authors compared the library with a high-precision reference on 1,014 test cases: 545 for `f64` and 469 for `f32`. 120 of them test error results.
+The reference is mpmath with 70 digits. For `f64`, 264 cases also compare with scipy and numpy. 616 cases check the number of function calls.
+The error ratio is `|result - reference| / (u × scale)`. Here `u` is the rounding step of the type. The largest ratio in the report is 1.98 (`brent_min`, `f64`). Each case stayed inside its own limit.
+This ratio is not a bound for all inputs. See the [validation report](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/validation-report.json).
+
+## Sources
+
+The code was written from the mathematics of each method. The authors did not copy code from other libraries.
+The methods are:
+
+- Golden-section search (Kiefer, 1953) and Brent's method (Brent, 1973) for one variable.
+- Nelder-Mead simplex (Nelder and Mead, 1965; Lagarias and others, 1998) and Powell's direction sets (Powell, 1964) for several variables.
+- Levenberg-Marquardt least squares (Levenberg, 1944; Marquardt, 1963; Madsen, Nielsen and Tingleff, 2004).
+- Cholesky factorization (Golub and Van Loan, Matrix Computations).
+- Finite differences, bracketing and linearized covariance: textbook mathematics.
+
+The reference values come from mpmath, numpy and scipy. The authors called them and did not copy their source.
+[PROVENANCE.md](https://github.com/ricemath/ricemath-optim-small/blob/main/PROVENANCE.md) lists each source, its licence and what was read. It has the citation table.
+
+## Release notes
+
+### Rust 0.1.1 (2026-12-08)
+
+- The version number is the same in the whole repository. The functions are the same as in 0.1.0.
+
+### Rust 0.1.0 (2026-12-08)
+
+- First release of the crate `ricemath-optim-small` on crates.io.
+- One-variable search: `golden` and `brent_min` find a minimum between two limits. `bracket_min` finds an interval that holds a minimum.
+- Search without slopes: `nelder_mead` and `powell`, with `nelder_mead_work_len` and `powell_work_len` for the work space.
+- Nonlinear least squares: `levenberg_marquardt`, `levenberg_marquardt_fd` and `lm_work_len`. `covariance` gives the uncertainty of the fitted values.
+- Helpers: `cholesky_factor` and `cholesky_solve` for symmetric positive definite matrices, and `gradient_fd` and `jacobian_fd` for slopes.
+- Shared types: `Float` (`f32` and `f64`), `Error`, `Options`, `Stop`, `Scalar`, `Bracket`, `Minimum` and `VERSION`.
+- The library does not allocate memory. It has an optional `std` mode and no `unsafe` code.
+- All functions are available at the crate root.
+
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
