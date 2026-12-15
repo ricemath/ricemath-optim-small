@@ -8,8 +8,7 @@ with Optim_Example;
 package body Check_Doc is
    use Ada.Strings.Fixed;
    use AUnit.Assertions;
-   package Lines is new
-     Ada.Containers.Indefinite_Vectors (Positive, String);
+   package Lines is new Ada.Containers.Indefinite_Vectors (Positive, String);
 
    function Read_File (Path : String) return Lines.Vector;
    function Read_File (Path : String) return Lines.Vector is
@@ -48,13 +47,22 @@ package body Check_Doc is
    begin
       Assert
         (Natural (Got.Length) = Natural (Want.Length),
-         What & ": line count " & Image (Natural (Got.Length))
-         & " but page has " & Image (Natural (Want.Length)));
+         What
+         & ": line count "
+         & Image (Natural (Got.Length))
+         & " but page has "
+         & Image (Natural (Want.Length)));
       for I in 1 .. Natural (Got.Length) loop
          Assert
            (Got (I) = Want (I),
-            What & " line " & Image (I) & ": got '" & Got (I) & "' page has '"
-            & Want (I) & "'");
+            What
+            & " line "
+            & Image (I)
+            & ": got '"
+            & Got (I)
+            & "' page has '"
+            & Want (I)
+            & "'");
       end loop;
    end Compare;
 
@@ -83,11 +91,22 @@ package body Check_Doc is
       pragma Unreferenced (T);
       Page  : constant Lines.Vector := Read_File ("docs/ada.md");
       Names : constant Lines.Vector :=
-        ["Golden", "Bracket_Min", "Brent_Min", "Cholesky_Factor",
-         "Cholesky_Solve", "Cholesky_Logdet", "Cholesky_Inverse",
-         "Cholesky_Rank1_Update", "Lm_Work_Len", "Levenberg_Marquardt",
-         "Levenberg_Marquardt_FD", "Nelder_Mead_Work_Len", "Nelder_Mead",
-         "Nelder_Mead_Bounded", "Powell_Work_Len", "Powell",
+        ["Golden",
+         "Bracket_Min",
+         "Brent_Min",
+         "Cholesky_Factor",
+         "Cholesky_Solve",
+         "Cholesky_Logdet",
+         "Cholesky_Inverse",
+         "Cholesky_Rank1_Update",
+         "Lm_Work_Len",
+         "Levenberg_Marquardt",
+         "Levenberg_Marquardt_FD",
+         "Nelder_Mead_Work_Len",
+         "Nelder_Mead",
+         "Nelder_Mead_Bounded",
+         "Powell_Work_Len",
+         "Powell",
          "Powell_Bounded"];
       Found : Boolean;
    begin
@@ -102,12 +121,16 @@ package body Check_Doc is
 
    procedure Alire_Fields (T : in out Fixture) is
       pragma Unreferenced (T);
-      File : constant Lines.Vector := Read_File ("ada/alire.toml");
-      Keys : constant Lines.Vector :=
-        ["description = ", "long-description = ", "website = ",
+      File  : constant Lines.Vector := Read_File ("ada/alire.toml");
+      Keys  : constant Lines.Vector :=
+        ["description = ",
+         "long-description = ",
+         "website = ",
          "authors = [""Kevin J. Rice""]",
          "maintainers = [""Kevin J. Rice <info@ricemath.com>""]",
-         "maintainers-logins = [""justanyone""]", "licenses = ", "tags = "];
+         "maintainers-logins = [""justanyone""]",
+         "licenses = ",
+         "tags = "];
       Found : Boolean;
    begin
       for Key of Keys loop
