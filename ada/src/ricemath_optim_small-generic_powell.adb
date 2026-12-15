@@ -10,7 +10,8 @@ package body Ricemath_Optim_Small.Generic_Powell is
    package Bt is new Ricemath_Optim_Small.Generic_Brent (Real, Types);
 
    function Work_Len (N : Natural) return Long_Long_Integer
-   is (Long_Long_Integer (N) * Long_Long_Integer (N)
+   is (Long_Long_Integer (N)
+       * Long_Long_Integer (N)
        + 3 * Long_Long_Integer (N));
 
    function Bad (Name, Reason : String) return Fit_Result
@@ -26,16 +27,19 @@ package body Ricemath_Optim_Small.Generic_Powell is
    --  The state of one search. Dirs holds the directions row by row.
    --  Last = N - 1 and Cells = N N - 1 (a discriminant stands alone in a
    --  constraint).
-   type Search (N, Last, Cells : Natural; Bounded : Boolean) is record
-      Obj        : Objective_Access;
-      X, Xs      : Vector (0 .. Last);
-      D, Trial   : Vector (0 .. Last);
-      Lo, Hi     : Vector (0 .. Last);
-      Dirs       : Vector (0 .. Cells);
-      Fx         : Real;
-      Iters      : Count;
-      Evals      : Count;
-      Line_Opts  : Types.Options_Type;
+   type Search
+     (N, Last, Cells : Natural;
+      Bounded        : Boolean)
+   is record
+      Obj       : Objective_Access;
+      X, Xs     : Vector (0 .. Last);
+      D, Trial  : Vector (0 .. Last);
+      Lo, Hi    : Vector (0 .. Last);
+      Dirs      : Vector (0 .. Cells);
+      Fx        : Real;
+      Iters     : Count;
+      Evals     : Count;
+      Line_Opts : Types.Options_Type;
    end record;
 
    --  Clip to the box: max with the lower bound, then min with the upper.
@@ -188,8 +192,8 @@ package body Ricemath_Optim_Small.Generic_Powell is
 
    --  One pass over the directions. Ok is false after a failed search.
    --  Big and Ib are the largest decrease and its direction.
-   procedure Pass (S : in out Search; Big : out Real; Ib : out Natural;
-                   Ok : out Boolean);
+   procedure Pass
+     (S : in out Search; Big : out Real; Ib : out Natural; Ok : out Boolean);
    procedure Pass
      (S : in out Search; Big : out Real; Ib : out Natural; Ok : out Boolean)
    is
@@ -239,7 +243,8 @@ package body Ricemath_Optim_Small.Generic_Powell is
             exit;
          end if;
          if F.Two * (Fs - S.Fx)
-           <= Options.Ftol_Rel * (F.Absolute (Fs) + F.Absolute (S.Fx))
+           <= Options.Ftol_Rel
+              * (F.Absolute (Fs) + F.Absolute (S.Fx))
               + Options.Ftol_Abs
          then
             Result :=
@@ -292,7 +297,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
          return Bad ("work", "must hold the directions and trial points");
       end if;
       declare
-         S : Search (N, N - 1, N * N - 1, Box);
+         S     : Search (N, N - 1, N * N - 1, Box);
          Start : Real;
       begin
          S.Obj := Obj;

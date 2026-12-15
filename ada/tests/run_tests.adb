@@ -134,8 +134,7 @@ begin
    S.Add_Test
      (Nm.Create
         ("Long nelder_mead", Check_Nelder_Mead.Long_Nelder_Mead'Access));
-   S.Add_Test
-     (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
+   S.Add_Test (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
    S.Add_Test (Pw.Create ("Long powell", Check_Powell.Long_Powell'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);

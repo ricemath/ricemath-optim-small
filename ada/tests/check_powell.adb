@@ -15,8 +15,7 @@ package body Check_Powell is
    package body Checks is
       package F is new Ricemath_Optim_Small.Generic_Floats (Real);
       package R is new Fixture_Replay (Real);
-      package M is new
-        Ricemath_Optim_Small.Generic_Powell (Real, R.Types);
+      package M is new Ricemath_Optim_Small.Generic_Powell (Real, R.Types);
       type Shape is
         (Sphere3,
          Rosenbrock,
@@ -206,24 +205,26 @@ package body Check_Powell is
          W   : constant M.Vector (0 .. 27) := [others => 0.0];
          Fit : M.Fit_Result;
       begin
-         for S in [Sphere3, Beale, Ellipse4, Far2] loop
-            declare
-               N     : constant Natural :=
-                 (case S is
-                    when Sphere3  => 3,
-                    when Ellipse4 => 4,
-                    when others   => 2);
-               X     : M.Vector (0 .. N - 1) :=
-                 (if S in Sphere3 | Ellipse4
-                  then [others => 0.0]
-                  else [others => 1.0]);
-               Start : Real;
-            begin
-               Current := S;
-               Start := Obj (X);
-               Fit := M.Powell (Obj'Access, X, Fresh, W);
-               pragma Assert (Fit.Ok and then Fit.Item.Value <= Start);
-            end;
+         for S in Shape loop
+            if S in Sphere3 | Beale | Ellipse4 | Far2 then
+               declare
+                  N     : constant Natural :=
+                    (case S is
+                       when Sphere3  => 3,
+                       when Ellipse4 => 4,
+                       when others   => 2);
+                  X     : M.Vector (0 .. N - 1) :=
+                    (if S in Sphere3 | Ellipse4
+                     then [others => 0.0]
+                     else [others => 1.0]);
+                  Start : Real;
+               begin
+                  Current := S;
+                  Start := Obj (X);
+                  Fit := M.Powell (Obj'Access, X, Fresh, W);
+                  pragma Assert (Fit.Ok and then Fit.Item.Value <= Start);
+               end;
+            end if;
          end loop;
       end Value_Not_Above_Start;
       --  Port: max_evals = 12 stops with Iteration_Limit, x is finite.
@@ -333,8 +334,7 @@ package body Check_Powell is
          pragma Assert (Plain.Ok and then Boxed.Ok and then A = B);
          Current := Fixed_Box;
          Escaped := False;
-         Plain :=
-           M.Powell_Bounded (Obj'Access, Fixed, [1.0], [1.0], Fresh, W);
+         Plain := M.Powell_Bounded (Obj'Access, Fixed, [1.0], [1.0], Fresh, W);
          pragma
            Assert (Plain.Ok and then not Escaped and then Fixed (0) = 1.0);
       end Boxes;
