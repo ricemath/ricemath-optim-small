@@ -31,7 +31,6 @@ package body Check_Powell is
          Raw_Neg_Inf,
          Fixed_Box);
       use type M.Vector;
-      use type R.Types.Minimum_Type;
       Current : Shape := Sphere3;
       Calls   : Natural := 0;
       Escaped : Boolean := False;
