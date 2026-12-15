@@ -34,7 +34,7 @@ ricemath-optim-small = "0.1"
 - Import: `use ricemath_optim_small::{Options, brent_min};`. All functions are at the crate root.
 
 The Languages line above lists the other languages. Python (PyPI `pyrmathoptimsmall`) and JavaScript (npm `@ricemath/optim-small`) have packages.
-The Go, C, Perl, MATLAB, Octave and Excel interfaces are in the repository and not in a package registry. Build them from a checkout. For Go, see [docs/go.md](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/go.md).
+The Go, C, MATLAB, Octave and Excel interfaces are in the repository. Build them from a checkout. For Perl, install `cpanm Math::RiceMath::OptimSmall` and see [docs/perl.md](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md). For Go, see [docs/go.md](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/go.md).
 
 ## Quick start
 

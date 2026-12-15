@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.alire/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -12,6 +12,7 @@ J="-j 2"
 step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+[ ! -d "$HOME/.local/opt/gnatcheck/gate-bin" ] || PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
 require_target() {
   local installed target
@@ -22,7 +23,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -368,9 +369,26 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 tmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$tmp"
-(cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 && test "$(go list -m)" = ricemath.com/optim-small && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
+git archive --format=tar --output="$tmp/go.tar" HEAD go
+tar -xf "$tmp/go.tar" -C "$tmp"
+(cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 GOFLAGS=-buildvcs=false && test "$(go list -m)" = ricemath.com/optim-small && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
+
+step "Ada: build with warnings as errors (ada/)"
+export RICEMATH_ADA_OBJ="$PWD/target/ada"
+# AUnit is installed with the system GNAT; use that toolchain for both builds.
+ada_build_path="/usr/bin:/bin:$PATH"
+PATH="$ada_build_path" gprbuild -P ada/ricemath_optim_small.gpr -p -q -j2 || fail "Ada build failed"
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_optim_small.gpr
+gnatformat --check --no-project ada/tests/*.adb
+step "Ada: gnatcheck"
+gnatcheck -P ada/ricemath_optim_small.gpr -rules -from=gnatcheck.rules
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+gnatprove -P ada/ricemath_optim_small.gpr --level=2 --warnings=error -j2
+step "Ada: AUnit tests for Float and Long_Float"
+PATH="$ada_build_path" gprbuild -P ada/tests/tests.gpr -p -q -j2 || fail "required AUnit is missing or the Ada tests do not build"
+target/ada/tests/run_tests
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check

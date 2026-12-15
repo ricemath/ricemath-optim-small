@@ -123,3 +123,8 @@ Order: null checks, conversions, caught core call, output, detail, returned stat
 The code identifies the C argument; `field` preserves the core name, including option names.
 `IterationLimit` writes its best result and counts to `*out`; other errors leave output unchanged.
 Each call uses its own detail struct; the library stores no error state.
+
+## 7. Ada rows (`ada/`)
+
+1. An Ada row edits only `ada/` and its own spec file. It does not edit `tools/gate.sh`: part 1 holds every Ada step.
+2. A lint exception is a `pragma Warnings (Off, "...", Reason => "...")` or a `pragma Annotate (GNATcheck, Exempt_On, "rule", "reason")` pair around the smallest item. Never switch off a whole unit. A float unit has `SPARK_Mode => Off` with a one-line reason.

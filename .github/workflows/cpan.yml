@@ -1,0 +1,88 @@
+name: cpan
+
+on:
+  push:
+    tags: ['v*', 'perl-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the C library and Perl distribution
+        shell: bash
+        run: |
+          cargo build --locked --release -p ricemath-optim-small-capi
+          sudo apt-get update
+          sudo apt-get install --yes cpanminus
+          cpanm --notest FFI::Platypus Test2::V0
+          cd perl
+          perl Makefile.PL
+          make distcheck
+          make dist
+      - name: Test the unpacked CPAN archive against the built C library
+        shell: bash
+        run: |
+          archive=$(find perl -maxdepth 1 -name 'Math-RiceMath-OptimSmall-*.tar.gz' -print -quit)
+          test -n "$archive"
+          mkdir "$RUNNER_TEMP/perl-dist"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/perl-dist"
+          cd "$RUNNER_TEMP/perl-dist"/*
+          perl Makefile.PL
+          RICEMATH_OPTIMSMALL_LIB="$GITHUB_WORKSPACE/target/release/libricemath_optim_small_capi.so" make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perl-dist
+          path: perl/Math-RiceMath-OptimSmall-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: perl-dist
+          path: dist
+      - name: Check tag version and skip an existing release
+        id: release
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#perl-}"
+          tag="${tag#v}"
+          archive=$(find dist -maxdepth 1 -name 'Math-RiceMath-OptimSmall-*.tar.gz' -print -quit)
+          test -n "$archive"
+          version=$(basename "$archive" | sed -E 's/^Math-RiceMath-OptimSmall-(.*)\.tar\.gz$/\1/')
+          if [ "$tag" != "$version" ]; then
+            echo "tag version '$tag' does not match archive version '$version'"
+            exit 1
+          fi
+          status=$(perl -MHTTP::Tiny -e 'my $r = HTTP::Tiny->new(timeout => 20)->get($ARGV[0]); print $r->{status}' \
+            "https://fastapi.metacpan.org/v1/release/Math-RiceMath-OptimSmall-$version")
+          if [ "$status" = 200 ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release already exists on MetaCPAN; skipping upload."
+          elif [ "$status" = 404 ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "MetaCPAN returned HTTP $status"
+            exit 1
+          fi
+      - name: Upload to CPAN
+        if: steps.release.outputs.exists == 'false'
+        shell: bash
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cpanminus
+          cpanm --notest CPAN::Uploader
+          cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-OptimSmall-*.tar.gz

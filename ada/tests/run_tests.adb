@@ -1,0 +1,117 @@
+with Ada.Command_Line;
+with Ada.Text_IO;
+with AUnit;
+with AUnit.Assertions;
+with AUnit.Reporter.Text;
+with AUnit.Options;
+with AUnit.Test_Results;
+with AUnit.Test_Fixtures;
+with AUnit.Test_Caller;
+with AUnit.Test_Suites;
+with Ricemath_Optim_Small;
+with Check_Helpers;
+with Check_Golden;
+
+procedure Run_Tests is
+   use AUnit.Assertions;
+   use Ricemath_Optim_Small;
+   type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
+   package Caller is new AUnit.Test_Caller (Fixture);
+   procedure Check_Text (Got, Want : String);
+   procedure Check_Text (Got, Want : String) is
+   begin
+      Assert (Got = Want, "got '" & Got & "' want '" & Want & "'");
+   end Check_Text;
+   generic
+      type Real is digits <>;
+   procedure Check_Types (T : in out Fixture);
+   procedure Check_Types (T : in out Fixture) is
+      pragma Unreferenced (T);
+      package Types is new Ricemath_Optim_Small.Generic_Types (Real);
+      O   : constant Types.Options_Type := Types.Default_Options;
+      Eps : constant Real :=
+        (if Real'Machine_Mantissa = 24 then 2.0**(-23) else 2.0**(-52));
+      E   : constant Types.Error_Type :=
+        (Kind           => Iteration_Limit,
+         X              => 1.0,
+         Value          => 1.5,
+         IL_Iterations  => 7,
+         IL_Evaluations => 9);
+   begin
+      Check_Text
+        (Types.Message (Types.Invalid ("xtol_abs", "must be finite")),
+         "invalid input xtol_abs: must be finite");
+      Check_Text
+        (Types.Message ((Kind => Non_Finite_Value, NF_Evaluations => 1)),
+         "non-finite function value at the start (1 evaluations)");
+      Check_Text
+        (Types.Message (E),
+         "limit reached after 7 iterations and 9 evaluations, best value 1.5");
+      Check_Text
+        (Types.Message ((Kind => Not_Positive_Definite, Column => 3)),
+         "matrix not positive definite at column 3");
+      Check_Text (Types.Image (0.125), "0.125");
+      Check_Text (Types.Image (-250.0), "-250");
+      Check_Text (Types.Image (0.0), "0");
+      Check_Text (Types.Image (-0.0), "-0");
+      Check_Text
+        (Types.Message
+           ((Kind => Non_Finite_Value, NF_Evaluations => Count'Last)),
+         "non-finite function value at the start (4294967295 evaluations)");
+      Assert (O.Ftol_Abs = Eps and then O.Ftol_Rel = Eps, "ftol");
+      Assert (O.Xtol_Abs = O.Xtol_Rel, "xtol equal");
+      Assert
+        (abs (O.Xtol_Abs * O.Xtol_Abs - Eps) <= Eps * 1.0E-3,
+         "xtol is the square root of epsilon");
+      Assert (O.Gtol = 0.0, "gtol");
+      Assert (O.Max_Iter = 10_000 and then O.Max_Evals = 100_000, "max");
+   end Check_Types;
+   procedure Check_Float is new Check_Types (Float);
+   procedure Check_Long is new Check_Types (Long_Float);
+   procedure Check_Version (T : in out Fixture);
+   procedure Check_Version (T : in out Fixture) is
+      pragma Unreferenced (T);
+      File  : Ada.Text_IO.File_Type;
+      Found : Boolean := False;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
+      while not Found and then not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Line'Length > 10 and then Line (1 .. 10) = "version = " then
+               Found := True;
+               Check_Text (Line (11 .. Line'Last), '"' & Version & '"');
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Found, "no version line in Cargo.toml");
+   end Check_Version;
+   package Helpers is new AUnit.Test_Caller (Check_Helpers.Fixture);
+   package Golden is new AUnit.Test_Caller (Check_Golden.Fixture);
+   S        : aliased AUnit.Test_Suites.Test_Suite;
+   Result   : AUnit.Test_Results.Result;
+   Outcome  : AUnit.Status;
+   Reporter : AUnit.Reporter.Text.Text_Reporter;
+   use type AUnit.Status;
+begin
+   S.Add_Test
+     (Caller.Create ("Float errors and defaults", Check_Float'Access));
+   S.Add_Test
+     (Caller.Create ("Long_Float errors and defaults", Check_Long'Access));
+   S.Add_Test
+     (Caller.Create ("Version equals Cargo.toml", Check_Version'Access));
+   S.Add_Test
+     (Helpers.Create ("Float helpers", Check_Helpers.Float_Helpers'Access));
+   S.Add_Test
+     (Helpers.Create ("Long helpers", Check_Helpers.Long_Helpers'Access));
+   S.Add_Test
+     (Golden.Create ("Float golden", Check_Golden.Float_Golden'Access));
+   S.Add_Test (Golden.Create ("Long golden", Check_Golden.Long_Golden'Access));
+   S.Run (AUnit.Options.Default_Options, Result, Outcome);
+   AUnit.Reporter.Text.Report (Reporter, Result);
+   if Outcome /= AUnit.Success then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
+end Run_Tests;

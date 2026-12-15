@@ -1,0 +1,38 @@
+with Ada.Numerics.Generic_Elementary_Functions;
+
+package body Ricemath_Optim_Small.Generic_Floats is
+   package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+   function Infinity return Real is
+      V : Real := Real'Last;
+      pragma Volatile (V);
+   begin
+      V := V * V;
+      return V;
+   end Infinity;
+   function NaN return Real
+   is (Infinity - Infinity);
+   function Sqrt (V : Real) return Real
+   is (if Is_Nan (V) or else V < 0.0
+       then NaN
+       elsif not Is_Finite (V) or else V = 0.0
+       then V
+       else Math.Sqrt (V));
+   function Cbrt (V : Real) return Real is
+      Third : constant Long_Float := 1.0 / 3.0;
+      Y     : Real;
+   begin
+      if not Is_Finite (V) or else V = 0.0 then
+         return V;
+      end if;
+      Y := Math."**" (abs V, Real (Third));
+      --  Refine the power result without forming a cube that can overflow.
+      for I in 1 .. 2 loop
+         Y := Y - (Y - (abs V / Y) / Y) / 3.0;
+      end loop;
+      return Real'Copy_Sign (Y, V);
+   end Cbrt;
+   function Exp (V : Real) return Real
+   is (Math.Exp (V));
+   function Cos (V : Real) return Real
+   is (if Is_Finite (V) then Math.Cos (V) else NaN);
+end Ricemath_Optim_Small.Generic_Floats;
