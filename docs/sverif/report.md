@@ -175,3 +175,14 @@ SVERIF: B 2026-12-09 e1a158bc6e1c12d28063e9b78717cb07ba732855
 ## Special-value input matrix (F3, D3.1)
 
 `tests/sverif.rs` module `special_matrix` substitutes zero, negative, NaN, both infinities, a subnormal and the largest finite value into each floating argument, array element, option field and callback result of every public function, one at a time, in f32 and f64. No call may panic; non-finite `x`, bounds, bracket ends, options and rank-1 vectors must return an error. A guard reads the public function names from `src/` and fails when one is missing from the matrix.
+
+## Upstream name crosswalk input (F3, D1.12; 2026-12-14)
+
+D1.12 remains **SKIPPED**. The selected source is the SciPy 1.18.1
+`scipy.optimize` reference at
+<https://docs.scipy.org/doc/scipy-1.18.1/reference/optimize.html>, but its pinned
+local copy, `docs/sources/scipy-1.18.1-optimize.html`, is absent from this offline
+checkout. `NEEDS_INPUT.json` requests that page for the next run. No public-name
+inventory or classification is inferred from memory. The documentation licence
+check, dedicated provenance row and name-by-name crosswalk remain pending receipt
+of the source; no upstream source code is requested.
