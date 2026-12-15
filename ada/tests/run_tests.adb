@@ -10,6 +10,7 @@ with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with Ricemath_Optim_Small;
 with Check_Helpers;
+with Check_Golden;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -88,6 +89,7 @@ procedure Run_Tests is
       Assert (Found, "no version line in Cargo.toml");
    end Check_Version;
    package Helpers is new AUnit.Test_Caller (Check_Helpers.Fixture);
+   package Golden is new AUnit.Test_Caller (Check_Golden.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
@@ -104,6 +106,10 @@ begin
      (Helpers.Create ("Float helpers", Check_Helpers.Float_Helpers'Access));
    S.Add_Test
      (Helpers.Create ("Long helpers", Check_Helpers.Long_Helpers'Access));
+   S.Add_Test
+     (Golden.Create ("Float golden", Check_Golden.Float_Golden'Access));
+   S.Add_Test
+     (Golden.Create ("Long golden", Check_Golden.Long_Golden'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then
