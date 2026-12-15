@@ -36,8 +36,9 @@ package body Check_Helpers is
       Check ("tests/fixtures/cases.tsv", 545);
       Check ("tests/fixtures/cases_f32.tsv", 469);
       declare
-         R : constant Row := Parse_Row ("a" & ASCII.HT & "b", 42);
+         R : Row;
       begin
+         R := Parse_Row ("a" & ASCII.HT & "b", 42);
          Assert (R.Line = 0, "bad row accepted");
       exception
          when E : Fixture_Error =>
@@ -68,7 +69,9 @@ package body Check_Helpers is
       Assert (F.Sqrt (9.0) = 3.0, "sqrt");
       Assert (abs (F.Cbrt (-8.0) + 2.0) <= 4.0 * F.Epsilon, "cbrt");
       Assert (F.Exp (0.0) = 1.0 and F.Cos (0.0) = 1.0, "exp and cos");
-      Assert (F.Absolute (-0.0) = 0.0, "absolute zero");
+      Assert
+        (Real'Copy_Sign (1.0, F.Absolute (-0.0)) = 1.0,
+         "absolute clears zero sign");
       Assert (not F.Is_Finite (F.Infinity), "infinity");
       Assert (F.Is_Nan (F.NaN), "NaN");
       Assert (F.Min (F.NaN, 2.0) = 2.0, "min NaN");
@@ -117,41 +120,41 @@ package body Check_Helpers is
    begin
       Long_Check (T);
    end Long_Helpers;
+   package R is new Fixture_Replay (Long_Float);
+   function Oracle (C : Row) return R.Outcome;
+   function Oracle (C : Row) return R.Outcome is
+      O : R.Outcome (Natural'Value (Field (C, Index_Col)) + 1);
+   begin
+      O.Values := [others => Number (C, Oracle_Col)];
+      if Field (C, Error_Col) /= "-" then
+         O.Has_Error := True;
+         declare
+            Want : constant String := Field (C, Error_Col);
+            use Ricemath_Optim_Small;
+         begin
+            if Want = "NonFiniteValue" then
+               O.Error := (Kind => Non_Finite_Value, NF_Evaluations => 1);
+            elsif Want = "IterationLimit" then
+               O.Error :=
+                 (Kind           => Iteration_Limit,
+                  X              => 0.0,
+                  Value          => 0.0,
+                  IL_Iterations  => 0,
+                  IL_Evaluations => 0);
+            elsif Want = "NotPositiveDefinite" then
+               O.Error := (Kind => Not_Positive_Definite, Column => 0);
+            else
+               O.Error := R.Types.Invalid (Want (14 .. Want'Last), "");
+            end if;
+         end;
+      elsif Field (C, Evals_Col) /= "-" then
+         O.Has_Evals := True;
+         O.Evals := Ricemath_Optim_Small.Count'Value (Field (C, Evals_Col));
+      end if;
+      return O;
+   end Oracle;
    procedure Replay_Guards (T : in out Fixture) is
       pragma Unreferenced (T);
-      package R is new Fixture_Replay (Long_Float);
-      function Oracle (C : Row) return R.Outcome;
-      function Oracle (C : Row) return R.Outcome is
-         O : R.Outcome (Natural'Value (Field (C, Index_Col)) + 1);
-      begin
-         O.Values := [others => Number (C, Oracle_Col)];
-         if Field (C, Error_Col) /= "-" then
-            O.Has_Error := True;
-            declare
-               Want : constant String := Field (C, Error_Col);
-               use Ricemath_Optim_Small;
-            begin
-               if Want = "NonFiniteValue" then
-                  O.Error := (Kind => Non_Finite_Value, NF_Evaluations => 1);
-               elsif Want = "IterationLimit" then
-                  O.Error :=
-                    (Kind           => Iteration_Limit,
-                     X              => 0.0,
-                     Value          => 0.0,
-                     IL_Iterations  => 0,
-                     IL_Evaluations => 0);
-               elsif Want = "NotPositiveDefinite" then
-                  O.Error := (Kind => Not_Positive_Definite, Column => 0);
-               else
-                  O.Error := R.Types.Invalid (Want (14 .. Want'Last), "");
-               end if;
-            end;
-         elsif Field (C, Evals_Col) /= "-" then
-            O.Has_Evals := True;
-            O.Evals := Ricemath_Optim_Small.Count'Value (Field (C, Evals_Col));
-         end if;
-         return O;
-      end Oracle;
       Data   : constant Table := Read ("tests/fixtures/cases.tsv");
       Report : R.Report :=
         R.Replay ("tests/fixtures/cases.tsv", "golden", Oracle'Access);

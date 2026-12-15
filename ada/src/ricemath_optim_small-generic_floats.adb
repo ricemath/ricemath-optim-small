@@ -50,11 +50,17 @@ package body Ricemath_Optim_Small.Generic_Floats is
    end Sqrt;
    function Cbrt (V : Real) return Real is
       Third : constant Long_Float := 1.0 / 3.0;
+      Y     : Real;
    begin
       if not Is_Finite (V) or else V = 0.0 then
          return V;
       end if;
-      return Real'Copy_Sign (Math."**" (abs V, Real (Third)), V);
+      Y := Math."**" (abs V, Real (Third));
+      --  Refine the power result without forming a cube that can overflow.
+      for I in 1 .. 2 loop
+         Y := Y - (Y - (abs V / Y) / Y) / 3.0;
+      end loop;
+      return Real'Copy_Sign (Y, V);
    end Cbrt;
    function Exp (V : Real) return Real is
    begin
