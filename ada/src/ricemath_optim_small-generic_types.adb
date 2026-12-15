@@ -43,22 +43,12 @@ is
 
    --  Plain decimal text of 0.d1d2... * 10**(E + 1), no exponent.
 
-   function Plain (D : String; E : Integer) return String;
-   function Plain (D : String; E : Integer) return String is
-      N     : constant Integer := D'Length;
-      Point : constant Integer := E + 1;
-   begin
-      if Point <= 0 then
-         return "0." & String'[1 .. -Point => '0'] & D;
-      elsif Point >= N then
-         return D & String'[1 .. Point - N => '0'];
-      else
-         return
-           D (D'First .. D'First + Point - 1)
-           & "."
-           & D (D'First + Point .. D'Last);
-      end if;
-   end Plain;
+   function Plain (D : String; E : Integer) return String
+   is (if E < 0
+       then "0." & String'[1 .. -E - 1 => '0'] & D
+       elsif E + 1 >= D'Length
+       then D & String'[1 .. E + 1 - D'Length => '0']
+       else D (D'First .. D'First + E) & "." & D (D'First + E + 1 .. D'Last));
 
    function Image (V : Real) return String is
       Last_Digit : constant Positive := Real'Digits + 2;
