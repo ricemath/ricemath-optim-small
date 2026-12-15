@@ -1508,3 +1508,21 @@ all doctests ran in 1.48s; merged doctests compilation took 1.33s
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/optim-small	4.995s
+ok  	ricemath.com/optim-small/cgo	1.241s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/optim-small	0.008s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/optim-small/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkPowellWorkLenGo-88     	       1	      1662 ns/op
+BenchmarkPowellWorkLenCgo-88    	       1	     15793 ns/op
+BenchmarkGoldenGo-88            	       1	      7216 ns/op
+BenchmarkGoldenCgo-88           	       1	     81409 ns/op
+PASS
+ok  	ricemath.com/optim-small/cgo	0.154s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
