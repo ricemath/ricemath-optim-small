@@ -2,6 +2,8 @@ with Ada.Numerics.Generic_Elementary_Functions;
 
 package body Ricemath_Optim_Small.Generic_Floats is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+   package Math64 is new
+     Ada.Numerics.Generic_Elementary_Functions (Long_Float);
    function Infinity return Real is
       V : Real := Real'Last;
       pragma Volatile (V);
@@ -35,4 +37,23 @@ package body Ricemath_Optim_Small.Generic_Floats is
    is (Math.Exp (V));
    function Cos (V : Real) return Real
    is (if Is_Finite (V) then Math.Cos (V) else NaN);
+   function Log (V : Real) return Real
+   is (if V > 0.0 and then Is_Finite (V)
+       then Real (Math64.Log (Long_Float (V)))
+       elsif V = 0.0
+       then -Infinity
+       elsif V > 0.0
+       then V
+       else NaN);
+   function Hypot (X, Y : Real) return Real is
+      A : constant Long_Float := abs Long_Float (X);
+      B : constant Long_Float := abs Long_Float (Y);
+      M : constant Long_Float := Long_Float'Max (A, B);
+      Q : constant Long_Float := Long_Float'Min (A, B) / M;
+   begin
+      if M = 0.0 or else M > Long_Float'Last then
+         return Real (M);
+      end if;
+      return Real (M * Math64.Sqrt (1.0 + Q * Q));
+   end Hypot;
 end Ricemath_Optim_Small.Generic_Floats;
