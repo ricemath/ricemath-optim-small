@@ -7,7 +7,8 @@ package body Ricemath_Optim_Small.Generic_Lm is
    C_Mu : constant Long_Float := 1.0E-3;
    C_3  : constant Long_Float := 3.0;
    function Work_Len (M, N : Natural) return Long_Long_Integer
-   is (Long_Long_Integer (M) * Long_Long_Integer (N)
+   is (Long_Long_Integer (M)
+       * Long_Long_Integer (N)
        + 2 * Long_Long_Integer (M)
        + 2 * Long_Long_Integer (N) * Long_Long_Integer (N)
        + 3 * Long_Long_Integer (N));
@@ -81,8 +82,10 @@ package body Ricemath_Optim_Small.Generic_Lm is
       end if;
    end Step;
    function Check_Inputs
-     (X : Vector; M : Natural; Options : Types.Options_Type; Work_Length : Natural)
-      return Fit_Result
+     (X           : Vector;
+      M           : Natural;
+      Options     : Types.Options_Type;
+      Work_Length : Natural) return Fit_Result
    is
       N : constant Natural := X'Length;
       V : Types.Result;
@@ -129,8 +132,9 @@ package body Ricemath_Optim_Small.Generic_Lm is
          X (J) := Xj;
          Evals := Evals + 1;
          if not Finite (Work) then
-            Err := (Ok => False,
-                    Error => (Kind => Non_Finite_Value, NF_Evaluations => Evals));
+            Err :=
+              (Ok    => False,
+               Error => (Kind => Non_Finite_Value, NF_Evaluations => Evals));
             return;
          end if;
          for K in R0'Range loop
@@ -146,15 +150,15 @@ package body Ricemath_Optim_Small.Generic_Lm is
       M        : Natural;
       Options  : Types.Options_Type) return Fit_Result
    is
-      N                    : constant Natural := X'Length;
-      Jac                  : Vector (0 .. M * N - 1);
-      R, Rn                : Vector (0 .. M - 1);
-      A, Lm                : Vector (0 .. N * N - 1);
-      G, Dx, Xn            : Vector (0 .. N - 1);
-      Fit                  : Types.Minimum_Type;
+      N                          : constant Natural := X'Length;
+      Jac                        : Vector (0 .. M * N - 1);
+      R, Rn                      : Vector (0 .. M - 1);
+      A, Lm                      : Vector (0 .. N * N - 1);
+      G, Dx, Xn                  : Vector (0 .. N - 1);
+      Fit                        : Types.Minimum_Type;
       Mu, Nu, Next, Pred, Rho, T : Real;
-      Ok                   : Boolean;
-      S                    : L.Status;
+      Ok                         : Boolean;
+      S                          : L.Status;
       procedure Call_R (V : Vector; Out_R : out Vector) is
       begin
          Residual.all (V, Out_R);
@@ -173,8 +177,9 @@ package body Ricemath_Optim_Small.Generic_Lm is
    begin
       Call_R (X, R);
       if not Finite (R) then
-         return (Ok    => False,
-                 Error => (Kind => Non_Finite_Value, NF_Evaluations => 1));
+         return
+           (Ok    => False,
+            Error => (Kind => Non_Finite_Value, NF_Evaluations => 1));
       end if;
       Fit := (Cost (R), 0, 1, 1, Gradient);
       S := (Ok => True);
@@ -195,13 +200,14 @@ package body Ricemath_Optim_Small.Generic_Lm is
          elsif Fit.Iterations >= Options.Max_Iter
            or else Fit.Evaluations >= Options.Max_Evals
          then
-            return (Ok    => False,
-                    Error =>
-                      (Kind           => Iteration_Limit,
-                       X              => F.NaN,
-                       Value          => Fit.Value,
-                       IL_Iterations  => Fit.Iterations,
-                       IL_Evaluations => Fit.Evaluations));
+            return
+              (Ok    => False,
+               Error =>
+                 (Kind           => Iteration_Limit,
+                  X              => F.NaN,
+                  Value          => Fit.Value,
+                  IL_Iterations  => Fit.Iterations,
+                  IL_Evaluations => Fit.Evaluations));
          end if;
          Fit.Iterations := Fit.Iterations + 1;
          Step (A, Mu, G, Lm, Dx, Ok, S);

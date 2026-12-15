@@ -21,18 +21,18 @@ package body Check_Lm is
       type Problem is (Rosen_Ls, Exp_Fit, Quad_Fit, Circle);
       Current : Problem := Rosen_Ls;
       --  The data of the fixture problems, as in the generator mirror.
-      Exp_Y  : constant array (0 .. 7) of Long_Float :=
+      Exp_Y   : constant array (0 .. 7) of Long_Float :=
         [2.05, 1.18, 0.75, 0.43, 0.29, 0.15, 0.10, 0.06];
-      Quad_Y : constant array (0 .. 5) of Long_Float :=
+      Quad_Y  : constant array (0 .. 5) of Long_Float :=
         [1.1, 1.9, 3.2, 4.8, 7.1, 9.9];
-      Px     : constant array (0 .. 5) of Long_Float :=
+      Px      : constant array (0 .. 5) of Long_Float :=
         [4.0, 3.1, 1.0, -1.9, -2.1, 1.2];
-      Py     : constant array (0 .. 5) of Long_Float :=
+      Py      : constant array (0 .. 5) of Long_Float :=
         [2.1, 4.2, 5.0, 2.9, 0.8, -1.0];
       function Rows_Of (P : Problem) return Natural
       is (case P is
-            when Rosen_Ls => 2,
-            when Exp_Fit  => 8,
+            when Rosen_Ls          => 2,
+            when Exp_Fit           => 8,
             when Quad_Fit | Circle => 6);
       procedure Res (X : L.Vector; Rv : out L.Vector);
       procedure Res (X : L.Vector; Rv : out L.Vector) is
@@ -46,13 +46,14 @@ package body Check_Lm is
                      Rv (0) := 10.0 * (X (1) - X (0) * X (0));
                      Rv (1) := 1.0 - X (0);
 
-                  when Exp_Fit =>
+                  when Exp_Fit  =>
                      Rv (K) := X (0) * F.Exp (X (1) * T) - Real (Exp_Y (K));
 
                   when Quad_Fit =>
-                     Rv (K) := X (0) + T * (X (1) + T * X (2)) - Real (Quad_Y (K));
+                     Rv (K) :=
+                       X (0) + T * (X (1) + T * X (2)) - Real (Quad_Y (K));
 
-                  when Circle =>
+                  when Circle   =>
                      declare
                         Dx : constant Real := Real (Px (K)) - X (0);
                         Dy : constant Real := Real (Py (K)) - X (1);
@@ -116,10 +117,12 @@ package body Check_Lm is
            Start (0 .. (if Variant = "empty_x" then -1 else Start'Last));
          Mm      : constant Natural := Natural'Value (Field (C, 10));
          O       : R.Types.Options_Type := R.Types.Default_Options;
-         Lost    : constant Natural := (if Variant = "short_work" then 1 else 0);
-         W       : constant L.Vector
-           (0 .. Natural (M.Work_Len (Mm, X'Length)) - 1 - Lost) :=
-           [others => 0.0];
+         Lost    : constant Natural :=
+           (if Variant = "short_work" then 1 else 0);
+         W       :
+           constant L.Vector
+                      (0 .. Natural (M.Work_Len (Mm, X'Length)) - 1 - Lost) :=
+             [others => 0.0];
       begin
          Current := Problem'Value (Field (C, 2));
          if Field (C, 7) /= "-" then
@@ -137,7 +140,8 @@ package body Check_Lm is
             Fit : constant M.Fit_Result :=
               (if Field (C, Func) = "levenberg_marquardt_fd"
                then M.Levenberg_Marquardt_FD (Res'Access, X, Mm, O, W)
-               else M.Levenberg_Marquardt (Res'Access, Jac'Access, X, Mm, O, W));
+               else
+                 M.Levenberg_Marquardt (Res'Access, Jac'Access, X, Mm, O, W));
             Got : R.Outcome (X'Length + 1);
          begin
             Got.Has_Error := not Fit.Ok;
@@ -155,11 +159,13 @@ package body Check_Lm is
       procedure Replay is
          Rows, Errors : Natural := 0;
       begin
-         for C of Read
+         for C of
+           Read
              ("tests/fixtures/cases"
               & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv"))
          loop
-            if Field (C, Func) in "levenberg_marquardt" | "levenberg_marquardt_fd"
+            if Field (C, Func)
+               in "levenberg_marquardt" | "levenberg_marquardt_fd"
             then
                declare
                   Got : constant R.Outcome := Run_Row (C);
@@ -178,7 +184,8 @@ package body Check_Lm is
          X   : L.Vector := [-1.2, 1.0];
          W   : constant L.Vector (0 .. 45) := [others => 0.0];
          O   : constant R.Types.Options_Type := R.Types.Default_Options;
-         Tol : constant Real := (if Real'Machine_Mantissa = 24 then 1.0E-3 else 1.0E-7);
+         Tol : constant Real :=
+           (if Real'Machine_Mantissa = 24 then 1.0E-3 else 1.0E-7);
          Fit : constant M.Fit_Result :=
            (if Use_Fd
             then M.Levenberg_Marquardt_FD (Res'Access, X, 2, O, W)
@@ -202,10 +209,14 @@ package body Check_Lm is
          pragma Assert (M.Work_Len (8, 2) = 46);
          Rosen (False);
          Rosen (True);
-         S := M.Levenberg_Marquardt_FD (Res'Access, E, 1, R.Types.Default_Options, W);
+         S :=
+           M.Levenberg_Marquardt_FD
+             (Res'Access, E, 1, R.Types.Default_Options, W);
          pragma Assert (not S.Ok and then S.Error.Kind = Invalid_Input);
          E := [F.NaN];
-         S := M.Levenberg_Marquardt_FD (Res'Access, E, 1, R.Types.Default_Options, W);
+         S :=
+           M.Levenberg_Marquardt_FD
+             (Res'Access, E, 1, R.Types.Default_Options, W);
          pragma
            Assert
              (not S.Ok
