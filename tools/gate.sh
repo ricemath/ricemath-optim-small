@@ -371,7 +371,7 @@ step "Go: the module alone (a copy of go/ outside the repository)"
 tmp=$(mktemp -d)
 git archive --format=tar --output="$tmp/go.tar" HEAD go
 tar -xf "$tmp/go.tar" -C "$tmp"
-(cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 && test "$(go list -m)" = ricemath.com/optim-small && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
+(cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 GOFLAGS=-buildvcs=false && test "$(go list -m)" = ricemath.com/optim-small && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
 
 step "Ada: build with warnings as errors (ada/)"

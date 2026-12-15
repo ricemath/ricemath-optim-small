@@ -20,7 +20,10 @@ is
           Reason => Texts.To_Bounded_String (Reason));
       --  Digits and exponent of V (V > 0) with P significant digits.
       procedure Split
-        (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer);
+        (V           : Real;
+         P           : Positive;
+         Digits_Text : out String;
+         Exp10       : out Integer);
       procedure Split
         (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer)
       is
