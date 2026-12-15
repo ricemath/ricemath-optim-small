@@ -1,4 +1,3 @@
-with Ada.Text_IO;
 with Fixture_Tables;
 with Fixture_Replay;
 with Ricemath_Optim_Small;
@@ -341,7 +340,8 @@ package body Check_Nelder_Mead is
       procedure Inactive_Box is
          A     : M.Vector := [0.0, 0.0, 0.0];
          B     : M.Vector := [0.0, 0.0, 0.0];
-         W     : constant M.Vector (0 .. 14) := [others => 0.0];
+         W     : constant M.Vector (0 .. Natural (M.Work_Len (3)) - 1) :=
+           [others => 0.0];
          Big   : constant Real := Real'Last;
          Plain : M.Fit_Result;
          Boxed : M.Fit_Result;
@@ -351,14 +351,6 @@ package body Check_Nelder_Mead is
          Boxed :=
            M.Nelder_Mead_Bounded
              (Obj'Access, B, [-Big, -Big, -Big], [Big, Big, Big], Fresh, W);
-         Ada.Text_IO.Put_Line
-           (Boolean'Image (Plain.Ok) & Boolean'Image (Boxed.Ok));
-         if not Boxed.Ok then
-            Ada.Text_IO.Put_Line (R.Types.Message (Boxed.Error));
-         end if;
-         if not Plain.Ok then
-            Ada.Text_IO.Put_Line (R.Types.Message (Plain.Error));
-         end if;
          pragma
            Assert
              (Plain.Ok
