@@ -1,0 +1,10 @@
+--  Use the system AUnit sources with the compiler selected for the tests.
+--  A prebuilt system library can use a different GNAT runtime version.
+project AUnit_Build extends "/usr/share/gpr/aunit.gpr" is
+   Obj := external ("RICEMATH_ADA_OBJ", "../../target/ada");
+   for Source_Dirs use ();
+   for Externally_Built use "False";
+   for Object_Dir use Obj & "/aunit/obj";
+   for Library_Dir use Obj & "/aunit/lib";
+   for Create_Missing_Dirs use "True";
+end AUnit_Build;
