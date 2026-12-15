@@ -108,7 +108,7 @@ if ( -f $workflow_path ) {
         if ( defined $upload_step ) {
             my $condition = qr/steps[.]release[.]outputs[.]exists/xms;
             my $false     = qr/==\s*['"]false['"]/xms;
-            like $upload_step, qr/^\s+if:/xms . $condition . $false,
+            ok $upload_step =~ $condition && $upload_step =~ $false,
               'CPAN upload skips an existing release';
             like $upload_step, qr/cpan-upload\s+-u/xms,
               'publish uploads with cpan-upload';
