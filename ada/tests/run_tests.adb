@@ -3,22 +3,24 @@ with AUnit;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Suites;
-with Optim_Tests;
+with Float_Tests;
+with Long_Tests;
 with Version_Test;
 
 procedure Run_Tests is
 
-   package Float_Tests is new Optim_Tests (Float, "Float");
-   package Long_Tests is new Optim_Tests (Long_Float, "Long_Float");
+   V : aliased Version_Test.Test;
+   F : aliased Float_Tests.Test;
+   L : aliased Long_Tests.Test;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      S.Add_Test (new Version_Test.Test);
-      S.Add_Test (new Float_Tests.Test);
-      S.Add_Test (new Long_Tests.Test);
+      S.Add_Test (V'Access);
+      S.Add_Test (F'Access);
+      S.Add_Test (L'Access);
       return S;
    end Suite;
 

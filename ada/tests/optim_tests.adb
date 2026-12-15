@@ -1,6 +1,5 @@
 with AUnit.Assertions;
 with Ricemath_Optim_Small.Generic_Types;
-with Ada.Text_IO;
 
 package body Optim_Tests is
 
@@ -83,11 +82,21 @@ package body Optim_Tests is
    overriding procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
-      Register_Routine (T, Test_Invalid'Access, "invalid input text");
-      Register_Routine (T, Test_Non_Finite'Access, "non-finite text");
-      Register_Routine (T, Test_Limit'Access, "iteration limit text");
-      Register_Routine (T, Test_Not_Pd'Access, "not positive definite text");
-      Register_Routine (T, Test_Constants'Access, "public constants");
+      Register_Routine
+        (T, Test_Invalid'Unrestricted_Access,
+         "invalid input text");
+      Register_Routine
+        (T, Test_Non_Finite'Unrestricted_Access,
+         "non-finite text");
+      Register_Routine
+        (T, Test_Limit'Unrestricted_Access,
+         "iteration limit text");
+      Register_Routine
+        (T, Test_Not_Pd'Unrestricted_Access,
+         "not positive definite text");
+      Register_Routine
+        (T, Test_Constants'Unrestricted_Access,
+         "public constants");
    end Register_Tests;
 
    overriding function Name (T : Test) return AUnit.Message_String is

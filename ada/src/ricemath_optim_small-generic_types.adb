@@ -58,9 +58,9 @@ is
       Point : constant Integer := E + 1;
    begin
       if Point <= 0 then
-         return "0." & (1 .. -Point => '0') & D;
+         return "0." & String'[1 .. -Point => '0'] & D;
       elsif Point >= N then
-         return D & (1 .. Point - N => '0');
+         return D & String'[1 .. Point - N => '0'];
       else
          return D (D'First .. D'First + Point - 1) & "."
            & D (D'First + Point .. D'Last);
