@@ -18,6 +18,8 @@ package body Check_Golden is
       package G is new Ricemath_Optim_Small.Generic_Golden (Real, R.Types);
       use type R.Types.Scalar_Type;
       O            : R.Types.Options_Type := R.Types.Default_Options;
+      type Fixture_Problem is
+        (Parabola, Cosine, Exp_Lin, Recip, Offset, Far, Edge, Nan_Fn);
       Problem      : Natural := 0;
       Calls        : Count := 0;
       function Objective (X : Real) return Real;
@@ -79,21 +81,8 @@ package body Check_Golden is
             if Field (C, Func) = "golden" then
                Rows := Rows + 1;
                Problem :=
-                 (if Field (C, Fixture_Tables.Problem) = "parabola"
-                  then 0
-                  elsif Field (C, Fixture_Tables.Problem) = "cosine"
-                  then 1
-                  elsif Field (C, Fixture_Tables.Problem) = "exp_lin"
-                  then 2
-                  elsif Field (C, Fixture_Tables.Problem) = "recip"
-                  then 3
-                  elsif Field (C, Fixture_Tables.Problem) = "offset"
-                  then 4
-                  elsif Field (C, Fixture_Tables.Problem) = "far"
-                  then 5
-                  elsif Field (C, Fixture_Tables.Problem) = "edge"
-                  then 6
-                  else 7);
+                 Fixture_Problem'Pos
+                   (Fixture_Problem'Value (Field (C, Fixture_Tables.Problem)));
                O := R.Types.Default_Options;
                O.Xtol_Abs := Real (Number (C, 7));
                O.Xtol_Rel := O.Xtol_Abs;
