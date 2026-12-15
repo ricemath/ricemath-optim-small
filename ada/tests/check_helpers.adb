@@ -1,5 +1,4 @@
 with Ada.Exceptions;
-with Ada.Strings.Fixed;
 with Fixture_Tables;
 with Fixture_Replay;
 with Ricemath_Optim_Small.Generic_Floats;
@@ -17,13 +16,13 @@ package body Check_Helpers is
         "tests/fixtures/cases"
         & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
       Data : constant Table := Read (Path);
-      function Oracle (C : Row) return R.Outcome;
-      function Oracle (C : Row) return R.Outcome is
-         O : R.Outcome (1);
+      function Reference (C : Row) return R.Outcome;
+      function Reference (C : Row) return R.Outcome is
+         O : R.Outcome (Natural'Value (Field (C, Index)) + 1);
       begin
-         O.Values (1) := F.From_F64 (Number (C, Oracle));
+         O.Values := [others => F.From_F64 (Number (C, Oracle))];
          return O;
-      end Oracle;
+      end Reference;
    begin
       --  Go TestFixtureTables gives these counts for the same fixture files.
       pragma
@@ -48,14 +47,17 @@ package body Check_Helpers is
         Assert
           (F.Is_Nan (F.From_F64 (Number ("NaN")))
              and Number ("-inf") = -Long_Float (F.Infinity));
-      R.Replay (Path, "problem", Oracle'Access);
+      pragma Assert (F.Exp (-F.Infinity) = 0.0);
+      pragma Assert (not F.Is_Finite (F.Exp (F.Infinity)));
+      pragma Assert (F.Is_Nan (F.Exp (F.NaN)));
+      R.Replay (Path, "problem", Reference'Access);
       for C of Data loop
          if Field (C, Func) = "problem"
            and then Field (C, Problem) in "cosine" | "exp_lin"
          then
             declare
                X : constant Real := F.From_F64 (Number (C, X0));
-               O : R.Outcome := Oracle (C);
+               O : R.Outcome := Reference (C);
             begin
                O.Values (1) :=
                  (if Field (C, Problem) = "cosine"
@@ -64,7 +66,7 @@ package body Check_Helpers is
                pragma Assert (R.Accepts (C, O));
                O.Values (1) := F.NaN;
                pragma Assert (not R.Accepts (C, O));
-               O := Oracle (C);
+               O := Reference (C);
                O.Has_Evals := True;
                O.Evals := Ricemath_Optim_Small.Count'Last;
                if Field (C, Evals) /= "-" then
@@ -81,9 +83,8 @@ package body Check_Helpers is
          when E : Fixture_Error =>
             pragma
               Assert
-                (Ada.Strings.Fixed.Index
-                   (Ada.Exceptions.Exception_Message (E), "42")
-                   > 0);
+                (Ada.Exceptions.Exception_Message (E)
+                   = "line 42: missing fields");
       end;
    end Helpers;
    procedure Float_Check is new Helpers (Float);

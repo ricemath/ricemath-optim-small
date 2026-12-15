@@ -7,26 +7,18 @@ package Fixture_Tables
   with SPARK_Mode => Off
 is
    Fixture_Error : exception;
-   type Column is
-     (Func,
-      Problem,
-      Variant,
-      A,
-      B,
-      X0,
-      Xtol,
-      Ftol,
-      Max_Evals,
-      Extra,
-      Index,
-      Error,
-      Oracle,
-      Decimal,
-      Unit,
-      Scale,
-      K,
-      X,
-      Evals);
+   subtype Column is Positive range 1 .. 19;
+   Func          : constant Column := 1;
+   Problem       : constant Column := 2;
+   X0            : constant Column := 6;
+   Index         : constant Column := 11;
+   Error         : constant Column := 12;
+   Oracle        : constant Column := 13;
+   Unit          : constant Column := 15;
+   Scale         : constant Column := 16;
+   K             : constant Column := 17;
+   X             : constant Column := 18;
+   Evals         : constant Column := 19;
    type Fields is array (Column) of Ada.Strings.Unbounded.Unbounded_String;
    type Row is record
       Data : Fields;

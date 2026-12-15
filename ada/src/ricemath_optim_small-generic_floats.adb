@@ -31,20 +31,7 @@ package body Ricemath_Optim_Small.Generic_Floats is
       end loop;
       return Real'Copy_Sign (Y, V);
    end Cbrt;
-   function Exp (V : Real) return Real is
-   begin
-      if Is_Nan (V) then
-         return V;
-      elsif V > Math.Log (Real'Last) then
-         return Infinity;
-      elsif V < -Math.Log (Real'Last) * 2.0 then
-         return 0.0;
-      end if;
-      return Math.Exp (V);
-   exception
-      when Constraint_Error =>
-         return Infinity;
-   end Exp;
+   function Exp (V : Real) return Real renames Math.Exp;
    function Cos (V : Real) return Real
    is (if Is_Finite (V) then Math.Cos (V) else NaN);
 end Ricemath_Optim_Small.Generic_Floats;
