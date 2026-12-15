@@ -108,8 +108,7 @@ begin
      (Helpers.Create ("Long helpers", Check_Helpers.Long_Helpers'Access));
    S.Add_Test
      (Golden.Create ("Float golden", Check_Golden.Float_Golden'Access));
-   S.Add_Test
-     (Golden.Create ("Long golden", Check_Golden.Long_Golden'Access));
+   S.Add_Test (Golden.Create ("Long golden", Check_Golden.Long_Golden'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then
