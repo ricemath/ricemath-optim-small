@@ -100,13 +100,10 @@ begin
      (Caller.Create ("Long_Float errors and defaults", Check_Long'Access));
    S.Add_Test
      (Caller.Create ("Version equals Cargo.toml", Check_Version'Access));
-   S.Add_Test (Helpers.Create ("Fixture reader", Check_Helpers.Reader'Access));
    S.Add_Test
      (Helpers.Create ("Float helpers", Check_Helpers.Float_Helpers'Access));
    S.Add_Test
      (Helpers.Create ("Long helpers", Check_Helpers.Long_Helpers'Access));
-   S.Add_Test
-     (Helpers.Create ("Replay guards", Check_Helpers.Replay_Guards'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then

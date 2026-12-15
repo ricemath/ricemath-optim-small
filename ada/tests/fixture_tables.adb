@@ -60,7 +60,8 @@ package body Fixture_Tables is
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
                if not Has_Header then
-                  if Parse_Row (Text, Line).Data /= Parse_Row (Tabs, 1).Data then
+                  if Parse_Row (Text, Line).Data /= Parse_Row (Tabs, 1).Data
+                  then
                      Bad (Line, "invalid header");
                   end if;
                   Has_Header := True;
