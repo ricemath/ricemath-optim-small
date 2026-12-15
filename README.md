@@ -46,7 +46,8 @@ use ricemath_optim_small::{Error, Options, brent_min};
 fn main() -> Result<(), Error<f64>> {
     // The objective is (x - 2)^2. Its lowest point is at x = 2.
     let options = Options::<f64>::default();
-    let minimum = brent_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &options)?;
+    let minimum =
+        brent_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &options)?;
     println!("x = {:.6}", minimum.x);
     println!("value = {:.3e}", minimum.value);
     println!("evaluations = {}", minimum.evaluations);
@@ -68,11 +69,14 @@ This program gives an error on purpose. The error is a value that you can match.
 use ricemath_optim_small::{Error, Options, brent_min};
 
 fn main() {
-    // Both endpoints are the same. The call gives an error and does not panic.
+    // Both endpoints are the same.
+    // The call gives an error and does not panic.
     let options = Options::<f64>::default();
     match brent_min(|x: f64| x * x, 1.0, 1.0, &options) {
         Ok(minimum) => println!("x = {}", minimum.x),
-        Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+        Err(Error::InvalidInput { name, reason }) => {
+            println!("bad input {name}: {reason}");
+        }
         Err(error) => println!("error: {error}"),
     }
 }
@@ -123,17 +127,20 @@ The table lists every function. Each name links to its section.
 - **Call:**
 
 ```rust
-pub fn golden<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+pub fn golden<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Scalar<T>, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(T) -> T` | `x` unit to objective unit | The objective function | Must give finite values at the first points. |
-| `a` | `T` | unit of `x` | First end of the interval | Finite. Not equal to `b`. |
-| `b` | `T` | unit of `x` | Second end of the interval | Finite. Not equal to `a`. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+- `f`: type `FnMut(T) -> T`; unit `x` unit to objective unit; meaning The objective function; limits Must give finite values at the first points.
+- `a`: type `T`; unit unit of `x`; meaning First end of the interval; limits Finite. Not equal to `b`.
+- `b`: type `T`; unit unit of `x`; meaning Second end of the interval; limits Finite. Not equal to `a`.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
 
 - **Result:** `Scalar<T>`: the best point, its value and the counts.
 
@@ -176,7 +183,10 @@ use ricemath_optim_small::{Error, Options, golden};
 
 let options = Options::<f64>::default();
 let found = golden(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &options)?;
-println!("x = {:.5}, evaluations = {}, stop = {:?}", found.x, found.evaluations, found.stop);
+println!(
+    "x = {:.5}, evaluations = {}, stop = {:?}",
+    found.x, found.evaluations, found.stop
+);
 Ok::<(), Error<f64>>(())
 ```
 
@@ -194,17 +204,20 @@ x = 2.00000, evaluations = 40, stop = Tolerance
 - **Call:**
 
 ```rust
-pub fn brent_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Scalar<T>, Error<T>>
+pub fn brent_min<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Scalar<T>, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(T) -> T` | `x` unit to objective unit | The objective function | Must give finite values at the first points. |
-| `a` | `T` | unit of `x` | First end of the interval | Finite. Not equal to `b`. |
-| `b` | `T` | unit of `x` | Second end of the interval | Finite. Not equal to `a`. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+- `f`: type `FnMut(T) -> T`; unit `x` unit to objective unit; meaning The objective function; limits Must give finite values at the first points.
+- `a`: type `T`; unit unit of `x`; meaning First end of the interval; limits Finite. Not equal to `b`.
+- `b`: type `T`; unit unit of `x`; meaning Second end of the interval; limits Finite. Not equal to `a`.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
 
 - **Result:** `Scalar<T>`: the same fields as for `golden`.
 
@@ -220,8 +233,12 @@ pub fn brent_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options
 use ricemath_optim_small::{Error, Options, brent_min};
 
 let options = Options::<f64>::default();
-let found = brent_min(|x: f64| (x - 1.5).powi(2) + 1.0, -4.0, 6.0, &options)?;
-println!("x = {:.5}, value = {:.5}, evaluations = {}", found.x, found.value, found.evaluations);
+let found =
+    brent_min(|x: f64| (x - 1.5).powi(2) + 1.0, -4.0, 6.0, &options)?;
+println!(
+    "x = {:.5}, value = {:.5}, evaluations = {}",
+    found.x, found.value, found.evaluations
+);
 Ok::<(), Error<f64>>(())
 ```
 
@@ -239,17 +256,20 @@ x = 1.50000, value = 1.00000, evaluations = 6
 - **Call:**
 
 ```rust
-pub fn bracket_min<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, options: &Options<T>) -> Result<Bracket<T>, Error<T>>
+pub fn bracket_min<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    a: T,
+    b: T,
+    options: &Options<T>,
+) -> Result<Bracket<T>, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(T) -> T` | `x` unit to objective unit | The objective function | Must give finite values at the first points. |
-| `a` | `T` | unit of `x` | First start point (not a bound) | Finite. Not equal to `b`. |
-| `b` | `T` | unit of `x` | Second start point (not a bound) | Finite. Not equal to `a`. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
+- `f`: type `FnMut(T) -> T`; unit `x` unit to objective unit; meaning The objective function; limits Must give finite values at the first points.
+- `a`: type `T`; unit unit of `x`; meaning First start point (not a bound); limits Finite. Not equal to `b`.
+- `b`: type `T`; unit unit of `x`; meaning Second start point (not a bound); limits Finite. Not equal to `a`.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
 
 - **Result:** `Bracket<T>`: three points and their values.
 
@@ -271,9 +291,16 @@ Struct `Bracket<T>` (fields are public):
 use ricemath_optim_small::{Error, Options, bracket_min};
 
 let options = Options::<f64>::default();
-let bracket = bracket_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 1.0, &options)?;
-println!("a = {:.3}, b = {:.3}, c = {:.3}", bracket.a, bracket.b, bracket.c);
-println!("fa = {:.3}, fb = {:.3}, fc = {:.3}", bracket.fa, bracket.fb, bracket.fc);
+let bracket =
+    bracket_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 1.0, &options)?;
+println!(
+    "a = {:.3}, b = {:.3}, c = {:.3}",
+    bracket.a, bracket.b, bracket.c
+);
+println!(
+    "fa = {:.3}, fb = {:.3}, fc = {:.3}",
+    bracket.fa, bracket.fb, bracket.fc
+);
 Ok::<(), Error<f64>>(())
 ```
 
@@ -292,17 +319,20 @@ fa = 1.000, fb = 0.382, fc = 10.472
 - **Call:**
 
 ```rust
-pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(&[T]) -> T` | `x` unit to objective unit | The objective function | Must give a finite value at the start point. |
-| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
-| `work` | `&mut [T]` | none | Spare numbers that you own | At least `nelder_mead_work_len(x.len())` elements. |
+- `f`: type `FnMut(&[T]) -> T`; unit `x` unit to objective unit; meaning The objective function; limits Must give a finite value at the start point.
+- `x`: type `&mut [T]`; unit one unit for each parameter; meaning On input: the start point. On output: the best point; limits Not empty. All values finite.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
+- `work`: type `&mut [T]`; unit none; meaning Spare numbers that you own; limits At least `nelder_mead_work_len(x.len())` elements.
 
 - **Result:** `Minimum<T>`: the value, the counts and the stop reason. The best point is in `x`.
 
@@ -325,12 +355,16 @@ The best parameters are in your `x` slice.
 - **Example:**
 
 ```rust
-use ricemath_optim_small::{Error, Options, nelder_mead, nelder_mead_work_len};
+use ricemath_optim_small::{
+    Error, Options, nelder_mead, nelder_mead_work_len,
+};
 
 let options = Options::<f64>::default();
 let mut x = [1.0, 2.0, 3.0];
 let mut work = vec![0.0; nelder_mead_work_len(x.len())];
-let objective = |p: &[f64]| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2);
+let objective = |p: &[f64]| {
+    (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2)
+};
 let minimum = nelder_mead(objective, &mut x, &options, &mut work)?;
 println!("x = [{:.3}, {:.3}, {:.3}]", x[0], x[1], x[2]);
 println!("value = {:.1e}, stop = {:?}", minimum.value, minimum.stop);
@@ -357,9 +391,7 @@ pub fn nelder_mead_work_len(n: usize) -> usize
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `n` | `usize` | count | Number of parameters | None. The function does not check it. |
+- `n`: type `usize`; unit count; meaning Number of parameters; limits None. The function does not check it.
 
 - **Result:** `usize`: the number of elements of `work` that `nelder_mead` needs (count).
 
@@ -389,17 +421,20 @@ work length for 3 parameters = 25
 - **Call:**
 
 ```rust
-pub fn powell<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(&[T]) -> T` | `x` unit to objective unit | The objective function | Must give a finite value at the start point. |
-| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
-| `work` | `&mut [T]` | none | Spare numbers that you own | At least `powell_work_len(x.len())` elements. |
+- `f`: type `FnMut(&[T]) -> T`; unit `x` unit to objective unit; meaning The objective function; limits Must give a finite value at the start point.
+- `x`: type `&mut [T]`; unit one unit for each parameter; meaning On input: the start point. On output: the best point; limits Not empty. All values finite.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
+- `work`: type `&mut [T]`; unit none; meaning Spare numbers that you own; limits At least `powell_work_len(x.len())` elements.
 
 - **Result:** `Minimum<T>`: the same fields as for `nelder_mead`. The best point is in `x`.
 
@@ -417,7 +452,9 @@ use ricemath_optim_small::{Error, Options, powell, powell_work_len};
 let options = Options::<f64>::default();
 let mut x = [1.0, 2.0, 3.0];
 let mut work = vec![0.0; powell_work_len(x.len())];
-let objective = |p: &[f64]| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2);
+let objective = |p: &[f64]| {
+    (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2)
+};
 let minimum = powell(objective, &mut x, &options, &mut work)?;
 println!("x = [{:.3}, {:.3}, {:.3}]", x[0], x[1], x[2]);
 println!("value = {:.1e}, stop = {:?}", minimum.value, minimum.stop);
@@ -444,9 +481,7 @@ pub fn powell_work_len(n: usize) -> usize
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `n` | `usize` | count | Number of parameters | None. The function does not check it. |
+- `n`: type `usize`; unit count; meaning Number of parameters; limits None. The function does not check it.
 
 - **Result:** `usize`: the number of elements of `work` that `powell` needs (count).
 
@@ -476,20 +511,28 @@ work length for 3 parameters = 18
 - **Call:**
 
 ```rust
-pub fn levenberg_marquardt<T, R, J>(residual: R, jacobian: J, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
-where T: Float, R: FnMut(&[T], &mut [T]), J: FnMut(&[T], &mut [T])
+pub fn levenberg_marquardt<T, R, J>(
+    residual: R,
+    jacobian: J,
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+where
+    T: Float,
+    R: FnMut(&[T], &mut [T]),
+    J: FnMut(&[T], &mut [T]),
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `residual` | `FnMut(&[T], &mut [T])` | residual unit | Writes the `m` residuals for the given parameters | Must give finite values at the start. |
-| `jacobian` | `FnMut(&[T], &mut [T])` | residual unit per parameter unit | Writes the row-major `m × n` Jacobian | Finite values. |
-| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
-| `m` | `usize` | count | Number of residuals | At least the number of parameters. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
-| `work` | `&mut [T]` | none | Spare numbers that you own | At least `lm_work_len(m, n)` elements. |
+- `residual`: type `FnMut(&[T], &mut [T])`; unit residual unit; meaning Writes the `m` residuals for the given parameters; limits Must give finite values at the start.
+- `jacobian`: type `FnMut(&[T], &mut [T])`; unit residual unit per parameter unit; meaning Writes the row-major `m × n` Jacobian; limits Finite values.
+- `x`: type `&mut [T]`; unit one unit for each parameter; meaning On input: the start point. On output: the best point; limits Not empty. All values finite.
+- `m`: type `usize`; unit count; meaning Number of residuals; limits At least the number of parameters.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
+- `work`: type `&mut [T]`; unit none; meaning Spare numbers that you own; limits At least `lm_work_len(m, n)` elements.
 
 - **Result:** `Minimum<T>`: the cost `sum(r²)/2` and the counts. The best parameters are in `x`. The fields are the same as for `nelder_mead`.
 
@@ -502,11 +545,14 @@ where T: Float, R: FnMut(&[T], &mut [T]), J: FnMut(&[T], &mut [T])
 - **Example:**
 
 ```rust
-use ricemath_optim_small::{Error, Options, levenberg_marquardt, lm_work_len};
+use ricemath_optim_small::{
+    Error, Options, levenberg_marquardt, lm_work_len,
+};
 
 let t = [0.0, 1.0, 2.0, 3.0];
 let y = [1.0, 3.1, 4.9, 7.0];
-// Model: y = a * t + b. The residual is the model minus the measurement.
+// Model: y = a * t + b.
+// The residual is the model minus the measurement.
 let residual = |p: &[f64], r: &mut [f64]| {
     for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
         *ri = p[0] * ti + p[1] - yi;
@@ -521,7 +567,9 @@ let jacobian = |_: &[f64], j: &mut [f64]| {
 let options = Options::<f64>::default();
 let mut p = [0.0, 0.0];
 let mut work = vec![0.0; lm_work_len(4, 2)];
-let fit = levenberg_marquardt(residual, jacobian, &mut p, 4, &options, &mut work)?;
+let fit = levenberg_marquardt(
+    residual, jacobian, &mut p, 4, &options, &mut work,
+)?;
 println!("a = {:.4}, b = {:.4}, cost = {:.4}", p[0], p[1], fit.value);
 Ok::<(), Error<f64>>(())
 ```
@@ -540,18 +588,22 @@ a = 1.9800, b = 1.0300, cost = 0.0090
 - **Call:**
 
 ```rust
-pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(residual: R, x: &mut [T], m: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(
+    residual: R,
+    x: &mut [T],
+    m: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `residual` | `FnMut(&[T], &mut [T])` | residual unit | Writes the `m` residuals for the given parameters | Must give finite values at the start. |
-| `x` | `&mut [T]` | one unit for each parameter | On input: the start point. On output: the best point. | Not empty. All values finite. |
-| `m` | `usize` | count | Number of residuals | At least the number of parameters. |
-| `options` | `&Options<T>` | none | Tolerances and limits of the search | Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`. |
-| `work` | `&mut [T]` | none | Spare numbers that you own | At least `lm_work_len(m, n)` elements. |
+- `residual`: type `FnMut(&[T], &mut [T])`; unit residual unit; meaning Writes the `m` residuals for the given parameters; limits Must give finite values at the start.
+- `x`: type `&mut [T]`; unit one unit for each parameter; meaning On input: the start point. On output: the best point; limits Not empty. All values finite.
+- `m`: type `usize`; unit count; meaning Number of residuals; limits At least the number of parameters.
+- `options`: type `&Options<T>`; unit none; meaning Tolerances and limits of the search; limits Finite, nonnegative tolerances. Positive `max_iter` and `max_evals`.
+- `work`: type `&mut [T]`; unit none; meaning Spare numbers that you own; limits At least `lm_work_len(m, n)` elements.
 
 - **Result:** `Minimum<T>`: the cost `sum(r²)/2` and the counts. The best parameters are in `x`. The fields are the same as for `nelder_mead`. The calls of `residual` made for the Jacobian count as evaluations.
 
@@ -564,11 +616,14 @@ pub fn levenberg_marquardt_fd<T: Float, R: FnMut(&[T], &mut [T])>(residual: R, x
 - **Example:**
 
 ```rust
-use ricemath_optim_small::{Error, Options, levenberg_marquardt_fd, lm_work_len};
+use ricemath_optim_small::{
+    Error, Options, levenberg_marquardt_fd, lm_work_len,
+};
 
 let t = [0.0, 1.0, 2.0, 3.0];
 let y = [1.0, 3.1, 4.9, 7.0];
-// Model: y = a * t + b. The residual is the model minus the measurement.
+// Model: y = a * t + b.
+// The residual is the model minus the measurement.
 let residual = |p: &[f64], r: &mut [f64]| {
     for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
         *ri = p[0] * ti + p[1] - yi;
@@ -577,7 +632,8 @@ let residual = |p: &[f64], r: &mut [f64]| {
 let options = Options::<f64>::default();
 let mut p = [0.0, 0.0];
 let mut work = vec![0.0; lm_work_len(4, 2)];
-let fit = levenberg_marquardt_fd(residual, &mut p, 4, &options, &mut work)?;
+let fit =
+    levenberg_marquardt_fd(residual, &mut p, 4, &options, &mut work)?;
 println!("a = {:.4}, b = {:.4}, cost = {:.4}", p[0], p[1], fit.value);
 Ok::<(), Error<f64>>(())
 ```
@@ -601,10 +657,8 @@ pub fn lm_work_len(m: usize, n: usize) -> usize
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `m` | `usize` | count | Number of residuals | None. The function does not check it. |
-| `n` | `usize` | count | Number of parameters | None. The function does not check it. |
+- `m`: type `usize`; unit count; meaning Number of residuals; limits None. The function does not check it.
+- `n`: type `usize`; unit count; meaning Number of parameters; limits None. The function does not check it.
 
 - **Result:** `usize`: the number of elements of `work` that both fitting functions need (count).
 
@@ -617,7 +671,10 @@ pub fn lm_work_len(m: usize, n: usize) -> usize
 ```rust
 use ricemath_optim_small::lm_work_len;
 
-println!("work length for 4 residuals and 2 parameters = {}", lm_work_len(4, 2));
+println!(
+    "work length for 4 residuals and 2 parameters = {}",
+    lm_work_len(4, 2)
+);
 ```
 
 Result:
@@ -634,19 +691,24 @@ work length for 4 residuals and 2 parameters = 30
 - **Call:**
 
 ```rust
-pub fn covariance<T: Float>(jac: &[T], m: usize, n: usize, cost: T, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+pub fn covariance<T: Float>(
+    jac: &[T],
+    m: usize,
+    n: usize,
+    cost: T,
+    cov: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `jac` | `&[T]` | residual unit per parameter unit | Final Jacobian, row-major, `m × n` | At least `m * n` finite elements. |
-| `m` | `usize` | count | Number of residuals | Greater than `n`. |
-| `n` | `usize` | count | Number of parameters | At least 1. |
-| `cost` | `T` | residual unit squared | Final cost `sum(r²)/2` | Finite and not negative. |
-| `cov` | `&mut [T]` | parameter unit times parameter unit | Output, row-major `n × n` | At least `n * n` elements. |
-| `work` | `&mut [T]` | none | Spare numbers that you own | At least `n * n + n` elements. |
+- `jac`: type `&[T]`; unit residual unit per parameter unit; meaning Final Jacobian, row-major, `m × n`; limits At least `m * n` finite elements.
+- `m`: type `usize`; unit count; meaning Number of residuals; limits Greater than `n`.
+- `n`: type `usize`; unit count; meaning Number of parameters; limits At least 1.
+- `cost`: type `T`; unit residual unit squared; meaning Final cost `sum(r²)/2`; limits Finite and not negative.
+- `cov`: type `&mut [T]`; unit parameter unit times parameter unit; meaning Output, row-major `n × n`; limits At least `n * n` elements.
+- `work`: type `&mut [T]`; unit none; meaning Spare numbers that you own; limits At least `n * n + n` elements.
 
 - **Result:** `()`. The function writes the covariance matrix in `cov`. Entry `(i, j)` has the unit of parameter `i` times the unit of parameter `j`.
 
@@ -660,13 +722,17 @@ pub fn covariance<T: Float>(jac: &[T], m: usize, n: usize, cost: T, cov: &mut [T
 ```rust
 use ricemath_optim_small::{Error, covariance};
 
-// Jacobian of the line fit above: one row (t, 1) for each of the four measurements.
+// Jacobian of the line fit above:
+// one row (t, 1) for each of the four measurements.
 let jacobian = [0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0];
 let cost = 0.009;
 let mut cov = [0.0; 4];
 let mut work = [0.0; 6];
 covariance(&jacobian, 4, 2, cost, &mut cov, &mut work)?;
-println!("var(a) = {:.5}, var(b) = {:.5}, cov(a, b) = {:.5}", cov[0], cov[3], cov[1]);
+println!(
+    "var(a) = {:.5}, var(b) = {:.5}, cov(a, b) = {:.5}",
+    cov[0], cov[3], cov[1]
+);
 Ok::<(), Error<f64>>(())
 ```
 
@@ -684,16 +750,18 @@ var(a) = 0.00180, var(b) = 0.00630, cov(a, b) = -0.00270
 - **Call:**
 
 ```rust
-pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], g: &mut [T]) -> Result<u32, Error<T>>
+pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    x: &mut [T],
+    g: &mut [T],
+) -> Result<u32, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(&[T]) -> T` | `x` unit to objective unit | The objective function | Must give finite values near `x`. |
-| `x` | `&mut [T]` | one unit for each parameter | The point. The function restores it. | Not empty. All values finite. |
-| `g` | `&mut [T]` | objective unit per parameter unit | Output: the gradient | At least `x.len()` elements. |
+- `f`: type `FnMut(&[T]) -> T`; unit `x` unit to objective unit; meaning The objective function; limits Must give finite values near `x`.
+- `x`: type `&mut [T]`; unit one unit for each parameter; meaning The point. The function restores it; limits Not empty. All values finite.
+- `g`: type `&mut [T]`; unit objective unit per parameter unit; meaning Output: the gradient; limits At least `x.len()` elements.
 
 - **Result:** `u32`: the number of calls of `f` (count), `2n`. The gradient is in `g`.
 
@@ -709,8 +777,12 @@ use ricemath_optim_small::{Error, gradient_fd};
 
 let mut x = [2.0, 1.0];
 let mut g = [0.0; 2];
-let evaluations = gradient_fd(|v: &[f64]| v[0] * v[0] + 3.0 * v[1], &mut x, &mut g)?;
-println!("g = [{:.5}, {:.5}], evaluations = {}", g[0], g[1], evaluations);
+let evaluations =
+    gradient_fd(|v: &[f64]| v[0] * v[0] + 3.0 * v[1], &mut x, &mut g)?;
+println!(
+    "g = [{:.5}, {:.5}], evaluations = {}",
+    g[0], g[1], evaluations
+);
 Ok::<(), Error<f64>>(())
 ```
 
@@ -728,18 +800,22 @@ g = [4.00000, 3.00000], evaluations = 4
 - **Call:**
 
 ```rust
-pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(f: F, x: &mut [T], r0: &[T], jac: &mut [T], work: &mut [T]) -> Result<u32, Error<T>>
+pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
+    f: F,
+    x: &mut [T],
+    r0: &[T],
+    jac: &mut [T],
+    work: &mut [T],
+) -> Result<u32, Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(&[T], &mut [T])` | residual unit | Writes the residuals for the given point | Must give finite values near `x`. |
-| `x` | `&mut [T]` | one unit for each parameter | The point. The function restores it. | Not empty. All values finite. |
-| `r0` | `&[T]` | residual unit | The residuals at `x`; `m = r0.len()` | Finite. |
-| `jac` | `&mut [T]` | residual unit per parameter unit | Output: row-major `m × n` Jacobian | At least `m * n` elements. |
-| `work` | `&mut [T]` | residual unit | Spare numbers that you own | At least `m` elements. |
+- `f`: type `FnMut(&[T], &mut [T])`; unit residual unit; meaning Writes the residuals for the given point; limits Must give finite values near `x`.
+- `x`: type `&mut [T]`; unit one unit for each parameter; meaning The point. The function restores it; limits Not empty. All values finite.
+- `r0`: type `&[T]`; unit residual unit; meaning The residuals at `x`; `m = r0.len()`; limits Finite.
+- `jac`: type `&mut [T]`; unit residual unit per parameter unit; meaning Output: row-major `m × n` Jacobian; limits At least `m * n` elements.
+- `work`: type `&mut [T]`; unit residual unit; meaning Spare numbers that you own; limits At least `m` elements.
 
 - **Result:** `u32`: the number of calls of `f` (count), `n`. The Jacobian is in `jac`.
 
@@ -753,14 +829,20 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(f: F, x: &mut [T], r0: &[
 ```rust
 use ricemath_optim_small::{Error, jacobian_fd};
 
-let residual = |v: &[f64], r: &mut [f64]| r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
+let residual = |v: &[f64], r: &mut [f64]| {
+    r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
+};
 let mut x = [2.0, 1.0];
 let mut r0 = [0.0; 2];
 residual(&x, &mut r0);
 let mut jac = [0.0; 4];
 let mut work = [0.0; 2];
-let evaluations = jacobian_fd(residual, &mut x, &r0, &mut jac, &mut work)?;
-println!("J = [{:.4}, {:.4}, {:.4}, {:.4}], evaluations = {}", jac[0], jac[1], jac[2], jac[3], evaluations);
+let evaluations =
+    jacobian_fd(residual, &mut x, &r0, &mut jac, &mut work)?;
+println!(
+    "J = [{:.4}, {:.4}, {:.4}, {:.4}], evaluations = {}",
+    jac[0], jac[1], jac[2], jac[3], evaluations
+);
 Ok::<(), Error<f64>>(())
 ```
 
@@ -778,15 +860,16 @@ J = [1.0000, 2.0000, 1.0000, -1.0000], evaluations = 2
 - **Call:**
 
 ```rust
-pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>>
+pub fn cholesky_factor<T: Float>(
+    a: &mut [T],
+    n: usize,
+) -> Result<(), Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&mut [T]` | caller unit | Symmetric matrix, row-major. On output: the lower factor `L`. | At least `n * n` elements. Positive definite. |
-| `n` | `usize` | count | Order of the matrix | At least 1. |
+- `a`: type `&mut [T]`; unit caller unit; meaning Symmetric matrix, row-major. On output: the lower factor `L`; limits At least `n * n` elements. Positive definite.
+- `n`: type `usize`; unit count; meaning Order of the matrix; limits At least 1.
 
 - **Result:** `()`. The function overwrites the lower triangle of `a` with `L`, where `A = LLᵀ`. The unit of `L` is the square root of the unit of `A`.
 
@@ -820,16 +903,18 @@ L = [2.00000, -, 1.00000, 1.41421]
 - **Call:**
 
 ```rust
-pub fn cholesky_solve<T: Float>(l: &[T], n: usize, b: &mut [T]) -> Result<(), Error<T>>
+pub fn cholesky_solve<T: Float>(
+    l: &[T],
+    n: usize,
+    b: &mut [T],
+) -> Result<(), Error<T>>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `l` | `&[T]` | square root of the unit of `A` | Lower factor from `cholesky_factor` | At least `n * n` elements. Valid pivots. |
-| `n` | `usize` | count | Order of the matrix | At least 1. |
-| `b` | `&mut [T]` | unit of the right-hand side | On input: the right-hand side. On output: the solution `x`. | At least `n` elements. |
+- `l`: type `&[T]`; unit square root of the unit of `A`; meaning Lower factor from `cholesky_factor`; limits At least `n * n` elements. Valid pivots.
+- `n`: type `usize`; unit count; meaning Order of the matrix; limits At least 1.
+- `b`: type `&mut [T]`; unit unit of the right-hand side; meaning On input: the right-hand side. On output: the solution `x`; limits At least `n` elements.
 
 - **Result:** `()`. The function replaces `b` with the solution of `LLᵀx = b`.
 
@@ -864,12 +949,10 @@ x = [1.00000, 1.00000]
 Each function that can fail returns `Result<_, Error<T>>`. `Error<T>` is non-exhaustive. Add a fallback arm when you match it.
 The length helpers return `usize` and check nothing.
 
-| Error | Cause | What to correct |
-|---|---|---|
-| `InvalidInput { name, reason }` | An argument is not valid. The `name` field says which one. | Change that argument. |
-| `NonFiniteValue { evaluations }` | Your function gave NaN or infinity where a finite value is needed. | Change the start point or fix your function. |
-| `IterationLimit { x, value, iterations, evaluations }` | The search hit a limit before it met a tolerance. The error holds the best value. Scalar methods also give the best point. Slice methods leave the best point in `x`, and the `x` field is NaN. | Raise the limit, relax the tolerance or change the start. |
-| `NotPositiveDefinite { column }` | A pivot of the Cholesky factorization is not positive. | Check that the matrix is symmetric and positive definite. |
+- `InvalidInput { name, reason }`: cause An argument is not valid. The `name` field says which one; to correct: Change that argument.
+- `NonFiniteValue { evaluations }`: cause Your function gave NaN or infinity where a finite value is needed; to correct: Change the start point or fix your function.
+- `IterationLimit { x, value, iterations, evaluations }`: cause The search hit a limit before it met a tolerance. The error holds the best value. Scalar methods also give the best point. Slice methods leave the best point in `x`, and the `x` field is NaN; to correct: Raise the limit, relax the tolerance or change the start.
+- `NotPositiveDefinite { column }`: cause A pivot of the Cholesky factorization is not positive; to correct: Check that the matrix is symmetric and positive definite.
 
 Minimizers treat a non-finite trial value as positive infinity. The finite-difference functions reject it.
 The functions check the inputs before they calculate.
