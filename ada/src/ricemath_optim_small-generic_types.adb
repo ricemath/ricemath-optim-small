@@ -12,24 +12,15 @@ is
 
    package FIO is new Ada.Text_IO.Float_IO (Real);
 
-   function Trim (N : Count) return String;
-   function Trim (N : Count) return String is
-   begin
-      return Ada.Strings.Fixed.Trim (Count'Image (N), Ada.Strings.Left);
-   end Trim;
+   function Trim (N : Count) return String
+   is (Ada.Strings.Fixed.Trim (Count'Image (N), Ada.Strings.Left));
 
-   function Invalid (Name, Reason : String) return Error_Type is
-   begin
-      return
-        (Kind   => Invalid_Input,
-         Name   => Texts.To_Bounded_String (Name),
-         Reason => Texts.To_Bounded_String (Reason));
-   end Invalid;
+   function Invalid (Name, Reason : String) return Error_Type
+   is (Kind   => Invalid_Input,
+       Name   => Texts.To_Bounded_String (Name),
+       Reason => Texts.To_Bounded_String (Reason));
 
    --  Digits and exponent of V (V > 0) with P significant digits.
-   procedure Split
-     (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer);
-
    procedure Split
      (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer)
    is
@@ -48,7 +39,6 @@ is
       Exp10 := Integer'Value (Buf (E + 1 .. Buf'Last));
    end Split;
 
-   function Plain (D : String; E : Integer) return String;
    --  Plain decimal text of 0.d1d2... * 10**(E + 1), no exponent.
 
    function Plain (D : String; E : Integer) return String is
@@ -146,17 +136,13 @@ is
       end case;
    end Message;
 
-   function Default_Options return Options_Type is
-      Root_Eps : constant Real := Fns.Sqrt (Eps);
-   begin
-      return
-        (Xtol_Abs  => Root_Eps,
-         Xtol_Rel  => Root_Eps,
-         Ftol_Abs  => Eps,
-         Ftol_Rel  => Eps,
-         Gtol      => 0.0,
-         Max_Iter  => Default_Max_Iter,
-         Max_Evals => Default_Max_Evals);
-   end Default_Options;
-
+   Root_Eps : constant Real := Fns.Sqrt (Eps);
+   function Default_Options return Options_Type
+   is (Xtol_Abs  => Root_Eps,
+       Xtol_Rel  => Root_Eps,
+       Ftol_Abs  => Eps,
+       Ftol_Rel  => Eps,
+       Gtol      => 0.0,
+       Max_Iter  => Default_Max_Iter,
+       Max_Evals => Default_Max_Evals);
 end Ricemath_Optim_Small.Generic_Types;

@@ -88,7 +88,7 @@ procedure Run_Tests is
       Assert (Found, "no version line in Cargo.toml");
    end Check_Version;
 
-   S        : AUnit.Test_Suites.Test_Suite;
+   S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
    Reporter : AUnit.Reporter.Text.Text_Reporter;
