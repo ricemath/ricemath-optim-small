@@ -501,11 +501,14 @@ mod readme_examples {
         use ricemath_optim_small::{Error, Options, brent_min};
 
         fn main() {
-            // Both endpoints are the same. The call gives an error and does not panic.
+            // Both endpoints are the same.
+            // The call gives an error and does not panic.
             let options = Options::<f64>::default();
             match brent_min(|x: f64| x * x, 1.0, 1.0, &options) {
                 Ok(minimum) => println!("x = {}", minimum.x),
-                Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+                Err(Error::InvalidInput { name, reason }) => {
+                    println!("bad input {name}: {reason}")
+                }
                 Err(error) => println!("error: {error}"),
             }
         }
@@ -601,7 +604,8 @@ mod readme_examples {
 
         let t = [0.0, 1.0, 2.0, 3.0];
         let y = [1.0, 3.1, 4.9, 7.0];
-        // Model: y = a * t + b. The residual is the model minus the measurement.
+        // Model: y = a * t + b.
+        // The residual is the model minus the measurement.
         let residual = |p: &[f64], r: &mut [f64]| {
             for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
                 *ri = p[0] * ti + p[1] - yi;
@@ -626,7 +630,8 @@ mod readme_examples {
 
         let t = [0.0, 1.0, 2.0, 3.0];
         let y = [1.0, 3.1, 4.9, 7.0];
-        // Model: y = a * t + b. The residual is the model minus the measurement.
+        // Model: y = a * t + b.
+        // The residual is the model minus the measurement.
         let residual = |p: &[f64], r: &mut [f64]| {
             for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
                 *ri = p[0] * ti + p[1] - yi;
@@ -652,7 +657,8 @@ mod readme_examples {
     example!(covariance, {
         use ricemath_optim_small::{Error, covariance};
 
-        // Jacobian of the line fit above: one row (t, 1) for each of the four measurements.
+        // Jacobian of the line fit above:
+        // one row (t, 1) for each of the four measurements.
         let jacobian = [0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0];
         let cost = 0.009;
         let mut cov = [0.0; 4];
