@@ -40,6 +40,10 @@ package body Check_Helpers is
         Assert
           (F.Is_Nan (F.From_F64 (Number ("NaN")))
              and Number ("-inf") = -Long_Float (F.Infinity));
+      pragma Assert (F.Absolute (-2.5) = 2.5);
+      pragma
+        Assert
+          (Field (Parse_Row (String'[1 .. 18 => ASCII.HT], 43), Func) = "");
       pragma Assert (F.Exp (-F.Infinity) = 0.0);
       pragma Assert (not F.Is_Finite (F.Exp (F.Infinity)));
       pragma Assert (F.Is_Nan (F.Exp (F.NaN)));
@@ -62,8 +66,9 @@ package body Check_Helpers is
          end if;
       end loop;
       declare
-         Bad : constant Row := Parse_Row ("bad", 42);
+         Bad : Row;
       begin
+         Bad := Parse_Row ("bad", 42);
          pragma Assert (Bad.Line = 0);
       exception
          when E : Fixture_Error =>
