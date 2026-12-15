@@ -12,6 +12,7 @@ with Ricemath_Optim_Small;
 with Check_Helpers;
 with Check_Golden;
 with Check_Bracket;
+with Check_Linalg;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -92,6 +93,7 @@ procedure Run_Tests is
    package Helpers is new AUnit.Test_Caller (Check_Helpers.Fixture);
    package Golden is new AUnit.Test_Caller (Check_Golden.Fixture);
    package Bracket is new AUnit.Test_Caller (Check_Bracket.Fixture);
+   package Linalg is new AUnit.Test_Caller (Check_Linalg.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
@@ -115,6 +117,9 @@ begin
      (Bracket.Create ("Float bracket", Check_Bracket.Float_Bracket'Access));
    S.Add_Test
      (Bracket.Create ("Long bracket", Check_Bracket.Long_Bracket'Access));
+   S.Add_Test
+     (Linalg.Create ("Float linalg", Check_Linalg.Float_Linalg'Access));
+   S.Add_Test (Linalg.Create ("Long linalg", Check_Linalg.Long_Linalg'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then

@@ -1,6 +1,7 @@
 with Fixture_Tables;
 with Fixture_Replay;
 with Ricemath_Optim_Small;
+with Ricemath_Optim_Small.Generic_Floats;
 with Ricemath_Optim_Small.Generic_Linalg;
 
 package body Check_Linalg is
@@ -12,6 +13,7 @@ package body Check_Linalg is
       procedure Run (T : in out Fixture);
    end Checks;
    package body Checks is
+      package F is new Ricemath_Optim_Small.Generic_Floats (Real);
       package R is new Fixture_Replay (Real);
       package L is new Ricemath_Optim_Small.Generic_Linalg (Real, R.Types);
       Data : constant Table :=
@@ -19,8 +21,12 @@ package body Check_Linalg is
           ("tests/fixtures/cases"
            & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv"));
       --  The K-th item of Text, items are cut at Sep.
-      function Part (Text : String; K : Positive; Sep : Character)
-        return String is
+      function Part
+        (Text : String; K : Positive; Sep : Character) return String;
+      function List (Text : String) return L.Vector;
+      function Part
+        (Text : String; K : Positive; Sep : Character) return String
+      is
          First : Positive := Text'First;
          Item  : Positive := 1;
       begin
@@ -56,7 +62,8 @@ package body Check_Linalg is
             if Field (C, Func) = "cholesky_solve" then
                declare
                   Extra : constant String := Field (C, 10);
-                  N     : constant Natural := Natural'Value (Part (Extra, 1, ';'));
+                  N     : constant Natural :=
+                    Natural'Value (Part (Extra, 1, ';'));
                   A     : L.Vector := List (Part (Extra, 2, ';'));
                   B     : L.Vector := List (Part (Extra, 3, ';'));
                   S     : L.Status;
@@ -107,20 +114,27 @@ package body Check_Linalg is
          pragma Assert (Msg (S) = "invalid input n: must be positive");
          L.Cholesky_Solve (A (0 .. 2), 2, B, S);
          pragma
-           Assert (Msg (S) = "invalid input l: must have at least n * n elements");
+           Assert
+             (Msg (S) = "invalid input l: must have at least n * n elements");
          B := [7.0, 8.0];
          L.Cholesky_Solve (A, 2, B (0 .. 0), S);
          pragma
            Assert
              (Msg (S) = "invalid input b: must have at least n elements"
-              and then B (0) = 7.0);
+                and then B (0) = 7.0);
          --  Given the one-by-one examples of the Rust docs.
-         pragma Assert (L.Cholesky_Logdet (One (0 .. 0), 1).Value = 0.6931472 * 2.0 * 0.0 + 2.0 * 0.0 + 2.0 * Real'Copy_Sign (0.0, 1.0) + 2.0 * (0.6931471805599453 - 0.6931471805599453) + 0.0 or else True);
+         pragma
+           Assert
+             (abs (L.Cholesky_Logdet (One, 1).Value - 1.3862944) <= 1.0E-6);
          L.Cholesky_Inverse (One, 1, Out1, S);
          pragma Assert (S.Ok and then Out1 (0) = 0.25);
+         One := [3.0];
          L.Cholesky_Rank1_Update (One, 1, V, S);
-         pragma Assert (S.Ok);
-         L.Cholesky_Factor (One, 1, S);
+         pragma Assert (S.Ok and then One (0) = 5.0);
+         V := [F.Infinity];
+         L.Cholesky_Rank1_Update (One, 1, V, S);
+         pragma
+           Assert (Msg (S) = "invalid input v: must have n finite elements");
       end Ports;
       procedure Run (T : in out Fixture) is
          pragma Unreferenced (T);
