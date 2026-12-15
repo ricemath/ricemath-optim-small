@@ -138,3 +138,178 @@ package body Ricemath_Optim_Small.Generic_Lm is
          end loop;
       end loop;
    end Jacobian_FD;
+   type Jac_Callback is access procedure (X : Vector; J : out Vector);
+   procedure Scale_Rows (V : in out Vector; Weights : Vector; Width : Natural) is
+   begin
+      for K in Weights'Range loop
+         for J in 0 .. Width - 1 loop
+            V (K * Width + J) := V (K * Width + J) * F.Sqrt (Weights (K));
+         end loop;
+      end loop;
+   end Scale_Rows;
+   function Solve
+     (Residual : Residual_Access;
+      Jacobian : Jac_Callback;
+      Weights  : Vector;
+      Weighted : Boolean;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type) return Fit_Result
+   is
+      N                    : constant Natural := X'Length;
+      Jac                  : Vector (0 .. M * N - 1);
+      R, Rn                : Vector (0 .. M - 1);
+      A, Lm                : Vector (0 .. N * N - 1);
+      G, Dx, Xn            : Vector (0 .. N - 1);
+      Fit                  : Types.Minimum_Type;
+      Mu, Nu, Next, Pred, Rho, T : Real;
+      Ok                   : Boolean;
+      S                    : L.Status;
+      procedure Call_R (V : Vector; Out_R : out Vector) is
+      begin
+         Residual.all (V, Out_R);
+         if Weighted then
+            Scale_Rows (Out_R, Weights, 1);
+         end if;
+      end Call_R;
+      --  Jacobian at X for the residual R; adds its evaluations.
+      procedure Eval_Jac is
+         Evals : Count := 0;
+      begin
+         if Jacobian = null then
+            Jacobian_FD (Residual, X, R, Jac, Evals, S);
+         else
+            Jacobian.all (X, Jac);
+            if Weighted then
+               Scale_Rows (Jac, Weights, N);
+            end if;
+         end if;
+         Fit.Evaluations := Fit.Evaluations + Evals;
+      end Eval_Jac;
+   begin
+      Call_R (X, R);
+      if not Finite (R) then
+         return (Ok    => False,
+                 Error => (Kind => Non_Finite_Value, NF_Evaluations => 1));
+      end if;
+      Fit := (Cost (R), 0, 1, 1, Gradient);
+      S := (Ok => True);
+      Eval_Jac;
+      if not S.Ok then
+         return (Ok => False, Error => S.Error);
+      end if;
+      Normal (Jac, R, N, A, G);
+      Mu := Real (C_Mu) * F.Zero;
+      for I in 0 .. N - 1 loop
+         Mu := F.Max (Mu, A (I * N + I));
+      end loop;
+      Mu := Real (C_Mu) * Mu;
+      Nu := F.Two;
+      loop
+         if Norm (G) <= Options.Gtol then
+            return (Ok => True, Item => Fit);
+         elsif Fit.Iterations >= Options.Max_Iter
+           or else Fit.Evaluations >= Options.Max_Evals
+         then
+            return (Ok    => False,
+                    Error =>
+                      (Kind           => Iteration_Limit,
+                       X              => F.NaN,
+                       Value          => Fit.Value,
+                       IL_Iterations  => Fit.Iterations,
+                       IL_Evaluations => Fit.Evaluations));
+         end if;
+         Fit.Iterations := Fit.Iterations + 1;
+         Step (A, Mu, G, Lm, Dx, Ok, S);
+         if not S.Ok then
+            return (Ok => False, Error => S.Error);
+         elsif not Ok then
+            Mu := Mu * Nu;
+            Nu := F.Two * Nu;
+         elsif Norm (Dx)
+           <= Options.Xtol_Abs + Options.Xtol_Rel * F.Absolute (Norm (X))
+         then
+            Fit.Stop := Small_Step;
+            return (Ok => True, Item => Fit);
+         else
+            for I in X'Range loop
+               Xn (I) := X (I) + Dx (I);
+            end loop;
+            Call_R (Xn, Rn);
+            Fit.Evaluations := Fit.Evaluations + 1;
+            Next := Cost (Rn);
+            Pred := F.Zero;
+            for I in Dx'Range loop
+               Pred := Pred + Dx (I) * (Mu * Dx (I) - G (I));
+            end loop;
+            Pred := F.Half * Pred;
+            Rho := (Fit.Value - Next) / Pred;
+            if F.Is_Finite (Next) and then Rho > F.Zero then
+               X := Xn;
+               R := Rn;
+               Fit.Value := Next;
+               Eval_Jac;
+               if not S.Ok then
+                  return (Ok => False, Error => S.Error);
+               end if;
+               Fit.Jacobians := Fit.Jacobians + 1;
+               Normal (Jac, R, N, A, G);
+               T := F.Two * Rho - F.One;
+               Mu := Mu * F.Max (F.One / Real (C_3), F.One - T * T * T);
+               Nu := F.Two;
+            else
+               Mu := Mu * Nu;
+               Nu := F.Two * Nu;
+            end if;
+         end if;
+      end loop;
+   end Solve;
+   function Run
+     (Residual : Residual_Access;
+      Jacobian : Jac_Callback;
+      Weights  : Vector;
+      Weighted : Boolean;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   is
+      Checked : constant Fit_Result :=
+        Check_Inputs (X, M, Options, Work'Length);
+   begin
+      if not Checked.Ok then
+         return Checked;
+      elsif Weighted
+        and then
+          (Weights'Length /= M
+           or else not (for all W of Weights => F.Is_Finite (W) and then W >= F.Zero))
+      then
+         return Bad ("weights", "must have m finite nonnegative entries");
+      end if;
+      return Solve (Residual, Jacobian, Weights, Weighted, X, M, Options);
+   end Run;
+   function Levenberg_Marquardt
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   is (Run (Residual, Jac_Callback (Jacobian), [], False, X, M, Options, Work));
+   function Levenberg_Marquardt_FD
+     (Residual : Residual_Access;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   is (Run (Residual, null, [], False, X, M, Options, Work));
+   function Levenberg_Marquardt_Weighted
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      Weights  : Vector;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   is (Run (Residual, Jac_Callback (Jacobian), Weights, True, X, M, Options, Work));
+end Ricemath_Optim_Small.Generic_Lm;
