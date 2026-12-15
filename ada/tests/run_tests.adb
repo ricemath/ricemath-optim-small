@@ -9,6 +9,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with Ricemath_Optim_Small;
+with Check_Helpers;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -86,6 +87,7 @@ procedure Run_Tests is
       Ada.Text_IO.Close (File);
       Assert (Found, "no version line in Cargo.toml");
    end Check_Version;
+   package Helpers is new AUnit.Test_Caller (Check_Helpers.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
@@ -98,6 +100,10 @@ begin
      (Caller.Create ("Long_Float errors and defaults", Check_Long'Access));
    S.Add_Test
      (Caller.Create ("Version equals Cargo.toml", Check_Version'Access));
+   S.Add_Test (Helpers.Create ("Fixture reader", Check_Helpers.Reader'Access));
+   S.Add_Test (Helpers.Create ("Float helpers", Check_Helpers.Float_Helpers'Access));
+   S.Add_Test (Helpers.Create ("Long helpers", Check_Helpers.Long_Helpers'Access));
+   S.Add_Test (Helpers.Create ("Replay guards", Check_Helpers.Replay_Guards'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then
