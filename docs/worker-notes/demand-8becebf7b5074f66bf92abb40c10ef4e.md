@@ -18,3 +18,4 @@ Python binding clippy, unit test, and release build passed. Python package tests
 Python package tests passed (239 passed, 3 skipped), and the installed wheel passed all 18 replay tests. Perl syntax and lint checks passed; Perl tests are running.
 Perl passed all 610 repository tests and standalone tarball tests. MATLAB generated-file and lint checks passed; Octave gateway build and tests are next.
 MATLAB/Octave tests and fixture replay passed, followed by all 20 Excel tests and the add-in build. Full gate has reached XLL cross-build checks.
+XLL cross build and lint checks passed; Wine could not create its server directory under read-only /run/user/1000. Rerunning with XDG_RUNTIME_DIR under target/, retaining writable Go and npm caches.
