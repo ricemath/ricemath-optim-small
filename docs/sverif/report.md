@@ -6,7 +6,7 @@ Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 
 | D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9 | yes | 17 implemented specs; typed f32/f64 calls in tests/sverif.rs and module replay tests; shared types in src/lib.rs and lm::Loss. |
 | D1.10 | yes | Recheck 2: external_crate_cannot_implement_float passes (the implementing crate fails to compile, the control crate compiles); typed f32/f64 calls in tests/sverif.rs. |
 | D1.11 | yes | check_specs: 17 specs (17 implemented), 29 items, all consistent; rg -n todo!/unimplemented!/panic! src/ produced no matches. |
-| D1.12 | SKIPPED | F3, Recheck 2: no pinned upstream documentation is listed in PROVENANCE.md; no name-by-name crosswalk was made. |
+| D1.12 | DONE | F3: crosswalk of the SciPy 1.18.0 `scipy.optimize` names, see "Upstream name crosswalk (F3, D1.12; 2026-12-15)" below. |
 | D1.13 | yes | PLAN.md scope adjustments 1, 2, 5 and Later enumerate exclusions; no excluded algorithm claimed implemented. |
 | D1.14 | yes | Recheck 2: closed by the D1.14 deferral correction below (PLAN.md Later). |
 | D1.15 | yes | tests/sverif.rs fresh_oracle_both_types independently checks all four workspace formulas at n=2,4,5; covariance uses n*n+n scratch. |
@@ -186,3 +186,87 @@ checkout. `NEEDS_INPUT.json` requests that page for the next run. No public-name
 inventory or classification is inferred from memory. The documentation licence
 check, dedicated provenance row and name-by-name crosswalk remain pending receipt
 of the source; no upstream source code is requested.
+
+## Upstream name crosswalk (F3, D1.12; 2026-12-15)
+
+Source: SciPy 1.18.0 `scipy.optimize` reference page (pinned copy `docs/sources/scipy-1.18.0-optimize.html`, sha256 `7d60e82eb4a25a289e33dd36c53e873a692bb04694161209f43c702d55832bc0`, documentation only, row in PROVENANCE.md). The owner pinned 1.18.0 because docs.scipy.org has no 1.18.1 pages; a patch release does not change public names. The names are the `scipy.optimize.<name>` links of that page, listed by a script that reads only link targets. No code was read.
+
+Classes: **counterpart** (a public item of this crate does the job), **stated exclusion** (the area is not in the "Scope of release 0.1" list of PLAN.md, which lists only bounded 1-D minimization, derivative-free minimization, Levenberg-Marquardt, the covariance and the helpers), **uncovered** (the area is in scope, but no item of this crate matches).
+
+Totals: 71 names: 11 counterpart, 38 stated exclusion, 22 uncovered. D1.12 changes from SKIPPED to DONE (every name has one class). The match is by purpose, from the name and the page text; it is not a check of equal results.
+
+The four `scipy.optimize.elementwise` functions (`find_root`, `bracket_root`, `find_minimum`, `bracket_minimum`) are stated exclusions (vectorized forms, not in the scope list); `bracket_minimum` is close to `bracket_min` in purpose but has a different form, so it is not a counterpart. `cython_optimize` is a Cython module and a stated exclusion.
+
+| Name | Class | Note or counterpart |
+|---|---|---|
+| `BFGS` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `Bounds` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `BroydenFirst` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `HessianUpdateStrategy` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `InverseJacobian` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `KrylovJacobian` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `LbfgsInvHessProduct` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `LinearConstraint` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `NoConvergence` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `NonlinearConstraint` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `OptimizeResult` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `OptimizeWarning` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `RootResults` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `SR1` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `anderson` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `approx_fprime` | counterpart | gradient_fd |
+| `basinhopping` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `bisect` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `bracket` | counterpart | bracket_min |
+| `brent` | counterpart | brent_min |
+| `brenth` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `brentq` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `broyden1` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `broyden2` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `brute` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `check_grad` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `curve_fit` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `diagbroyden` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `differential_evolution` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `direct` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `dual_annealing` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `excitingmixing` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `fixed_point` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `fmin` | counterpart | nelder_mead |
+| `fmin_bfgs` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `fmin_cg` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `fmin_cobyla` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `fmin_l_bfgs_b` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `fmin_ncg` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `fmin_powell` | counterpart | powell |
+| `fmin_slsqp` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `fmin_tnc` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `fminbound` | counterpart | brent_min |
+| `fsolve` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `golden` | counterpart | golden |
+| `isotonic_regression` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `least_squares` | counterpart | levenberg_marquardt (method lm) |
+| `leastsq` | counterpart | levenberg_marquardt, levenberg_marquardt_fd |
+| `line_search` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `linear_sum_assignment` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `linearmixing` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `linprog` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `linprog_verbose_callback` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `lsq_linear` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `milp` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `minimize` | counterpart | nelder_mead, powell (methods Nelder-Mead, Powell) |
+| `minimize_scalar` | counterpart | brent_min, golden (methods bounded, brent, golden) |
+| `newton` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `newton_krylov` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `nnls` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `quadratic_assignment` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `ridder` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `root` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `root_scalar` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `rosen` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `rosen_der` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `rosen_hess` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `rosen_hess_prod` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `shgo` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+| `show_options` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
+| `toms748` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
