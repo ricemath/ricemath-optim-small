@@ -1645,3 +1645,111 @@ perl/t/21-dist.t source OK
 perl/t/lib/Replay.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.02s
+perl/t/00-dist.t .... ok
+perl/t/01-smoke.t ... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=7, Tests=537,  4 wallclock secs ( 0.11 usr  0.03 sys +  3.45 cusr  0.66 csys =  4.25 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball builds and tests outside the repository
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::OptimSmall
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-OptimSmall-v0.1.1
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-OptimSmall-v0.1.1', 'best');"
+mkdir Math-RiceMath-OptimSmall-v0.1.1
+mkdir Math-RiceMath-OptimSmall-v0.1.1/t
+mkdir Math-RiceMath-OptimSmall-v0.1.1/examples
+mkdir Math-RiceMath-OptimSmall-v0.1.1/t/lib
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib/Math
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/OptimSmall
+Generating META.yml
+Generating META.json
+rm -rf Math-RiceMath-OptimSmall-v0.1.1
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-OptimSmall-v0.1.1', 'best');"
+mkdir Math-RiceMath-OptimSmall-v0.1.1
+mkdir Math-RiceMath-OptimSmall-v0.1.1/t
+mkdir Math-RiceMath-OptimSmall-v0.1.1/t/lib
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib/Math
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath
+mkdir Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/OptimSmall
+mkdir Math-RiceMath-OptimSmall-v0.1.1/examples
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-OptimSmall-v0.1.1.tar Math-RiceMath-OptimSmall-v0.1.1
+Math-RiceMath-OptimSmall-v0.1.1/
+Math-RiceMath-OptimSmall-v0.1.1/META.json
+Math-RiceMath-OptimSmall-v0.1.1/META.yml
+Math-RiceMath-OptimSmall-v0.1.1/Makefile.PL
+Math-RiceMath-OptimSmall-v0.1.1/examples/
+Math-RiceMath-OptimSmall-v0.1.1/examples/example.pl
+Math-RiceMath-OptimSmall-v0.1.1/Changes
+Math-RiceMath-OptimSmall-v0.1.1/lib/
+Math-RiceMath-OptimSmall-v0.1.1/lib/Math/
+Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/
+Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/OptimSmall.pm
+Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/OptimSmall/
+Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/OptimSmall/Error.pm
+Math-RiceMath-OptimSmall-v0.1.1/lib/Math/RiceMath/OptimSmall/FFI.pm
+Math-RiceMath-OptimSmall-v0.1.1/MANIFEST
+Math-RiceMath-OptimSmall-v0.1.1/README.md
+Math-RiceMath-OptimSmall-v0.1.1/t/
+Math-RiceMath-OptimSmall-v0.1.1/t/03-part3.t
+Math-RiceMath-OptimSmall-v0.1.1/t/02-part2.t
+Math-RiceMath-OptimSmall-v0.1.1/t/10-replay.t
+Math-RiceMath-OptimSmall-v0.1.1/t/21-dist.t
+Math-RiceMath-OptimSmall-v0.1.1/t/20-docs.t
+Math-RiceMath-OptimSmall-v0.1.1/t/lib/
+Math-RiceMath-OptimSmall-v0.1.1/t/lib/Replay.pm
+Math-RiceMath-OptimSmall-v0.1.1/t/01-smoke.t
+Math-RiceMath-OptimSmall-v0.1.1/t/00-dist.t
+Math-RiceMath-OptimSmall-v0.1.1/.perlcriticrc
+Math-RiceMath-OptimSmall-v0.1.1/LICENSE
+Math-RiceMath-OptimSmall-v0.1.1/.perltidyrc
+rm -rf Math-RiceMath-OptimSmall-v0.1.1
+gzip --best Math-RiceMath-OptimSmall-v0.1.1.tar
+Created Math-RiceMath-OptimSmall-v0.1.1.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::OptimSmall
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/OptimSmall/FFI.pm blib/lib/Math/RiceMath/OptimSmall/FFI.pm
+cp lib/Math/RiceMath/OptimSmall.pm blib/lib/Math/RiceMath/OptimSmall.pm
+cp lib/Math/RiceMath/OptimSmall/Error.pm blib/lib/Math/RiceMath/OptimSmall/Error.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... ok
+t/03-part3.t ... ok
+t/10-replay.t .. skipped: repository checkout or RICEMATH_OPTIM_SMALL_RESULTS required
+t/20-docs.t .... skipped: repository checkout required
+t/21-dist.t .... skipped: repository checkout required
+All tests successful.
+Files=7, Tests=411,  2 wallclock secs ( 0.10 usr  0.02 sys +  1.65 cusr  0.23 csys =  2.00 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 33 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 33 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 33 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4482 warnings generated.
