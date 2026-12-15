@@ -11,6 +11,12 @@ with AUnit.Test_Suites;
 with Ricemath_Optim_Small;
 with Check_Helpers;
 with Check_Golden;
+with Check_Bracket;
+with Check_Linalg;
+with Check_Lm;
+with Check_Nelder_Mead;
+with Check_Powell;
+with Check_Doc;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -90,6 +96,12 @@ procedure Run_Tests is
    end Check_Version;
    package Helpers is new AUnit.Test_Caller (Check_Helpers.Fixture);
    package Golden is new AUnit.Test_Caller (Check_Golden.Fixture);
+   package Bracket is new AUnit.Test_Caller (Check_Bracket.Fixture);
+   package Linalg is new AUnit.Test_Caller (Check_Linalg.Fixture);
+   package Lm is new AUnit.Test_Caller (Check_Lm.Fixture);
+   package Nm is new AUnit.Test_Caller (Check_Nelder_Mead.Fixture);
+   package Pw is new AUnit.Test_Caller (Check_Powell.Fixture);
+   package Dc is new AUnit.Test_Caller (Check_Doc.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
@@ -109,6 +121,29 @@ begin
    S.Add_Test
      (Golden.Create ("Float golden", Check_Golden.Float_Golden'Access));
    S.Add_Test (Golden.Create ("Long golden", Check_Golden.Long_Golden'Access));
+   S.Add_Test
+     (Bracket.Create ("Float bracket", Check_Bracket.Float_Bracket'Access));
+   S.Add_Test
+     (Bracket.Create ("Long bracket", Check_Bracket.Long_Bracket'Access));
+   S.Add_Test
+     (Linalg.Create ("Float linalg", Check_Linalg.Float_Linalg'Access));
+   S.Add_Test (Linalg.Create ("Long linalg", Check_Linalg.Long_Linalg'Access));
+   S.Add_Test (Lm.Create ("Float lm", Check_Lm.Float_Lm'Access));
+   S.Add_Test (Lm.Create ("Long lm", Check_Lm.Long_Lm'Access));
+   S.Add_Test
+     (Nm.Create
+        ("Float nelder_mead", Check_Nelder_Mead.Float_Nelder_Mead'Access));
+   S.Add_Test
+     (Nm.Create
+        ("Long nelder_mead", Check_Nelder_Mead.Long_Nelder_Mead'Access));
+   S.Add_Test (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
+   S.Add_Test (Pw.Create ("Long powell", Check_Powell.Long_Powell'Access));
+   S.Add_Test
+     (Dc.Create
+        ("Example equals page", Check_Doc.Example_Matches_Page'Access));
+   S.Add_Test
+     (Dc.Create ("Functions in page", Check_Doc.Functions_In_Page'Access));
+   S.Add_Test (Dc.Create ("Alire fields", Check_Doc.Alire_Fields'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then
