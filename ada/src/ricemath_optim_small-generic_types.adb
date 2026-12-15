@@ -22,6 +22,8 @@ is
 
    --  Digits and exponent of V (V > 0) with P significant digits.
    procedure Split
+     (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer);
+   procedure Split
      (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer)
    is
       Buf : String (1 .. P + 12);
@@ -41,6 +43,7 @@ is
 
    --  Plain decimal text of 0.d1d2... * 10**(E + 1), no exponent.
 
+   function Plain (D : String; E : Integer) return String;
    function Plain (D : String; E : Integer) return String is
       N     : constant Integer := D'Length;
       Point : constant Integer := E + 1;
@@ -71,70 +74,44 @@ is
       end if;
       for P in 2 .. Last_Digit loop
          declare
-            D : String (1 .. P);
-            E : Integer;
+            D    : String (1 .. P);
+            E    : Integer;
+            Last : Positive := P;
          begin
             Split (abs V, P, D, E);
-            declare
-               Back : constant Real :=
-                 Real'Value
-                   (D (1)
-                    & "."
-                    & D (2 .. P)
-                    & "0E"
-                    & Ada.Strings.Fixed.Trim
-                        (Integer'Image (E), Ada.Strings.Left));
-            begin
-               if Back = abs V or else P = Last_Digit then
-                  declare
-                     Last : Positive := P;
-                  begin
-                     while Last > 1 and then D (Last) = '0' loop
-                        Last := Last - 1;
-                     end loop;
-                     return
-                       (if V < 0.0 then "-" else "")
-                       & Plain (D (1 .. Last), E);
-                  end;
-               end if;
-            end;
+            if Real'Value (Plain (D, E)) = abs V or else P = Last_Digit then
+               while Last > 1 and then D (Last) = '0' loop
+                  Last := Last - 1;
+               end loop;
+               return (if V < 0.0 then "-" else "") & Plain (D (1 .. Last), E);
+            end if;
          end;
       end loop;
       return "";
    end Image;
 
-   function Message (E : Error_Type) return String is
-   begin
-      case E.Kind is
+   function Message (E : Error_Type) return String
+   is (case E.Kind is
          when Invalid_Input         =>
-            return
-              "invalid input "
-              & Texts.To_String (E.Name)
-              & ": "
-              & Texts.To_String (E.Reason);
-
+           "invalid input "
+           & Texts.To_String (E.Name)
+           & ": "
+           & Texts.To_String (E.Reason),
          when Non_Finite_Value      =>
-            return
-              "non-finite function value at the start ("
-              & Trim (E.NF_Evaluations)
-              & " evaluations)";
-
+           "non-finite function value at the start ("
+           & Trim (E.NF_Evaluations)
+           & " evaluations)",
          when Iteration_Limit       =>
-            return
-              "limit reached after "
-              & Trim (E.IL_Iterations)
-              & " iterations and "
-              & Trim (E.IL_Evaluations)
-              & " evaluations, best value "
-              & Image (E.Value);
-
+           "limit reached after "
+           & Trim (E.IL_Iterations)
+           & " iterations and "
+           & Trim (E.IL_Evaluations)
+           & " evaluations, best value "
+           & Image (E.Value),
          when Not_Positive_Definite =>
-            return
-              "matrix not positive definite at column "
-              & Ada.Strings.Fixed.Trim
-                  (Natural'Image (E.Column), Ada.Strings.Left);
-      end case;
-   end Message;
+           "matrix not positive definite at column "
+           & Ada.Strings.Fixed.Trim
+               (Natural'Image (E.Column), Ada.Strings.Left));
 
    Root_Eps : constant Real := Fns.Sqrt (Eps);
    function Default_Options return Options_Type
