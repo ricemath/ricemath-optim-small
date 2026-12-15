@@ -44,16 +44,4 @@ package Ricemath_Optim_Small.Generic_Lm with SPARK_Mode => Off is
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
    with Pre => X'First = 0 and then Work'First = 0;
-   --  Formula: F = 1/2 sum w_k r_k^2; residuals and Jacobian rows are
-   --  scaled by sqrt (w_k). Units: weights multiply residual squared.
-   --  Errors: as Levenberg_Marquardt, then Invalid_Input (weights).
-   function Levenberg_Marquardt_Weighted
-     (Residual : Residual_Access;
-      Jacobian : Jacobian_Access;
-      Weights  : Vector;
-      X        : in out Vector;
-      M        : Natural;
-      Options  : Types.Options_Type;
-      Work     : Vector) return Fit_Result
-   with Pre => X'First = 0 and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Lm;
