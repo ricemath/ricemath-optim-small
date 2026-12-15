@@ -101,7 +101,7 @@ sub check_workflow {
 # Given the publish job, when read, then it runs on tag pushes only and uploads with cpan-upload.
 sub check_publish_job {
     my ($job) = @_;
-    ok $job =~ qr/if:.*github[.]event_name.*push/xms
+    ok $job     =~ qr/if:.*github[.]event_name.*push/xms
         && $job =~ /refs\/tags\/v/xms
         && $job =~ /refs\/tags\/perl-v/xms,
         'publish is restricted to v* and perl-v* tag pushes';
