@@ -14,16 +14,13 @@ with Ricemath_Optim_Small.Generic_Types;
 procedure Run_Tests is
    use AUnit.Assertions;
    use Ricemath_Optim_Small;
-
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
-
    procedure Check_Text (Got, Want : String);
    procedure Check_Text (Got, Want : String) is
    begin
       Assert (Got = Want, "got '" & Got & "' want '" & Want & "'");
    end Check_Text;
-
    generic
       type Real is digits <>;
    procedure Check_Types (T : in out Fixture);
@@ -63,10 +60,8 @@ procedure Run_Tests is
       Assert (O.Gtol = 0.0, "gtol");
       Assert (O.Max_Iter = 10_000 and then O.Max_Evals = 100_000, "max");
    end Check_Types;
-
    procedure Check_Float is new Check_Types (Float);
    procedure Check_Long is new Check_Types (Long_Float);
-
    procedure Check_Version (T : in out Fixture);
    procedure Check_Version (T : in out Fixture) is
       pragma Unreferenced (T);
@@ -87,7 +82,6 @@ procedure Run_Tests is
       Ada.Text_IO.Close (File);
       Assert (Found, "no version line in Cargo.toml");
    end Check_Version;
-
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
