@@ -1,3 +1,4 @@
+with Ada.Strings.Fixed;
 with Ricemath_Optim_Small;
 with Ricemath_Optim_Small.Generic_Golden;
 with Ricemath_Optim_Small.Generic_Nelder_Mead;
@@ -15,14 +16,18 @@ package body Optim_Example is
    function Bowl (X : Simplex.Vector) return Long_Float
    is ((X (0) - 1.0) ** 2 + (X (1) + 3.0) ** 2);
 
+   function Milli (V : Long_Float) return String;
    function Milli (V : Long_Float) return String is
-      Text : constant String := Integer'Image (Integer (V * 1000.0));
+      Text : constant String :=
+        Ada.Strings.Fixed.Trim (Integer'Image (Integer (V * 1000.0)), Ada.Strings.Left);
    begin
-      return Text (Text'First + 1 .. Text'Last);
+      return Text;
    end Milli;
 
    procedure Run (Put : not null access procedure (Line : String)) is
       Options : constant Types.Options_Type := Types.Default_Options;
+      Worse   : constant Types.Options_Type :=
+        (Options with delta Xtol_Abs => -1.0);
       Line    : constant Golden.Scalar_Result :=
         Golden.Golden (Parabola'Access, 0.0, 5.0, Options);
       X       : Simplex.Vector := [0 => 0.0, 1 => 0.0];
@@ -31,7 +36,7 @@ package body Optim_Example is
       Fit     : constant Simplex.Fit_Result :=
         Simplex.Nelder_Mead (Bowl'Access, X, Options, Work);
       Bad     : constant Golden.Scalar_Result :=
-        Golden.Golden (Parabola'Access, Long_Float'Last * 2.0, 5.0, Options);
+        Golden.Golden (Parabola'Access, 0.0, 5.0, Worse);
    begin
       if Line.Ok then
          Put ("golden: x = " & Milli (Line.Item.X) & " / 1000");
