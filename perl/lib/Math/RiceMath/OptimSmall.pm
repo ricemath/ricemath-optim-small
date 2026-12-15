@@ -74,10 +74,7 @@ This prints C<golden x = 2.00>, C<brent_min x = 1.00> and C<slope = 4.00> on sep
 
 =head1 DESCRIPTION
 
-This module finds minima of functions and fits nonlinear least-squares models.
-It also calculates derivatives, covariance tables and Cholesky matrix operations.
-It calls the verified Rust core through the C shared library C<ricemath-optim-small-capi>.
-C<FFI::Platypus> connects Perl to that library. There is no second numerical implementation.
+This module finds minima of functions and fits nonlinear least-squares models. It also calculates derivatives, covariance tables and Cholesky matrix operations. It calls the verified Rust core through the C shared library C<ricemath-optim-small-capi>. C<FFI::Platypus> connects Perl to that library. There is no second numerical implementation.
 
 =head1 INSTALLATION
 
@@ -104,10 +101,7 @@ Every function below has a C<_f32> form. Import that name to use single precisio
 
 =head1 FUNCTIONS
 
-Arrays are array references. Matrices are stored row by row.
-C<n> is the number of inputs. C<m> is the number of residuals.
-Allocate all output and work arrays before the call.
-Array changes survive an exception. An iteration limit leaves the best point in C<x>.
+Arrays are array references. Matrices are stored row by row. C<n> is the number of inputs. C<m> is the number of residuals. Allocate all output and work arrays before the call. Array changes survive an exception. An iteration limit leaves the best point in C<x>.
 
 Scalar callbacks take a number and return a number.
 Objective callbacks with several inputs take an input array reference and return a number.
@@ -661,13 +655,7 @@ String conversion gives the message. A callback exception is passed through unch
 
 =head1 NUMBER TYPES AND ACCURACY
 
-All numerical values are Perl numbers. The default functions pass values as C<double>.
-The C<_f32> forms pass values as C<float> and round inputs and outputs to single precision.
-There is no exact-integer, decimal-string or arbitrary-precision numerical interface.
-Numeric strings follow Perl and FFI numeric conversion. They do not preserve decimal accuracy.
-Dimensions and lengths use C<size_t>. Counts and limits use C<uint32_t>.
-Give whole numbers in the range of the native type. Strings are not returned as exact counts.
-Arrays change in place. You choose the units of inputs, residuals and objective values.
+All numerical values are Perl numbers. The default functions pass values as C<double>. The C<_f32> forms pass values as C<float> and round inputs and outputs to single precision. There is no exact-integer, decimal-string or arbitrary-precision numerical interface. Numeric strings follow Perl and FFI numeric conversion. They do not preserve decimal accuracy. Dimensions and lengths use C<size_t>. Counts and limits use C<uint32_t>. Give whole numbers in the range of the native type. Strings are not returned as exact counts. Arrays change in place. You choose the units of inputs, residuals and objective values.
 
 Options are a hash reference. Omitted fields keep the C defaults:
 
