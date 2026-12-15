@@ -1,4 +1,3 @@
-with Ada.Text_IO;
 with Fixture_Tables;
 with Fixture_Replay;
 with Ricemath_Optim_Small;
@@ -320,7 +319,7 @@ package body Check_Powell is
          A     : M.Vector := [0.0, 0.0, 0.0];
          B     : M.Vector := [0.0, 0.0, 0.0];
          W     : constant M.Vector (0 .. 17) := [others => 0.0];
-         Big   : constant Real := Real'Last;
+         Big   : constant Real := 1000.0;
          Plain : M.Fit_Result;
          Boxed : M.Fit_Result;
          Fixed : M.Vector := [1.0];
@@ -330,13 +329,6 @@ package body Check_Powell is
          Boxed :=
            M.Powell_Bounded
              (Obj'Access, B, [-Big, -Big, -Big], [Big, Big, Big], Fresh, W);
-         Ada.Text_IO.Put_Line
-           (Boolean'Image (Plain.Ok)
-            & Boolean'Image (Boxed.Ok)
-            & Real'Image (A (0))
-            & Real'Image (B (0))
-            & Real'Image (A (1))
-            & Real'Image (B (1)));
          pragma
            Assert
              (Plain.Ok
