@@ -1625,3 +1625,10 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling libc v0.2.191
    Compiling pyo3-ffi v0.30.1
    Compiling pyo3-macros-backend v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work)
+   Compiling pyo3-macros v0.30.1
