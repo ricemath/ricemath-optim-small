@@ -5,6 +5,8 @@ package body Ricemath_Optim_Small.Generic_Golden is
    function Value (V : Real) return Real
    is (if F.Is_Finite (V) then V else F.Infinity);
    function Check_Inputs
+     (A, B : Real; O : Types.Options_Type) return Types.Result;
+   function Check_Inputs
      (A, B : Real; O : Types.Options_Type) return Types.Result
    is
       type Field is (Xtol_Abs, Xtol_Rel, Ftol_Abs, Ftol_Rel, Gtol);

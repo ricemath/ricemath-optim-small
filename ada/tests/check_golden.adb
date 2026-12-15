@@ -16,6 +16,7 @@ package body Check_Golden is
       package F is new Ricemath_Optim_Small.Generic_Floats (Real);
       package R is new Fixture_Replay (Real);
       package G is new Ricemath_Optim_Small.Generic_Golden (Real, R.Types);
+      use type R.Types.Scalar_Type;
       O            : R.Types.Options_Type := R.Types.Default_Options;
       Problem      : Natural := 0;
       Calls        : Count := 0;
@@ -80,125 +81,122 @@ package body Check_Golden is
       procedure Replay;
       procedure Replay is
       begin
-      --  Given golden fixtures, replay every row with its own precision bound.
-      for C of Data loop
-         if Field (C, Func) = "golden" then
-            Rows := Rows + 1;
-            Problem :=
-              (if Field (C, Fixture_Tables.Problem) = "parabola"
-               then 0
-               elsif Field (C, Fixture_Tables.Problem) = "cosine"
-               then 1
-               elsif Field (C, Fixture_Tables.Problem) = "exp_lin"
-               then 2
-               elsif Field (C, Fixture_Tables.Problem) = "recip"
-               then 3
-               elsif Field (C, Fixture_Tables.Problem) = "offset"
-               then 4
-               elsif Field (C, Fixture_Tables.Problem) = "far"
-               then 5
-               elsif Field (C, Fixture_Tables.Problem) = "edge"
-               then 6
-               else 7);
-            use type R.Types.Scalar_Type;
-      O := R.Types.Default_Options;
-            O.Xtol_Abs := Real (Number (C, 7));
-            O.Xtol_Rel := O.Xtol_Abs;
-            if Field (C, 8) /= "-" then
-               O.Ftol_Abs := Real (Number (C, 8));
-               O.Ftol_Rel := O.Ftol_Abs;
-            end if;
-            if Field (C, 9) /= "-" then
-               O.Max_Evals := Count'Value (Field (C, 9));
-            end if;
-            Calls := 0;
-            S :=
-              G.Golden
-                (Objective'Access,
-                 Real (Number (C, 4)),
-                 Real (Number (C, 5)),
-                 O);
-            declare
-               Got : R.Outcome (2);
-            begin
-               Got.Has_Error := not S.Ok;
-               if S.Ok then
-                  Got.Values := [S.Item.X, S.Item.Value];
-                  Got.Has_Evals := True;
-                  Got.Evals := S.Item.Evaluations;
-                  pragma Assert (Calls = S.Item.Evaluations);
-                  pragma
-                    Assert
-                      (S.Item.Low <= S.Item.X
-                         and then S.Item.X <= S.Item.High);
-               else
-                  Errors := Errors + 1;
-                  Got.Error := S.Error;
+         --  Replay each golden row with its precision bound.
+         for C of Data loop
+            if Field (C, Func) = "golden" then
+               Rows := Rows + 1;
+               Problem :=
+                 (if Field (C, Fixture_Tables.Problem) = "parabola"
+                  then 0
+                  elsif Field (C, Fixture_Tables.Problem) = "cosine"
+                  then 1
+                  elsif Field (C, Fixture_Tables.Problem) = "exp_lin"
+                  then 2
+                  elsif Field (C, Fixture_Tables.Problem) = "recip"
+                  then 3
+                  elsif Field (C, Fixture_Tables.Problem) = "offset"
+                  then 4
+                  elsif Field (C, Fixture_Tables.Problem) = "far"
+                  then 5
+                  elsif Field (C, Fixture_Tables.Problem) = "edge"
+                  then 6
+                  else 7);
+               O := R.Types.Default_Options;
+               O.Xtol_Abs := Real (Number (C, 7));
+               O.Xtol_Rel := O.Xtol_Abs;
+               if Field (C, 8) /= "-" then
+                  O.Ftol_Abs := Real (Number (C, 8));
+                  O.Ftol_Rel := O.Ftol_Abs;
                end if;
-               R.Check (C, Got);
-            end;
-         end if;
-      end loop;
-      pragma
-        Assert
-          (Rows = (if Real'Machine_Mantissa = 24 then 35 else 49)
-             and then Errors = 7);
+               if Field (C, 9) /= "-" then
+                  O.Max_Evals := Count'Value (Field (C, 9));
+               end if;
+               Calls := 0;
+               S :=
+                 G.Golden
+                   (Objective'Access,
+                    Real (Number (C, 4)),
+                    Real (Number (C, 5)),
+                    O);
+               declare
+                  Got : R.Outcome (2);
+               begin
+                  Got.Has_Error := not S.Ok;
+                  if S.Ok then
+                     Got.Values := [S.Item.X, S.Item.Value];
+                     Got.Has_Evals := True;
+                     Got.Evals := S.Item.Evaluations;
+                     pragma Assert (Calls = S.Item.Evaluations);
+                     pragma
+                       Assert
+                         (S.Item.Low <= S.Item.X
+                            and then S.Item.X <= S.Item.High);
+                  else
+                     Errors := Errors + 1;
+                     Got.Error := S.Error;
+                  end if;
+                  R.Check (C, Got);
+               end;
+            end if;
+         end loop;
+         pragma
+           Assert
+             (Rows = (if Real'Machine_Mantissa = 24 then 35 else 49)
+                and then Errors = 7);
       end Replay;
       procedure Properties;
       procedure Properties is
       begin
-      --  Given reversed bounds, the vertex, bracket and then counts stay equal.
-      use type R.Types.Scalar_Type;
-      O := R.Types.Default_Options;
-      Problem := 10;
-      Up := G.Golden (Objective'Access, -2.0, 3.0, O);
-      S := G.Golden (Objective'Access, 3.0, -2.0, O);
-      pragma Assert (S.Ok and then Up.Ok and then S.Item = Up.Item);
-      pragma
-        Assert
-          (abs (S.Item.X - 1.0) < Bound
-             and then S.Item.Stop = Tolerance
-             and then S.Item.Evaluations = S.Item.Iterations + 2);
-      --  Given zero tolerances, rounding ends the search without progress.
-      O.Xtol_Abs := 0.0;
-      O.Xtol_Rel := 0.0;
-      Problem := 9;
-      S := G.Golden (Objective'Access, 0.0, 1.0, O);
-      pragma
-        Assert
-          (S.Ok
-             and then S.Item.Stop = No_Progress
-             and then abs (S.Item.X - 0.5) < Bound);
-      --  Given an edge minimum or NaN trials, retain a finite best point.
-      use type R.Types.Scalar_Type;
-      O := R.Types.Default_Options;
-      Problem := 6;
-      S := G.Golden (Objective'Access, 1.0, 3.0, O);
-      pragma
-        Assert (S.Ok and then S.Item.X > 1.0 and then S.Item.X - 1.0 < Bound);
-      Problem := 8;
-      S := G.Golden (Objective'Access, 0.0, 3.0, O);
-      pragma Assert (S.Ok and then abs (S.Item.X - 1.0) < Bound);
-      --  Given evaluation or iteration limits, return the best point and then counts.
-      Problem := 0;
-      O.Max_Evals := 6;
-      S := G.Golden (Objective'Access, 0.0, 5.0, O);
-      pragma
-        Assert
-          (not S.Ok
-             and then S.Error.Kind = Iteration_Limit
-             and then S.Error.IL_Evaluations = 6
-             and then abs (S.Error.X - 2.0) < 1.0);
-      use type R.Types.Scalar_Type;
-      O := R.Types.Default_Options;
-      O.Max_Iter := 1;
-      S := G.Golden (Objective'Access, 0.0, 5.0, O);
-      pragma
-        Assert
-          (not S.Ok
-             and then S.Error.Kind = Iteration_Limit
-             and then S.Error.IL_Iterations = 1
-             and then S.Error.IL_Evaluations = 3);
+         --  Reversed bounds keep the vertex, bracket and counts.
+         O := R.Types.Default_Options;
+         Problem := 10;
+         Up := G.Golden (Objective'Access, -2.0, 3.0, O);
+         S := G.Golden (Objective'Access, 3.0, -2.0, O);
+         pragma Assert (S.Ok and then Up.Ok and then S.Item = Up.Item);
+         pragma
+           Assert
+             (abs (S.Item.X - 1.0) < Bound
+                and then S.Item.Stop = Tolerance
+                and then S.Item.Evaluations = S.Item.Iterations + 2);
+         --  Given zero tolerances, rounding ends the search without progress.
+         O.Xtol_Abs := 0.0;
+         O.Xtol_Rel := 0.0;
+         Problem := 9;
+         S := G.Golden (Objective'Access, 0.0, 1.0, O);
+         pragma
+           Assert
+             (S.Ok
+                and then S.Item.Stop = No_Progress
+                and then abs (S.Item.X - 0.5) < Bound);
+         --  Given an edge minimum or NaN trials, retain a finite best point.
+         O := R.Types.Default_Options;
+         Problem := 6;
+         S := G.Golden (Objective'Access, 1.0, 3.0, O);
+         pragma
+           Assert
+             (S.Ok and then S.Item.X > 1.0 and then S.Item.X - 1.0 < Bound);
+         Problem := 8;
+         S := G.Golden (Objective'Access, 0.0, 3.0, O);
+         pragma Assert (S.Ok and then abs (S.Item.X - 1.0) < Bound);
+         --  Limits return the best point and counts.
+         Problem := 0;
+         O.Max_Evals := 6;
+         S := G.Golden (Objective'Access, 0.0, 5.0, O);
+         pragma
+           Assert
+             (not S.Ok
+                and then S.Error.Kind = Iteration_Limit
+                and then S.Error.IL_Evaluations = 6
+                and then abs (S.Error.X - 2.0) < 1.0);
+         O := R.Types.Default_Options;
+         O.Max_Iter := 1;
+         S := G.Golden (Objective'Access, 0.0, 5.0, O);
+         pragma
+           Assert
+             (not S.Ok
+                and then S.Error.Kind = Iteration_Limit
+                and then S.Error.IL_Iterations = 1
+                and then S.Error.IL_Evaluations = 3);
       end Properties;
       procedure Run (T : in out Fixture) is
          pragma Unreferenced (T);
