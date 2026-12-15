@@ -91,15 +91,14 @@ if ( -f $workflow_path ) {
       'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
       'publish checks MetaCPAN duplicates';
-    my ($publish_job) = $workflow_text =~ /^  publish:\s*\n(.*)\z/xms;
+    my ($publish_job) = $workflow_text =~ /^  publish:\s*\n(.*)\z/ms;
     ok defined $publish_job, 'publish job exists';
 
     if ( defined $publish_job ) {
-        my $push_gate = qr/\bif:\s*github[.]event_name\s*==\s*['"]push['"]/xms;
-        my $v_tag =
-          qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)/xms;
-        my $perl_tag =
-qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
+        my $push_gate = qr/if:\s*github[.]event_name\s*==\s*['"]push['"]/xms;
+        my $ref_start = qr/startsWith\(\s*github[.]ref\s*,/xms;
+        my $v_tag     = qr/refs\/tags\/v['"]\s*\)/xms;
+        my $perl_tag  = qr/refs\/tags\/perl-v['"]\s*\)/xms;
         ok $publish_job   =~ $push_gate
           && $publish_job =~ $ref_start . $v_tag
           && $publish_job =~ $ref_start . $perl_tag,
@@ -109,8 +108,9 @@ qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
           /\n      - name: Upload to CPAN\n(.*?)(?=\n      - |\z)/xms;
         ok defined $upload_step, 'CPAN upload step exists';
         if ( defined $upload_step ) {
-            like $upload_step,
-qr/^\s+if:\s*steps[.]release[.]outputs[.]exists\s*==\s*['"]false['"]/xms,
+            my $condition = qr/steps[.]release[.]outputs[.]exists/xms;
+            my $false     = qr/==\s*['"]false['"]/xms;
+            like $upload_step, qr/^\s+if:/xms . $condition . $false,
               'CPAN upload skips an existing release';
             like $upload_step, qr/cpan-upload\s+-u/xms,
               'publish uploads with cpan-upload';
