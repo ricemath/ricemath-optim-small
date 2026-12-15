@@ -67,8 +67,11 @@ for my $name (@Math::RiceMath::OptimSmall::EXPORT_OK) {
 
 # Given the SYNOPSIS, when extracted, then it is a complete numerical example.
 my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1|\z)/xms;
-my $code       = join q{}, map { s/^    //xms; "$_\n" }
-    grep {/^    /xms} split /\n/xms, $synopsis // q{};
+my $code = q{};
+for my $line ( split /\n/xms, $synopsis // q{} ) {
+    next if $line !~ s/^    //xms;
+    $code .= "$line\n";
+}
 like $code, qr/use[ ]strict;/xms,                            'SYNOPSIS enables strict';
 like $code, qr/use[ ]warnings;/xms,                          'SYNOPSIS enables warnings';
 like $code, qr/use[ ]Math::RiceMath::OptimSmall[ ]qw[(]/xms, 'SYNOPSIS imports functions';
