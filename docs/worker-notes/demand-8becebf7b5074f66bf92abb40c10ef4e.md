@@ -21,3 +21,4 @@ MATLAB/Octave tests and fixture replay passed, followed by all 20 Excel tests an
 XLL cross build and lint checks passed; Wine could not create its server directory under read-only /run/user/1000. Rerunning with XDG_RUNTIME_DIR under target/, retaining writable Go and npm caches.
 Gate rerun with writable cache and runtime directories has passed prerequisite, lint, Rust, documentation, and no_std checks again. Awaiting Go/Ada and remaining bindings before final verification.
 Go, Ada, C, and WebAssembly checks passed again with the final environment. Python binding validation is continuing toward the XLL runtime check.
+Python package and installed-wheel replays passed again. The final run is in Perl checks; no repository files beyond the gate correction and these required notes have been intentionally changed.
