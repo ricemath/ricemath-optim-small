@@ -1070,3 +1070,17 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 == native WebAssembly: fixture replay oracle bounds
    Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/capi)
+   Compiling ricemath-optim-small-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.97s
+     Running unittests examples/fixture_results.rs (target/debug/build/ricemath-optim-small-wasm/4966bcee7fdf3cba/out/fixture_results-4966bcee7fdf3cba)
+
+running 2 tests
+test tests::invalid_residual_dimensions_reach_the_core_in_both_precisions ... ok
+test tests::extension_fits_meet_oracle_bounds_in_both_precisions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work)
