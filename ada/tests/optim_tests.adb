@@ -38,8 +38,11 @@ package body Optim_Tests is
    procedure Test_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       E : Types.Error_Type :=
-        (Kind => Iteration_Limit, X => 1.0, Value => 1.5,
-         IL_Iterations => 7, IL_Evaluations => 9);
+        (Kind           => Iteration_Limit,
+         X              => 1.0,
+         Value          => 1.5,
+         IL_Iterations  => 7,
+         IL_Evaluations => 9);
    begin
       Check_Text
         (Types.Message (E),
@@ -59,46 +62,44 @@ package body Optim_Tests is
       E : constant Types.Error_Type :=
         (Kind => Not_Positive_Definite, Column => 3);
    begin
-      Check_Text (Types.Message (E),
-                  "matrix not positive definite at column 3");
+      Check_Text
+        (Types.Message (E), "matrix not positive definite at column 3");
    end Test_Not_Pd;
 
    procedure Test_Constants (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      O : constant Types.Options_Type := Types.Default_Options;
+      O   : constant Types.Options_Type := Types.Default_Options;
       Eps : constant Real :=
-        (if Real'Machine_Mantissa = 24 then 2.0 ** (-23) else 2.0 ** (-52));
+        (if Real'Machine_Mantissa = 24 then 2.0**(-23) else 2.0**(-52));
    begin
       Assert (O.Ftol_Abs = Eps and then O.Ftol_Rel = Eps, "ftol");
       Assert (O.Xtol_Abs = O.Xtol_Rel, "xtol equal");
-      Assert (abs (O.Xtol_Abs * O.Xtol_Abs - Eps) <= Eps * 1.0E-3,
-              "xtol is the square root of epsilon");
+      Assert
+        (abs (O.Xtol_Abs * O.Xtol_Abs - Eps) <= Eps * 1.0E-3,
+         "xtol is the square root of epsilon");
       Assert (O.Gtol = 0.0, "gtol");
       Assert (O.Max_Iter = 10_000 and then O.Max_Evals = 100_000, "max");
    end Test_Constants;
 
-   overriding procedure Register_Tests (T : in out Test) is
+   overriding
+   procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine
-        (T, Test_Invalid'Unrestricted_Access,
-         "invalid input text");
+        (T, Test_Invalid'Unrestricted_Access, "invalid input text");
       Register_Routine
-        (T, Test_Non_Finite'Unrestricted_Access,
-         "non-finite text");
+        (T, Test_Non_Finite'Unrestricted_Access, "non-finite text");
       Register_Routine
-        (T, Test_Limit'Unrestricted_Access,
-         "iteration limit text");
+        (T, Test_Limit'Unrestricted_Access, "iteration limit text");
       Register_Routine
-        (T, Test_Not_Pd'Unrestricted_Access,
-         "not positive definite text");
+        (T, Test_Not_Pd'Unrestricted_Access, "not positive definite text");
       Register_Routine
-        (T, Test_Constants'Unrestricted_Access,
-         "public constants");
+        (T, Test_Constants'Unrestricted_Access, "public constants");
    end Register_Tests;
 
-   overriding function Name (T : Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Optim " & Label);

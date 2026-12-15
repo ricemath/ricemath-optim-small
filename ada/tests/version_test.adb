@@ -29,13 +29,15 @@ package body Version_Test is
       AUnit.Assertions.Assert (Found, "no version line in Cargo.toml");
    end Test_Version;
 
-   overriding procedure Register_Tests (T : in out Test) is
+   overriding
+   procedure Register_Tests (T : in out Test) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Version'Access, "version equals Cargo.toml");
    end Register_Tests;
 
-   overriding function Name (T : Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Version");
