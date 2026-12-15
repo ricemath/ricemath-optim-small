@@ -16,6 +16,7 @@ with Check_Linalg;
 with Check_Lm;
 with Check_Nelder_Mead;
 with Check_Powell;
+with Check_Doc;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -100,6 +101,7 @@ procedure Run_Tests is
    package Lm is new AUnit.Test_Caller (Check_Lm.Fixture);
    package Nm is new AUnit.Test_Caller (Check_Nelder_Mead.Fixture);
    package Pw is new AUnit.Test_Caller (Check_Powell.Fixture);
+   package Dc is new AUnit.Test_Caller (Check_Doc.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
