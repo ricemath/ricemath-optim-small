@@ -4,3 +4,4 @@ I will make a focused correction, verify Ada tests, and run the declared full ga
 No task plan, fixtures, remote services, or git metadata will be changed.
 Reproduced the missing AUnit import with the gate PATH; Alire gprbuild masks the system installation. All 90 prerequisite tests pass. Updated both Ada builds to prefer the system GNAT toolchain.
 Focused Ada gate block passed: strict build, formatting, GNATcheck, level-2 proof, and all three AUnit tests. Full gate is running and its 90 prerequisite regressions passed again.
+Verified the Ada builds leave no tracked or untracked files under ada/ and the diff has no whitespace errors. The full gate has passed Rust formatting, clippy, and lint standard checks; awaiting the remaining checks.
