@@ -81,11 +81,14 @@ if ( -f $workflow_path ) {
     like $workflow_text, qr/^\s{4}environment:\s*cpan\s*$/xms, 'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
         'publish checks MetaCPAN duplicates';
-    my $tag_gate = $workflow_text =~ /\bif:\s*github[.]event_name\s*==\s*['"]?push['"]?/xms
-        && $workflow_text =~ /startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)/xms
-        && $workflow_text =~ /startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
-    ok $tag_gate, 'publish is restricted to v* and perl-v* tag pushes';
-    like $workflow_text, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
+    my ($publish_job) = $workflow_text =~ /^  publish:\s*\n(.*)\z/ms;
+    ok defined $publish_job, 'publish job exists';
+    if ( defined $publish_job ) {
+        my $tag_gate = $publish_job =~ /\bif:\s*github[.]event_name\s*==\s*['"]push['"]\s*&&\s*\(\s*startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)\s*\|\|\s*startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)\s*\)/xms;
+        ok $tag_gate, 'publish is restricted to v* and perl-v* tag pushes';
+        like $publish_job, qr/\n      - name: Upload to CPAN\n        if: steps[.]release[.]outputs[.]exists == ['"]false['"]\n.*?\n        run: \|\n          sudo apt-get update\n.*?\n          cpan-upload\s+-u/xms,
+            'cpan-upload is gated on a new tag release';
+    }
 }
 
 done_testing;
