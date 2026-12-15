@@ -104,105 +104,71 @@ error: invalid input xtol_abs: must be finite and at least 0
 ## Functions
 
 ### `Golden`
-
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
-
 **Ada call:** `Golden.Golden (Objective'Access, A, B, Options)` Units: those of your input. **Result:** the best input `x`, its value, the last interval, the number of iterations and evaluations, and the reason for the stop. **Errors:** `a` or `b` is not finite, `a` equals `b`, or an option is not valid. **Example:** `Answer := Golden.Golden (Objective'Access, A, B, Options);`
 
 ### `Bracket_Min`
-
 **In plain words:** Finds an interval that surely holds a valley, when you only know two start points. Use it before `golden` or `brent_min` when you do not know where to search.
-
 **Ada call:** `Bracket.Bracket_Min (Objective'Access, A, B, Options)` Units: those of your input. **Result:** three points `a`, `b`, `c` with their values `fa`, `fb`, `fc`, and the number of evaluations. **Errors:** `a` or `b` is not finite, `a` equals `b`, or an option is not valid. **Example:** `Answer := Bracket.Bracket_Min (Objective'Access, A, B, Options);`
 
 ### `Brent_Min`
-
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
-
 **Ada call:** `Brent.Brent_Min (Objective'Access, A, B, Options)` Units: those of your input. **Result:** the best input `x`, its value, the last interval, the number of iterations and evaluations, and the reason for the stop. **Errors:** `a` or `b` is not finite, `a` equals `b`, or an option is not valid. **Example:** `Answer := Brent.Brent_Min (Objective'Access, A, B, Options);`
 
 ### `Cholesky_Factor`
-
 **In plain words:** Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
-
 **Ada call:** `Linalg.Cholesky_Factor (A, N, Status)` Units: those of your input. **Result:** nothing. **Errors:** `n` is 0, or `a` is too short. **Example:** `Answer := Linalg.Cholesky_Factor (A, N, Status);`
 
 ### `Cholesky_Solve`
-
 **In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
-
 **Ada call:** `Linalg.Cholesky_Solve (L, N, B, Status)` Units: those of your input. **Result:** nothing. **Errors:** `n` is 0, `l` is too short, or `b` is too short. **Example:** `Answer := Linalg.Cholesky_Solve (L, N, B, Status);`
 
 ### `Lm_Work_Len`
-
 **In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
-
 **Ada call:** `Lm.Work_Len (M, N)` Units: those of your input. **Result:** the length of `work`, equal to m times n, plus 2 times m, plus 2 times n times n, plus 3 times n. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Lm.Work_Len (M, N);`
 
 ### `Levenberg_Marquardt`
-
 **In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
-
 **Ada call:** `Lm.Levenberg_Marquardt (Residual'Access, Jacobian'Access, X, M, Options, Work)` Units: those of your input. **Result:** the final cost (half the sum of the squared residuals), the number of iterations, evaluations and Jacobians, and the reason for the stop. **Errors:** `x` is empty or holds a number that is not finite, `m` is less than the length of `x`, an option is not valid, or `work` is too short. **Example:** `Answer := Lm.Levenberg_Marquardt (Residual'Access, Jacobian'Access, X, M, Options, Work);`
 
 ### `Levenberg_Marquardt_FD`
-
 **In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
-
 **Ada call:** `Lm.Levenberg_Marquardt_FD (Residual'Access, X, M, Options, Work)` Units: those of your input. **Result:** the final cost (half the sum of the squared residuals), the number of iterations, evaluations and Jacobians, and the reason for the stop. **Errors:** `x` is empty or holds a number that is not finite, `m` is less than the length of `x`, an option is not valid, or `work` is too short. **Example:** `Answer := Lm.Levenberg_Marquardt_FD (Residual'Access, X, M, Options, Work);`
 
 ### `Nelder_Mead_Work_Len`
-
 **In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
-
 **Ada call:** `Simplex.Work_Len (N)` Units: those of your input. **Result:** the length of `work`, equal to (n + 1) times n, plus n + 1, plus 3 times n. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Simplex.Work_Len (N);`
 
 ### `Nelder_Mead`
-
 **In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it for rough or noisy rules.
-
 **Ada call:** `Simplex.Nelder_Mead (Bowl'Access, X, Options, Work)` Units: those of your input. **Result:** the best value, the number of iterations and evaluations, and the reason for the stop. **Errors:** `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. **Example:** `Answer := Simplex.Nelder_Mead (Bowl'Access, X, Options, Work);`
 
 ### `Nelder_Mead_Bounded`
-
 **In plain words:** As `Nelder_Mead`, and every trial point stays inside the bounds `Lower` and `Upper`.
-
 **Ada call:** `Simplex.Nelder_Mead_Bounded (Bowl'Access, X, Lower, Upper, Options, Work)` Units: those of your input. **Result:** as `Nelder_Mead`. **Errors:** as `Nelder_Mead`, or when a bound is not finite, `Lower` is above `Upper`, or `X` is outside the bounds. **Example:** `Answer := Simplex.Nelder_Mead_Bounded (Bowl'Access, X, Lower, Upper, Options, Work);`
 
 ### `Powell_Work_Len`
-
 **In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
-
 **Ada call:** `Direction.Work_Len (N)` Units: those of your input. **Result:** the length of `work`, equal to n times n, plus 3 times n. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Direction.Work_Len (N);`
 
 ### `Powell`
-
 **In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it when the rule is smooth.
-
 **Ada call:** `Direction.Powell (Bowl'Access, X, Options, Work)` Units: those of your input. **Result:** the best value, the number of iterations and evaluations, and the reason for the stop. **Errors:** `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. **Example:** `Answer := Direction.Powell (Bowl'Access, X, Options, Work);`
 
 ### `Powell_Bounded`
-
 **In plain words:** As `Powell`, and every trial point stays inside the bounds `Lower` and `Upper`.
-
 **Ada call:** `Direction.Powell_Bounded (Bowl'Access, X, Lower, Upper, Options, Work)` Units: those of your input. **Result:** as `Powell`. **Errors:** as `Powell`, or when a bound is not finite, `Lower` is above `Upper`, or `X` is outside the bounds. **Example:** `Answer := Direction.Powell_Bounded (Bowl'Access, X, Lower, Upper, Options, Work);`
 
 ### `Cholesky_Logdet`
-
 **In plain words:** Part of the Ada package, not in the crate root.
-
 **Ada call:** `Linalg.Cholesky_Logdet (L, N)` Units: those of your input. **Result:** `Types.Result`. **Example:** `Answer := Linalg.Cholesky_Logdet (L, N);`
 
 ### `Cholesky_Inverse`
-
 **In plain words:** Part of the Ada package, not in the crate root.
-
 **Ada call:** `Linalg.Cholesky_Inverse (L, N, Out_M, Status)` Units: those of your input. **Result:** `Linalg.Status`. **Example:** `Answer := Linalg.Cholesky_Inverse (L, N, Out_M, Status);`
 
 ### `Cholesky_Rank1_Update`
-
 **In plain words:** Part of the Ada package, not in the crate root.
-
 **Ada call:** `Linalg.Cholesky_Rank1_Update (L, N, V, Status)` Units: those of your input. **Result:** `Linalg.Status`. **Example:** `Answer := Linalg.Cholesky_Rank1_Update (L, N, V, Status);`
 
 ## Release notes

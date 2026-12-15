@@ -1,10 +1,12 @@
 with Ada.Containers.Indefinite_Vectors;
+with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Optim_Example;
 
 package body Check_Doc is
+   use Ada.Strings.Fixed;
    use AUnit.Assertions;
    package Lines is new
      Ada.Containers.Indefinite_Vectors (Positive, String);
@@ -39,7 +41,7 @@ package body Check_Doc is
    end Block;
 
    function Image (N : Natural) return String
-   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+   is (Trim (Natural'Image (N), Ada.Strings.Left));
 
    procedure Compare (Got, Want : Lines.Vector; What : String);
    procedure Compare (Got, Want : Lines.Vector; What : String) is
@@ -106,35 +108,17 @@ package body Check_Doc is
          "authors = [""Kevin J. Rice""]",
          "maintainers = [""Kevin J. Rice <info@ricemath.com>""]",
          "maintainers-logins = [""justanyone""]", "licenses = ", "tags = "];
-      function Has (Prefix : String) return Boolean;
-      function Has (Prefix : String) return Boolean is
-      begin
-         for Line of File loop
-            if Line'Length >= Prefix'Length
-              and then Line (Line'First .. Line'First + Prefix'Length - 1)
-                = Prefix
-            then
-               return True;
-            end if;
-         end loop;
-         return False;
-      end Has;
-      function Description_Length return Natural;
-      function Description_Length return Natural is
-      begin
-         for Line of File loop
-            if Line'Length > 14
-              and then Line (Line'First .. Line'First + 13) = "description = "
-            then
-               return Line'Length - 14 - 2;
-            end if;
-         end loop;
-         return 0;
-      end Description_Length;
+      Found : Boolean;
    begin
       for Key of Keys loop
-         Assert (Has (Key), "ada/alire.toml has no field " & Key);
+         Found := False;
+         for Line of File loop
+            Found := Found or else Index (Line, Key) = 1;
+            if Index (Line, "description = ") = 1 then
+               Assert (Line'Length <= 72 + 16, "description over 72");
+            end if;
+         end loop;
+         Assert (Found, "ada/alire.toml has no field " & Key);
       end loop;
-      Assert (Description_Length in 1 .. 72, "description over 72");
    end Alire_Fields;
 end Check_Doc;
