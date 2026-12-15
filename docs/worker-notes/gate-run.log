@@ -1513,3 +1513,26 @@ ok  	ricemath.com/optim-small/cgo	0.109s
 ?   	ricemath.com/optim-small/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/optim-small	1.681s
+?   	ricemath.com/optim-small/cgo	[no test files]
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+265 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+   Compiling libm v0.2.16
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work)
+   Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work/capi)
+    Finished `release` profile [optimized] target(s) in 8.80s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example of the user page docs/c-api.md, output as in the page
