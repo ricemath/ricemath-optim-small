@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
-  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
-  'gofumpt', 'goimports', 'golangci-lint', 'mh_lint', 'mh_metric', 'mh_style',
+  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc',
+  'gnat', 'gnatcheck', 'gnatformat', 'gnatprove', 'go',
+  'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
@@ -311,6 +312,8 @@ for (const location of ['job', 'second step']) {
 // Every program that the gate requires must be installed by the setup or be part of the runner image.
 const setup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
 const installed = {
+  gnat: 'gnat', gprbuild: 'gprbuild', gnatcheck: 'alr install gnatcheck',
+  gnatformat: 'alr install gnatformat', gnatprove: 'alr install gnatprove',
   'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', gofumpt: 'mvdan.cc/gofumpt@v',
   goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
