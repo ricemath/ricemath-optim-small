@@ -40,4 +40,9 @@ package Ricemath_Optim_Small.Generic_Linalg with SPARK_Mode => Off is
    procedure Cholesky_Rank1_Update
      (L : in out Vector; N : Natural; V : in out Vector; Result : out Status)
    with Pre => L'First = 0 and then V'First = 0;
+private
+   --  Helpers of the body, declared here for the style check.
+   function Check_Factor (L : Vector; N : Natural) return Status;
+   procedure Solve
+     (L : Vector; N : Natural; B : in out Vector; Base : Natural);
 end Ricemath_Optim_Small.Generic_Linalg;
