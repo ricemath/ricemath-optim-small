@@ -1632,3 +1632,19 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling once_cell v1.21.4
    Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work)
    Compiling pyo3-macros v0.30.1
+   Compiling pyrmathoptimsmall-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 40.32s
+
+== Python: package tests under pytest (ctypes over the C library)
+...............ss....................................................... [ 29%]
+........................................................................ [ 59%]
+........................................................................ [ 89%]
+...............s..........                                               [100%]
+239 passed, 3 skipped in 13.50s
+
+== Python: maturin wheel (pyo3 module and ctypes layer), fresh venv, import and replay
+    Finished `release` profile [optimized] target(s) in 0.05s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
