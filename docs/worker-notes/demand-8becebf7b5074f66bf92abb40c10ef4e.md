@@ -22,3 +22,4 @@ XLL cross build and lint checks passed; Wine could not create its server directo
 Gate rerun with writable cache and runtime directories has passed prerequisite, lint, Rust, documentation, and no_std checks again. Awaiting Go/Ada and remaining bindings before final verification.
 Go, Ada, C, and WebAssembly checks passed again with the final environment. Python binding validation is continuing toward the XLL runtime check.
 Python package and installed-wheel replays passed again. The final run is in Perl checks; no repository files beyond the gate correction and these required notes have been intentionally changed.
+Perl and MATLAB/Octave passed again, including 918 fixture replay lines with zero differences. Excel checks are running before the final Wine harness attempt.
