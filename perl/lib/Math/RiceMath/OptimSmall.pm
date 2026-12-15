@@ -225,7 +225,7 @@ B<Errors:> This function gives no error.
 
 =head2 nelder_mead_work_len_f32
 
-Single precision form of L</nelder_mead_work_len>. Use C<nelder_mead_work_len_f32(n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", nelder_mead_work_len_f32(2), "\n"; >>. Values are rounded to C<float>.
+Single precision form of L</nelder_mead_work_len>. Use C<nelder_mead_work_len_f32(n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", nelder_mead_work_len_f32(2), "\n"; >>. Both precision forms return the same element count.
 
 =head2 powell
 
@@ -274,7 +274,7 @@ B<Errors:> This function gives no error.
 
 =head2 powell_work_len_f32
 
-Single precision form of L</powell_work_len>. Use C<powell_work_len_f32(n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", powell_work_len_f32(2), "\n"; >>. Values are rounded to C<float>.
+Single precision form of L</powell_work_len>. Use C<powell_work_len_f32(n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", powell_work_len_f32(2), "\n"; >>. Both precision forms return the same element count.
 
 =head2 levenberg_marquardt
 
@@ -351,7 +351,7 @@ B<Errors:> This function gives no error.
 
 =head2 lm_work_len_f32
 
-Single precision form of L</lm_work_len>. Use C<lm_work_len_f32(m, n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", lm_work_len_f32( 4, 2 ), "\n"; >>. Values are rounded to C<float>.
+Single precision form of L</lm_work_len>. Use C<lm_work_len_f32(m, n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", lm_work_len_f32( 4, 2 ), "\n"; >>. Both precision forms return the same element count.
 
 =head2 lm_robust_work_len
 
@@ -364,7 +364,7 @@ B<Errors:> This function gives no error.
 
 =head2 lm_robust_work_len_f32
 
-Single precision form of L</lm_robust_work_len>. Use C<lm_robust_work_len_f32(m, n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", lm_robust_work_len_f32( 4, 2 ), "\n"; >>. Values are rounded to C<float>.
+Single precision form of L</lm_robust_work_len>. Use C<lm_robust_work_len_f32(m, n)> with the same inputs, limits, outputs and errors. Example, with the setup above: C<< print "work length = ", lm_robust_work_len_f32( 4, 2 ), "\n"; >>. Both precision forms return the same element count.
 
 =head2 covariance
 
