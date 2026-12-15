@@ -1,4 +1,6 @@
-with "aunit";
+--  CI installs AUnit in the system GPR directory; toolchain-local
+--  project search paths do not necessarily include that directory.
+with "/usr/share/gpr/aunit.gpr";
 with "../ricemath_optim_small.gpr";
 project Tests is
    Obj := external ("RICEMATH_ADA_OBJ", "../../target/ada");
