@@ -27,11 +27,14 @@ package body Ricemath_Optim_Small.Generic_Powell is
    --  The state of one search. Dirs holds the directions row by row.
    --  Last = N - 1 and Cells = N N - 1 (a discriminant stands alone in a
    --  constraint).
+   --  A search record cannot hold a null-free access before it is set.
+   type Maybe_Access is access function (X : Vector) return Real;
+
    type Search
      (N, Last, Cells : Natural;
       Bounded        : Boolean)
    is record
-      Obj       : Objective_Access;
+      Obj       : Maybe_Access;
       X, Xs     : Vector (0 .. Last);
       D, Trial  : Vector (0 .. Last);
       Lo, Hi    : Vector (0 .. Last);
@@ -104,7 +107,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
             S.Trial (J) := S.X (J) + Alpha * U (J);
          end loop;
          Clip (S.Bounded, S.Lo, S.Hi, S.Trial);
-         return S.Obj (S.Trial);
+         return S.Obj.all (S.Trial);
       end G;
       A, B    : Real;
       Used    : Count := 0;
@@ -171,7 +174,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
          S.Trial (J) := S.X (J) + S.D (J);
       end loop;
       Clip (S.Bounded, S.Lo, S.Hi, S.Trial);
-      Ft := S.Obj (S.Trial);
+      Ft := S.Obj.all (S.Trial);
       if not F.Is_Finite (Ft) then
          Ft := F.Infinity;
       end if;
