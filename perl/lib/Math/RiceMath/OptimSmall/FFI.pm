@@ -340,9 +340,6 @@ Math::RiceMath::OptimSmall::FFI - Internal C library loader, records and call ma
 
 =head1 DESCRIPTION
 
-Internal interface. Use L<Math::RiceMath::OptimSmall> for the public functions.
-The loader uses C<RICEMATH_OPTIMSMALL_LIB> first, then C<RICEMATH_OPTIM_SMALL_LIB>.
-Without an override it checks installed libraries and the checkout C<target/release> directory.
-Every invocation owns its records, buffers and callback exception state.
+Internal C interface. Use L<Math::RiceMath::OptimSmall> for public calls. The loader checks C<RICEMATH_OPTIMSMALL_LIB> before C<RICEMATH_OPTIM_SMALL_LIB>, then installed libraries and checkout builds. Each call owns its records, buffers and callback exception state.
 
 =cut
