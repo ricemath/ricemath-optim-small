@@ -23,10 +23,11 @@ package body Ricemath_Optim_Small.Generic_Nelder_Mead is
    is (for all E of V => F.Is_Finite (E));
 
    --  Vertices row by row, their values and the box (when Bounded).
-   type Simplex (N : Natural; Bounded : Boolean) is record
-      V      : Vector (0 .. (N + 1) * N - 1);
+   --  Cells is (n + 1) n. Lo and Hi hold one spare entry.
+   type Simplex (N, Cells : Natural; Bounded : Boolean) is record
+      V      : Vector (0 .. Cells);
       Fv     : Vector (0 .. N);
-      Lo, Hi : Vector (0 .. N - 1);
+      Lo, Hi : Vector (0 .. N);
    end record;
 
    type Ranks is record
@@ -353,11 +354,11 @@ package body Ricemath_Optim_Small.Generic_Nelder_Mead is
          return Bad ("work", "must hold the simplex and trial points");
       end if;
       declare
-         S : Simplex (N, Box);
+         S : Simplex (N, (N + 1) * N, Box);
       begin
          if Box then
-            S.Lo := Lower;
-            S.Hi := Upper;
+            S.Lo (0 .. N - 1) := Lower;
+            S.Hi (0 .. N - 1) := Upper;
          end if;
          Initialize (S, Obj, X, Failed);
          if Failed then
