@@ -216,7 +216,7 @@ package body Check_Lm is
          Rosen (True);
          S :=
            M.Levenberg_Marquardt_FD
-             (Res'Access, E, 1, R.Types.Default_Options, W);
+             (Res'Access, E, 0, R.Types.Default_Options, W);
          pragma Assert (not S.Ok and then S.Error.Kind = Invalid_Input);
          E := [F.NaN];
          S :=
