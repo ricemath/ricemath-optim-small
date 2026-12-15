@@ -264,33 +264,49 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /cargo package --list failed/);
 });
-test('Given the release workflow, when inspected, then it publishes only from a v tag through trusted publishing', () => {
-  const workflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:\n/m);
   const [, jobs] = workflow.split('\njobs:\n');
   const [check, publish] = jobs.split('\n  publish-crate:\n');
   assert.ok(check.startsWith('  check:\n'), 'job check must come first');
   assert.ok(publish, 'job publish-crate must exist');
-  assert.doesNotMatch(check, /id-token/);
-  assert.equal(workflow.match(/id-token: write/g)?.length, 1);
+  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(publish, /^    permissions:\n      contents: read\n      id-token: write$/m);
+  assert.match(publish, /^    permissions:\n      contents: read$/m);
   const uses = workflow.split('\n').filter((line) => /uses:/.test(line));
-  assert.equal(uses.length, 5);
+  assert.equal(uses.length, 4);
   for (const line of uses) assert.match(line, /uses: [\w.-]+\/[\w.-]+@[a-f0-9]{40} # v[0-9.]+$/);
-  assert.match(publish, /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
-  assert.doesNotMatch(workflow, /secrets\./);
+  assert.equal(workflow.match(/secrets\./g)?.length, 1);
   for (const command of ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
     'test "${GITHUB_REF_NAME}" = "v${v}"', 'cargo publish --dry-run --locked']) {
     assert.ok(check.includes(command), `check must run ${command}`);
   }
   assert.match(publish, /id: exists/);
   assert.ok(publish.includes('curl -sf https://index.crates.io/ri/ce/ricemath-optim-small'));
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
-  assert.match(publish, /run: cargo publish --locked\n.*\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+  const publishSteps = publish.split(/\n(?= {6}- )/);
+  const cargoSteps = publishSteps.filter((step) => step.startsWith('      - run: cargo publish --locked\n'));
+  assert.equal(cargoSteps.length, 1);
+  assert.match(cargoSteps[0], /^      - run: cargo publish --locked\n        if: steps\.exists\.outputs\.found == 'false'\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/);
+}
+
+const releaseWorkflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+test('Given the release workflow, when inspected, then only the v tag publish step uses the organisation secret', () => {
+  checkReleaseWorkflow(releaseWorkflow);
 });
+for (const location of ['job', 'second step']) {
+  test(`Given a token at ${location} scope, when the release workflow is checked, then it fails`, () => {
+    const tokenEnv = '        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}';
+    assert.ok(releaseWorkflow.includes(tokenEnv), 'publish step token must exist before mutation');
+    const withoutToken = releaseWorkflow.replace(tokenEnv, '');
+    const misplaced = location === 'job'
+      ? withoutToken.replace(/(  publish-crate:[\s\S]*?    env:\n)/, '$1      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n')
+      : withoutToken + `      - run: true\n${tokenEnv}\n`;
+    assert.equal(misplaced.match(/secrets\./g)?.length, 1);
+    assert.throws(() => checkReleaseWorkflow(misplaced), assert.AssertionError);
+  });
+}
 
 // Every program that the gate requires must be installed by the setup or be part of the runner image.
 const setup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');

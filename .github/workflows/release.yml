@@ -1,6 +1,5 @@
-# This file has never run. The owner publishes the first version by hand; the workflow publishes
-# nothing for a version that is on crates.io. Later versions use crates.io trusted publishing
-# (an OpenID Connect token for one run; no stored token).
+# Publishes to crates.io when a v* tag is pushed. The workflow publishes nothing for a version
+# that is already on crates.io. It uses the CARGO_REGISTRY_TOKEN secret of the ricemath organization.
 name: release
 on:
   push:
@@ -39,7 +38,6 @@ jobs:
     environment: crates-io
     permissions:
       contents: read
-      id-token: write
     env:
       RUSTUP_TOOLCHAIN: 1.100.1
     steps:
@@ -57,10 +55,7 @@ jobs:
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
-        id: auth
-        if: steps.exists.outputs.found == 'false'
       - run: cargo publish --locked
         if: steps.exists.outputs.found == 'false'
         env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
