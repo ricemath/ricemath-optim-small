@@ -5,21 +5,16 @@ with Ada.Text_IO;
 package body Ricemath_Optim_Small.Generic_Types
   with SPARK_Mode => Off
 is
-
    package Fns is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   Eps : constant Real := 2.0**(1 - Real'Machine_Mantissa);
+   Eps      : constant Real := 2.0**(1 - Real'Machine_Mantissa);
    --  The Rust EPSILON of the type.
-
    package FIO is new Ada.Text_IO.Float_IO (Real);
-
    function Trim (N : Count) return String
    is (Ada.Strings.Fixed.Trim (Count'Image (N), Ada.Strings.Left));
-
    function Invalid (Name, Reason : String) return Error_Type
    is (Kind   => Invalid_Input,
        Name   => Texts.To_Bounded_String (Name),
        Reason => Texts.To_Bounded_String (Reason));
-
    --  Digits and exponent of V (V > 0) with P significant digits.
    procedure Split
      (V : Real; P : Positive; Digits_Text : out String; Exp10 : out Integer);
@@ -40,16 +35,13 @@ is
       end loop;
       Exp10 := Integer'Value (Buf (E + 1 .. Buf'Last));
    end Split;
-
    --  Plain decimal text of 0.d1d2... * 10**(E + 1), no exponent.
-
    function Plain (D : String; E : Integer) return String
    is (if E < 0
        then "0." & String'[1 .. -E - 1 => '0'] & D
        elsif E + 1 >= D'Length
        then D & String'[1 .. E + 1 - D'Length => '0']
        else D (D'First .. D'First + E) & "." & D (D'First + E + 1 .. D'Last));
-
    function Image (V : Real) return String is
       Last_Digit : constant Positive := Real'Digits + 2;
    begin
@@ -79,7 +71,6 @@ is
       end loop;
       return "";
    end Image;
-
    function Message (E : Error_Type) return String
    is (case E.Kind is
          when Invalid_Input         =>
@@ -102,14 +93,12 @@ is
            "matrix not positive definite at column "
            & Ada.Strings.Fixed.Trim
                (Natural'Image (E.Column), Ada.Strings.Left));
-
    Root_Eps : constant Real := Fns.Sqrt (Eps);
    function Default_Options return Options_Type
-   is (Xtol_Abs  => Root_Eps,
-       Xtol_Rel  => Root_Eps,
-       Ftol_Abs  => Eps,
-       Ftol_Rel  => Eps,
-       Gtol      => 0.0,
-       Max_Iter  => Default_Max_Iter,
-       Max_Evals => Default_Max_Evals);
+   is (Xtol_Abs            => Root_Eps,
+       Xtol_Rel            => Root_Eps,
+       Ftol_Abs | Ftol_Rel => Eps,
+       Gtol                => 0.0,
+       Max_Iter            => Default_Max_Iter,
+       Max_Evals           => Default_Max_Evals);
 end Ricemath_Optim_Small.Generic_Types;
