@@ -22,7 +22,6 @@ package body Check_Doc is
       return Result;
    end Read_File;
 
-   --  The lines of the first fenced block with the given fence opener.
    function Block (Page : Lines.Vector; Opener : String) return Lines.Vector;
    function Block (Page : Lines.Vector; Opener : String) return Lines.Vector is
       Result : Lines.Vector;
@@ -59,7 +58,6 @@ package body Check_Doc is
 
    Output : Lines.Vector;
 
-   procedure Put (Line : String);
    procedure Put (Line : String) is
    begin
       Output.Append (Line);
@@ -82,22 +80,11 @@ package body Check_Doc is
       pragma Unreferenced (T);
       Page  : constant Lines.Vector := Read_File ("docs/ada.md");
       Names : constant Lines.Vector :=
-        ["Golden",
-         "Bracket_Min",
-         "Brent_Min",
-         "Cholesky_Factor",
-         "Cholesky_Solve",
-         "Cholesky_Logdet",
-         "Cholesky_Inverse",
-         "Cholesky_Rank1_Update",
-         "Lm_Work_Len",
-         "Levenberg_Marquardt",
-         "Levenberg_Marquardt_FD",
-         "Nelder_Mead_Work_Len",
-         "Nelder_Mead",
-         "Nelder_Mead_Bounded",
-         "Powell_Work_Len",
-         "Powell",
+        ["Golden", "Bracket_Min", "Brent_Min", "Cholesky_Factor",
+         "Cholesky_Solve", "Cholesky_Logdet", "Cholesky_Inverse",
+         "Cholesky_Rank1_Update", "Lm_Work_Len", "Levenberg_Marquardt",
+         "Levenberg_Marquardt_FD", "Nelder_Mead_Work_Len", "Nelder_Mead",
+         "Nelder_Mead_Bounded", "Powell_Work_Len", "Powell",
          "Powell_Bounded"];
       Found : Boolean;
    begin
@@ -114,14 +101,10 @@ package body Check_Doc is
       pragma Unreferenced (T);
       File : constant Lines.Vector := Read_File ("ada/alire.toml");
       Keys : constant Lines.Vector :=
-        ["description = ",
-         "long-description = ",
-         "website = ",
+        ["description = ", "long-description = ", "website = ",
          "authors = [""Kevin J. Rice""]",
          "maintainers = [""Kevin J. Rice <info@ricemath.com>""]",
-         "maintainers-logins = [""justanyone""]",
-         "licenses = ",
-         "tags = "];
+         "maintainers-logins = [""justanyone""]", "licenses = ", "tags = "];
       function Has (Prefix : String) return Boolean;
       function Has (Prefix : String) return Boolean is
       begin
@@ -151,7 +134,6 @@ package body Check_Doc is
       for Key of Keys loop
          Assert (Has (Key), "ada/alire.toml has no field " & Key);
       end loop;
-      Assert
-        (Description_Length in 1 .. 72, "description is longer than 72");
+      Assert (Description_Length in 1 .. 72, "description over 72");
    end Alire_Fields;
 end Check_Doc;
