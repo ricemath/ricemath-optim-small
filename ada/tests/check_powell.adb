@@ -331,8 +331,11 @@ package body Check_Powell is
            M.Powell_Bounded
              (Obj'Access, B, [-Big, -Big, -Big], [Big, Big, Big], Fresh, W);
          Ada.Text_IO.Put_Line
-           (Boolean'Image (Plain.Ok) & Boolean'Image (Boxed.Ok)
-            & Real'Image (A (0)) & Real'Image (B (0)) & Real'Image (A (1))
+           (Boolean'Image (Plain.Ok)
+            & Boolean'Image (Boxed.Ok)
+            & Real'Image (A (0))
+            & Real'Image (B (0))
+            & Real'Image (A (1))
             & Real'Image (B (1)));
          pragma
            Assert
