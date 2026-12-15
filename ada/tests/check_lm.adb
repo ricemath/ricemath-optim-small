@@ -29,7 +29,7 @@ package body Check_Lm is
         [4.0, 3.1, 1.0, -1.9, -2.1, 1.2];
       Py     : constant array (0 .. 5) of Long_Float :=
         [2.1, 4.2, 5.0, 2.9, 0.8, -1.0];
-      function Count (P : Problem) return Natural
+      function Rows_Of (P : Problem) return Natural
       is (case P is
             when Rosen_Ls => 2,
             when Exp_Fit  => 8,
@@ -71,13 +71,10 @@ package body Check_Lm is
             J (0 .. 3) := [-20.0 * X (0), 10.0, -1.0, 0.0];
             return;
          end if;
-         for K in 0 .. Count (Current) - 1 loop
+         for K in 0 .. Rows_Of (Current) - 1 loop
             declare
-               T  : constant Real := Real (K);
-               E  : constant Real := F.Exp (X (1) * T);
-               Dx : constant Real := Real (Px (K)) - X (0);
-               Dy : constant Real := Real (Py (K)) - X (1);
-               D  : constant Real := F.Sqrt (Dx * Dx + Dy * Dy);
+               T : constant Real := Real (K);
+               E : constant Real := F.Exp (X (1) * T);
             begin
                case Current is
                   when Exp_Fit  =>
@@ -87,7 +84,13 @@ package body Check_Lm is
                      J (K * N .. K * N + 2) := [1.0, T, T * T];
 
                   when others   =>
-                     J (K * N .. K * N + 2) := [-Dx / D, -Dy / D, -1.0];
+                     declare
+                        Dx : constant Real := Real (Px (K)) - X (0);
+                        Dy : constant Real := Real (Py (K)) - X (1);
+                        D  : constant Real := F.Sqrt (Dx * Dx + Dy * Dy);
+                     begin
+                        J (K * N .. K * N + 2) := [-Dx / D, -Dy / D, -1.0];
+                     end;
                end case;
             end;
          end loop;
@@ -112,13 +115,13 @@ package body Check_Lm is
          X       : L.Vector :=
            Start (0 .. (if Variant = "empty_x" then -1 else Start'Last));
          Mm      : constant Natural := Natural'Value (Field (C, 10));
-         O       : Types_Options := R.Types.Default_Options;
+         O       : R.Types.Options_Type := R.Types.Default_Options;
          Lost    : constant Natural := (if Variant = "short_work" then 1 else 0);
          W       : constant L.Vector
            (0 .. Natural (M.Work_Len (Mm, X'Length)) - 1 - Lost) :=
            [others => 0.0];
       begin
-         Current := Problem'Value (Field (C, Problem));
+         Current := Problem'Value (Field (C, 2));
          if Field (C, 7) /= "-" then
             O.Xtol_Abs := Real (Number (C, 7));
             O.Xtol_Rel := O.Xtol_Abs;
@@ -148,6 +151,70 @@ package body Check_Lm is
             return Got;
          end;
       end Run_Row;
-   begin
-      null;
+      procedure Replay;
+      procedure Replay is
+         Rows, Errors : Natural := 0;
+      begin
+         for C of Read
+             ("tests/fixtures/cases"
+              & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv"))
+         loop
+            if Field (C, Func) in "levenberg_marquardt" | "levenberg_marquardt_fd"
+            then
+               declare
+                  Got : constant R.Outcome := Run_Row (C);
+               begin
+                  Rows := Rows + 1;
+                  Errors := Errors + (if Got.Has_Error then 1 else 0);
+                  R.Check (C, Got);
+               end;
+            end if;
+         end loop;
+         pragma Assert (Rows = 40 and then Errors = 12);
+      end Replay;
+      --  Port: Rosenbrock least squares reaches (1, 1), the cost falls.
+      procedure Rosen (Use_Fd : Boolean);
+      procedure Rosen (Use_Fd : Boolean) is
+         X   : L.Vector := [-1.2, 1.0];
+         W   : constant L.Vector (0 .. 45) := [others => 0.0];
+         O   : constant R.Types.Options_Type := R.Types.Default_Options;
+         Tol : constant Real := (if Real'Machine_Mantissa = 24 then 1.0E-3 else 1.0E-7);
+         Fit : constant M.Fit_Result :=
+           (if Use_Fd
+            then M.Levenberg_Marquardt_FD (Res'Access, X, 2, O, W)
+            else M.Levenberg_Marquardt (Res'Access, Jac'Access, X, 2, O, W));
+      begin
+         pragma
+           Assert
+             (Fit.Ok
+                and then abs (X (0) - 1.0) <= Tol
+                and then abs (X (1) - 1.0) <= Tol
+                and then Fit.Item.Value <= 12.1);
+      end Rosen;
+      procedure Run (T : in out Fixture) is
+         pragma Unreferenced (T);
+         E : L.Vector := [0.0];
+         W : constant L.Vector (0 .. 9) := [others => 0.0];
+         S : M.Fit_Result;
+      begin
+         Replay;
+         Current := Rosen_Ls;
+         pragma Assert (M.Work_Len (8, 2) = 46);
+         Rosen (False);
+         Rosen (True);
+         S := M.Levenberg_Marquardt_FD (Res'Access, E, 1, R.Types.Default_Options, W);
+         pragma Assert (not S.Ok and then S.Error.Kind = Invalid_Input);
+         E := [F.NaN];
+         S := M.Levenberg_Marquardt_FD (Res'Access, E, 1, R.Types.Default_Options, W);
+         pragma
+           Assert
+             (not S.Ok
+                and then R.Types.Message (S.Error)
+                         = "invalid input x: must be nonempty and finite");
+      end Run;
    end Checks;
+   package Float_Check is new Checks (Float);
+   package Long_Check is new Checks (Long_Float);
+   procedure Float_Lm (T : in out Fixture) renames Float_Check.Run;
+   procedure Long_Lm (T : in out Fixture) renames Long_Check.Run;
+end Check_Lm;
