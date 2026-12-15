@@ -8,3 +8,4 @@ Implemented the generic golden package and ordered option checks. The focused bu
 Focused AUnit suite passes: all 84 golden fixture rows and both-precision behavior tests. Started the full gate and checking the 400-line limit.
 Added input-order and exact error-text assertions, including zero callback calls for invalid inputs; focused tests remain green.
 Final focused AUnit run passes, including input precedence and no objective calls on invalid input. Formatting passes; static checks and full gate are running.
+GNATcheck and GNATprove level 2 pass; AUnit completes in 0.03 seconds. Waiting for the repository gate.
