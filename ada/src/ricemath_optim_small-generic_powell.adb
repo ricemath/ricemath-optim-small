@@ -303,7 +303,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
          S     : Search (N, N - 1, N * N - 1, Box);
          Start : Real;
       begin
-         S.Obj := Obj;
+         S.Obj := Maybe_Access (Obj);
          S.X := X;
          S.Xs := X;
          S.D := [others => F.Zero];
