@@ -30,7 +30,6 @@ package body Check_Powell is
          Raw_Inf,
          Raw_Neg_Inf,
          Fixed_Box);
-      use type M.Vector;
       Current : Shape := Sphere3;
       Calls   : Natural := 0;
       Escaped : Boolean := False;
