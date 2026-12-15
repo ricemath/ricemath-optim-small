@@ -22,6 +22,9 @@ package body Check_Linalg is
            & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv"));
       --  The K-th item of Text, items are cut at Sep.
       function Part
+        (Text : String; K : Positive; Sep : Character) return String;
+      function List (Text : String) return L.Vector;
+      function Part
         (Text : String; K : Positive; Sep : Character) return String
       is
          First : Positive := Text'First;
@@ -50,10 +53,10 @@ package body Check_Linalg is
             end loop;
          end return;
       end List;
+      procedure Replay;
       procedure Replay is
          Rows, Errors : Natural := 0;
       begin
-         --  Replay each cholesky_solve row with its precision bound.
          for C of Data loop
             if Field (C, Func) = "cholesky_solve" then
                declare
@@ -96,16 +99,13 @@ package body Check_Linalg is
          V    : L.Vector := [4.0];
          Out1 : L.Vector (0 .. 0) := [0.0];
       begin
-         --  Given the doc sample, the factor and the solve are exact.
          L.Cholesky_Factor (A, 2, S);
          pragma Assert (S.Ok and then A (0) = 2.0 and then A (2) = 1.0);
          L.Cholesky_Solve (A, 2, B, S);
          pragma Assert (S.Ok and then B (0) = 0.5 and then B (1) = 0.0);
-         --  Given an indefinite or NaN matrix, the pivot column is named.
          A := [1.0, 2.0, 2.0, 1.0];
          L.Cholesky_Factor (A, 2, S);
          pragma Assert (Msg (S) = "matrix not positive definite at column 1");
-         --  Given bad sizes, the checks run in the order n, l, b.
          L.Cholesky_Factor (A, 0, S);
          pragma Assert (Msg (S) = "invalid input n: must be positive");
          L.Cholesky_Solve (A (0 .. 2), 2, B, S);
@@ -118,7 +118,6 @@ package body Check_Linalg is
            Assert
              (Msg (S) = "invalid input b: must have at least n elements"
                 and then B (0) = 7.0);
-         --  Given the one-by-one examples of the Rust docs.
          pragma
            Assert
              (abs (L.Cholesky_Logdet (One, 1).Value - 1.3862944) <= 1.0E-6);
