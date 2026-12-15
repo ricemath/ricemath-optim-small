@@ -103,11 +103,7 @@ Every function below has a C<_f32> form. Import that name to use single precisio
 
 Arrays are array references. Matrices are stored row by row. C<n> is the number of inputs. C<m> is the number of residuals. Allocate all output and work arrays before the call. Array changes survive an exception. An iteration limit leaves the best point in C<x>.
 
-Scalar callbacks take a number and return a number.
-Objective callbacks with several inputs take an input array reference and return a number.
-Residual and Jacobian callbacks take input and output array references.
-Fill every output element. A Jacobian has C<m*n> elements, stored row by row.
-Callback exceptions are thrown again unchanged after the native call returns.
+Scalar callbacks take a number and return a number. Objective callbacks with several inputs take an input array reference and return a number. Residual and Jacobian callbacks take input and output array references. Fill every output element. A Jacobian has C<m*n> elements, stored row by row. Callback exceptions are thrown again unchanged after the native call returns.
 
 C<options> is an optional hash reference. Omit it, or pass C<undef>, for the defaults.
 Tolerances must be finite and nonnegative. Iteration and evaluation limits must be positive.
@@ -638,15 +634,7 @@ This class exists for C status kind 0. Successful public calls do not throw it.
 
 =back
 
-C<status> is the full C status. C<kind> is its low byte.
-C<kind_name> is a name such as C<invalid_input>.
-C<field> and C<reason> give the core input name and reason text.
-C<position> is the zero-based C argument position when encoded in the status.
-It is not a matrix column. C<index> holds that column.
-C<expected> and C<found> hold counts when supplied.
-C<expected_value> and C<found_value> hold numerical details when supplied.
-Each field has a method with the same name. Absent fields return C<undef>.
-String conversion gives the message. A callback exception is passed through unchanged.
+C<status> is the full C status. C<kind> is its low byte. C<kind_name> is a name such as C<invalid_input>. C<field> and C<reason> give the core input name and reason text. C<position> is the zero-based C argument position when encoded in the status. It is not a matrix column. C<index> holds that column. C<expected> and C<found> hold counts when supplied. C<expected_value> and C<found_value> hold numerical details when supplied. Each field has a method with the same name. Absent fields return C<undef>. String conversion gives the message. A callback exception is passed through unchanged.
 
     my $ok = eval { golden(sub { $_[0] }, 1, 1); 1 };
     if (!$ok && ref $@ && $@->isa('Math::RiceMath::OptimSmall::Error::InvalidInput')) {
