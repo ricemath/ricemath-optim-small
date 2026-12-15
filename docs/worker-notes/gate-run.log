@@ -1470,3 +1470,44 @@ all doctests ran in 1.11s; merged doctests compilation took 1.04s
 == Go: gofumpt -l and goimports -l print nothing
 
 == Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/optim-small	4.877s
+ok  	ricemath.com/optim-small/cgo	1.108s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/optim-small	0.057s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/optim-small/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkPowellWorkLenGo-88     	       1	      1311 ns/op
+BenchmarkPowellWorkLenCgo-88    	       1	     32742 ns/op
+BenchmarkGoldenGo-88            	       1	      6859 ns/op
+BenchmarkGoldenCgo-88           	       1	     54591 ns/op
+PASS
+ok  	ricemath.com/optim-small/cgo	0.058s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/optim-small	2.885s
+?   	ricemath.com/optim-small/cgo	[no test files]
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== C library: C99 smoke test
+265 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.13s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example of the user page docs/c-api.md, output as in the page
