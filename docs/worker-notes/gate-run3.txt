@@ -2032,3 +2032,15 @@ ok 20 - Given a count above 2^53, when returned, then Excel receives decimal dig
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/excel-xll/src/xll.c.
 72078 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/excel-xll/tests/harness.c.
+147156 warnings generated.
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/target/xll/wine'
+XLL replay: 888 rows, 93 f64 replayed, 389 unregistered f64 skipped, 0 differences
+=OPTIMSMALL.CHOLESKY_FACTOR({4,2;2,3},2) | 2; 2; 1; 1.41421356237
+=OPTIMSMALL.COVARIANCE({1;1},2,1,1,{0},{0;0}) | 1
+=OPTIMSMALL.LM_WORK_LEN(3,2) | 26
+=OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!
+XLL: thirteen registrations, C bit comparisons, invalid inputs: 0 failures
+
+GATE GREEN
