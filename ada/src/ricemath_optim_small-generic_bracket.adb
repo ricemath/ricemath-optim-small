@@ -18,8 +18,7 @@ package body Ricemath_Optim_Small.Generic_Bracket is
       FA, FB, FC  : Real;
       Evals       : Count := 1;
       function Limit (X, V : Real) return Bracket_Result
-      is (Ok    => False,
-          Error => (Iteration_Limit, X, V, 0, Evals));
+      is (Ok => False, Error => (Iteration_Limit, X, V, 0, Evals));
    begin
       if not F.Is_Finite (A) then
          return (Ok => False, Error => Types.Invalid ("a", "must be finite"));
@@ -27,8 +26,7 @@ package body Ricemath_Optim_Small.Generic_Bracket is
          return (Ok => False, Error => Types.Invalid ("b", "must be finite"));
       elsif A = B then
          return
-           (Ok    => False,
-            Error => Types.Invalid ("b", "must differ from a"));
+           (Ok => False, Error => Types.Invalid ("b", "must differ from a"));
       end if;
       Checked := Opt.Validate (Options);
       if not Checked.Ok then

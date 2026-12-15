@@ -166,7 +166,7 @@ package body Check_Bracket is
              (not S.Ok
                 and then R.Types.Message (S.Error)
                          = "invalid input xtol_abs: "
-                         & "must be finite and at least 0");
+                           & "must be finite and at least 0");
          pragma Assert (Calls = 0);
       end Input_Order;
       procedure Run (T : in out Fixture) is
