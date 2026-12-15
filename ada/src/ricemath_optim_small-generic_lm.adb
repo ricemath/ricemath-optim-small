@@ -14,10 +14,12 @@ package body Ricemath_Optim_Small.Generic_Lm is
        + 3 * Long_Long_Integer (N));
    function Bad (Name, Reason : String) return Fit_Result
    is (Ok => False, Error => Types.Invalid (Name, Reason));
+   function Finite (V : Vector) return Boolean;
    function Finite (V : Vector) return Boolean is
    begin
       return (for all E of V => F.Is_Finite (E));
    end Finite;
+   function Cost (R : Vector) return Real;
    function Cost (R : Vector) return Real is
       S : Real := F.Zero;
    begin
@@ -29,6 +31,7 @@ package body Ricemath_Optim_Small.Generic_Lm is
       end loop;
       return F.Half * S;
    end Cost;
+   function Norm (X : Vector) return Real;
    function Norm (X : Vector) return Real is
       S : Real := F.Zero;
    begin
@@ -38,6 +41,8 @@ package body Ricemath_Optim_Small.Generic_Lm is
       return S;
    end Norm;
    --  a = J^T J and g = J^T r, sums over rising k.
+   procedure Normal
+     (Jac : Vector; R : Vector; N : Natural; A : out Vector; G : out Vector);
    procedure Normal
      (Jac : Vector; R : Vector; N : Natural; A : out Vector; G : out Vector) is
    begin
@@ -56,6 +61,14 @@ package body Ricemath_Optim_Small.Generic_Lm is
       end loop;
    end Normal;
    --  Damped step: false when the factor fails (no error then).
+   procedure Step
+     (A  : Vector;
+      Mu : Real;
+      G  : Vector;
+      Lm : out Vector;
+      Dx : out Vector;
+      Ok : out Boolean;
+      S  : out L.Status);
    procedure Step
      (A  : Vector;
       Mu : Real;
@@ -85,6 +98,11 @@ package body Ricemath_Optim_Small.Generic_Lm is
      (X           : Vector;
       M           : Natural;
       Options     : Types.Options_Type;
+      Work_Length : Natural) return Fit_Result;
+   function Check_Inputs
+     (X           : Vector;
+      M           : Natural;
+      Options     : Types.Options_Type;
       Work_Length : Natural) return Fit_Result
    is
       N : constant Natural := X'Length;
@@ -104,6 +122,13 @@ package body Ricemath_Optim_Small.Generic_Lm is
       return (Ok => True, Item => (others => <>));
    end Check_Inputs;
    --  Forward differences, h0 = sqrt (epsilon); X is restored.
+   procedure Jacobian_FD
+     (Residual : Residual_Access;
+      X        : in out Vector;
+      R0       : Vector;
+      Jac      : out Vector;
+      Evals    : out Count;
+      Err      : out L.Status);
    procedure Jacobian_FD
      (Residual : Residual_Access;
       X        : in out Vector;
@@ -148,6 +173,12 @@ package body Ricemath_Optim_Small.Generic_Lm is
       Jacobian : Jac_Callback;
       X        : in out Vector;
       M        : Natural;
+      Options  : Types.Options_Type) return Fit_Result;
+   function Solve
+     (Residual : Residual_Access;
+      Jacobian : Jac_Callback;
+      X        : in out Vector;
+      M        : Natural;
       Options  : Types.Options_Type) return Fit_Result
    is
       N                          : constant Natural := X'Length;
@@ -159,11 +190,13 @@ package body Ricemath_Optim_Small.Generic_Lm is
       Mu, Nu, Next, Pred, Rho, T : Real;
       Ok                         : Boolean;
       S                          : L.Status;
+      procedure Call_R (V : Vector; Out_R : out Vector);
       procedure Call_R (V : Vector; Out_R : out Vector) is
       begin
          Residual.all (V, Out_R);
       end Call_R;
       --  Jacobian at X for the residual R; adds its evaluations.
+      procedure Eval_Jac;
       procedure Eval_Jac is
          Evals : Count := 0;
       begin
@@ -254,6 +287,13 @@ package body Ricemath_Optim_Small.Generic_Lm is
          end if;
       end loop;
    end Solve;
+   function Run
+     (Residual : Residual_Access;
+      Jacobian : Jac_Callback;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result;
    function Run
      (Residual : Residual_Access;
       Jacobian : Jac_Callback;
