@@ -92,7 +92,7 @@ if ( -f $workflow_path ) {
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
       'publish checks MetaCPAN duplicates';
     my $publish_job = $workflow_text;
-    $publish_job =~ s/\A.*?^  publish:\s*\n//xms;
+    $publish_job =~ s/\A.*?^\s{2}publish:\s*\n//xms;
     ok $publish_job ne $workflow_text, 'publish job exists';
 
     if ( $publish_job ne $workflow_text ) {
@@ -103,7 +103,7 @@ if ( -f $workflow_path ) {
           'publish is restricted to v* and perl-v* tag pushes';
 
         my ($upload_step) = $publish_job =~
-          /\n      - name: Upload to CPAN\n(.*?)(?=\n      - |\z)/xms;
+          /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n(.*?)(?=^\s{6}-\s|\z)/xms;
         ok defined $upload_step, 'CPAN upload step exists';
         if ( defined $upload_step ) {
             my $condition = qr/steps[.]release[.]outputs[.]exists/xms;
