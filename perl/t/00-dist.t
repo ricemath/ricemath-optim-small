@@ -106,10 +106,14 @@ if ( -f $workflow_path ) {
           /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n(.*?)(?=^\s{6}-\s|\z)/xms;
         ok defined $upload_step, 'CPAN upload step exists';
         if ( defined $upload_step ) {
-            my $condition = qr/steps[.]release[.]outputs[.]exists/xms;
-            my $false     = qr/==\s*['"]false['"]/xms;
-            ok $upload_step =~ $condition && $upload_step =~ $false,
-              'CPAN upload skips an existing release';
+            my ($upload_condition) = $publish_job =~
+              /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n\s{8}if:\s*(.*?)\s*\n/xms;
+            ok defined $upload_condition, 'CPAN upload has a step condition';
+            if ( defined $upload_condition ) {
+                like $upload_condition,
+                  qr/steps[.]release[.]outputs[.]exists\s*==\s*['\"]false['\"]/xms,
+                  'CPAN upload skips an existing release';
+            }
             like $upload_step, qr/cpan-upload\s+-u/xms,
               'publish uploads with cpan-upload';
         }
