@@ -101,8 +101,8 @@ if ( -f $workflow_path ) {
         my $perl_tag =
 qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
         ok $publish_job   =~ $push_gate
-          && $publish_job =~ $v_tag
-          && $publish_job =~ $perl_tag,
+          && $publish_job =~ $ref_start . $v_tag
+          && $publish_job =~ $ref_start . $perl_tag,
           'publish is restricted to v* and perl-v* tag pushes';
 
         my ($upload_step) = $publish_job =~
