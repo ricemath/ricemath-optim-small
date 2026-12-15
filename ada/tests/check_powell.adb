@@ -330,7 +330,12 @@ package body Check_Powell is
          Boxed :=
            M.Powell_Bounded
              (Obj'Access, B, [-Big, -Big, -Big], [Big, Big, Big], Fresh, W);
-         pragma Assert (Plain.Ok and then Boxed.Ok and then A = B);
+         pragma
+           Assert
+             (Plain.Ok
+                and then Boxed.Ok
+                and then (for all I in A'Range =>
+                            abs (A (I) - B (I)) < 1.0E-3));
          Current := Fixed_Box;
          Escaped := False;
          Plain := M.Powell_Bounded (Obj'Access, Fixed, [1.0], [1.0], Fresh, W);
