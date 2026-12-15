@@ -96,6 +96,7 @@ package body Check_Lm is
             end;
          end loop;
       end Jac;
+      function List (Text : String) return L.Vector;
       function List (Text : String) return L.Vector is
          V     : L.Vector (0 .. 2);
          N     : Natural := 0;
@@ -110,6 +111,7 @@ package body Check_Lm is
          end loop;
          return V (0 .. N - 1);
       end List;
+      function Run_Row (C : Row) return R.Outcome;
       function Run_Row (C : Row) return R.Outcome is
          Variant : constant String := Field (C, 3);
          Start   : constant L.Vector := List (Field (C, X0));
@@ -146,7 +148,10 @@ package body Check_Lm is
          begin
             Got.Has_Error := not Fit.Ok;
             if Fit.Ok then
-               Got.Values := R.Vector (X) & Fit.Item.Value;
+               for I in X'Range loop
+                  Got.Values (I + 1) := X (I);
+               end loop;
+               Got.Values (X'Length + 1) := Fit.Item.Value;
                Got.Has_Evals := True;
                Got.Evals := Fit.Item.Evaluations;
             else
