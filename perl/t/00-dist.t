@@ -17,7 +17,8 @@ my $dist = abs_path("$Bin/..");
 ok lives { require Math::RiceMath::OptimSmall; }, "public module loads";
 
 # Given MANIFEST, when compared with the dist, then neither side has missing files.
-open my $manifest, q{<}, "$dist/MANIFEST" or croak "Cannot open MANIFEST: $OS_ERROR";
+open my $manifest, q{<}, "$dist/MANIFEST"
+    or croak "Cannot open MANIFEST: $OS_ERROR";
 my @listed = <$manifest>;
 close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 chomp @listed;
@@ -49,7 +50,8 @@ for my $name (@listed) {
 
 # Given Cargo.toml, when it exists, then the Perl version matches (a CPAN tarball has no Cargo.toml).
 if ( -f "$dist/../Cargo.toml" ) {
-    open my $cargo, q{<}, "$dist/../Cargo.toml" or croak "Cannot open Cargo.toml: $OS_ERROR";
+    open my $cargo, q{<}, "$dist/../Cargo.toml"
+        or croak "Cannot open Cargo.toml: $OS_ERROR";
     my $version;
     while ( my $line = <$cargo> ) {
         if ( $line =~ /\A version \s* = \s* " ([^"]+) " /xms ) {
@@ -67,4 +69,50 @@ if ( -f "$dist/../Cargo.toml" ) {
 require version;
 ok version::is_strict($Math::RiceMath::OptimSmall::VERSION), 'VERSION is strict';
 
+# Given the repository workflow, when inspected, then it has safe CPAN tag publishing rules.
+my $workflow_path = "$dist/../.github/workflows/cpan.yml";
+my $in_repo       = -f "$dist/../Cargo.toml";
+ok -f $workflow_path, 'CPAN workflow exists' if $in_repo;
+if ( $in_repo && -f $workflow_path ) {
+    check_workflow($workflow_path);
+}
+
 done_testing;
+
+# Given the workflow file, when read, then it triggers, gates and uploads as the policy requires.
+sub check_workflow {
+    my ($path) = @_;
+    open my $workflow, q{<}, $path
+        or croak "Cannot open $path: $OS_ERROR";
+    my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
+        // q{};
+    close $workflow or croak "Cannot close $path: $OS_ERROR";
+    like $text, qr/tags:\s*\[\s*['"]?v\*['"]?\s*,\s*['"]?perl-v\*['"]?\s*\]/xms,
+        'workflow triggers on v* and perl-v* tags';
+    like $text, qr/^\s{2}workflow_dispatch:\s*$/xms,        'workflow supports manual test runs';
+    like $text, qr/^\s{4}environment:\s*cpan\s*$/xms,       'publish uses the cpan environment';
+    like $text, qr/fastapi\.metacpan\.org\/v1\/release/xms, 'publish checks MetaCPAN duplicates';
+    my $publish_job = $text;
+    $publish_job =~ s/\A.*?^\s{2}publish:\s*\n//xms;
+    ok $publish_job ne $text, 'publish job exists';
+    check_publish_job($publish_job) if $publish_job ne $text;
+    return;
+}
+
+# Given the publish job, when read, then it runs on tag pushes only and uploads with cpan-upload.
+sub check_publish_job {
+    my ($job) = @_;
+    ok $job     =~ qr/if:.*github[.]event_name.*push/xms
+        && $job =~ /refs\/tags\/v/xms
+        && $job =~ /refs\/tags\/perl-v/xms,
+        'publish is restricted to v* and perl-v* tag pushes';
+    my ($upload_step) = $job =~ /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n(.*?)(?=^\s{6}-\s|\z)/xms;
+    ok defined $upload_step, 'CPAN upload step exists';
+    return if !defined $upload_step;
+    my ($condition) = $job =~ /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n\s{8}if:\s*(.*?)\s*\n/xms;
+    ok defined $condition, 'CPAN upload has a step condition';
+    like $condition // q{}, qr/steps[.]release[.]outputs[.]exists\s*==\s*['\"]false['\"]/xms,
+        'CPAN upload skips an existing release';
+    like $upload_step, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
+    return;
+}

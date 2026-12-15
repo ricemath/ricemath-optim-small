@@ -12,7 +12,15 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 ## Install
 
-The Perl module is not on CPAN. Use it from a checkout. Build the shared C library, then run the example from the checkout root:
+Install the shared C library from the [project releases](https://github.com/ricemath/ricemath-optim-small/releases). Set `RICEMATH_OPTIMSMALL_LIB` to its full path, or install it in a system library directory.
+
+Install the Perl module from [MetaCPAN](https://metacpan.org/pod/Math::RiceMath::OptimSmall):
+
+```sh
+cpanm Math::RiceMath::OptimSmall
+```
+
+You can also build the module from a checkout. Build the shared C library, then run the example from the checkout root:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-optim-small.git
