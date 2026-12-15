@@ -1259,3 +1259,330 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/lm_robust.rs (target/debug/build/ricemath-optim-small/deed0680a147fa5b/out/lm_robust-deed0680a147fa5b)
 
 running 1 test
+test shared_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/lm_weighted.rs (target/debug/build/ricemath-optim-small/9dabbd31af48990e/out/lm_weighted-9dabbd31af48990e)
+
+running 2 tests
+test oracle_rows_f32 ... ok
+test oracle_rows_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_1_lm.rs (target/debug/build/ricemath-optim-small/3a33182fc1b6ff7e/out/mutants_1_lm-3a33182fc1b6ff7e)
+
+running 8 tests
+test failed_factorization_with_zero_damping_stays_failed ... ok
+test accepted_steps_each_add_one_jacobian ... ok
+test start_at_gradient_zero_counts_the_jacobian_calls ... ok
+test robust_pass_limit_and_call_counts ... ok
+test zero_gain_step_is_rejected ... ok
+test robust_work_length_boundary ... ok
+test robust_evaluation_budget ... ok
+test robust_tolerance_thresholds ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/mutants_2_brent_powell.rs (target/debug/build/ricemath-optim-small/18daaddf1e5adc43/out/mutants_2_brent_powell-18daaddf1e5adc43)
+
+running 9 tests
+test hessian_samples_both_sides_in_prescribed_order ... ok
+test powell_equal_decreases_replace_first_direction ... ok
+test powell_line_budget_is_independent_of_outer_iteration_limit ... ok
+test powell_extrapolation_uses_squared_value_decrease ... ok
+test powell_relative_value_tolerance_adds_both_magnitudes ... ok
+test powell_zero_extrapolation_test_does_not_replace_direction ... ok
+test simplex_initial_vertex_may_land_exactly_on_upper_bound ... ok
+test simplex_shrink_evaluation_total_matches_callback_count ... ok
+test bracket_equal_values_preserve_direction_and_count ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_3_diff_lm.rs (target/debug/build/ricemath-optim-small/b242b65529e8f0a8/out/mutants_3_diff_lm-b242b65529e8f0a8)
+
+running 10 tests
+test cholesky_preserves_complete_surplus_rows ... ok
+test golden_accepts_one_finite_initial_value_on_either_side ... ok
+test richardson_rejects_each_single_nonfinite_sample_and_restores_bits ... ok
+test scalar_richardson_samples_scale_with_coordinate_units ... ok
+test robust_workspace_exact_length_is_accepted ... ok
+test zero_variance_has_zero_standard_error_with_its_sign ... ok
+test failed_lm_factorization_updates_damping_before_retry ... ok
+test robust_pass_limit_is_checked_at_equality ... ok
+test scalar_richardson_quintic_at_zero_and_nonunit_scale ... ok
+test fixture_replay_cholesky ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_4_powell.rs (target/debug/build/ricemath-optim-small/191fdb8cd0d48659/out/mutants_4_powell-191fdb8cd0d48659)
+
+running 2 tests
+test equal_extrapolation_does_not_start_an_extra_line_search ... ok
+test replay_powell_reference_values ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nelder_mead.rs (target/debug/build/ricemath-optim-small/72053238e7b90973/out/nelder_mead-72053238e7b90973)
+
+running 6 tests
+test evaluation_limit_keeps_the_best_vertex ... ok
+test work_length ... ok
+test nan_past_three_counts_as_infinity ... ok
+test rosenbrock_from_the_standard_start ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/nm_bounded.rs (target/debug/build/ricemath-optim-small/a3e8aa943c7349e4/out/nm_bounded-a3e8aa943c7349e4)
+
+running 2 tests
+test inactive_box_matches ... ok
+test replay_both_precisions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/powell.rs (target/debug/build/ricemath-optim-small/65c15e84a1fac87f/out/powell-65c15e84a1fac87f)
+
+running 6 tests
+test booth_from_the_origin ... ok
+test evaluation_limit ... ok
+test work_length ... ok
+test value_not_above_start ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/powell_bounded.rs (target/debug/build/ricemath-optim-small/bcc3ed2a78d51544/out/powell_bounded-bcc3ed2a78d51544)
+
+running 2 tests
+test replay_both_precisions ... ok
+test inactive_box_matches ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/problems.rs (target/debug/build/ricemath-optim-small/64f14b74d8f673c6/out/problems-64f14b74d8f673c6)
+
+running 2 tests
+test replay_f64 ... ok
+test replay_f32 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-optim-small/026fa1b92f8b1830/out/readme_for_users-026fa1b92f8b1830)
+
+running 6 tests
+test readme_starts_with_crate_name_languages_and_description ... ok
+test readme_links_are_absolute_or_inside_the_page ... ok
+test readme_does_not_claim_a_source_was_read ... ok
+test readme_has_no_repository_work_text ... ok
+test readme_has_release_notes_footer_and_page_marker ... ok
+test readme_sections_are_in_order ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-optim-small/d74c5149b958e161/out/replay_guard-d74c5149b958e161)
+
+running 7 tests
+test rejects_nelder_mead_values_off_by_ten_percent - should panic ... ok
+test rejects_a_wrong_error_name - should panic ... ok
+test rejects_too_many_evaluations - should panic ... ok
+test rejects_an_f32_problem_value_off_in_the_last_bits - should panic ... ok
+test rejects_a_minimizer_off_by_a_small_factor - should panic ... ok
+test exact_data_passes_every_function_f32 ... ok
+test exact_data_passes_every_function_f64 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-optim-small/62bd9927ae10469d/out/sverif-62bd9927ae10469d)
+
+running 16 tests
+test fresh_boundary_groups_present ... ok
+test fresh_weight_rescaling_both_types ... ok
+test fresh_table_guard ... ok
+test fresh_method_traces_both_types ... ok
+test fixture_route_guard ... ok
+test sverif_f1_correlation_f32 ... ok
+test sverif_f3_box_faces_both_sides_and_equality ... ok
+test sverif_f3_step_denominators_both_types ... ok
+test sverif_f1_correlation_large_diagonals ... ok
+test sweep_rows_present_and_pass_in_both_types ... ok
+test fresh_table_rejects_mutations ... ok
+test special_matrix::special_value_matrix_guard_lists_every_public_function ... ok
+test fresh_oracle_both_types ... ok
+test special_matrix::special_values_each_floating_position_both_types ... ok
+test external_crate_cannot_implement_float ... ok
+test fresh_optimizer_table_rejects_mutations ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+     Running tests/validation_report.rs (target/debug/build/ricemath-optim-small/a9913e72112176c1/out/validation_report-a9913e72112176c1)
+
+running 1 test
+test report_equals_the_committed_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+   Doc-tests ricemath_optim_small
+
+running 36 tests
+test src/brent.rs - brent::brent_min (line 179) ... ok
+test src/bracket.rs - bracket::bracket_min (line 68) ... ok
+test src/covariance.rs - covariance::correlation (line 218) ... ok
+test src/diff.rs - diff::gradient_fd (line 219) ... ok
+test src/covariance.rs - covariance::covariance_unscaled (line 125) ... ok
+test src/covariance.rs - covariance::standard_errors (line 167) ... ok
+test src/covariance.rs - covariance::covariance (line 73) ... ok
+test src/diff.rs - diff::derivative_richardson (line 151) ... ok
+test src/diff.rs - diff::jacobian_fd (line 292) ... ok
+test src/diff.rs - diff::gradient_richardson (line 77) ... ok
+test src/diff.rs - diff::hessian_fd (line 371) ... ok
+test src/lib.rs - (line 45) ... ok
+test src/golden.rs - golden::golden (line 69) ... ok
+test src/lib.rs - (line 25) ... ok
+test src/lib.rs - (line 35) ... ok
+test src/linalg.rs - linalg::cholesky_inverse (line 233) ... ok
+test src/linalg.rs - linalg::cholesky_solve (line 140) ... ok
+test src/linalg.rs - linalg::cholesky_logdet (line 208) ... ok
+test src/lm.rs - lm::levenberg_marquardt_robust (line 491) ... ok
+test src/lm.rs - lm::levenberg_marquardt (line 111) ... ok
+test src/linalg.rs - linalg::cholesky_factor (line 71) ... ok
+test src/lm.rs - lm::levenberg_marquardt_fd (line 238) ... ok
+test src/lm.rs - lm::lm_robust_work_len (line 445) ... ok
+test src/nelder_mead.rs - nelder_mead::nelder_mead (line 111) ... ok
+test src/linalg.rs - linalg::cholesky_rank1_update (line 264) ... ok
+test src/lm.rs - lm::lm_work_len (line 72) ... ok
+test src/lm.rs - lm::levenberg_marquardt_weighted (line 164) ... ok
+test src/nelder_mead.rs - nelder_mead::nelder_mead_work_len (line 68) ... ok
+test src/options.rs - options::Options<T>::f_tolerance (line 97) ... ok
+test src/options.rs - options::Options (line 16) ... ok
+test src/options.rs - options::Options<T>::validate (line 132) ... ok
+test src/options.rs - options::Options<T>::x_tolerance (line 70) ... ok
+test src/powell.rs - powell::powell (line 107) ... ok
+test src/powell.rs - powell::powell_bounded (line 146) ... ok
+test src/powell.rs - powell::powell_work_len (line 63) ... ok
+test src/nelder_mead.rs - nelder_mead::nelder_mead_bounded (line 152) ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+all doctests ran in 0.90s; merged doctests compilation took 0.88s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/target/doc/ricemath_optim_small/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/optim-small	3.574s
+ok  	ricemath.com/optim-small/cgo	1.200s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/optim-small	0.005s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/optim-small/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkPowellWorkLenGo-88     	       1	      1198 ns/op
+BenchmarkPowellWorkLenCgo-88    	       1	     13853 ns/op
+BenchmarkGoldenGo-88            	       1	      6559 ns/op
+BenchmarkGoldenCgo-88           	       1	     65811 ns/op
+PASS
+ok  	ricemath.com/optim-small/cgo	0.034s
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/optim-small	1.507s
+?   	ricemath.com/optim-small/cgo	[no test files]
+?   	ricemath.com/optim-small/internal/fixture	[no test files]
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+265 checks
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== C library: every example of the user page docs/c-api.md, output as in the page
+check_page: 17 examples ok
+
+== WebAssembly: build the module
+    Finished `release` profile [optimized] target(s) in 0.04s
+
+== WebAssembly: npm page wasm/js/README.md, its example and links
+TAP version 13
+#     Finished `release` profile [optimized] target(s) in 0.03s
+# Subtest: Given the npm page, then its sections are in the order of the list
+ok 1 - Given the npm page, then its sections are in the order of the list
+  ---
+  duration_ms: 4.516478
+  type: 'test'
+  ...
+# Subtest: Given the npm page, then every link starts with https:// and no line names the old repository
+ok 2 - Given the npm page, then every link starts with https:// and no line names the old repository
+  ---
+  duration_ms: 5.034857
+  type: 'test'
+  ...
+# Subtest: Given a line with a relative link or the old repository name, then the check names the line
+ok 3 - Given a line with a relative link or the old repository name, then the check names the line
+  ---
+  duration_ms: 0.61577
+  type: 'test'
+  ...
+# Subtest: Given the installed package, when the Node example and every function example run, then each prints the text of the page
+ok 4 - Given the installed package, when the Node example and every function example run, then each prints the text of the page
+  ---
+  duration_ms: 3039.623855
+  type: 'test'
+  ...
+# Subtest: Given the public functions of the Rust crate, then each has a section in the page
+ok 5 - Given the public functions of the Rust crate, then each has a section in the page
+  ---
+  duration_ms: 1.382482
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3180.283838
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+18 files already formatted
+
+== Python: pyo3 module python/pyo3 (fmt, clippy with the copied lints, test, build)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
