@@ -6,3 +6,4 @@ Reproduced the missing AUnit import with the gate PATH; Alire gprbuild masks the
 Focused Ada gate block passed: strict build, formatting, GNATcheck, level-2 proof, and all three AUnit tests. Full gate is running and its 90 prerequisite regressions passed again.
 Verified the Ada builds leave no tracked or untracked files under ada/ and the diff has no whitespace errors. The full gate has passed Rust formatting, clippy, and lint standard checks; awaiting the remaining checks.
 Full gate passed C, JavaScript, Python, and shell lint checks and has reached Rust tests. No further source changes are needed based on the completed checks.
+Full gate Rust tests and doctests passed, including error display and options defaults; native WebAssembly fixture checks also passed. Gate is continuing through no_std validation.
