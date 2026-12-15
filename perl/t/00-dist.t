@@ -91,7 +91,7 @@ if ( -f $workflow_path ) {
       'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
       'publish checks MetaCPAN duplicates';
-    my ($publish_job) = $workflow_text =~ /^  publish:\s*\n(.*)\z/ms;
+    my ($publish_job) = $workflow_text =~ /^  publish:\s*\n(.*)\z/xms;
     ok defined $publish_job, 'publish job exists';
 
     if ( defined $publish_job ) {
@@ -106,7 +106,7 @@ qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
           'publish is restricted to v* and perl-v* tag pushes';
 
         my ($upload_step) = $publish_job =~
-          /\n      - name: Upload to CPAN\n(.*?)(?=\n      - |\z)/ms;
+          /\n      - name: Upload to CPAN\n(.*?)(?=\n      - |\z)/xms;
         ok defined $upload_step, 'CPAN upload step exists';
         if ( defined $upload_step ) {
             like $upload_step,
