@@ -91,8 +91,16 @@ if ( -f $workflow_path ) {
       'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
       'publish checks MetaCPAN duplicates';
-    my ($publish_job) = $workflow_text =~ /^  publish:\s*\n(.*)\z/ms;
-    ok defined $publish_job, 'publish job exists';
+    my @workflow_lines = split /\n/xms, $workflow_text;
+    my $publish_job    = join "\n",
+      @workflow_lines[ grep { $_ >= 0 } 0 .. $#workflow_lines ];
+    my $publish_start = 0;
+    $publish_start++
+      while $publish_start < @workflow_lines
+      && $workflow_lines[$publish_start] ne '  publish:';
+    $publish_job = join "\n",
+      @workflow_lines[ $publish_start .. $#workflow_lines ];
+    ok $publish_start < @workflow_lines, 'publish job exists';
 
     if ( defined $publish_job ) {
         my $push_gate = qr/if:\s*github[.]event_name\s*==\s*['"]push['"]/xms;
