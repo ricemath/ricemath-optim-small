@@ -22,14 +22,20 @@ package body Ricemath_Optim_Small.Generic_Floats is
       end if;
       return Real (V);
    end From_F64;
-   function From_U32 (V : Count) return Real is (From_F64 (Long_Float (V)));
+   function From_U32 (V : Count) return Real
+   is (From_F64 (Long_Float (V)));
    function From_Len (N : Long_Long_Integer) return Real
    is (From_F64 (Long_Float (Long_Long_Integer'Min (N, 4_294_967_295))));
-   function To_F64 (V : Real) return Long_Float is (Long_Float (V));
-   function Absolute (V : Real) return Real is (abs V);
-   function Min (X, Y : Real) return Real is (if X < Y then X else Y);
-   function Max (X, Y : Real) return Real is (if X > Y then X else Y);
-   function Is_Nan (V : Real) return Boolean is (V /= V);
+   function To_F64 (V : Real) return Long_Float
+   is (Long_Float (V));
+   function Absolute (V : Real) return Real
+   is (abs V);
+   function Min (X, Y : Real) return Real
+   is (if X < Y then X else Y);
+   function Max (X, Y : Real) return Real
+   is (if X > Y then X else Y);
+   function Is_Nan (V : Real) return Boolean
+   is (V /= V);
    function Is_Finite (V : Real) return Boolean
    is (V >= -Real'Last and then V <= Real'Last);
    function Sqrt (V : Real) return Real is

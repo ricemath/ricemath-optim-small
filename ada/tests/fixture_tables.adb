@@ -6,21 +6,53 @@ package body Fixture_Tables is
    use Ada.Strings.Unbounded;
    package F is new Ricemath_Optim_Small.Generic_Floats (Long_Float);
    Header : constant String :=
-     "function" & ASCII.HT & "problem" & ASCII.HT & "variant" & ASCII.HT &
-     "a" & ASCII.HT & "b" & ASCII.HT & "x0" & ASCII.HT & "xtol" & ASCII.HT &
-     "ftol" & ASCII.HT & "max_evals" & ASCII.HT & "extra" & ASCII.HT &
-     "index" & ASCII.HT & "error" & ASCII.HT & "o" & ASCII.HT & "o_dec" &
-     ASCII.HT & "unit" & ASCII.HT & "scale" & ASCII.HT & "k" & ASCII.HT &
-     "x" & ASCII.HT & "evals";
-   procedure Bad (Line : Natural; Reason : String) with No_Return;
+     "function"
+     & ASCII.HT
+     & "problem"
+     & ASCII.HT
+     & "variant"
+     & ASCII.HT
+     & "a"
+     & ASCII.HT
+     & "b"
+     & ASCII.HT
+     & "x0"
+     & ASCII.HT
+     & "xtol"
+     & ASCII.HT
+     & "ftol"
+     & ASCII.HT
+     & "max_evals"
+     & ASCII.HT
+     & "extra"
+     & ASCII.HT
+     & "index"
+     & ASCII.HT
+     & "error"
+     & ASCII.HT
+     & "o"
+     & ASCII.HT
+     & "o_dec"
+     & ASCII.HT
+     & "unit"
+     & ASCII.HT
+     & "scale"
+     & ASCII.HT
+     & "k"
+     & ASCII.HT
+     & "x"
+     & ASCII.HT
+     & "evals";
+   procedure Bad (Line : Natural; Reason : String)
+   with No_Return;
    procedure Bad (Line : Natural; Reason : String) is
    begin
       raise Fixture_Error with "line" & Natural'Image (Line) & ": " & Reason;
    end Bad;
    function Parse_Row (Text : String; Line : Positive) return Row is
-      R : Row;
+      R     : Row;
       Start : Positive := Text'First;
-      C : Column := Column'First;
+      C     : Column := Column'First;
    begin
       R.Line := Line;
       for I in Text'Range loop
@@ -40,18 +72,19 @@ package body Fixture_Tables is
       return R;
    end Parse_Row;
    function Read (Path : String) return Table is
-      File : Ada.Text_IO.File_Type;
-      Result : Table;
-      Line : Natural := 0;
+      File       : Ada.Text_IO.File_Type;
+      Result     : Table;
+      Line       : Natural := 0;
       Has_Header : Boolean := False;
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
-            Raw : constant String := Ada.Text_IO.Get_Line (File);
+            Raw  : constant String := Ada.Text_IO.Get_Line (File);
             Text : constant String :=
               (if Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR
-               then Raw (Raw'First .. Raw'Last - 1) else Raw);
+               then Raw (Raw'First .. Raw'Last - 1)
+               else Raw);
          begin
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
@@ -111,7 +144,7 @@ package body Fixture_Tables is
       end loop;
       declare
          Result : Numbers (0 .. Count - 1);
-         J : Natural := 0;
+         J      : Natural := 0;
       begin
          for I in Text'Range loop
             if Text (I) = ',' then

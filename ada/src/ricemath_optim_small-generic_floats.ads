@@ -1,20 +1,22 @@
 --  Elementary functions and IEEE arithmetic are outside SPARK.
+
 generic
    type Real is digits <>;
 package Ricemath_Optim_Small.Generic_Floats with SPARK_Mode => Off is
-   Zero : constant Real := 0.0;
-   One : constant Real := 1.0;
-   Two : constant Real := 2.0;
-   Half : constant Real := 0.5;
-   Epsilon : constant Real := 2.0 ** (1 - Real'Machine_Mantissa);
-   Max_Value : constant Real := Real'Last;
-   Min_Positive : constant Real := Real'Model_Small;
+   Zero            : constant Real := 0.0;
+   One             : constant Real := 1.0;
+   Two             : constant Real := 2.0;
+   Half            : constant Real := 0.5;
+   Epsilon         : constant Real := 2.0**(1 - Real'Machine_Mantissa);
+   Max_Value       : constant Real := Real'Last;
+   Min_Positive    : constant Real := Real'Model_Small;
    Mantissa_Digits : constant Positive := Real'Machine_Mantissa;
    function Infinity return Real;
    function NaN return Real;
    function From_F64 (V : Long_Float) return Real;
    function From_U32 (V : Count) return Real;
-   function From_Len (N : Long_Long_Integer) return Real with Pre => N >= 0;
+   function From_Len (N : Long_Long_Integer) return Real
+   with Pre => N >= 0;
    function To_F64 (V : Real) return Long_Float;
    function Absolute (V : Real) return Real;
    function Min (X, Y : Real) return Real;
