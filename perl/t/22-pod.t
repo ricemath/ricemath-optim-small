@@ -80,10 +80,8 @@ ok @calls >= 2, 'SYNOPSIS calls representative functions';
 # Given an available native library, when SYNOPSIS runs, then it prints results.
 my $native   = eval { Math::RiceMath::OptimSmall::FFI::find_library(); };
 my $explicit = $ENV{RICEMATH_OPTIMSMALL_LIB} // $ENV{RICEMATH_OPTIM_SMALL_LIB} // q{};
-if ( !defined $native && $explicit eq q{} ) {
-    skip 'native C library is not installed', 2;
-}
-else {
+SKIP: {
+    skip 'native C library is not installed', 2 if !defined $native && $explicit eq q{};
     open my $pipe, q{-|}, $EXECUTABLE_NAME, '-I', $lib, '-e', $code
         or croak "Cannot run SYNOPSIS: $OS_ERROR";
     my $output = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> }
