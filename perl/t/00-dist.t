@@ -71,8 +71,9 @@ ok version::is_strict($Math::RiceMath::OptimSmall::VERSION), 'VERSION is strict'
 
 # Given the repository workflow, when inspected, then it has safe CPAN tag publishing rules.
 my $workflow_path = "$dist/../.github/workflows/cpan.yml";
-ok -f $workflow_path, 'CPAN workflow exists';
-if ( -f $workflow_path ) {
+my $in_repo       = -f "$dist/../Cargo.toml";
+ok -f $workflow_path, 'CPAN workflow exists' if $in_repo;
+if ( $in_repo && -f $workflow_path ) {
     open my $workflow, q{<}, $workflow_path
         or croak "Cannot open $workflow_path: $OS_ERROR";
     my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
