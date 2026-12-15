@@ -9,7 +9,6 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with Ricemath_Optim_Small;
-with Ricemath_Optim_Small.Generic_Types;
 
 procedure Run_Tests is
    use AUnit.Assertions;
