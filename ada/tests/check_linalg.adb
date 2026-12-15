@@ -85,7 +85,8 @@ package body Check_Linalg is
          end loop;
          pragma Assert (Rows = 19 and then Errors = 4);
       end Replay;
-      function Msg (S : L.Status) return String is (if S.Ok then "ok" else R.Types.Message (S.Error));
+      function Msg (S : L.Status) return String
+      is (if S.Ok then "ok" else R.Types.Message (S.Error));
       procedure Ports;
       procedure Ports is
          S    : L.Status;
