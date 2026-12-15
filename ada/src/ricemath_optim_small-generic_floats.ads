@@ -18,6 +18,7 @@ package Ricemath_Optim_Small.Generic_Floats with SPARK_Mode => Off is
    function From_U32 (V : Count) return Real
    is (From_F64 (Long_Float (V)));
    function From_Len (N : Long_Long_Integer) return Real
+   is (From_F64 (Long_Float (Long_Long_Integer'Min (N, 4_294_967_295))))
    with Pre => N >= 0;
    function To_F64 (V : Real) return Long_Float
    is (Long_Float (V));

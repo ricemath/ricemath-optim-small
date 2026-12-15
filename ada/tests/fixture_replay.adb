@@ -11,21 +11,11 @@ package body Fixture_Replay is
          if not Got.Has_Error then
             return False;
          end if;
-         case Got.Error.Kind is
-            when Invalid_Input         =>
-               return
-                 Want
-                 = "InvalidInput:" & Types.Texts.To_String (Got.Error.Name);
-
-            when Non_Finite_Value      =>
-               return Want = "NonFiniteValue";
-
-            when Iteration_Limit       =>
-               return Want = "IterationLimit";
-
-            when Not_Positive_Definite =>
-               return Want = "NotPositiveDefinite";
-         end case;
+         return (case Got.Error.Kind is
+           when Invalid_Input => Want = "InvalidInput:" & Types.Texts.To_String (Got.Error.Name),
+           when Non_Finite_Value => Want = "NonFiniteValue",
+           when Iteration_Limit => Want = "IterationLimit",
+           when Not_Positive_Definite => Want = "NotPositiveDefinite");
       elsif Got.Has_Error then
          return False;
       end if;
@@ -45,23 +35,14 @@ package body Fixture_Replay is
          declare
             Y : constant Long_Float := Long_Float (Got.Values (I + 1));
          begin
-            if not (abs (Y - O) <= Bound) then
-               return False;
-            elsif Field (C, X_Col) /= "-"
-              and then not (abs (Y - Number (C, X_Col))
-                            <= Bound + abs (Number (C, X_Col) - O))
-            then
-               return False;
-            end if;
+            return abs (Y - O) <= Bound
+              and then (Field (C, X_Col) = "-" or else
+                abs (Y - Number (C, X_Col)) <= Bound + abs (Number (C, X_Col) - O))
+              and then (Field (C, Evals_Col) = "-" or else not Got.Has_Evals
+                or else Long_Float (Got.Evals) <= Long_Float'Max
+                  (2.0 * Number (C, Evals_Col), Number (C, Evals_Col) + 30.0));
          end;
       end;
-      return
-        Field (C, Evals_Col) = "-"
-        or else not Got.Has_Evals
-        or else Long_Float (Got.Evals)
-                <= Long_Float'Max
-                     (2.0 * Number (C, Evals_Col),
-                      Number (C, Evals_Col) + 30.0);
    end Accepts;
    procedure Replay
      (Path, Name : String;
