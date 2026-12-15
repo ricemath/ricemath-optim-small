@@ -12,7 +12,7 @@ _L = [
     ("Rust", B + "README.md"), ("Go", B + "go/README.md"), ("Python", B + "python/README.md"),
     ("JavaScript and TypeScript", B + "wasm/js/README.md"), ("C", B + "docs/c-api.md"),
     ("R (under construction)", U + "r"), ("Perl", B + "docs/perl.md"),
-    ("Java (under construction)", U + "java"), ("Ada (under construction)", U + "ada"),
+    ("Java (under construction)", U + "java"), ("Ada", B + "docs/ada.md"),
     ("Kotlin (under construction)", U + "kotlin"), ("Fortran (under construction)", U + "fortran"),
     ("MATLAB and Octave", B + "docs/matlab.md"), ("C# and .NET (under construction)", U + "csharp"),
     ("Excel", B + "docs/excel.md"), ("PHP (under construction)", U + "php"),
