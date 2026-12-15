@@ -11,8 +11,8 @@ package body Check_Helpers is
    use Fixture_Tables;
    procedure Reader (T : in out Fixture) is
       pragma Unreferenced (T);
-      procedure Check (Path : String);
-      procedure Check (Path : String) is
+      procedure Check (Path : String; Expected : Natural);
+      procedure Check (Path : String; Expected : Natural) is
          Data  : constant Table := Read (Path);
          File  : Ada.Text_IO.File_Type;
          Lines : Natural := 0;
@@ -30,11 +30,11 @@ package body Check_Helpers is
          end loop;
          Ada.Text_IO.Close (File);
          Assert (Natural (Data.Length) = Lines - 1, "Go reader row count");
-         Assert (not Data.Is_Empty, "fixture is empty");
+         Assert (Natural (Data.Length) = Expected, "Go TestFixtureTables");
       end Check;
    begin
-      Check ("tests/fixtures/cases.tsv");
-      Check ("tests/fixtures/cases_f32.tsv");
+      Check ("tests/fixtures/cases.tsv", 545);
+      Check ("tests/fixtures/cases_f32.tsv", 469);
       declare
          R : constant Row := Parse_Row ("a" & ASCII.HT & "b", 42);
       begin
@@ -56,6 +56,13 @@ package body Check_Helpers is
    procedure Helpers (T : in out Fixture) is
       pragma Unreferenced (T);
       package F is new Ricemath_Optim_Small.Generic_Floats (Real);
+      package R is new Fixture_Replay (Real);
+      Data   : constant Table :=
+        Read
+          (if Real'Machine_Mantissa = 24
+           then "tests/fixtures/cases_f32.tsv"
+           else "tests/fixtures/cases.tsv");
+      Report : R.Report;
    begin
       --  Given Go's helper inputs, the exact cases give the same values.
       Assert (F.Sqrt (9.0) = 3.0, "sqrt");
@@ -68,6 +75,37 @@ package body Check_Helpers is
       Assert (F.Max (F.NaN, 2.0) = 2.0, "max NaN");
       Assert (F.From_Len (7) = 7.0 and F.From_U32 (7) = 7.0, "counts");
       Assert (F.To_F64 (F.From_F64 (0.5)) = 0.5, "conversion");
+      Assert (abs (F.Cbrt (27.0) - 3.0) <= 4.0 * F.Epsilon, "Go cbrt");
+      Assert
+        (F.From_Len (4_294_967_296)
+         = F.From_U32 (Ricemath_Optim_Small.Count'Last),
+         "length saturates");
+      Assert (not F.Is_Finite (F.NaN), "NaN is not finite");
+      Assert (F.Is_Nan (F.Min (1.0, F.NaN)), "min right NaN");
+      Assert (F.Is_Nan (F.Max (1.0, F.NaN)), "max right NaN");
+      Assert (F.Is_Nan (F.Sqrt (-1.0)), "sqrt domain");
+      Assert (F.Is_Nan (F.Cos (F.Infinity)), "cos infinity");
+      Assert (F.Exp (-F.Infinity) = 0.0, "exp negative infinity");
+      Assert (F.Sqrt (-0.0) = 0.0 and F.Cbrt (-0.0) = 0.0, "zero");
+      for C of Data loop
+         if Field (C, Function_Col) = "problem"
+           and then (Field (C, Problem_Col) = "cosine"
+                     or else Field (C, Problem_Col) = "exp_lin")
+         then
+            declare
+               X : constant Numbers := Values (Field (C, X0_Col), C.Line);
+               V : constant Real := F.From_F64 (X (0));
+               O : R.Outcome (1);
+            begin
+               O.Values (1) :=
+                 (if Field (C, Problem_Col) = "cosine"
+                  then F.Cos (V)
+                  else F.Exp (V) - 2.0 * V);
+               R.Check (C, O, Report);
+            end;
+         end if;
+      end loop;
+      Assert (Report.Rows > 0 and Report.Failures = 0, "math fixture bounds");
    end Helpers;
    procedure Float_Check is new Helpers (Float);
    procedure Long_Check is new Helpers (Long_Float);
@@ -87,11 +125,75 @@ package body Check_Helpers is
          O : R.Outcome (Natural'Value (Field (C, Index_Col)) + 1);
       begin
          O.Values := [others => Number (C, Oracle_Col)];
+         if Field (C, Error_Col) /= "-" then
+            O.Has_Error := True;
+            declare
+               Want : constant String := Field (C, Error_Col);
+               use Ricemath_Optim_Small;
+            begin
+               if Want = "NonFiniteValue" then
+                  O.Error := (Kind => Non_Finite_Value, NF_Evaluations => 1);
+               elsif Want = "IterationLimit" then
+                  O.Error :=
+                    (Kind           => Iteration_Limit,
+                     X              => 0.0,
+                     Value          => 0.0,
+                     IL_Iterations  => 0,
+                     IL_Evaluations => 0);
+               elsif Want = "NotPositiveDefinite" then
+                  O.Error := (Kind => Not_Positive_Definite, Column => 0);
+               else
+                  O.Error := R.Types.Invalid (Want (14 .. Want'Last), "");
+               end if;
+            end;
+         elsif Field (C, Evals_Col) /= "-" then
+            O.Has_Evals := True;
+            O.Evals := Ricemath_Optim_Small.Count'Value (Field (C, Evals_Col));
+         end if;
          return O;
       end Oracle;
-      Report : constant R.Report :=
-        R.Replay ("tests/fixtures/cases.tsv", "problem", Oracle'Access);
+      Data   : constant Table := Read ("tests/fixtures/cases.tsv");
+      Report : R.Report :=
+        R.Replay ("tests/fixtures/cases.tsv", "golden", Oracle'Access);
    begin
       Assert (Report.Rows > 0 and Report.Failures = 0, "oracle replay");
+      Assert
+        (Report.Error_Rows > 0 and Report.Eval_Rows > 0 and Report.X_Rows > 0,
+         "all replay routes");
+      for C of Data loop
+         if Field (C, Function_Col) = "golden"
+           and then Field (C, Error_Col) = "-"
+         then
+            declare
+               O     : R.Outcome := Oracle (C);
+               Bad   : R.Report;
+               Empty : constant R.Outcome (0) :=
+                 (Length => 0, Values => [], others => <>);
+               package F is new
+                 Ricemath_Optim_Small.Generic_Floats (Long_Float);
+            begin
+               O.Values := [others => F.NaN];
+               R.Check (C, O, Bad);
+               Assert (Bad.Failures > 0, "reject NaN");
+               Bad := (others => <>);
+               O := Oracle (C);
+               O.Evals := Ricemath_Optim_Small.Count'Last;
+               R.Check (C, O, Bad);
+               Assert (Bad.Failures > 0, "reject count");
+               Bad := (others => <>);
+               R.Check (C, Empty, Bad);
+               Assert (Bad.Failures > 0, "reject missing value");
+               exit;
+            end;
+         end if;
+      end loop;
+      begin
+         Report :=
+           R.Replay ("tests/fixtures/cases.tsv", "absent", Oracle'Access);
+         Assert (False, "reject absent function");
+      exception
+         when R.Replay_Error =>
+            null;
+      end;
    end Replay_Guards;
 end Check_Helpers;

@@ -6,7 +6,8 @@ package body Ricemath_Optim_Small.Generic_Floats is
       V : Real := Real'Last;
       pragma Volatile (V);
    begin
-      return V * V;
+      V := V * V;
+      return V;
    end Infinity;
    function NaN return Real is
       V : constant Real := Infinity;
