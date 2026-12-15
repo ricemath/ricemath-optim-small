@@ -39,12 +39,12 @@ package body Ricemath_Optim_Small.Generic_Powell is
    end record;
 
    --  Clip to the box: max with the lower bound, then min with the upper.
-   procedure Clip (S : Search; P : in out Vector);
-   procedure Clip (S : Search; P : in out Vector) is
+   procedure Clip (Bounded : Boolean; Lo, Hi : Vector; P : in out Vector);
+   procedure Clip (Bounded : Boolean; Lo, Hi : Vector; P : in out Vector) is
    begin
-      if S.Bounded then
+      if Bounded then
          for J in P'Range loop
-            P (J) := F.Min (F.Max (P (J), S.Lo (J)), S.Hi (J));
+            P (J) := F.Min (F.Max (P (J), Lo (J)), Hi (J));
          end loop;
       end if;
    end Clip;
@@ -99,7 +99,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
          for J in U'Range loop
             S.Trial (J) := S.X (J) + Alpha * U (J);
          end loop;
-         Clip (S, S.Trial);
+         Clip (S.Bounded, S.Lo, S.Hi, S.Trial);
          return S.Obj (S.Trial);
       end G;
       A, B    : Real;
@@ -133,7 +133,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
          for J in U'Range loop
             S.X (J) := S.X (J) + Found.Item.X * U (J);
          end loop;
-         Clip (S, S.X);
+         Clip (S.Bounded, S.Lo, S.Hi, S.X);
          S.Fx := Found.Item.Value;
       end if;
       S.Evals := Add (S.Evals, Used + Found.Item.Evaluations);
@@ -166,7 +166,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
       for J in S.D'Range loop
          S.Trial (J) := S.X (J) + S.D (J);
       end loop;
-      Clip (S, S.Trial);
+      Clip (S.Bounded, S.Lo, S.Hi, S.Trial);
       Ft := S.Obj (S.Trial);
       if not F.Is_Finite (Ft) then
          Ft := F.Infinity;
@@ -292,7 +292,7 @@ package body Ricemath_Optim_Small.Generic_Powell is
          return Bad ("work", "must hold the directions and trial points");
       end if;
       declare
-         S : Search (N, Box);
+         S : Search (N, N - 1, N * N - 1, Box);
          Start : Real;
       begin
          S.Obj := Obj;
