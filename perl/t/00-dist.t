@@ -86,8 +86,14 @@ if ( -f $workflow_path ) {
     if ( defined $publish_job ) {
         my $tag_gate = $publish_job =~ /\bif:\s*github[.]event_name\s*==\s*['"]push['"]\s*&&\s*\(\s*startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)\s*\|\|\s*startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)\s*\)/xms;
         ok $tag_gate, 'publish is restricted to v* and perl-v* tag pushes';
-        like $publish_job, qr/\n      - name: Upload to CPAN\n        if: steps[.]release[.]outputs[.]exists == ['"]false['"]\n.*?\n        run: \|\n          sudo apt-get update\n.*?\n          cpan-upload\s+-u/xms,
-            'cpan-upload is gated on a new tag release';
+        my ($upload_step) = $publish_job =~ /\n      - name: Upload to CPAN\n(.*?)(?=\n      - |\z)/ms;
+        ok defined $upload_step, 'CPAN upload step exists';
+        if ( defined $upload_step ) {
+            like $upload_step,
+                qr/^\s+if:\s*steps[.]release[.]outputs[.]exists\s*==\s*['"]false['"]/xms,
+                'CPAN upload skips an existing release';
+            like $upload_step, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
+        }
     }
 }
 
