@@ -14,3 +14,4 @@ Full gate stopped at Go staticcheck because its default cache is read-only; reru
 Gate retry passed Rust tests and Go lint with temporary caches; remaining language checks are running.
 - 2026-12-15T10:13:57Z launcher: no commit for 60 s; 484 s elapsed. Files changed so far: ada/src/ricemath_optim_small-generic_golden.adb, ada/src/ricemath_optim_small-generic_golden.ads, ada/tests/check_golden.adb, ada/tests/check_golden.ads, ada/tests/run_tests.adb, docs/worker-notes/demand-e4da27a3e54b4f7cbaa6d158c4c5644a.md.
 Gate reached WebAssembly docs but npm also needed a writable cache; rerunning with npm_config_cache in /tmp.
+Final gate retry is running with all writable caches; no repository configuration was changed.
