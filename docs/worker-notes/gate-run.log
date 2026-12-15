@@ -1511,3 +1511,73 @@ ok  	ricemath.com/optim-small	2.885s
 == C library: example of docs/c-api.md, static and shared library, output as in the document
 
 == C library: every example of the user page docs/c-api.md, output as in the page
+check_page: 17 examples ok
+
+== WebAssembly: build the module
+    Finished `release` profile [optimized] target(s) in 0.11s
+
+== WebAssembly: npm page wasm/js/README.md, its example and links
+TAP version 13
+#     Finished `release` profile [optimized] target(s) in 0.09s
+# Subtest: Given the npm page, then its sections are in the order of the list
+ok 1 - Given the npm page, then its sections are in the order of the list
+  ---
+  duration_ms: 3.855241
+  type: 'test'
+  ...
+# Subtest: Given the npm page, then every link starts with https:// and no line names the old repository
+ok 2 - Given the npm page, then every link starts with https:// and no line names the old repository
+  ---
+  duration_ms: 4.699689
+  type: 'test'
+  ...
+# Subtest: Given a line with a relative link or the old repository name, then the check names the line
+ok 3 - Given a line with a relative link or the old repository name, then the check names the line
+  ---
+  duration_ms: 0.560664
+  type: 'test'
+  ...
+# Subtest: Given the installed package, when the Node example and every function example run, then each prints the text of the page
+ok 4 - Given the installed package, when the Node example and every function example run, then each prints the text of the page
+  ---
+  duration_ms: 4233.981168
+  type: 'test'
+  ...
+# Subtest: Given the public functions of the Rust crate, then each has a section in the page
+ok 5 - Given the public functions of the Rust crate, then each has a section in the page
+  ---
+  duration_ms: 1.390504
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4419.53734
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+18 files already formatted
+
+== Python: pyo3 module python/pyo3 (fmt, clippy with the copied lints, test, build)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling pyrmathoptimsmall-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 19.61s
+
+== Python: package tests under pytest (ctypes over the C library)
+...............ss.......
