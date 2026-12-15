@@ -16,3 +16,4 @@ Final full-gate rerun is progressing with writable Go and npm caches. All comple
 Writable npm cache resolved the package-test environment failure. Ada, C, WebAssembly, and npm page tests all pass in the full rerun; Python binding build is in progress.
 Python binding clippy, unit test, and release build passed. Python package tests are running; no additional code changes have been required.
 Python package tests passed (239 passed, 3 skipped), and the installed wheel passed all 18 replay tests. Perl syntax and lint checks passed; Perl tests are running.
+Perl passed all 610 repository tests and standalone tarball tests. MATLAB generated-file and lint checks passed; Octave gateway build and tests are next.
