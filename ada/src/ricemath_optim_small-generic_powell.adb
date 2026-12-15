@@ -24,12 +24,14 @@ package body Ricemath_Optim_Small.Generic_Powell is
    is (if Count'Last - A < B then Count'Last else A + B);
 
    --  The state of one search. Dirs holds the directions row by row.
-   type Search (N : Natural; Bounded : Boolean) is record
+   --  Last = N - 1 and Cells = N N - 1 (a discriminant stands alone in a
+   --  constraint).
+   type Search (N, Last, Cells : Natural; Bounded : Boolean) is record
       Obj        : Objective_Access;
-      X, Xs      : Vector (0 .. N - 1);
-      D, Trial   : Vector (0 .. N - 1);
-      Lo, Hi     : Vector (0 .. N - 1);
-      Dirs       : Vector (0 .. N * N - 1);
+      X, Xs      : Vector (0 .. Last);
+      D, Trial   : Vector (0 .. Last);
+      Lo, Hi     : Vector (0 .. Last);
+      Dirs       : Vector (0 .. Cells);
       Fx         : Real;
       Iters      : Count;
       Evals      : Count;

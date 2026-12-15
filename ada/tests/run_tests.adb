@@ -15,6 +15,7 @@ with Check_Bracket;
 with Check_Linalg;
 with Check_Lm;
 with Check_Nelder_Mead;
+with Check_Powell;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -98,6 +99,7 @@ procedure Run_Tests is
    package Linalg is new AUnit.Test_Caller (Check_Linalg.Fixture);
    package Lm is new AUnit.Test_Caller (Check_Lm.Fixture);
    package Nm is new AUnit.Test_Caller (Check_Nelder_Mead.Fixture);
+   package Pw is new AUnit.Test_Caller (Check_Powell.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
    Outcome  : AUnit.Status;
@@ -132,6 +134,9 @@ begin
    S.Add_Test
      (Nm.Create
         ("Long nelder_mead", Check_Nelder_Mead.Long_Nelder_Mead'Access));
+   S.Add_Test
+     (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
+   S.Add_Test (Pw.Create ("Long powell", Check_Powell.Long_Powell'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then
