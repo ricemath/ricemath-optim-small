@@ -39,7 +39,7 @@ package body Check_Helpers is
          R : Row;
       begin
          R := Parse_Row ("a" & ASCII.HT & "b", 42);
-         Assert (R.Line = 0, "bad row accepted");
+         Assert (False, "bad row accepted at" & Natural'Image (R.Line));
       exception
          when E : Fixture_Error =>
             Assert
@@ -65,7 +65,7 @@ package body Check_Helpers is
            (Number ("inf") = F.Infinity and Number ("-inf") = -F.Infinity,
             "infinite fields");
          V := Number ("broken", 43);
-         Assert (V = 0.0, "bad number accepted");
+         Assert (False, "bad number accepted: " & Long_Float'Image (V));
       exception
          when E : Fixture_Error =>
             Assert
