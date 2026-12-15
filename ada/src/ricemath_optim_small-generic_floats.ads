@@ -13,18 +13,26 @@ package Ricemath_Optim_Small.Generic_Floats with SPARK_Mode => Off is
    Mantissa_Digits : constant Positive := Real'Machine_Mantissa;
    function Infinity return Real;
    function NaN return Real;
-   function From_F64 (V : Long_Float) return Real;
-   function From_U32 (V : Count) return Real;
+   function From_F64 (V : Long_Float) return Real
+   is (Real (V));
+   function From_U32 (V : Count) return Real
+   is (From_F64 (Long_Float (V)));
    function From_Len (N : Long_Long_Integer) return Real
    with Pre => N >= 0;
-   function To_F64 (V : Real) return Long_Float;
-   function Absolute (V : Real) return Real;
-   function Min (X, Y : Real) return Real;
-   function Max (X, Y : Real) return Real;
+   function To_F64 (V : Real) return Long_Float
+   is (Long_Float (V));
+   function Absolute (V : Real) return Real
+   is (abs V);
+   function Min (X, Y : Real) return Real
+   is (if X < Y then X else Y);
+   function Max (X, Y : Real) return Real
+   is (if X > Y then X else Y);
    function Sqrt (V : Real) return Real;
    function Cbrt (V : Real) return Real;
    function Exp (V : Real) return Real;
    function Cos (V : Real) return Real;
-   function Is_Nan (V : Real) return Boolean;
-   function Is_Finite (V : Real) return Boolean;
+   function Is_Nan (V : Real) return Boolean
+   is (V /= V);
+   function Is_Finite (V : Real) return Boolean
+   is (V >= -Real'Last and then V <= Real'Last);
 end Ricemath_Optim_Small.Generic_Floats;

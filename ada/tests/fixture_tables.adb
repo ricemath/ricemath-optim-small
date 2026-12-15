@@ -101,31 +101,4 @@ package body Fixture_Tables is
    end Number;
    function Number (R : Row; C : Column) return Long_Float
    is (Number (Field (R, C), R.Line));
-   function Values (Text : String; Line : Natural := 0) return Numbers is
-      Count : Natural := 1;
-      Start : Positive := Text'First;
-   begin
-      if Text = "" or else Text = "-" then
-         return [];
-      end if;
-      for C of Text loop
-         if C = ',' then
-            Count := Count + 1;
-         end if;
-      end loop;
-      declare
-         Result : Numbers (0 .. Count - 1);
-         J      : Natural := 0;
-      begin
-         for I in Text'Range loop
-            if Text (I) = ',' then
-               Result (J) := Number (Text (Start .. I - 1), Line);
-               J := J + 1;
-               Start := I + 1;
-            end if;
-         end loop;
-         Result (J) := Number (Text (Start .. Text'Last), Line);
-         return Result;
-      end;
-   end Values;
 end Fixture_Tables;

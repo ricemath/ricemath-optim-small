@@ -34,11 +34,9 @@ is
    end record;
    package Tables is new Ada.Containers.Vectors (Positive, Row);
    subtype Table is Tables.Vector;
-   type Numbers is array (Natural range <>) of Long_Float;
    function Parse_Row (Text : String; Line : Positive) return Row;
    function Read (Path : String) return Table;
    function Field (R : Row; C : Column) return String;
    function Number (Text : String; Line : Natural := 0) return Long_Float;
    function Number (R : Row; C : Column) return Long_Float;
-   function Values (Text : String; Line : Natural := 0) return Numbers;
 end Fixture_Tables;
