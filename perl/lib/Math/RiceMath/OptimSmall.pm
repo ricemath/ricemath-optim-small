@@ -182,7 +182,7 @@ Single precision form of L</levenberg_marquardt>. Use C<levenberg_marquardt_f32(
 
 =head2 levenberg_marquardt_fd
 
-C<levenberg_marquardt_fd(residual, x, m, options, work)>. Fits residuals with a forward-difference Jacobian. Dimensions, work, return fields and errors match L</levenberg_marquardt>. No Jacobian callback is needed. Residuals must be defined at nearby trial points. Example: C<< my $v = levenberg_marquardt_fd($r, \@x, 2, undef, \@work); >>.
+C<levenberg_marquardt_fd(residual, x, m, options, work)>. Fits residuals with a forward-difference Jacobian. Dimensions, work, return fields and errors match L</levenberg_marquardt>. No Jacobian callback is needed. A non-finite residual throws C<NonFiniteValue>. Residuals must be defined at nearby trial points. Example: C<< my $v = levenberg_marquardt_fd($r, \@x, 2, undef, \@work); >>.
 
 =head2 levenberg_marquardt_fd_f32
 
@@ -190,7 +190,7 @@ Single precision form of L</levenberg_marquardt_fd>. Use C<levenberg_marquardt_f
 
 =head2 levenberg_marquardt_weighted
 
-C<levenberg_marquardt_weighted(residual, jacobian, weights, x, m, options, work)>. Fits with one weight per residual. Weights must be finite and nonnegative. Dimensions, work, return fields and other errors match L</levenberg_marquardt>. Invalid weights throw C<InvalidInput>. Larger weights give observations more effect. Example: C<< my $v = levenberg_marquardt_weighted($r, $j, [1,2], \@x, 2, undef, \@work); >>.
+C<levenberg_marquardt_weighted(residual, jacobian, weights, x, m, options, work)>. Fits with one weight per residual. Weights must be finite and positive. Dimensions, work, return fields and other errors match L</levenberg_marquardt>. Invalid weights throw C<InvalidInput>. Larger weights give observations more effect. Example: C<< my $v = levenberg_marquardt_weighted($r, $j, [1,2], \@x, 2, undef, \@work); >>.
 
 =head2 levenberg_marquardt_weighted_f32
 
@@ -198,7 +198,7 @@ Single precision form of L</levenberg_marquardt_weighted>. Use C<levenberg_marqu
 
 =head2 levenberg_marquardt_robust
 
-C<levenberg_marquardt_robust(residual, jacobian, loss, f_scale, x, m, options, work)>. Reduces the effect of outliers. C<loss> is 0 (linear), 1 (soft L1), 2 (Huber) or 3 (Cauchy). C<f_scale> must be finite and positive. Work needs C<lm_robust_work_len(m,n)> elements. Other dimensions, return fields and errors match L</levenberg_marquardt>. Invalid loss or scale throws C<InvalidInput>. Example: C<< my $v = levenberg_marquardt_robust($r, $j, 2, 1, \@x, 2, undef, \@work); >>.
+C<levenberg_marquardt_robust(residual, jacobian, loss, f_scale, x, m, options, work)>. Reduces the effect of outliers. C<loss> is 0 (linear), 1 (soft L1), 2 (Huber), 3 (Cauchy) or 4 (arctan). C<f_scale> must be finite and positive. Work needs C<lm_robust_work_len(m,n)> elements. Other dimensions, return fields and errors match L</levenberg_marquardt>. Invalid loss or scale throws C<InvalidInput>. Example: C<< my $v = levenberg_marquardt_robust($r, $j, 2, 1, \@x, 2, undef, \@work); >>.
 
 =head2 levenberg_marquardt_robust_f32
 
@@ -350,7 +350,7 @@ All numerical values are Perl numbers. Default functions pass C<double>. The C<_
 
 Options are a hash reference. Omitted fields keep C defaults. C<xtol_abs> and C<xtol_rel> default to the square root of machine epsilon. C<ftol_abs> and C<ftol_rel> default to machine epsilon. C<gtol> defaults to 0. C<max_iter> defaults to 10000. C<max_evals> defaults to 100000. Absolute tolerances have the quantity's units. Relative tolerances have no unit. Machine epsilon is C<2^-52> for double and C<2^-23> for single precision.
 
-Results come from the compiled Rust core. No second numerical implementation is used. Rust validation uses independent 70-digit references. Perl replay tests compare stored Rust results in both precisions, including successful result bits. For 14 iteration-limit rows they check failure messages and best points left in arrays. Accuracy depends on method, tolerances, scale and conditioning. No universal decimal-digit guarantee is made. See the user page for function bounds.
+Results come from the compiled Rust core. No second numerical implementation is used. Rust validation uses independent 70-digit references. Perl replay tests compare stored Rust results in both precisions, including successful result bits. For 14 iteration-limit rows they compare status and field under the documented replay waiver. Accuracy depends on method, tolerances, scale and conditioning. No universal decimal-digit guarantee is made. See the user page for function bounds.
 
 =head1 SEE ALSO
 
