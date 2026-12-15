@@ -8,3 +8,4 @@ Verified the Ada builds leave no tracked or untracked files under ada/ and the d
 Full gate passed C, JavaScript, Python, and shell lint checks and has reached Rust tests. No further source changes are needed based on the completed checks.
 Full gate Rust tests and doctests passed, including error display and options defaults; native WebAssembly fixture checks also passed. Gate is continuing through no_std validation.
 Full gate passed Rust/no_std tests, documentation, and microcontroller build, then stopped at staticcheck because its home cache is read-only. Rerunning with XDG_CACHE_HOME under target/; no repository check is weakened.
+The rerun passed staticcheck and golangci-lint with the writable target cache and reached Go race tests. Prior prerequisite, Rust, and lint checks remain green.
