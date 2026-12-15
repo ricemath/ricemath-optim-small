@@ -376,7 +376,9 @@ rm -rf "$tmp"
 
 step "Ada: build with warnings as errors (ada/)"
 export RICEMATH_ADA_OBJ="$PWD/target/ada"
-gprbuild -P ada/ricemath_optim_small.gpr -p -q -j2 || fail "Ada build failed"
+# AUnit is installed with the system GNAT; use that toolchain for both builds.
+ada_build_path="/usr/bin:/bin:$PATH"
+PATH="$ada_build_path" gprbuild -P ada/ricemath_optim_small.gpr -p -q -j2 || fail "Ada build failed"
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_optim_small.gpr
 gnatformat --check --no-project ada/tests/*.adb
@@ -385,7 +387,7 @@ gnatcheck -P ada/ricemath_optim_small.gpr -rules -from=gnatcheck.rules
 step "Ada: gnatprove level 2 (silver) on the SPARK units"
 gnatprove -P ada/ricemath_optim_small.gpr --level=2 --warnings=error -j2
 step "Ada: AUnit tests for Float and Long_Float"
-gprbuild -P ada/tests/tests.gpr -p -q -j2 || fail "required AUnit is missing or the Ada tests do not build"
+PATH="$ada_build_path" gprbuild -P ada/tests/tests.gpr -p -q -j2 || fail "required AUnit is missing or the Ada tests do not build"
 target/ada/tests/run_tests
 
 step "C library: header is generated"

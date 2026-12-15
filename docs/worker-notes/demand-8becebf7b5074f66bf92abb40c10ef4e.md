@@ -2,3 +2,4 @@ I will continue the existing Ada part 1 implementation and resolve the retained 
 First I will inspect the repository rules, Ada projects, and gate toolchain selection.
 I will make a focused correction, verify Ada tests, and run the declared full gate.
 No task plan, fixtures, remote services, or git metadata will be changed.
+Reproduced the missing AUnit import with the gate PATH; Alire gprbuild masks the system installation. All 90 prerequisite tests pass. Updated both Ada builds to prefer the system GNAT toolchain.
