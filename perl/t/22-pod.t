@@ -69,7 +69,7 @@ for my $name (@Math::RiceMath::OptimSmall::EXPORT_OK) {
 my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1|\z)/xms;
 my $code = q{};
 for my $line ( split /\n/xms, $synopsis // q{} ) {
-    next if $line !~ s/^    //xms;
+    next if $line !~ s/^[ ]{4}//xms;
     $code .= "$line\n";
 }
 like $code, qr/use[ ]strict;/xms,                            'SYNOPSIS enables strict';
