@@ -92,7 +92,7 @@ if ( -f $workflow_path ) {
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
       'publish checks MetaCPAN duplicates';
     my $publish_job = $workflow_text;
-    $publish_job =~ s/\A.*?^  publish:\s*\n//xms;
+    $publish_job =~ s/\A.*?^  publish:\s*\n//ms;
     ok $publish_job ne $workflow_text, 'publish job exists';
 
     if ( $publish_job ne $workflow_text ) {
