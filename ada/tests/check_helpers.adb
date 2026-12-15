@@ -50,6 +50,30 @@ package body Check_Helpers is
       end;
       Assert (Values ("")'Length = 0, "empty list");
       Assert (Values ("-")'Length = 0, "missing list");
+      declare
+         package F is new Ricemath_Optim_Small.Generic_Floats (Long_Float);
+         V : Long_Float;
+         R : constant Row := Parse_Row (String'[1 .. 18 => ASCII.HT], 43);
+      begin
+         Assert
+           (Field (R, Function_Col) = "" and Field (R, Evals_Col) = "",
+            "preserve empty fields");
+         Assert
+           (F.Is_Nan (Number ("NaN")) and F.Is_Nan (Number ("-")),
+            "NaN and missing number");
+         Assert
+           (Number ("inf") = F.Infinity and Number ("-inf") = -F.Infinity,
+            "infinite fields");
+         V := Number ("broken", 43);
+         Assert (V = 0.0, "bad number accepted");
+      exception
+         when E : Fixture_Error =>
+            Assert
+              (Ada.Strings.Fixed.Index
+                 (Ada.Exceptions.Exception_Message (E), "43")
+               > 0,
+               "bad number names its line");
+      end;
    end Reader;
    generic
       type Real is digits <>;
@@ -89,7 +113,20 @@ package body Check_Helpers is
       Assert (F.Is_Nan (F.Sqrt (-1.0)), "sqrt domain");
       Assert (F.Is_Nan (F.Cos (F.Infinity)), "cos infinity");
       Assert (F.Exp (-F.Infinity) = 0.0, "exp negative infinity");
-      Assert (F.Sqrt (-0.0) = 0.0 and F.Cbrt (-0.0) = 0.0, "zero");
+      Assert
+        (Real'Copy_Sign (1.0, F.Sqrt (-0.0)) = -1.0
+         and Real'Copy_Sign (1.0, F.Cbrt (-0.0)) = -1.0,
+         "signed zero");
+      Assert (not F.Is_Finite (F.Exp (F.Infinity)), "exp overflow");
+      if Real'Machine_Mantissa = 24 then
+         Assert (F.From_U32 (16_777_217) = 16_777_216.0, "round count");
+         Assert
+           (F.From_F64 (Long_Float (Float'Last) + 2.0**102) = Real'Last,
+            "round near largest finite");
+         Assert
+           (not F.Is_Finite (F.From_F64 (Long_Float'Last)),
+            "conversion overflows to infinity");
+      end if;
       for C of Data loop
          if Field (C, Function_Col) = "problem"
            and then (Field (C, Problem_Col) = "cosine"
@@ -155,8 +192,9 @@ package body Check_Helpers is
    end Oracle;
    procedure Replay_Guards (T : in out Fixture) is
       pragma Unreferenced (T);
-      Data   : constant Table := Read ("tests/fixtures/cases.tsv");
-      Report : R.Report :=
+      Data    : constant Table := Read ("tests/fixtures/cases.tsv");
+      Checked : Boolean := False;
+      Report  : R.Report :=
         R.Replay ("tests/fixtures/cases.tsv", "golden", Oracle'Access);
    begin
       Assert (Report.Rows > 0 and Report.Failures = 0, "oracle replay");
@@ -164,7 +202,21 @@ package body Check_Helpers is
         (Report.Error_Rows > 0 and Report.Eval_Rows > 0 and Report.X_Rows > 0,
          "all replay routes");
       for C of Data loop
-         if Field (C, Function_Col) = "golden"
+         declare
+            Good : R.Report;
+            O    : R.Outcome := Oracle (C);
+         begin
+            R.Check (C, O, Good);
+            Assert (Good.Failures = 0, "all rows replay");
+            if O.Has_Error then
+               Good := (others => <>);
+               O.Has_Error := False;
+               R.Check (C, O, Good);
+               Assert (Good.Failures = 1, "reject missing error");
+            end if;
+         end;
+         if not Checked
+           and then Field (C, Function_Col) = "golden"
            and then Field (C, Error_Col) = "-"
          then
             declare
@@ -186,7 +238,7 @@ package body Check_Helpers is
                Bad := (others => <>);
                R.Check (C, Empty, Bad);
                Assert (Bad.Failures > 0, "reject missing value");
-               exit;
+               Checked := True;
             end;
          end if;
       end loop;

@@ -14,15 +14,8 @@ package body Ricemath_Optim_Small.Generic_Floats is
    begin
       return V - V;
    end NaN;
-   function From_F64 (V : Long_Float) return Real is
-   begin
-      if V > Long_Float (Real'Last) then
-         return Infinity;
-      elsif V < -Long_Float (Real'Last) then
-         return -Infinity;
-      end if;
-      return Real (V);
-   end From_F64;
+   function From_F64 (V : Long_Float) return Real
+   is (Real (V));
    function From_U32 (V : Count) return Real
    is (From_F64 (Long_Float (V)));
    function From_Len (N : Long_Long_Integer) return Real
