@@ -1,0 +1,5 @@
+Note: gate is green at the declared head
+
+The review failure came from a missing AUnit on the review host. Here AUnit is present and tools/gate.sh ends with GATE GREEN.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
