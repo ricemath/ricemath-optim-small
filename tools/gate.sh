@@ -378,7 +378,7 @@ export RICEMATH_ADA_OBJ="$PWD/target/ada"
 gprbuild -P ada/ricemath_optim_small.gpr -p -q || fail "Ada build failed"
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_optim_small.gpr
-gnatformat --check --no-project ada/tests/*.ad?
+gnatformat --check --no-project ada/tests/*.adb
 step "Ada: gnatcheck"
 gnatcheck -P ada/ricemath_optim_small.gpr -rules -from=gnatcheck.rules
 step "Ada: gnatprove level 2 (silver) on the SPARK units"

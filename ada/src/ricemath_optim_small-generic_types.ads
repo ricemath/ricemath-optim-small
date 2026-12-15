@@ -1,10 +1,13 @@
 --  Float arithmetic in the default options: SPARK_Mode Off.
 
-with Ricemath_Optim_Small.Texts;
+with Ada.Strings.Bounded;
 
 generic
    type Real is digits <>;
 package Ricemath_Optim_Small.Generic_Types with SPARK_Mode => Off is
+
+   package Texts is new Ada.Strings.Bounded.Generic_Bounded_Length (Max => 64);
+   --  Bounded text for the name and the reason of an invalid input.
 
    type Error_Type (Kind : Error_Kind := Invalid_Input) is record
       case Kind is
