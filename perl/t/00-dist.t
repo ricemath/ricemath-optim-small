@@ -18,7 +18,7 @@ ok lives { require Math::RiceMath::OptimSmall; }, "public module loads";
 
 # Given MANIFEST, when compared with the dist, then neither side has missing files.
 open my $manifest, q{<}, "$dist/MANIFEST"
-  or croak "Cannot open MANIFEST: $OS_ERROR";
+    or croak "Cannot open MANIFEST: $OS_ERROR";
 my @listed = <$manifest>;
 close $manifest or croak "Cannot close MANIFEST: $OS_ERROR";
 chomp @listed;
@@ -31,8 +31,7 @@ my $generated = qr{\A (?: $meta | $build ) \z}xms;
 @listed = sort grep { $_ !~ $generated } @listed;
 my @actual;
 find(
-    {
-        wanted => sub {
+    {   wanted => sub {
             if ( -f $File::Find::name ) {
                 my $name = $File::Find::name;
                 $name =~ s{\A\Q$dist\E/}{}xms;
@@ -44,8 +43,7 @@ find(
     },
     $dist
 );
-is \@listed, [ sort @actual ],
-  "MANIFEST lists every distribution file exactly once";
+is \@listed, [ sort @actual ], "MANIFEST lists every distribution file exactly once";
 for my $name (@listed) {
     ok -f "$dist/$name", "MANIFEST entry exists: $name";
 }
@@ -53,7 +51,7 @@ for my $name (@listed) {
 # Given Cargo.toml, when it exists, then the Perl version matches (a CPAN tarball has no Cargo.toml).
 if ( -f "$dist/../Cargo.toml" ) {
     open my $cargo, q{<}, "$dist/../Cargo.toml"
-      or croak "Cannot open Cargo.toml: $OS_ERROR";
+        or croak "Cannot open Cargo.toml: $OS_ERROR";
     my $version;
     while ( my $line = <$cargo> ) {
         if ( $line =~ /\A version \s* = \s* " ([^"]+) " /xms ) {
@@ -69,53 +67,48 @@ if ( -f "$dist/../Cargo.toml" ) {
 
 # Given the version, when checked, then it is a strict version string.
 require version;
-ok version::is_strict($Math::RiceMath::OptimSmall::VERSION),
-  'VERSION is strict';
+ok version::is_strict($Math::RiceMath::OptimSmall::VERSION), 'VERSION is strict';
 
 # Given the repository workflow, when inspected, then it has safe CPAN tag publishing rules.
 my $workflow_path = "$dist/../.github/workflows/cpan.yml";
 ok -f $workflow_path, 'CPAN workflow exists';
 if ( -f $workflow_path ) {
     open my $workflow, q{<}, $workflow_path
-      or croak "Cannot open $workflow_path: $OS_ERROR";
-    my $workflow_text =
-      do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
-      // q{};
+        or croak "Cannot open $workflow_path: $OS_ERROR";
+    my $workflow_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
+        // q{};
     close $workflow or croak "Cannot close $workflow_path: $OS_ERROR";
     like $workflow_text,
-      qr/tags:\s*\[\s*['"]?v\*['"]?\s*,\s*['"]?perl-v\*['"]?\s*\]/xms,
-      'workflow triggers on v* and perl-v* tags';
-    like $workflow_text, qr/^\s{2}workflow_dispatch:\s*$/xms,
-      'workflow supports manual test runs';
-    like $workflow_text, qr/^\s{4}environment:\s*cpan\s*$/xms,
-      'publish uses the cpan environment';
+        qr/tags:\s*\[\s*['"]?v\*['"]?\s*,\s*['"]?perl-v\*['"]?\s*\]/xms,
+        'workflow triggers on v* and perl-v* tags';
+    like $workflow_text, qr/^\s{2}workflow_dispatch:\s*$/xms,  'workflow supports manual test runs';
+    like $workflow_text, qr/^\s{4}environment:\s*cpan\s*$/xms, 'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
-      'publish checks MetaCPAN duplicates';
+        'publish checks MetaCPAN duplicates';
     my $publish_job = $workflow_text;
     $publish_job =~ s/\A.*?^\s{2}publish:\s*\n//xms;
     ok $publish_job ne $workflow_text, 'publish job exists';
 
     if ( $publish_job ne $workflow_text ) {
         my $tag_gate = qr/if:.*github[.]event_name.*push/xms;
-        ok $publish_job   =~ $tag_gate
-          && $publish_job =~ /refs\/tags\/v/xms
-          && $publish_job =~ /refs\/tags\/perl-v/xms,
-          'publish is restricted to v* and perl-v* tag pushes';
+        ok $publish_job     =~ $tag_gate
+            && $publish_job =~ /refs\/tags\/v/xms
+            && $publish_job =~ /refs\/tags\/perl-v/xms,
+            'publish is restricted to v* and perl-v* tag pushes';
 
-        my ($upload_step) = $publish_job =~
-          /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n(.*?)(?=^\s{6}-\s|\z)/xms;
+        my ($upload_step)
+            = $publish_job =~ /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n(.*?)(?=^\s{6}-\s|\z)/xms;
         ok defined $upload_step, 'CPAN upload step exists';
         if ( defined $upload_step ) {
-            my ($upload_condition) = $publish_job =~
-              /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n\s{8}if:\s*(.*?)\s*\n/xms;
+            my ($upload_condition)
+                = $publish_job =~ /^\s{6}-\sname:\sUpload\sto\sCPAN\s*\n\s{8}if:\s*(.*?)\s*\n/xms;
             ok defined $upload_condition, 'CPAN upload has a step condition';
             if ( defined $upload_condition ) {
                 like $upload_condition,
-                  qr/steps[.]release[.]outputs[.]exists\s*==\s*['\"]false['\"]/xms,
-                  'CPAN upload skips an existing release';
+                    qr/steps[.]release[.]outputs[.]exists\s*==\s*['\"]false['\"]/xms,
+                    'CPAN upload skips an existing release';
             }
-            like $upload_step, qr/cpan-upload\s+-u/xms,
-              'publish uploads with cpan-upload';
+            like $upload_step, qr/cpan-upload\s+-u/xms, 'publish uploads with cpan-upload';
         }
     }
 }
