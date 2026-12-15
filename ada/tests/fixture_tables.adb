@@ -6,43 +6,8 @@ package body Fixture_Tables is
    use Ada.Strings.Unbounded;
    package F is new Ricemath_Optim_Small.Generic_Floats (Long_Float);
    Header : constant String :=
-     "function"
-     & ASCII.HT
-     & "problem"
-     & ASCII.HT
-     & "variant"
-     & ASCII.HT
-     & "a"
-     & ASCII.HT
-     & "b"
-     & ASCII.HT
-     & "x0"
-     & ASCII.HT
-     & "xtol"
-     & ASCII.HT
-     & "ftol"
-     & ASCII.HT
-     & "max_evals"
-     & ASCII.HT
-     & "extra"
-     & ASCII.HT
-     & "index"
-     & ASCII.HT
-     & "error"
-     & ASCII.HT
-     & "o"
-     & ASCII.HT
-     & "o_dec"
-     & ASCII.HT
-     & "unit"
-     & ASCII.HT
-     & "scale"
-     & ASCII.HT
-     & "k"
-     & ASCII.HT
-     & "x"
-     & ASCII.HT
-     & "evals";
+     "function|problem|variant|a|b|x0|xtol|ftol|max_evals|extra|index|error|"
+     & "o|o_dec|unit|scale|k|x|evals";
    procedure Bad (Line : Natural; Reason : String)
    with No_Return;
    procedure Bad (Line : Natural; Reason : String) is
@@ -76,7 +41,13 @@ package body Fixture_Tables is
       Result     : Table;
       Line       : Natural := 0;
       Has_Header : Boolean := False;
+      Tabs       : String := Header;
    begin
+      for C of Tabs loop
+         if C = '|' then
+            C := ASCII.HT;
+         end if;
+      end loop;
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
@@ -89,7 +60,7 @@ package body Fixture_Tables is
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
                if not Has_Header then
-                  if Text /= Header then
+                  if Parse_Row (Text, Line).Data /= Parse_Row (Tabs, 1).Data then
                      Bad (Line, "invalid header");
                   end if;
                   Has_Header := True;
