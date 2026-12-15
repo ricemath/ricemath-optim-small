@@ -9,15 +9,17 @@ package body Check_Golden is
    use Ricemath_Optim_Small;
    generic
       type Real is digits <>;
-   procedure Check (T : in out Fixture);
-   procedure Check (T : in out Fixture) is
-      pragma Unreferenced (T);
+   package Checks is
+      procedure Run (T : in out Fixture);
+   end Checks;
+   package body Checks is
       package F is new Ricemath_Optim_Small.Generic_Floats (Real);
       package R is new Fixture_Replay (Real);
       package G is new Ricemath_Optim_Small.Generic_Golden (Real, R.Types);
       O            : R.Types.Options_Type := R.Types.Default_Options;
       Problem      : Natural := 0;
       Calls        : Count := 0;
+      function Objective (X : Real) return Real;
       function Objective (X : Real) return Real is
          C03 : constant Long_Float := 0.3;
          D   : Real;
@@ -75,7 +77,9 @@ package body Check_Golden is
       S, Up        : G.Scalar_Result;
       Bound        : constant Real :=
         (if Real'Machine_Mantissa = 24 then 1.0E-3 else 1.0E-7);
-   begin
+      procedure Replay;
+      procedure Replay is
+      begin
       --  Given golden fixtures, replay every row with its own precision bound.
       for C of Data loop
          if Field (C, Func) = "golden" then
@@ -96,7 +100,8 @@ package body Check_Golden is
                elsif Field (C, Fixture_Tables.Problem) = "edge"
                then 6
                else 7);
-            O := R.Types.Default_Options;
+            use type R.Types.Scalar_Type;
+      O := R.Types.Default_Options;
             O.Xtol_Abs := Real (Number (C, 7));
             O.Xtol_Rel := O.Xtol_Abs;
             if Field (C, 8) /= "-" then
@@ -138,7 +143,12 @@ package body Check_Golden is
         Assert
           (Rows = (if Real'Machine_Mantissa = 24 then 35 else 49)
              and then Errors = 7);
+      end Replay;
+      procedure Properties;
+      procedure Properties is
+      begin
       --  Given reversed bounds, the vertex, bracket and then counts stay equal.
+      use type R.Types.Scalar_Type;
       O := R.Types.Default_Options;
       Problem := 10;
       Up := G.Golden (Objective'Access, -2.0, 3.0, O);
@@ -160,6 +170,7 @@ package body Check_Golden is
              and then S.Item.Stop = No_Progress
              and then abs (S.Item.X - 0.5) < Bound);
       --  Given an edge minimum or NaN trials, retain a finite best point.
+      use type R.Types.Scalar_Type;
       O := R.Types.Default_Options;
       Problem := 6;
       S := G.Golden (Objective'Access, 1.0, 3.0, O);
@@ -178,6 +189,7 @@ package body Check_Golden is
              and then S.Error.Kind = Iteration_Limit
              and then S.Error.IL_Evaluations = 6
              and then abs (S.Error.X - 2.0) < 1.0);
+      use type R.Types.Scalar_Type;
       O := R.Types.Default_Options;
       O.Max_Iter := 1;
       S := G.Golden (Objective'Access, 0.0, 5.0, O);
@@ -187,9 +199,16 @@ package body Check_Golden is
              and then S.Error.Kind = Iteration_Limit
              and then S.Error.IL_Iterations = 1
              and then S.Error.IL_Evaluations = 3);
-   end Check;
-   procedure Float_Check is new Check (Float);
-   procedure Long_Check is new Check (Long_Float);
-   procedure Float_Golden (T : in out Fixture) renames Float_Check;
-   procedure Long_Golden (T : in out Fixture) renames Long_Check;
+      end Properties;
+      procedure Run (T : in out Fixture) is
+         pragma Unreferenced (T);
+      begin
+         Replay;
+         Properties;
+      end Run;
+   end Checks;
+   package Float_Check is new Checks (Float);
+   package Long_Check is new Checks (Long_Float);
+   procedure Float_Golden (T : in out Fixture) renames Float_Check.Run;
+   procedure Long_Golden (T : in out Fixture) renames Long_Check.Run;
 end Check_Golden;
