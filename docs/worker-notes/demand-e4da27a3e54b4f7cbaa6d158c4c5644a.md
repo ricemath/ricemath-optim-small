@@ -5,3 +5,4 @@ Run focused Ada tests and the declared repository gate; keep changes within the 
 Read the existing Ada replay and Rust/Go golden tests; added both-precision fixture and behavior tests before the port.
 The first test build fails because Generic_Golden is absent, after correcting Ada test syntax; implementing the package next.
 Implemented the generic golden package and ordered option checks. The focused build exposed style issues; corrected them and ran the AUnit suite.
+Focused AUnit suite passes: all 84 golden fixture rows and both-precision behavior tests. Started the full gate and checking the 400-line limit.
