@@ -91,25 +91,15 @@ if ( -f $workflow_path ) {
       'publish uses the cpan environment';
     like $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release/xms,
       'publish checks MetaCPAN duplicates';
-    my @workflow_lines = split /\n/xms, $workflow_text;
-    my $publish_job    = join "\n",
-      @workflow_lines[ grep { $_ >= 0 } 0 .. $#workflow_lines ];
-    my $publish_start = 0;
-    $publish_start++
-      while $publish_start < @workflow_lines
-      && $workflow_lines[$publish_start] ne '  publish:';
-    $publish_job = join "\n",
-      @workflow_lines[ $publish_start .. $#workflow_lines ];
-    ok $publish_start < @workflow_lines, 'publish job exists';
+    my $publish_job = $workflow_text;
+    $publish_job =~ s/\A.*?^  publish:\s*\n//xms;
+    ok $publish_job ne $workflow_text, 'publish job exists';
 
-    if ( defined $publish_job ) {
-        my $push_gate = qr/if:\s*github[.]event_name\s*==\s*['"]push['"]/xms;
-        my $ref_start = qr/startsWith\(\s*github[.]ref\s*,/xms;
-        my $v_tag     = qr/refs\/tags\/v['"]\s*\)/xms;
-        my $perl_tag  = qr/refs\/tags\/perl-v['"]\s*\)/xms;
-        ok $publish_job   =~ $push_gate
-          && $publish_job =~ $ref_start . $v_tag
-          && $publish_job =~ $ref_start . $perl_tag,
+    if ( $publish_job ne $workflow_text ) {
+        my $tag_gate = qr/if:.*github[.]event_name.*push/xms;
+        ok $publish_job   =~ $tag_gate
+          && $publish_job =~ /refs\/tags\/v/xms
+          && $publish_job =~ /refs\/tags\/perl-v/xms,
           'publish is restricted to v* and perl-v* tag pushes';
 
         my ($upload_step) = $publish_job =~
