@@ -14,3 +14,4 @@ Full gate passed all Go checks and every Ada step, including all three AUnit tes
 Full gate passed Ada and C but npm pack failed on its read-only home cache. Rerunning with both XDG_CACHE_HOME and npm_config_cache under target/; this is an environment-only correction.
 Final full-gate rerun is progressing with writable Go and npm caches. All completed prerequisite, lint, and Rust tests pass; the only source correction remains consistent system GNAT selection for both Ada builds.
 Writable npm cache resolved the package-test environment failure. Ada, C, WebAssembly, and npm page tests all pass in the full rerun; Python binding build is in progress.
+Python binding clippy, unit test, and release build passed. Python package tests are running; no additional code changes have been required.
