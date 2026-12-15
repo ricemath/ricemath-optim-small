@@ -1060,3 +1060,15 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work)
    Compiling ricemath-optim-small-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work/capi)
    Compiling ricemath-optim-small-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.49s
+     Running unittests examples/fixture_results.rs (target/debug/build/ricemath-optim-small-wasm/4966bcee7fdf3cba/out/fixture_results-4966bcee7fdf3cba)
+
+running 2 tests
+test tests::invalid_residual_dimensions_reach_the_core_in_both_precisions ... ok
+test tests::extension_fits_meet_oracle_bounds_in_both_precisions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128165-3cf7e37846be4ec2bf04fca305efd2e9/demand-e680d7f687b840428863c68674ac7c17-20261214-200428/work)
