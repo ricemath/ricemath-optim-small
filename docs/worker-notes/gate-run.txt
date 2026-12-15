@@ -1622,3 +1622,24 @@ All checks passed!
    Compiling pyo3 v0.30.1
     Checking once_cell v1.21.4
     Checking ricemath-optim-small v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work)
+   Compiling pyo3-macros v0.30.1
+    Checking pyrmathoptimsmall-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-128716-1bd50036f7b04cefa99dd89570693726/demand-5f4300ffc2044701850101c868d3e328-20261214-214016/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.93s
+
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Blocking waiting for file lock on package cache
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
