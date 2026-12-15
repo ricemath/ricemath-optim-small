@@ -352,14 +352,13 @@ package body Check_Nelder_Mead is
            M.Nelder_Mead_Bounded
              (Obj'Access, B, [-Big, -Big, -Big], [Big, Big, Big], Fresh, W);
          Ada.Text_IO.Put_Line
-           (Boolean'Image (Plain.Ok)
-            & Boolean'Image (Boxed.Ok)
-            & Boolean'Image (A = B)
-            & Boolean'Image (Plain.Item = Boxed.Item)
-            & Long_Float'Image (Long_Float (Plain.Item.Value))
-            & Long_Float'Image (Long_Float (Boxed.Item.Value))
-            & Natural'Image (Natural (Plain.Item.Evaluations))
-            & Natural'Image (Natural (Boxed.Item.Evaluations)));
+           (Boolean'Image (Plain.Ok) & Boolean'Image (Boxed.Ok));
+         if not Boxed.Ok then
+            Ada.Text_IO.Put_Line (R.Types.Message (Boxed.Error));
+         end if;
+         if not Plain.Ok then
+            Ada.Text_IO.Put_Line (R.Types.Message (Plain.Error));
+         end if;
          pragma
            Assert
              (Plain.Ok
