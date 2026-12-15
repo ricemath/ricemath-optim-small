@@ -830,7 +830,7 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 use ricemath_optim_small::{Error, jacobian_fd};
 
 let residual = |v: &[f64], r: &mut [f64]| {
-    r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]])
+    r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
 };
 let mut x = [2.0, 1.0];
 let mut r0 = [0.0; 2];
