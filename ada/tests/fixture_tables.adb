@@ -14,14 +14,17 @@ package body Fixture_Tables is
    begin
       raise Fixture_Error with "line" & Natural'Image (Line) & ": " & Reason;
    end Bad;
-   function Parse_Row (Text : String; Line : Positive) return Row is
+   function Parse_Row
+     (Text : String; Line : Positive; Separator : Character := ASCII.HT)
+      return Row
+   is
       R     : Row;
       Start : Positive := Text'First;
       C     : Column := Column'First;
    begin
       R.Line := Line;
       for I in Text'Range loop
-         if Text (I) = ASCII.HT then
+         if Text (I) = Separator then
             if C = Column'Last then
                Bad (Line, "too many fields");
             end if;
@@ -41,13 +44,7 @@ package body Fixture_Tables is
       Result     : Table;
       Line       : Natural := 0;
       Has_Header : Boolean := False;
-      Tabs       : String := Header;
    begin
-      for C of Tabs loop
-         if C = '|' then
-            C := ASCII.HT;
-         end if;
-      end loop;
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
@@ -60,7 +57,8 @@ package body Fixture_Tables is
             Line := Line + 1;
             if Text'Length = 0 or else Text (Text'First) /= '#' then
                if not Has_Header then
-                  if Parse_Row (Text, Line).Data /= Parse_Row (Tabs, 1).Data
+                  if Parse_Row (Text, Line).Data
+                    /= Parse_Row (Header, 1, '|').Data
                   then
                      Bad (Line, "invalid header");
                   end if;

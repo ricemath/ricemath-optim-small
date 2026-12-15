@@ -9,20 +9,14 @@ package body Ricemath_Optim_Small.Generic_Floats is
       V := V * V;
       return V;
    end Infinity;
-   function NaN return Real is
-      V : constant Real := Infinity;
-   begin
-      return V - V;
-   end NaN;
-   function Sqrt (V : Real) return Real is
-   begin
-      if Is_Nan (V) or else V < 0.0 then
-         return NaN;
-      elsif not Is_Finite (V) or else V = 0.0 then
-         return V;
-      end if;
-      return Math.Sqrt (V);
-   end Sqrt;
+   function NaN return Real
+   is (Infinity - Infinity);
+   function Sqrt (V : Real) return Real
+   is (if Is_Nan (V) or else V < 0.0
+       then NaN
+       elsif not Is_Finite (V) or else V = 0.0
+       then V
+       else Math.Sqrt (V));
    function Cbrt (V : Real) return Real is
       Third : constant Long_Float := 1.0 / 3.0;
       Y     : Real;
@@ -51,11 +45,6 @@ package body Ricemath_Optim_Small.Generic_Floats is
       when Constraint_Error =>
          return Infinity;
    end Exp;
-   function Cos (V : Real) return Real is
-   begin
-      if not Is_Finite (V) then
-         return NaN;
-      end if;
-      return Math.Cos (V);
-   end Cos;
+   function Cos (V : Real) return Real
+   is (if Is_Finite (V) then Math.Cos (V) else NaN);
 end Ricemath_Optim_Small.Generic_Floats;
