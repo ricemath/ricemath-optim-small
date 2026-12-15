@@ -51,6 +51,11 @@ procedure Run_Tests is
       Check_Text (Types.Image (0.125), "0.125");
       Check_Text (Types.Image (-250.0), "-250");
       Check_Text (Types.Image (0.0), "0");
+      Check_Text (Types.Image (-0.0), "-0");
+      Check_Text
+        (Types.Message
+           ((Kind => Non_Finite_Value, NF_Evaluations => Count'Last)),
+         "non-finite function value at the start (4294967295 evaluations)");
       Assert (O.Ftol_Abs = Eps and then O.Ftol_Rel = Eps, "ftol");
       Assert (O.Xtol_Abs = O.Xtol_Rel, "xtol equal");
       Assert
