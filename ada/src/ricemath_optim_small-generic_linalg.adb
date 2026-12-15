@@ -10,7 +10,7 @@ package body Ricemath_Optim_Small.Generic_Linalg is
      (Len : Natural; N : Natural; Name : String) return Status
    is (if N = 0
        then Bad ("n", "must be positive")
-       elsif Long_Long_Integer (Len) < Long_Long_Integer (N) ** 2
+       elsif Long_Long_Integer (Len) < Long_Long_Integer (N)**2
        then Bad (Name, "must have at least n * n elements")
        else OK);
    function Check_Factor (L : Vector; N : Natural) return Status is
