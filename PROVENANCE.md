@@ -56,3 +56,4 @@ The specs in `spec/` record each method citation with `read: none` and `locator:
 Bracketing, finite-difference step rules and linearized covariance cite textbook mathematics without an identified source text (`read: none`, `locator: missing`).
 Oracle software: mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (BSD-3-Clause). It was called for reference values only; its source was not read. The specs record the numpy and scipy entries as `read: none`, with route-use notes as locators.
 See `NOTICE` for the complete record.
+| https://docs.scipy.org/doc/scipy-1.18.0/reference/optimize.html | 2026-12-15 | 7d60e82eb4a25a289e33dd36c53e873a692bb04694161209f43c702d55832bc0 | docs/sources/scipy-1.18.0-optimize.html |
