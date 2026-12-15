@@ -84,12 +84,13 @@ sub check_workflow {
     my ($path) = @_;
     open my $workflow, q{<}, $path
         or croak "Cannot open $path: $OS_ERROR";
-    my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> } // q{};
+    my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$workflow> }
+        // q{};
     close $workflow or croak "Cannot close $path: $OS_ERROR";
     like $text, qr/tags:\s*\[\s*['"]?v\*['"]?\s*,\s*['"]?perl-v\*['"]?\s*\]/xms,
         'workflow triggers on v* and perl-v* tags';
-    like $text, qr/^\s{2}workflow_dispatch:\s*$/xms,  'workflow supports manual test runs';
-    like $text, qr/^\s{4}environment:\s*cpan\s*$/xms, 'publish uses the cpan environment';
+    like $text, qr/^\s{2}workflow_dispatch:\s*$/xms,        'workflow supports manual test runs';
+    like $text, qr/^\s{4}environment:\s*cpan\s*$/xms,       'publish uses the cpan environment';
     like $text, qr/fastapi\.metacpan\.org\/v1\/release/xms, 'publish checks MetaCPAN duplicates';
     my $publish_job = $text;
     $publish_job =~ s/\A.*?^\s{2}publish:\s*\n//xms;
