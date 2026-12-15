@@ -58,6 +58,7 @@ package body Check_Doc is
 
    Output : Lines.Vector;
 
+   procedure Put (Line : String);
    procedure Put (Line : String) is
    begin
       Output.Append (Line);
