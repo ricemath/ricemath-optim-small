@@ -20,3 +20,4 @@ WebAssembly checks passed; the gate is building Python bindings. Ada code and it
 Python, Perl and MATLAB gate checks passed; Excel checks are in progress.
 Gate passed Excel and reached XLL; Wine needs a writable XDG_RUNTIME_DIR. Retrying with a private /tmp runtime directory.
 Simplified fixture-name dispatch to keep the entire change, including required notes, below 400 added lines; focused tests pass again.
+Gate retry passed Ada build, formatting, GNATcheck, GNATprove and AUnit; remaining bindings are running.
