@@ -264,7 +264,7 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /cargo package --list failed/);
 });
-test('Given the release workflow, when inspected, then it publishes only from a v tag through trusted publishing', () => {
+test('Given the release workflow, when inspected, then it publishes only from a v tag with the organization token', () => {
   const workflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:\n/m);
@@ -272,22 +272,42 @@ test('Given the release workflow, when inspected, then it publishes only from a 
   const [check, publish] = jobs.split('\n  publish-crate:\n');
   assert.ok(check.startsWith('  check:\n'), 'job check must come first');
   assert.ok(publish, 'job publish-crate must exist');
-  assert.doesNotMatch(check, /id-token/);
-  assert.equal(workflow.match(/id-token: write/g)?.length, 1);
+  assert.doesNotMatch(check, /secrets\./);
+  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(publish, /^    permissions:\n      contents: read\n      id-token: write$/m);
+  assert.match(publish, /^    permissions:\n      contents: read\n    env:$/m);
   const uses = workflow.split('\n').filter((line) => /uses:/.test(line));
-  assert.equal(uses.length, 5);
+  assert.equal(uses.length, 4);
   for (const line of uses) assert.match(line, /uses: [\w.-]+\/[\w.-]+@[a-f0-9]{40} # v[0-9.]+$/);
-  assert.match(publish, /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
-  assert.doesNotMatch(workflow, /secrets\./);
+  assert.deepEqual(workflow.match(/secrets\.\w+/g), ['secrets.CARGO_REGISTRY_TOKEN']);
   for (const command of ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
     'test "${GITHUB_REF_NAME}" = "v${v}"', 'cargo publish --dry-run --locked']) {
     assert.ok(check.includes(command), `check must run ${command}`);
   }
   assert.match(publish, /id: exists/);
   assert.ok(publish.includes('curl -sf https://index.crates.io/ri/ce/ricemath-optim-small'));
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
-  assert.match(publish, /run: cargo publish --locked\n.*\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
+  assert.match(publish, /run: cargo publish --locked\n.*\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+});
+
+// Every program that the gate requires must be installed by the setup or be part of the runner image.
+const setup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
+const installed = {
+  'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', gofumpt: 'mvdan.cc/gofumpt@v',
+  goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
+  staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
+  mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
+  perltidy: 'perltidy', ruff: 'ruff==', tsc: 'typescript@',
+};
+for (const [tool, marker] of Object.entries(installed)) {
+  test(`Given the tool ${tool}, when the setup is read, then it installs ${marker}`, () => {
+    assert.ok(tools.includes(tool), `${tool} must be a tool of the gate`);
+    assert.ok(setup.includes(marker), `the setup does not install the tool ${tool} (${marker})`);
+  });
+}
+const image = new Set(['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'podchecker', 'prove', 'python3', 'rustup']);
+test('Given every tool of the gate, when the setup is read, then each is installed or in the runner image', () => {
+  const missing = tools.filter((tool) => !(tool in installed) && !image.has(tool));
+  assert.deepEqual(missing, [], `the setup does not install: ${missing.join(', ')}`);
 });

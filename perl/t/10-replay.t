@@ -7,6 +7,9 @@ use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Replay;
 
+# Outside a git clone without a results file, the replay has no input.
+plan( skip_all => 'repository checkout or RICEMATH_OPTIM_SMALL_RESULTS required' )
+    if !-e "$Bin/../../.git" && !defined $ENV{RICEMATH_OPTIM_SMALL_RESULTS};
 my ( $rows, $end ) = Replay::load_rows();
 my ( %seen, @differences, @limits );
 my $number = 0;

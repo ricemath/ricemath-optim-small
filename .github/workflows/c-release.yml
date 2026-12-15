@@ -1,0 +1,118 @@
+name: c-release
+
+on:
+  push:
+    tags: ['v*', 'c-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: libricemath_optim_small_capi.so
+            static: libricemath_optim_small_capi.a
+            ext: tar.gz
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            shared: libricemath_optim_small_capi.so
+            static: libricemath_optim_small_capi.a
+            ext: tar.gz
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            shared: libricemath_optim_small_capi.dylib
+            static: libricemath_optim_small_capi.a
+            ext: tar.gz
+          - target: aarch64-apple-darwin
+            os: macos-15
+            shared: libricemath_optim_small_capi.dylib
+            static: libricemath_optim_small_capi.a
+            ext: tar.gz
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            shared: ricemath_optim_small_capi.dll
+            static: ricemath_optim_small_capi.dll.lib
+            ext: zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Add Rust target
+        shell: bash
+        run: rustup target add ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        run: cargo build --locked --release --target ${{ matrix.target }} -p ricemath-optim-small-capi
+      - name: Stage and pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' capi/Cargo.toml | head -n 1)
+          NAME="ricemath-optim-small-capi-${VERSION}-${{ matrix.target }}"
+          OUT="target/${{ matrix.target }}/release"
+          mkdir -p "$NAME/include" "$NAME/lib"
+          cp capi/include/ricemath_optimsmall.h "$NAME/include/"
+          cp "$OUT/${{ matrix.shared }}" "$NAME/lib/"
+          cp "$OUT/${{ matrix.static }}" "$NAME/lib/"
+          if [ -f "$OUT/ricemath_optim_small_capi.lib" ]; then cp "$OUT/ricemath_optim_small_capi.lib" "$NAME/lib/"; fi
+          cp LICENSE-MIT LICENSE-APACHE NOTICE "$NAME/"
+          if [ "${{ matrix.ext }}" = "zip" ]; then
+            7z a "$NAME.zip" "$NAME"
+          else
+            tar -czf "$NAME.tar.gz" "$NAME"
+          fi
+          echo "ARCHIVE=$NAME.${{ matrix.ext }}" >> "$GITHUB_ENV"
+          echo "STAGE=$NAME" >> "$GITHUB_ENV"
+      - name: Smoke compile/link check
+        if: matrix.target != 'x86_64-apple-darwin' && matrix.target != 'x86_64-pc-windows-msvc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '#include "ricemath_optimsmall.h"\nint main(void){return 0;}\n' > smoke.c
+          cc -I"$STAGE/include" smoke.c "$STAGE/lib/${{ matrix.static }}" -lm -ldl -lpthread -o smoke || cc -I"$STAGE/include" smoke.c "$STAGE/lib/${{ matrix.static }}" -lm -o smoke
+          ./smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check tag version
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#c-}"
+          TAG="${TAG#v}"
+          CRATE=$(sed -n 's/^version = "\(.*\)"/\1/p' capi/Cargo.toml | head -n 1)
+          test "$TAG" = "$CRATE"
+      - name: Write checksums
+        working-directory: dist
+        run: sha256sum ricemath-optim-small-capi-* > SHA256SUMS.txt
+      - name: Upload to release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Prebuilt C archives."
+          fi
+          gh release upload "$GITHUB_REF_NAME" ricemath-optim-small-capi-* SHA256SUMS.txt --clobber

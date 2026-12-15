@@ -8,6 +8,10 @@ use FindBin qw($Bin);
 use Cwd     qw(abs_path);
 use Carp    qw(croak);
 
+# Outside a git clone the repository files are missing.
+plan( skip_all => 'repository checkout required' )
+    if !-e "$Bin/../../.git" || !-f "$Bin/../../Cargo.toml";
+
 my $root   = abs_path("$Bin/../..");
 my $marker = '<!-- expected output of perl/examples/example.pl -->';
 

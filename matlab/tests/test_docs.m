@@ -43,3 +43,19 @@ end
 %!   assert(~isempty(strfind(doc, ['ricemath.optimsmall.', names{k}, '('])), ...
 %!          ['docs/matlab.md does not name ', names{k}]);
 %! end
+
+%!test
+%! % Given each function section, when its example is read, then the line is in the checked output.
+%! here = fileparts(which('test_docs'));
+%! root = fullfile(here, '..', '..');
+%! doc = fileread(fullfile(root, 'docs', 'matlab.md'));
+%! marker = '<!-- expected output of matlab/examples/example.m -->';
+%! tail = doc((strfind(doc, marker) + numel(marker)):end);
+%! want = strsplit(regexp(tail, '```text\n(.*?)```', 'tokens', 'once'){1}, "\n");
+%! pat = ['checked by `matlab/tests/test_docs.m`\):\n\n```matlab\n.*?```', ...
+%!        '\n\n```text\n(.*?)\n```'];
+%! parts = regexp(doc, pat, 'tokens');
+%! assert(numel(parts) >= 4);
+%! for k = 1:numel(parts)
+%!   assert(any(strcmp(parts{k}{1}, want)), ['example line not in the output: ', parts{k}{1}]);
+%! end

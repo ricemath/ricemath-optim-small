@@ -36,3 +36,23 @@ recorded at generation time; numpy and scipy are not used for these tables.
 No external source text was read for this change; method citations remain
 `read: none`, with locator `missing`. The table and generator hashes are recorded
 in `tests/fixtures/MANIFEST` by `tools/oracle/gen_gradient_richardson.py`.
+
+## Method citations
+
+The specs in `spec/` record each method citation with `read: none` and `locator: missing`. No paper or book text was read to write these methods. The module docs state the mathematics used.
+
+| Citation | Method | Read | Locator |
+|---|---|---|---|
+| Kiefer, J. (1953), *Sequential minimax search for a maximum*, Proceedings of the American Mathematical Society 4 | golden-section search | none | missing |
+| Brent, R. P. (1973), *Algorithms for Minimization without Derivatives*, Prentice-Hall | scalar minimization | none | missing |
+| Nelder, J. A. and Mead, R. (1965), *A simplex method for function minimization*, The Computer Journal 7 | Nelder-Mead simplex | none | missing |
+| Lagarias, J. C., Reeds, J. A., Wright, M. H. and Wright, P. E. (1998), *Convergence properties of the Nelder-Mead simplex method in low dimensions*, SIAM Journal on Optimization 9 | Nelder-Mead simplex | none | missing |
+| Powell, M. J. D. (1964), *An efficient method for finding the minimum of a function of several variables without calculating derivatives*, The Computer Journal 7 | Powell direction sets | none | missing |
+| Levenberg, K. (1944), *A method for the solution of certain non-linear problems in least squares*, Quarterly of Applied Mathematics 2 | least-squares damping | none | missing |
+| Marquardt, D. W. (1963), *An algorithm for least-squares estimation of nonlinear parameters*, Journal of the Society for Industrial and Applied Mathematics 11 | least-squares damping | none | missing |
+| Madsen, K., Nielsen, H. B. and Tingleff, O. (2004), *Methods for Non-Linear Least Squares Problems*, Technical University of Denmark | gain-ratio damping | none | missing |
+| Golub, G. H. and Van Loan, C. F., *Matrix Computations* | Cholesky factorization | none | missing |
+
+Bracketing, finite-difference step rules and linearized covariance cite textbook mathematics without an identified source text (`read: none`, `locator: missing`).
+Oracle software: mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (BSD-3-Clause). It was called for reference values only; its source was not read. The specs record the numpy and scipy entries as `read: none`, with route-use notes as locators.
+See `NOTICE` for the complete record.

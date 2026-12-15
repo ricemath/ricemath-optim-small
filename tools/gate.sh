@@ -274,6 +274,10 @@ python3 -I tools/check_fixtures.py
 step "each public item is in a spec, each spec names a module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user pages: function sections, plain words, footer, banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "public functions have Usage, Examples, See also and Result Errors sections"
 python3 -I tools/lint/check_fn_docs.py
 
@@ -309,7 +313,7 @@ if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsc
 step "Python: package name prefix is pyrmath"
 a='py''rm'
 b='PY''RM'
-OLD_PREFIX_HITS=$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/' || true)
+OLD_PREFIX_HITS=$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/milestone_*.md' || true)
 if [ -n "$OLD_PREFIX_HITS" ]; then
   printf '%s\n' "$OLD_PREFIX_HITS"
   fail "old Python name prefix: rename to pyrmath"
@@ -395,6 +399,9 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "C library: every example of the user page docs/c-api.md, output as in the page"
+sh capi/tests/check_page.sh docs/c-api.md target/release/libricemath_optim_small_capi.a target/capi/page
+
 step "WebAssembly: build the module"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-optim-small-wasm
 
@@ -474,6 +481,17 @@ cargo build --offline --locked $J --release -p ricemath-optim-small-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball builds and tests outside the repository"
+perl_root=$PWD
+perl_build=$(mktemp -d)
+perl_unpack=$(mktemp -d)
+trap 'rm -rf "$perl_build" "$perl_unpack"' EXIT
+cp -R perl/. "$perl_build/"
+(cd "$perl_build" && perl Makefile.PL && make distcheck && make distmeta && make dist)
+tar -xzf "$perl_build/Math-RiceMath-OptimSmall-v0.1.2.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-OptimSmall-v0.1.2" && perl Makefile.PL \
+  && RICEMATH_OPTIMSMALL_LIB="$perl_root/target/release/libricemath_optim_small_capi.so" make test)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

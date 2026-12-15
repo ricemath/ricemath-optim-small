@@ -1,24 +1,42 @@
-# Changelog
+# Release notes
 
 ## Unreleased
 
-- Python package `python/ricemath_optim_small` (standard-library ctypes, f64 and f32, equal-bit fixture and thread tests, checked example and guide, not published; no wheel).
-- C library `capi/` (static and shared library, generated header `capi/include/ricemath_optimsmall.h`, every function in f64 and f32 with C callbacks, no_std static library, not published).
-- WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (every function in f64 and f32, Node example checked by the gate, not published).
+- C library in `capi/`: a static and a shared library with a header file. Each function works with `f64` and `f32` and takes C callbacks. A static library for `no_std` targets is also built.
+- Go package in `go/`, built from a checkout.
+- Perl, MATLAB and Octave, and Excel interfaces, built from a checkout.
 
-## 0.1.0 (not yet published)
+## Python 0.1.2 (2026-12-14)
 
-- Shared API: sealed `Float` (`f32`, `f64`, `libm`), `Error`, `Options`, `Stop`, `Scalar`,
-  `Bracket`, `Minimum` and `VERSION`; no allocation, optional `std`, no unsafe code.
-- Bounded 1-D minimization: `golden` and `brent_min`; downhill bracketing: `bracket_min`.
-- Derivative-free minimization: `nelder_mead`, `nelder_mead_work_len`, `powell` and
-  `powell_work_len`.
-- Nonlinear least squares: `levenberg_marquardt`, `levenberg_marquardt_fd` and `lm_work_len`;
-  fitted-parameter `covariance`.
-- Helpers: `cholesky_factor`, `cholesky_solve`, `gradient_fd` and `jacobian_fd`.
-- All functions re-exported at the crate root. Oracle fixtures for both float types, independent
-  mpmath validation, scipy/numpy checks and evaluation-count/property tests.
-- Committed [validation report](docs/validation-report.json), compared by
-  `tests/validation_report.rs`; README measurements and examples, lint standard v1 and offline gate.
-- [Owner release checklist](docs/release-checklist-0.1.md). Version 0.1.0 is prepared;
-  `publish = false` remains set and nothing is on crates.io yet.
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
+## Rust 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
+## Python 0.1.1 (2026-12-13)
+
+- First release of the Python package `pyrmathoptimsmall` on PyPI.
+- It calls the Rust library through the standard `ctypes` module. It works with `f64` and `f32`.
+
+## JavaScript 0.1.1 (2026-12-10)
+
+- First release of the npm package `@ricemath/optim-small`.
+- It gives JavaScript and TypeScript programs every function of the library, in `f64` and `f32`, through WebAssembly.
+
+## Rust 0.1.1 (2026-12-08)
+
+- The version number is the same in the whole repository. The functions are the same as in 0.1.0.
+
+## Rust 0.1.0 (2026-12-08)
+
+- First release of the crate `ricemath-optim-small` on crates.io.
+- One-variable search: `golden` and `brent_min` find a minimum between two limits. `bracket_min` finds an interval that holds a minimum.
+- Search without slopes: `nelder_mead` and `powell`, with `nelder_mead_work_len` and `powell_work_len` for the work space.
+- Nonlinear least squares: `levenberg_marquardt`, `levenberg_marquardt_fd` and `lm_work_len`. `covariance` gives the uncertainty of the fitted values.
+- Helpers: `cholesky_factor` and `cholesky_solve` for symmetric positive definite matrices, and `gradient_fd` and `jacobian_fd` for slopes.
+- Shared types: `Float` (`f32` and `f64`), `Error`, `Options`, `Stop`, `Scalar`, `Bracket`, `Minimum` and `VERSION`.
+- The library does not allocate memory. It has an optional `std` mode and no `unsafe` code.
+- All functions are available at the crate root.
