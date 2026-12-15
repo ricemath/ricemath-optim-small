@@ -14,12 +14,6 @@ Under construction. The package for R will let you call the library from R scrip
 
 Under construction. The package for Java will let your Java programs use the searches and the curve fitting of the library. Until it is ready, use the [C page](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md).
 
-<a id="ada"></a>
-
-## Ada
-
-Under construction. The package for Ada will let your Ada programs use the searches and the curve fitting of the library. Until it is ready, use the [C page](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md).
-
 <a id="kotlin"></a>
 
 ## Kotlin
