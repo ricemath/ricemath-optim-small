@@ -46,13 +46,13 @@ package body Ricemath_Optim_Small.Generic_Bracket is
       Evals := 2;
       if FB > FA then
          declare
-            T, TF : constant Real := Lo;
+            T  : constant Real := Lo;
+            TF : constant Real := FA;
          begin
             Lo := Mid;
             Mid := T;
             FA := FB;
-            FB := FA;
-            pragma Unreferenced (TF);
+            FB := TF;
          end;
       end if;
       Hi := Mid + Phi * (Mid - Lo);
