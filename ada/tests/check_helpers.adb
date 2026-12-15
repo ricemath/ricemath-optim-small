@@ -44,6 +44,8 @@ package body Check_Helpers is
       pragma
         Assert
           (Field (Parse_Row (String'[1 .. 18 => ASCII.HT], 43), Func) = "");
+      pragma Assert (F.Exp (-10_000.0) = 0.0);
+      pragma Assert (not F.Is_Finite (F.Exp (10_000.0)));
       pragma Assert (F.Exp (-F.Infinity) = 0.0);
       pragma Assert (not F.Is_Finite (F.Exp (F.Infinity)));
       pragma Assert (F.Is_Nan (F.Exp (F.NaN)));
