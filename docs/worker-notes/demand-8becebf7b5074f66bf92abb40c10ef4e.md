@@ -11,3 +11,4 @@ Full gate passed Rust/no_std tests, documentation, and microcontroller build, th
 The rerun passed staticcheck and golangci-lint with the writable target cache and reached Go race tests. Prior prerequisite, Rust, and lint checks remain green.
 Go race tests and benchmarks passed. Waiting for cross builds and the remaining language checks in the full gate.
 Full gate passed all Go checks and every Ada step, including all three AUnit tests with the corrected system toolchain. C smoke tests passed (265 checks); remaining binding checks continue.
+Full gate passed Ada and C but npm pack failed on its read-only home cache. Rerunning with both XDG_CACHE_HOME and npm_config_cache under target/; this is an environment-only correction.
