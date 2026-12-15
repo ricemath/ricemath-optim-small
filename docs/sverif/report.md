@@ -6,25 +6,25 @@ Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 
 | D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9 | yes | 17 implemented specs; typed f32/f64 calls in tests/sverif.rs and module replay tests; shared types in src/lib.rs and lm::Loss. |
 | D1.10 | yes | Recheck 2: external_crate_cannot_implement_float passes (the implementing crate fails to compile, the control crate compiles); typed f32/f64 calls in tests/sverif.rs. |
 | D1.11 | yes | check_specs: 17 specs (17 implemented), 29 items, all consistent; rg -n todo!/unimplemented!/panic! src/ produced no matches. |
-| D1.12 | DONE | F3: crosswalk of the SciPy 1.18.0 `scipy.optimize` names, see "Upstream name crosswalk (F3, D1.12; 2026-12-15)" below. |
+| D1.12 | yes | Recheck 3: all 71 public names of the pinned SciPy 1.18.0 reference page have one class (section "Upstream name crosswalk"). |
 | D1.13 | yes | PLAN.md scope adjustments 1, 2, 5 and Later enumerate exclusions; no excluded algorithm claimed implemented. |
 | D1.14 | yes | Recheck 2: closed by the D1.14 deferral correction below (PLAN.md Later). |
 | D1.15 | yes | tests/sverif.rs fresh_oracle_both_types independently checks all four workspace formulas at n=2,4,5; covariance uses n*n+n scratch. |
 | D1.16 | yes | Cargo.toml libm-only/no dev-dependencies; src/lib.rs forbid unsafe/no_std; gate includes host no_std and embedded build. No allocation found in core declarations/methods reviewed. |
-| D2.1, D2.2 | SKIPPED | F3, Recheck 2: fresh opt_ values were compared, but no independent golden interval-reduction trace and no forced accepted/rejected parabolic-step trace exists. |
-| D2.3 | SKIPPED | F3, Recheck 2: opt_bracket_min checks order, downhill inequalities, callback values and containment, not the 70-digit growth recurrence on fresh starts. |
-| D2.4 | SKIPPED | F3, Recheck 2: opt_nelder_mead meets the spec bound formula at k=1; no independent callback trace of the initial simplex and the step coefficients exists. |
+| D2.1, D2.2 | yes | Recheck 3: `fresh_method_traces_both_types` passes in f32 and f64 against the generated golden and Brent callback traces. |
+| D2.3 | yes | Recheck 3: `fresh_method_traces_both_types` passes against the generated bracket growth trace. |
+| D2.4 | yes | Recheck 3: `fresh_method_traces_both_types` passes against the generated Nelder-Mead callback trace. |
 | D2.5 | yes | Recheck 2: opt_powell meets the formula at k=1 (O/S, scipy X); replacement traced by tests/mutants_2_brent_powell.rs powell_equal_decreases_replace_first_direction, powell_zero_extrapolation_test_does_not_replace_direction, powell_extrapolation_uses_squared_value_decrease (9 passed). |
 | D2.6 | yes | Recheck 2: opt_lm and opt_lm_fd, parameters and cost, meet the formula at k=1 in both types (O/S roots, scipy least_squares X). |
-| D2.7 | SKIPPED | F3, Recheck 2: update arithmetic read at src/lm.rs:335-382 (initial mu, nu doubling, cubic rule); the independent 70-digit trace is not written. |
+| D2.7 | yes | Recheck 3: `fresh_method_traces_both_types` passes against the generated LM trial-point trace. |
 | D2.8, D2.9, D2.10 | yes | Recheck 2: every coupled_ row passes with its bound divided by 64 (matrix 2 eps per component; derivatives eps^(2/3) or sqrt(eps) times max(1, component)). |
 | D2.11, D2.12, D2.13, D2.14 | yes | Recheck 2: coupled_ and sweep_ rows pass against O with numpy X where declared. Flag: these four specs state no numeric bound (see D7.2). |
 | D2.15 | yes | Recheck 2: opt_lm_weighted meets the formula at k=1 in both types; sqrt(weight) scaling and half-sum cost read at src/lm.rs:197, 204, 268. |
 | D2.16 | yes | Recheck 2: all five robust loss groups, three scales, parameters and cost, pass against O (differentiated roots checked by reweighted iteration) and scipy X. |
 | D2.17 | yes | Recheck 2: opt_nelder_mead_bounded and opt_powell_bounded meet the formula at k=1 against the active-face O, with scipy X at the committed bound; trials asserted inside the box. |
-| D3.1 | SKIPPED | F3, Recheck 2: the position sweep covers derivative evaluation points of both signs only; the argument-by-argument zero, NaN, infinity, subnormal and largest-finite matrix is not written. |
-| D3.12 | SKIPPED | F3, Recheck 2: boundary_ rows (signed zero, subnormal, large coordinates) pass and src/diff.rs hessian_step returns the representable step, but no trace compares the actual denominator of each helper. |
-| D3.21 | SKIPPED | F3, Recheck 2: selected ties and joins are tested; not every branch is traced on both sides and at equality. |
+| D3.1 | yes | Recheck 3: `special_values_each_floating_position_both_types` and `special_value_matrix_guard_lists_every_public_function` pass. |
+| D3.12 | yes | Recheck 3: `sverif_f3_step_denominators_both_types` passes in f32 and f64 at zero, subnormal and large coordinates. |
+| D3.21 | yes | Recheck 3: `sverif_f3_box_faces_both_sides_and_equality` and the method traces pass. |
 | D3.2, D3.3, D3.4, D3.5, D3.6 | yes | tests/golden.rs interval_order_and_evaluation_count, edge_minimum_and_nan_values; tests/brent.rs interval_order_does_not_matter, nan_trial_values_count_as_infinity; tests/bracket.rs falling_line_hits_the_evaluation_limit; mutants_3_diff_lm.rs golden_accepts_one_finite_initial_value_on_either_side. |
 | D3.7, D3.8, D3.9 | yes | Module replay error rows for x/options/work; src/options.rs defaults/validate unit tests; tests/golden.rs evaluation_limit_gives_the_best_point, tests/nelder_mead.rs evaluation_limit_keeps_the_best_vertex, tests/powell.rs evaluation_limit. |
 | D3.10, D3.11, D3.13, D3.14 | yes | tests/linalg.rs not_positive_definite and input_errors; tests/diff.rs restoration_on_success_and_nonfinite_values; tests/lm.rs replay_f32/replay_f64 and non_finite_trials_keep_the_start_point; tests/covariance.rs scalar_variance_zero_cost_and_zero_column and input_order_and_unchanged_buffers. |
@@ -48,7 +48,7 @@ Experiment: 174 generated main-range rows (29 functions × 3 distinct inputs × 
 | D6.1, D6.2 | yes | Recheck 2: closed in Recheck 1 (src/linalg.rs docs). |
 | D6.3, D6.4 | yes | check_fn_docs: public function sections ok; gate cargo doctests compile examples; src/outcome.rs, options.rs, module Errors docs and C header describe stops, budgets, mutations and per-call detail. |
 | D7.1 | yes | Recheck 2: closed in Recheck 1 (no literal ROWS table). |
-| D7.2 | SKIPPED | F3, Recheck 2: spec/hessian_fd.yaml, gradient_richardson.yaml, cholesky_extras.yaml and covariance_extras.yaml state no numeric bound; the opt_ sweep factor 16 does not come from the float mirror. |
+| D7.2 | yes | Recheck 3: the four specs state numeric bounds (OPTIM-SVERIF-FIX-R3-4) and the sweep k comes from the float mirror; `sweep_rows_present_and_pass_in_both_types` passes. |
 | D7.3 | yes | Recheck 2: F4 closed in Recheck 1; fresh matrix S/X added by the F3 helper completion. |
 | D7.4 | yes | Recheck 2: tests/sverif.rs has no ignored test; every SKIPPED statement is grouped under F3 with its reason. |
 | D7.5 | yes | Recheck 2, second run: the gate with run-local folders exits 0, last line GATE GREEN, on the second of two runs. The first run failed on the order-dependent test of F5. |
@@ -270,3 +270,10 @@ The four `scipy.optimize.elementwise` functions (`find_root`, `bracket_root`, `f
 | `shgo` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
 | `show_options` | uncovered | in the area of the scope (minimization, least squares, differences) but no Rust item |
 | `toms748` | stated exclusion | outside the PLAN.md scope list (global, constrained, linear programming, assignment, root finding, large-scale solvers) |
+
+
+## Recheck 3 (2026-12-15)
+
+`cargo test --offline --test sverif`: 16 passed, 0 failed, 0 ignored. No test is ignored, so no open finding has a failing test. Every statement that was SKIPPED is now checked: D1.12, D2.1 to D2.4, D2.7, D3.1, D3.12, D3.21 and D7.2 are **yes**, with the passing tests named in the statement table. F3 is **closed**. No other finding is open (F1, F2, F4 and F5 were closed before). No code was changed in this row.
+
+SVERIF: A 2026-12-15 23f7d480891267a10d8b8077f472cc78c294425e
