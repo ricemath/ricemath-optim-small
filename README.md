@@ -75,7 +75,7 @@ fn main() {
     match brent_min(|x: f64| x * x, 1.0, 1.0, &options) {
         Ok(minimum) => println!("x = {}", minimum.x),
         Err(Error::InvalidInput { name, reason }) => {
-            println!("bad input {name}: {reason}")
+            println!("bad input {name}: {reason}");
         }
         Err(error) => println!("error: {error}"),
     }
