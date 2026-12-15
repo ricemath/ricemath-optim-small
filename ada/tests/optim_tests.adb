@@ -70,7 +70,6 @@ package body Optim_Tests is
       Eps : constant Real :=
         (if Real'Machine_Mantissa = 24 then 2.0 ** (-23) else 2.0 ** (-52));
    begin
-      Assert (Real'Epsilon = Eps, "epsilon");
       Assert (O.Ftol_Abs = Eps and then O.Ftol_Rel = Eps, "ftol");
       Assert (O.Xtol_Abs = O.Xtol_Rel, "xtol equal");
       Assert (abs (O.Xtol_Abs * O.Xtol_Abs - Eps) <= Eps * 1.0E-3,

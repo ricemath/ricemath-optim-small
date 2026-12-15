@@ -4,22 +4,23 @@ with Ricemath_Optim_Small.Texts;
 
 generic
    type Real is digits <>;
-package Ricemath_Optim_Small.Generic_Types
-  with SPARK_Mode => Off
-is
+package Ricemath_Optim_Small.Generic_Types with SPARK_Mode => Off is
 
    type Error_Type (Kind : Error_Kind := Invalid_Input) is record
       case Kind is
          when Invalid_Input =>
             Name   : Texts.Bounded_String;
             Reason : Texts.Bounded_String;
+
          when Non_Finite_Value =>
             NF_Evaluations : Count;
+
          when Iteration_Limit =>
             X              : Real;
             Value          : Real;
             IL_Iterations  : Count;
             IL_Evaluations : Count;
+
          when Not_Positive_Definite =>
             Column : Natural;
       end case;
@@ -34,18 +35,19 @@ is
       case Ok is
          when True =>
             Value : Real;
+
          when False =>
             Error : Error_Type;
       end case;
    end record;
 
    type Scalar_Type is record
-      X          : Real;
-      Value      : Real;
-      Low, High  : Real;
-      Iterations : Count;
+      X           : Real;
+      Value       : Real;
+      Low, High   : Real;
+      Iterations  : Count;
       Evaluations : Count;
-      Stop       : Stop_Kind;
+      Stop        : Stop_Kind;
    end record;
 
    type Bracket_Type is record

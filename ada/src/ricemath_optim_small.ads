@@ -14,10 +14,7 @@ is
    Default_Max_Evals : constant Count := 100_000;
 
    type Error_Kind is
-     (Invalid_Input,
-      Non_Finite_Value,
-      Iteration_Limit,
-      Not_Positive_Definite);
+     (Invalid_Input, Non_Finite_Value, Iteration_Limit, Not_Positive_Definite);
    --  One kind for each variant of the Rust Error enum.
 
    type Stop_Kind is (Tolerance, Gradient, Small_Step, No_Progress);
