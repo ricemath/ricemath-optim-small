@@ -1653,4 +1653,12 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 ...............ss....................................................... [ 29%]
 ........................................................................ [ 59%]
 ........................................................................ [ 89%]
-......
+...............s..........                                               [100%]
+239 passed, 3 skipped in 14.52s
+
+== Python: maturin wheel (pyo3 module and ctypes layer), fresh venv, import and replay
+    Finished `release` profile [optimized] target(s) in 0.04s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
