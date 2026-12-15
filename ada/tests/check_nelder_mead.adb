@@ -15,8 +15,8 @@ package body Check_Nelder_Mead is
    package body Checks is
       package F is new Ricemath_Optim_Small.Generic_Floats (Real);
       package R is new Fixture_Replay (Real);
-      package M is
-        new Ricemath_Optim_Small.Generic_Nelder_Mead (Real, R.Types);
+      package M is new
+        Ricemath_Optim_Small.Generic_Nelder_Mead (Real, R.Types);
       type Shape is
         (Sphere3,
          Rosenbrock,
@@ -47,13 +47,13 @@ package body Check_Nelder_Mead is
       begin
          Calls := Calls + 1;
          case Current is
-            when Sphere3         =>
+            when Sphere3        =>
                return Sq (X (0) - 1.0) + Sq (X (1) + 2.0) + Sq (X (2) - 0.5);
 
-            when Rosenbrock      =>
+            when Rosenbrock     =>
                return 100.0 * Sq (X (1) - X (0) * X (0)) + Sq (1.0 - X (0));
 
-            when Beale           =>
+            when Beale          =>
                declare
                   Y : constant Real := X (1);
                   A : constant Real := 1.5 - X (0) + X (0) * Y;
@@ -63,39 +63,39 @@ package body Check_Nelder_Mead is
                   return Sq (A) + Sq (B) + Sq (D);
                end;
 
-            when Booth           =>
+            when Booth          =>
                return
                  Sq (X (0) + 2.0 * X (1) - 7.0)
                  + Sq (2.0 * X (0) + X (1) - 5.0);
 
-            when Ellipse4        =>
+            when Ellipse4       =>
                for I in 0 .. 3 loop
                   S := S + Weights (I) * Sq (X (I) - Centers (I));
                end loop;
                return S;
 
-            when Far2            =>
+            when Far2           =>
                return Sq (X (0) - 100.5) + 2.0 * Sq (X (1) + 50.25);
 
-            when Offset2         =>
+            when Offset2        =>
                return 100.0 + (Sq (X (0) - 0.5) + Sq (X (1) - 0.25));
 
-            when Nan_Fn          =>
+            when Nan_Fn         =>
                return F.NaN;
 
-            when Nan_Past_Three  =>
+            when Nan_Past_Three =>
                return (if X (0) > 3.0 then F.NaN else Sq (X (0)) + Sq (X (1)));
 
-            when Raw_Nan         =>
+            when Raw_Nan        =>
                return F.NaN;
 
-            when Raw_Inf         =>
+            when Raw_Inf        =>
                return F.Infinity;
 
-            when Raw_Neg_Inf     =>
+            when Raw_Neg_Inf    =>
                return -F.Infinity;
 
-            when Fixed_Box       =>
+            when Fixed_Box      =>
                Escaped := Escaped or else X (0) /= 1.0;
                return X (0) * X (0);
          end case;
@@ -125,8 +125,7 @@ package body Check_Nelder_Mead is
          Lost    : constant Natural :=
            (if Variant = "short_work" then 1 else 0);
          Len     : constant Natural := Natural (M.Work_Len (X'Length));
-         W       : constant M.Vector (0 .. Len - 1 - Lost) :=
-           [others => 0.0];
+         W       : constant M.Vector (0 .. Len - 1 - Lost) := [others => 0.0];
       begin
          Current := Shape'Value (Field (C, Problem));
          if Field (C, 7) /= "-" then
@@ -141,8 +140,7 @@ package body Check_Nelder_Mead is
             O.Max_Evals := Count'Value (Field (C, 9));
          end if;
          declare
-            Fit : constant M.Fit_Result :=
-              M.Nelder_Mead (Obj'Access, X, O, W);
+            Fit : constant M.Fit_Result := M.Nelder_Mead (Obj'Access, X, O, W);
             Got : R.Outcome (X'Length + 1);
          begin
             Got.Has_Error := not Fit.Ok;
@@ -276,8 +274,7 @@ package body Check_Nelder_Mead is
             Calls := 0;
             Escaped := False;
             O.Max_Evals := 1;
-            Fit :=
-              M.Nelder_Mead_Bounded (Obj'Access, X, [1.0], [1.0], O, W);
+            Fit := M.Nelder_Mead_Bounded (Obj'Access, X, [1.0], [1.0], O, W);
             pragma
               Assert
                 (Fit.Ok
@@ -315,8 +312,7 @@ package body Check_Nelder_Mead is
          pragma Assert (Name (Fit) = "x");
          X := [1.0, 2.0];
          Fit :=
-           M.Nelder_Mead_Bounded
-             (Obj'Access, X, [0.0], [3.0, 3.0], Fresh, W);
+           M.Nelder_Mead_Bounded (Obj'Access, X, [0.0], [3.0, 3.0], Fresh, W);
          pragma Assert (Name (Fit) = "lower");
          Fit :=
            M.Nelder_Mead_Bounded
@@ -342,12 +338,12 @@ package body Check_Nelder_Mead is
       --  Port: a box that never binds gives the same result as no box.
       procedure Inactive_Box;
       procedure Inactive_Box is
-         A      : M.Vector := [0.0, 0.0, 0.0];
-         B      : M.Vector := [0.0, 0.0, 0.0];
-         W      : constant M.Vector (0 .. 14) := [others => 0.0];
-         Big    : constant Real := Real'Last;
-         Plain  : M.Fit_Result;
-         Boxed  : M.Fit_Result;
+         A     : M.Vector := [0.0, 0.0, 0.0];
+         B     : M.Vector := [0.0, 0.0, 0.0];
+         W     : constant M.Vector (0 .. 14) := [others => 0.0];
+         Big   : constant Real := Real'Last;
+         Plain : M.Fit_Result;
+         Boxed : M.Fit_Result;
       begin
          Current := Sphere3;
          Plain := M.Nelder_Mead (Obj'Access, A, Fresh, W);
@@ -377,7 +373,6 @@ package body Check_Nelder_Mead is
    end Checks;
    package Float_Check is new Checks (Float);
    package Long_Check is new Checks (Long_Float);
-   procedure Float_Nelder_Mead (T : in out Fixture)
-   renames Float_Check.Run;
+   procedure Float_Nelder_Mead (T : in out Fixture) renames Float_Check.Run;
    procedure Long_Nelder_Mead (T : in out Fixture) renames Long_Check.Run;
 end Check_Nelder_Mead;
