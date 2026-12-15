@@ -138,6 +138,12 @@ begin
         ("Long nelder_mead", Check_Nelder_Mead.Long_Nelder_Mead'Access));
    S.Add_Test (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
    S.Add_Test (Pw.Create ("Long powell", Check_Powell.Long_Powell'Access));
+   S.Add_Test
+     (Dc.Create
+        ("Example equals page", Check_Doc.Example_Matches_Page'Access));
+   S.Add_Test
+     (Dc.Create ("Functions in page", Check_Doc.Functions_In_Page'Access));
+   S.Add_Test (Dc.Create ("Alire fields", Check_Doc.Alire_Fields'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
    AUnit.Reporter.Text.Report (Reporter, Result);
    if Outcome /= AUnit.Success then
