@@ -22,9 +22,6 @@ package body Check_Linalg is
            & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv"));
       --  The K-th item of Text, items are cut at Sep.
       function Part
-        (Text : String; K : Positive; Sep : Character) return String;
-      function List (Text : String) return L.Vector;
-      function Part
         (Text : String; K : Positive; Sep : Character) return String
       is
          First : Positive := Text'First;
@@ -53,7 +50,6 @@ package body Check_Linalg is
             end loop;
          end return;
       end List;
-      procedure Replay;
       procedure Replay is
          Rows, Errors : Natural := 0;
       begin
@@ -91,7 +87,6 @@ package body Check_Linalg is
       end Replay;
       function Msg (S : L.Status) return String
       is (if S.Ok then "ok" else R.Types.Message (S.Error));
-      procedure Ports;
       procedure Ports is
          S    : L.Status;
          A    : L.Vector := [4.0, 2.0, 2.0, 3.0];
