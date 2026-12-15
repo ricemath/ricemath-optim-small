@@ -17,3 +17,4 @@ README.md
 t/01-smoke.t
 t/20-docs.t
 t/21-dist.t
+t/22-pod.t
