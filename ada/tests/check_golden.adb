@@ -23,13 +23,11 @@ package body Check_Golden is
       function Objective (X : Real) return Real;
       function Objective (X : Real) return Real is
          C03 : constant Long_Float := 0.3;
-         D   : Real;
       begin
          Calls := Calls + 1;
          case Problem is
             when 0      =>
-               D := X - 2.0;
-               return D * D;
+               return (X - 2.0) * (X - 2.0);
 
             when 1      =>
                return F.Cos (X);
@@ -41,12 +39,10 @@ package body Check_Golden is
                return X + 1.0 / X;
 
             when 4      =>
-               D := X - Real (C03);
-               return 1000.0 + D * D;
+               return 1000.0 + (X - Real (C03)) * (X - Real (C03));
 
             when 5      =>
-               D := X - 1000.25;
-               return D * D;
+               return (X - 1000.25) * (X - 1000.25);
 
             when 6      =>
                return X;
@@ -58,16 +54,13 @@ package body Check_Golden is
                if X > 2.5 then
                   return F.NaN;
                end if;
-               D := X - 1.0;
-               return D * D;
+               return (X - 1.0) * (X - 1.0);
 
             when 9      =>
-               D := X - 0.5;
-               return D * D;
+               return (X - 0.5) * (X - 0.5);
 
             when others =>
-               D := X - 1.0;
-               return D * D;
+               return (X - 1.0) * (X - 1.0);
          end case;
       end Objective;
       Data         : constant Table :=
@@ -198,11 +191,32 @@ package body Check_Golden is
                 and then S.Error.IL_Iterations = 1
                 and then S.Error.IL_Evaluations = 3);
       end Properties;
+      procedure Input_Order;
+      procedure Input_Order is
+      begin
+         O := R.Types.Default_Options;
+         O.Xtol_Abs := -1.0;
+         Calls := 0;
+         S := G.Golden (Objective'Access, F.NaN, F.Infinity, O);
+         pragma
+           Assert
+             (not S.Ok
+                and then R.Types.Message (S.Error)
+                         = "invalid input a: must be finite");
+         S := G.Golden (Objective'Access, 0.0, F.Infinity, O);
+         pragma
+           Assert
+             (not S.Ok
+                and then R.Types.Message (S.Error)
+                         = "invalid input b: must be finite");
+         pragma Assert (Calls = 0);
+      end Input_Order;
       procedure Run (T : in out Fixture) is
          pragma Unreferenced (T);
       begin
          Replay;
          Properties;
+         Input_Order;
       end Run;
    end Checks;
    package Float_Check is new Checks (Float);

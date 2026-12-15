@@ -6,3 +6,4 @@ Read the existing Ada replay and Rust/Go golden tests; added both-precision fixt
 The first test build fails because Generic_Golden is absent, after correcting Ada test syntax; implementing the package next.
 Implemented the generic golden package and ordered option checks. The focused build exposed style issues; corrected them and ran the AUnit suite.
 Focused AUnit suite passes: all 84 golden fixture rows and both-precision behavior tests. Started the full gate and checking the 400-line limit.
+Added input-order and exact error-text assertions, including zero callback calls for invalid inputs; focused tests remain green.
