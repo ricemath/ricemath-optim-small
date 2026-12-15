@@ -13,8 +13,8 @@ package body Check_Helpers is
       pragma Unreferenced (T);
       procedure Check (Path : String);
       procedure Check (Path : String) is
-         Data : constant Table := Read (Path);
-         File : Ada.Text_IO.File_Type;
+         Data  : constant Table := Read (Path);
+         File  : Ada.Text_IO.File_Type;
          Lines : Natural := 0;
       begin
          --  Given a fixture, count rows independently with Go's line rule.
@@ -36,15 +36,15 @@ package body Check_Helpers is
       Check ("tests/fixtures/cases.tsv");
       Check ("tests/fixtures/cases_f32.tsv");
       declare
-         R : constant Row := Parse_Row
-           ("a" & ASCII.HT & "b", 42);
+         R : constant Row := Parse_Row ("a" & ASCII.HT & "b", 42);
       begin
          Assert (R.Line = 0, "bad row accepted");
       exception
          when E : Fixture_Error =>
             Assert
               (Ada.Strings.Fixed.Index
-                 (Ada.Exceptions.Exception_Message (E), "42") > 0,
+                 (Ada.Exceptions.Exception_Message (E), "42")
+               > 0,
                "bad row must name its line");
       end;
       Assert (Values ("")'Length = 0, "empty list");
@@ -81,8 +81,8 @@ package body Check_Helpers is
          O.Values := [others => Number (C, Oracle_Col)];
          return O;
       end Oracle;
-      Report : constant R.Report := R.Replay
-        ("tests/fixtures/cases.tsv", "problem", Oracle'Access);
+      Report : constant R.Report :=
+        R.Replay ("tests/fixtures/cases.tsv", "problem", Oracle'Access);
    begin
       Assert (Report.Rows > 0 and Report.Failures = 0, "oracle replay");
    end Replay_Guards;
