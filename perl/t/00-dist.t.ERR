@@ -1,0 +1,8 @@
+Perltidy version is 20260826
+
+perl/t/00-dist.t: Begin Error Output Stream
+
+There is no previous '{' to match a '}' on line 116
+116: }
+     ^
+118: To save a full .LOG file rerun with -g
