@@ -1,0 +1,81 @@
+--  Float arithmetic in the default options: SPARK_Mode Off.
+
+with Ricemath_Optim_Small.Texts;
+
+generic
+   type Real is digits <>;
+package Ricemath_Optim_Small.Generic_Types
+  with SPARK_Mode => Off
+is
+
+   type Error_Type (Kind : Error_Kind := Invalid_Input) is record
+      case Kind is
+         when Invalid_Input =>
+            Name   : Texts.Bounded_String;
+            Reason : Texts.Bounded_String;
+         when Non_Finite_Value =>
+            NF_Evaluations : Count;
+         when Iteration_Limit =>
+            X              : Real;
+            Value          : Real;
+            IL_Iterations  : Count;
+            IL_Evaluations : Count;
+         when Not_Positive_Definite =>
+            Column : Natural;
+      end case;
+   end record;
+
+   function Invalid (Name, Reason : String) return Error_Type;
+
+   function Message (E : Error_Type) return String;
+   --  The text of the Rust Display of the error.
+
+   type Result (Ok : Boolean := True) is record
+      case Ok is
+         when True =>
+            Value : Real;
+         when False =>
+            Error : Error_Type;
+      end case;
+   end record;
+
+   type Scalar_Type is record
+      X          : Real;
+      Value      : Real;
+      Low, High  : Real;
+      Iterations : Count;
+      Evaluations : Count;
+      Stop       : Stop_Kind;
+   end record;
+
+   type Bracket_Type is record
+      A, B, C     : Real;
+      FA, FB, FC  : Real;
+      Evaluations : Count;
+   end record;
+
+   type Minimum_Type is record
+      Value       : Real;
+      Iterations  : Count;
+      Evaluations : Count;
+      Jacobians   : Count;
+      Stop        : Stop_Kind;
+   end record;
+
+   type Options_Type is record
+      Xtol_Abs  : Real;
+      Xtol_Rel  : Real;
+      Ftol_Abs  : Real;
+      Ftol_Rel  : Real;
+      Gtol      : Real;
+      Max_Iter  : Count;
+      Max_Evals : Count;
+   end record;
+
+   function Default_Options return Options_Type;
+   --  Same values as the Rust Default of Options.
+
+   function Image (V : Real) return String;
+   --  The shortest text that reads back to V, as Rust prints it.
+
+end Ricemath_Optim_Small.Generic_Types;
