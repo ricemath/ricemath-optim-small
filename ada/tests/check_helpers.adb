@@ -69,8 +69,16 @@ package body Check_Helpers is
       Assert (F.From_Len (7) = 7.0 and F.From_U32 (7) = 7.0, "counts");
       Assert (F.To_F64 (F.From_F64 (0.5)) = 0.5, "conversion");
    end Helpers;
-   procedure Float_Helpers is new Helpers (Float);
-   procedure Long_Helpers is new Helpers (Long_Float);
+   procedure Float_Check is new Helpers (Float);
+   procedure Long_Check is new Helpers (Long_Float);
+   procedure Float_Helpers (T : in out Fixture) is
+   begin
+      Float_Check (T);
+   end Float_Helpers;
+   procedure Long_Helpers (T : in out Fixture) is
+   begin
+      Long_Check (T);
+   end Long_Helpers;
    procedure Replay_Guards (T : in out Fixture) is
       pragma Unreferenced (T);
       package R is new Fixture_Replay (Long_Float);

@@ -44,7 +44,7 @@ package body Fixture_Replay is
          return;
       end if;
       declare
-         Y : constant Long_Float := Long_Float (Got.Values (Index));
+         Y : constant Long_Float := Long_Float (Got.Values (Index + 1));
       begin
          R.Worst := Long_Float'Max (R.Worst, abs (Y - O) / (U * Scale));
          if Y /= Y or else abs (Y - O) > Bound then

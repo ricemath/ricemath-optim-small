@@ -7,9 +7,9 @@ generic
 package Fixture_Replay with SPARK_Mode => Off is
    --  Replay compares floating-point values and reports test diagnostics.
    package Types is new Ricemath_Optim_Small.Generic_Types (Real);
-   type Vector is array (Natural range <>) of Real;
-   type Outcome (Length : Natural := 0) is record
-      Values    : Vector (0 .. Length - 1);
+   type Vector is array (Positive range <>) of Real;
+   type Outcome (Length : Natural) is record
+      Values    : Vector (1 .. Length);
       Has_Error : Boolean := False;
       Error     : Types.Error_Type;
       Has_Evals : Boolean := False;
