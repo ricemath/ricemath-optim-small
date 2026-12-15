@@ -24,7 +24,10 @@ package body Ricemath_Optim_Small.Generic_Nelder_Mead is
 
    --  Vertices row by row, their values and the box (when Bounded).
    --  Cells is (n + 1) n. Lo and Hi hold one spare entry.
-   type Simplex (N, Cells : Natural; Bounded : Boolean) is record
+   type Simplex
+     (N, Cells : Natural;
+      Bounded  : Boolean)
+   is record
       V      : Vector (0 .. Cells);
       Fv     : Vector (0 .. N);
       Lo, Hi : Vector (0 .. N);
@@ -36,8 +39,7 @@ package body Ricemath_Optim_Small.Generic_Nelder_Mead is
 
    function Vertex (S : Simplex; I : Natural) return Vector;
    function Vertex (S : Simplex; I : Natural) return Vector is
-      R : constant Vector (0 .. S.N - 1) :=
-        S.V (I * S.N .. I * S.N + S.N - 1);
+      R : constant Vector (0 .. S.N - 1) := S.V (I * S.N .. I * S.N + S.N - 1);
    begin
       return R;
    end Vertex;
@@ -140,11 +142,9 @@ package body Ricemath_Optim_Small.Generic_Nelder_Mead is
    --  Shrink every vertex but the best toward the best.
    --  Returns the evaluations that it used.
    function Shrink
-     (S : in out Simplex; Obj : Objective_Access; Best : Natural)
-      return Count;
+     (S : in out Simplex; Obj : Objective_Access; Best : Natural) return Count;
    function Shrink
-     (S : in out Simplex; Obj : Objective_Access; Best : Natural)
-      return Count
+     (S : in out Simplex; Obj : Objective_Access; Best : Natural) return Count
    is
       B    : constant Vector := Vertex (S, Best);
       Used : Count := 0;
