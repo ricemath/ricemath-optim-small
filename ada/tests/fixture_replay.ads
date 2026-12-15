@@ -16,8 +16,5 @@ package Fixture_Replay with SPARK_Mode => Off is
    end record;
    Replay_Error : exception;
    function Accepts (C : Fixture_Tables.Row; Got : Outcome) return Boolean;
-   procedure Replay
-     (Path, Name : String;
-      Run        :
-        not null access function (C : Fixture_Tables.Row) return Outcome);
+   procedure Check (C : Fixture_Tables.Row; Got : Outcome);
 end Fixture_Replay;

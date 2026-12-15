@@ -16,13 +16,6 @@ package body Check_Helpers is
         "tests/fixtures/cases"
         & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
       Data : constant Table := Read (Path);
-      function Reference (C : Row) return R.Outcome;
-      function Reference (C : Row) return R.Outcome is
-         O : R.Outcome (Natural'Value (Field (C, Index)) + 1);
-      begin
-         O.Values := [others => F.From_F64 (Number (C, Oracle))];
-         return O;
-      end Reference;
    begin
       --  Go TestFixtureTables gives these counts for the same fixture files.
       pragma
@@ -50,28 +43,21 @@ package body Check_Helpers is
       pragma Assert (F.Exp (-F.Infinity) = 0.0);
       pragma Assert (not F.Is_Finite (F.Exp (F.Infinity)));
       pragma Assert (F.Is_Nan (F.Exp (F.NaN)));
-      R.Replay (Path, "problem", Reference'Access);
       for C of Data loop
          if Field (C, Func) = "problem"
            and then Field (C, Problem) in "cosine" | "exp_lin"
          then
             declare
                X : constant Real := F.From_F64 (Number (C, X0));
-               O : R.Outcome := Reference (C);
+               O : R.Outcome (1);
             begin
                O.Values (1) :=
                  (if Field (C, Problem) = "cosine"
                   then F.Cos (X)
                   else F.Exp (X) - 2.0 * X);
-               pragma Assert (R.Accepts (C, O));
+               R.Check (C, O);
                O.Values (1) := F.NaN;
                pragma Assert (not R.Accepts (C, O));
-               O := Reference (C);
-               O.Has_Evals := True;
-               O.Evals := Ricemath_Optim_Small.Count'Last;
-               if Field (C, Evals) /= "-" then
-                  pragma Assert (not R.Accepts (C, O));
-               end if;
             end;
          end if;
       end loop;

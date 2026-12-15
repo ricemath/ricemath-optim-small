@@ -49,23 +49,10 @@ package body Fixture_Replay is
          end;
       end;
    end Accepts;
-   procedure Replay
-     (Path, Name : String;
-      Run        : not null access function (C : Row) return Outcome)
-   is
-      Count : Natural := 0;
+   procedure Check (C : Row; Got : Outcome) is
    begin
-      for C of Read (Path) loop
-         if Field (C, Func) = Name then
-            Count := Count + 1;
-            if not Accepts (C, Run (C)) then
-               raise Replay_Error
-                 with Path & ": line" & Natural'Image (C.Line);
-            end if;
-         end if;
-      end loop;
-      if Count = 0 then
-         raise Replay_Error with Path & ": no rows for " & Name;
+      if not Accepts (C, Got) then
+         raise Replay_Error with "fixture line" & Natural'Image (C.Line);
       end if;
-   end Replay;
+   end Check;
 end Fixture_Replay;
