@@ -96,9 +96,13 @@ if ( -f $workflow_path ) {
 
     if ( defined $publish_job ) {
         my $push_gate = qr/\bif:\s*github[.]event_name\s*==\s*['"]push['"]/xms;
-        my $v_tag = qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)/xms;
-        my $perl_tag = qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
-        ok $publish_job =~ $push_gate && $publish_job =~ $v_tag && $publish_job =~ $perl_tag,
+        my $v_tag =
+          qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/v['"]\s*\)/xms;
+        my $perl_tag =
+qr/startsWith\(\s*github[.]ref\s*,\s*['"]refs\/tags\/perl-v['"]\s*\)/xms;
+        ok $publish_job   =~ $push_gate
+          && $publish_job =~ $v_tag
+          && $publish_job =~ $perl_tag,
           'publish is restricted to v* and perl-v* tag pushes';
 
         my ($upload_step) = $publish_job =~
@@ -106,13 +110,12 @@ if ( -f $workflow_path ) {
         ok defined $upload_step, 'CPAN upload step exists';
         if ( defined $upload_step ) {
             like $upload_step,
-              qr/^\s+if:\s*steps[.]release[.]outputs[.]exists\s*==\s*['"]false['"]/xms,
+qr/^\s+if:\s*steps[.]release[.]outputs[.]exists\s*==\s*['"]false['"]/xms,
               'CPAN upload skips an existing release';
             like $upload_step, qr/cpan-upload\s+-u/xms,
               'publish uploads with cpan-upload';
         }
     }
-}
 }
 
 done_testing;
