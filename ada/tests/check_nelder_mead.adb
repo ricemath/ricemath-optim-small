@@ -34,6 +34,8 @@ package body Check_Nelder_Mead is
       Current : Shape := Sphere3;
       Calls   : Natural := 0;
       Escaped : Boolean := False;
+      Weights : constant array (0 .. 3) of Real := [1.0, 10.0, 100.0, 1000.0];
+      Centers : constant array (0 .. 3) of Real := [1.0, -1.0, 2.0, 0.5];
       function Sq (V : Real) return Real
       is (V * V);
       --  The test problems of the generator mirror, same operation order.
@@ -66,10 +68,7 @@ package body Check_Nelder_Mead is
 
             when Ellipse4        =>
                for I in 0 .. 3 loop
-                  S :=
-                    S
-                    + [1.0, 10.0, 100.0, 1000.0] (I)
-                      * Sq (X (I) - [1.0, -1.0, 2.0, 0.5] (I));
+                  S := S + Weights (I) * Sq (X (I) - Centers (I));
                end loop;
                return S;
 
@@ -123,9 +122,9 @@ package body Check_Nelder_Mead is
          O       : R.Types.Options_Type := R.Types.Default_Options;
          Lost    : constant Natural :=
            (if Variant = "short_work" then 1 else 0);
-         W       :
-           constant M.Vector (0 .. Natural (M.Work_Len (X'Length)) - 1 - Lost) :=
-             [others => 0.0];
+         Len     : constant Natural := Natural (M.Work_Len (X'Length));
+         W       : constant M.Vector (0 .. Len - 1 - Lost) :=
+           [others => 0.0];
       begin
          Current := Shape'Value (Field (C, Problem));
          if Field (C, 7) /= "-" then
