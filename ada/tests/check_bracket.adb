@@ -96,7 +96,8 @@ package body Check_Bracket is
                      pragma Assert (Calls = S.Item.Evaluations);
                      pragma
                        Assert
-                         (S.Item.FB <= S.Item.FA and then S.Item.FB <= S.Item.FC);
+                         (S.Item.FB <= S.Item.FA
+                            and then S.Item.FB <= S.Item.FC);
                   else
                      Errors := Errors + 1;
                      Got.Error := S.Error;
@@ -164,7 +165,8 @@ package body Check_Bracket is
            Assert
              (not S.Ok
                 and then R.Types.Message (S.Error)
-                         = "invalid input xtol_abs: must be finite and at least 0");
+                         = "invalid input xtol_abs: "
+                         & "must be finite and at least 0");
          pragma Assert (Calls = 0);
       end Input_Order;
       procedure Run (T : in out Fixture) is
