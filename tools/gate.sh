@@ -12,6 +12,7 @@ J="-j 2"
 step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+[ ! -d "$HOME/.local/opt/gnatcheck/gate-bin" ] || PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
 require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
 require_target() {
   local installed target
@@ -22,7 +23,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -371,6 +372,20 @@ tmp=$(mktemp -d)
 git archive --format=tar HEAD go | tar -xf - -C "$tmp"
 (cd "$tmp/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 && test "$(go list -m)" = ricemath.com/optim-small && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$tmp"
+
+step "Ada: build with warnings as errors (ada/)"
+export RICEMATH_ADA_OBJ="$PWD/target/ada"
+gprbuild -P ada/ricemath_optim_small.gpr -p -q || fail "Ada build failed"
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_optim_small.gpr
+gnatformat --check --no-project ada/tests/*.ad?
+step "Ada: gnatcheck"
+gnatcheck -P ada/ricemath_optim_small.gpr -rules -from=gnatcheck.rules
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+gnatprove -P ada/ricemath_optim_small.gpr --level=2 --warnings=error
+step "Ada: AUnit tests for Float and Long_Float"
+gprbuild -P ada/tests/tests.gpr -p -q || fail "required AUnit is missing or the Ada tests do not build"
+target/ada/tests/run_tests
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
