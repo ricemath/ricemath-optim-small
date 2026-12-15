@@ -23,3 +23,4 @@ Simplified fixture-name dispatch to keep the entire change, including required n
 Gate retry passed Ada build, formatting, GNATcheck, GNATprove and AUnit; remaining bindings are running.
 - 2026-12-15T10:22:01Z launcher: no commit for 60 s; 969 s elapsed. Files changed so far: ada/src/ricemath_optim_small-generic_golden.adb, ada/src/ricemath_optim_small-generic_golden.ads, ada/tests/check_golden.adb, ada/tests/check_golden.ads, ada/tests/run_tests.adb, docs/worker-notes/demand-e4da27a3e54b4f7cbaa6d158c4c5644a.md.
 Gate continues through MATLAB and Excel checks after passing the native and Python/Perl bindings.
+Finished: Ada golden port and all 84 fixture rows pass, with formatting, GNATcheck and GNATprove green. Full gate passes through XLL lint but cannot run its Wine harness: wineserver requires read-only /run/user/1000 despite a temporary runtime directory. No code remains; GATE GREEN was not reached.
