@@ -23,3 +23,4 @@ Gate rerun with writable cache and runtime directories has passed prerequisite, 
 Go, Ada, C, and WebAssembly checks passed again with the final environment. Python binding validation is continuing toward the XLL runtime check.
 Python package and installed-wheel replays passed again. The final run is in Perl checks; no repository files beyond the gate correction and these required notes have been intentionally changed.
 Perl and MATLAB/Octave passed again, including 918 fixture replay lines with zero differences. Excel checks are running before the final Wine harness attempt.
+Wine still selects read-only /run/user/1000 despite the checkout runtime override. Testing a short temporary runtime path to determine whether the remaining gate failure is a host limitation.
