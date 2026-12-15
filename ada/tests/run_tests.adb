@@ -15,7 +15,6 @@ procedure Run_Tests is
    use Ricemath_Optim_Small;
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
-   procedure Check_Text (Got, Want : String);
    procedure Check_Text (Got, Want : String) is
    begin
       Assert (Got = Want, "got '" & Got & "' want '" & Want & "'");
@@ -66,7 +65,6 @@ procedure Run_Tests is
    end Check_Types;
    procedure Check_Float is new Check_Types (Float);
    procedure Check_Long is new Check_Types (Long_Float);
-   procedure Check_Version (T : in out Fixture);
    procedure Check_Version (T : in out Fixture) is
       pragma Unreferenced (T);
       File  : Ada.Text_IO.File_Type;
