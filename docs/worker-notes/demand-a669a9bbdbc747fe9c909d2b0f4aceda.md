@@ -1,0 +1,1 @@
+- start: task = Fortran binding in fortran/. First resolve tools/gate.sh merge conflict, inspect existing fortran state and r/ binding pattern, then finish.

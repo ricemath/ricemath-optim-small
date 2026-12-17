@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 sudo apt-get update
-sudo apt-get install -y gnat gprbuild libaunit22-dev alire build-essential clang-tidy cppcheck octave liboctave-dev libffi-platypus-perl libperl-critic-perl libtest2-suite-perl perltidy
+sudo apt-get install -y gnat gprbuild libaunit22-dev alire build-essential clang-tidy cppcheck octave liboctave-dev libffi-platypus-perl libperl-critic-perl libtest2-suite-perl perltidy r-base r-cran-testthat
 alr install gnatcheck
 alr install gnatformat
 alr install gnatprove
