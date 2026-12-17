@@ -1,4 +1,10 @@
 /* Check the user guide against registered names and live exported UDF results. */
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <minwindef.h>
+#include "xll_abi.h"
+#include "docs.h"
 static int docs_numbers(char *line, size_t capacity, size_t offset, const XLOPER12 *value, size_t count) {
     for (size_t i = 0; i < count; ++i) {
         const XLOPER12 *cell = value->xltype == xltypeMulti ? &value->val.array.lparray[i] : value;
@@ -62,10 +68,10 @@ static int docs_output(FILE *file, const char lines[4][512], unsigned *number) {
     return 1;
 }
 static int docs_contents(FILE *file, const char lines[4][512]) {
-    unsigned found[sizeof(names) / sizeof(*names)] = {0};
+    unsigned found[udf_count] = {0};
     char line[2048]; unsigned number = 0; unsigned blocks = 0;
     while (docs_line(file, line, sizeof(line), &number)) {
-        for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
+        for (size_t i = 0; i < udf_count; ++i) {
             char row[128]; (void)snprintf(row, sizeof(row), "| `%s` |", names[i]);
             if (strstr(line, row) != NULL) { ++found[i]; }
         }
@@ -75,17 +81,17 @@ static int docs_contents(FILE *file, const char lines[4][512]) {
         }
     }
     if (ferror(file) != 0 || !feof(file) || blocks != 1) { puts("Document: expected exactly one complete example block"); return 0; }
-    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
+    for (size_t i = 0; i < udf_count; ++i) {
         if (found[i] != 1) { printf("Document: expected one function table row for %s, got %u\n", names[i], found[i]); return 0; }
     }
     return 1;
 }
-static void docs_check(HMODULE module, const char *path) {
+int docs_check(HMODULE module, const char *path) {
     char lines[4][512];
-    if (!docs_examples(module, lines)) { puts("Document: cannot produce UDF example"); ++failures; return; }
+    if (!docs_examples(module, lines)) { puts("Document: cannot produce UDF example"); return 0; }
     FILE *file = fopen(path, "r");
-    if (file == NULL) { printf("Document: cannot open %s\n", path); ++failures; return; }
+    if (file == NULL) { printf("Document: cannot open %s\n", path); return 0; }
     int ok = docs_contents(file, (const char (*)[512])lines);
     if (fclose(file) != 0) { ok = 0; }
-    check(ok);
+    return ok;
 }

@@ -10,17 +10,18 @@
 #include <string.h>
 #include "xll_abi.h"
 #include "ricemath_optimsmall.h"
+#include "docs.h"
 static unsigned registrations[13];
 static unsigned frees;
 static unsigned coercions;
 static int failures;
-static const char *const names[] = {
+const char *const names[] = {
 #define UDF(fn, id, shape, help) "OPTIMSMALL." #id,
 #include "udf_list.h"
 #undef UDF
 };
 static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$"};
-static void check(int ok) { if (!ok) { ++failures; puts("FAIL: harness assertion"); } }
+void check(int ok) { if (!ok) { ++failures; puts("FAIL: harness assertion"); } }
 static int equal_text(const XLOPER12 *value, const char *text) {
     size_t length = strlen(text);
     if (value == NULL || value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != length) { return 0; }
@@ -68,7 +69,7 @@ static const struct ReplayExport { unsigned id; const char *name; } replay_expor
     {18,"cholesky_logdet"}, {19,"cholesky_inverse"}, {20,"cholesky_rank1_update"},
     {21,"covariance_unscaled"}, {22,"standard_errors"}, {23,"correlation"}, {25,"lm_robust_work_len"}
 };
-static FARPROC replay_proc(HMODULE module, unsigned id) {
+FARPROC replay_proc(HMODULE module, unsigned id) {
     for (size_t i = 0; i < sizeof(replay_exports)/sizeof(*replay_exports); ++i) {
         if (replay_exports[i].id == id) {
             char name[96]; (void)snprintf(name, sizeof(name), "xll_%s", replay_exports[i].name);
@@ -115,7 +116,7 @@ static XLOPER12 *replay_dispatch(FARPROC proc, unsigned id, const double *a, siz
     }
     XLOPER12 *(WINAPI *fn)(XLOPER12 *, double); memcpy((void *)&fn, (const void *)&proc, sizeof(fn)); return fn(input, n);
 }
-static XLOPER12 *replay_call(FARPROC proc, unsigned id, const double *a, size_t count) {
+XLOPER12 *replay_call(FARPROC proc, unsigned id, const double *a, size_t count) {
     static XLOPER12 cells[replay_capacity]; static XLOPER12 extras[replay_capacity]; static XLOPER12 scratch[replay_capacity];
     static XLOPER12 input; static XLOPER12 other; static XLOPER12 work;
     size_t offset = 1;
@@ -208,7 +209,6 @@ static void replay(HMODULE module, const char *path) {
     printf("XLL replay: %u rows, %u f64 replayed, %u unregistered f64 skipped, %u differences\n", rows, checked, skipped, differences);
 }
 
-#include "docs.c" // NOLINT(bugprone-suspicious-include): compile document checks with the host helpers.
 int main(int argc, char **argv) {
     if (argc < 3) { return 2; }
     WCHAR path[32768]; size_t path_len = strlen(argv[1]);
@@ -247,7 +247,7 @@ int main(int argc, char **argv) {
     compare(three(&input, 2, &other), inverse, 4); check(three(&input, 0, &other)->val.err == xlerrNum);
     replay(module, argv[2]);
     if (failures == 0) { replay_examples(module); }
-    if (failures == 0) { docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md"); }
+    if (failures == 0) { check(docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md")); }
     check(coercions > 0 && frees > 0);
     check(FreeLibrary(module) != 0); printf("XLL: thirteen registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
     return failures == 0 ? 0 : 1;

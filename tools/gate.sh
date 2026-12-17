@@ -624,7 +624,7 @@ if xll_ready; then
   XLL_NATIVE=${XLL_NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
   XLL_LIB="target/$XLL_TARGET/release/libricemath_optim_small_capi.a"
   $XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_optimsmall.xll
-  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
+  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c excel-xll/tests/docs.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
 fi
 step "XLL: clang-tidy and cppcheck"
 if xll_ready; then
@@ -632,10 +632,10 @@ if xll_ready; then
   XLL_WINDOWS_INCLUDE="${XLL_SYSROOT}/usr/$($XLL_CC -dumpmachine)/include"
   if [ ! -d "$XLL_WINDOWS_INCLUDE" ]; then XLL_WINDOWS_INCLUDE="/usr/$($XLL_CC -dumpmachine)/include"; fi
   if command -v clang-tidy >/dev/null 2>&1; then
-    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_WINDOWS_INCLUDE"
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/docs.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_WINDOWS_INCLUDE"
   else echo "SKIPPED: clang-tidy is missing; XLL"; fi
   if command -v cppcheck >/dev/null 2>&1; then
-    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/docs.c
   else echo "SKIPPED: cppcheck is missing; XLL"; fi
 fi
 step "XLL: UDF harness under wine"
