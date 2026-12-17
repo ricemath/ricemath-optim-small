@@ -23,7 +23,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -645,5 +645,12 @@ if xll_ready; then
     WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_optimsmall.xll target/xll/fixture_results.tsv tests/fixtures
   else echo "SKIPPED: wine is missing; XLL harness"; fi
 fi
+
+step "Fortran: fpm build and test over the C library (fortran/)"
+cargo build --offline --locked $J --release -p ricemath-optim-small-capi
+# A folder with only the static library, so the linker cannot pick the shared one.
+mkdir -p target/fortran/lib
+cp target/release/libricemath_optim_small_capi.a target/fortran/lib/
+(cd fortran && fpm test --flag "-std=f2018 -Wall -Wextra -Werror -Wno-unused-dummy-argument -fcheck=all" --link-flag "-L$PWD/../target/fortran/lib")
 
 printf '\nGATE GREEN\n'

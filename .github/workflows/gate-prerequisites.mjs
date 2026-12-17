@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
-  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc',
+  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'fpm', 'g++', 'gcc', 'gfortran',
   'gnat', 'gnatcheck', 'gnatformat', 'gnatprove', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
@@ -318,7 +318,7 @@ const installed = {
   goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
   mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
-  perltidy: 'perltidy', R: 'r-base', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
+  perltidy: 'perltidy', R: 'r-base', gfortran: 'gfortran', fpm: 'fpm==', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
 };
 for (const [tool, marker] of Object.entries(installed)) {
   test(`Given the tool ${tool}, when the setup is read, then it installs ${marker}`, () => {

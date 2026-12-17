@@ -1,0 +1,18 @@
+name = "ricemath_optimsmall"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+description = "Fortran iso_c_binding module for the ricemath-optimsmall C library (capi/)"
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = false
+link = ["ricemath_optim_small_capi", "dl", "pthread", "m"]
+
+# Build the C library first, then tell fpm where its static library is:
+#   fpm test --link-flag "-L/path/to/the/folder/with/libricemath_optim_small_capi.a"
+
+[[test]]
+name = "check"
+source-dir = "test"
+main = "check.f90"

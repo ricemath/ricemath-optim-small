@@ -13,7 +13,7 @@ _L = [
     ("JavaScript and TypeScript", B + "wasm/js/README.md"), ("C", B + "docs/c-api.md"),
     ("R", B + "r/README.md"), ("Perl", B + "docs/perl.md"),
     ("Java (under construction)", U + "java"), ("Ada", B + "docs/ada.md"),
-    ("Kotlin (under construction)", U + "kotlin"), ("Fortran (under construction)", U + "fortran"),
+    ("Kotlin (under construction)", U + "kotlin"), ("Fortran", B + "fortran/README.md"),
     ("MATLAB and Octave", B + "docs/matlab.md"), ("C# and .NET (under construction)", U + "csharp"),
     ("Excel", B + "docs/excel.md"), ("PHP (under construction)", U + "php"),
     ("Swift (under construction)", U + "swift"), ("Visual Basic (under construction)", U + "vb"),
@@ -32,7 +32,7 @@ BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "f
           "route O", "route X", "not yet published", "names no overlap"]
 TECH = "## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-         "docs/*.md", "docs/pages/*.md"]
+         "fortran/README.md", "docs/*.md", "docs/pages/*.md"]
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
 
