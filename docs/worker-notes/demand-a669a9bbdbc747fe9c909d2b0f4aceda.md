@@ -3,3 +3,4 @@
 - fpm link order broke the link (static lib before objects); switched to fpm.toml link= and -L. Running tests.
 - tests pass (70 rows, 0 failures); wrote fortran/README.md and page links. Next: full gate.
 - gate prerequisite test needs fpm/gfortran in its tool list and gate-setup.sh (fpm==0.14.0 on PyPI not verified offline). Rerunning gate.
+- 2026-12-17T14:20:57Z launcher: no commit for 60 s; 247 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, README.md, docs/ada.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md, docs/worker-notes/demand-a669a9bbdbc747fe9c909d2b0f4aceda.md, fortran/.gitignore.
