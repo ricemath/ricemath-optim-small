@@ -71,7 +71,7 @@ cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p 
 cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs
 ```
 
-The gate links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` against
+The gate links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` (with `docs.c`) against
 `target/x86_64-pc-windows-gnu/release/libricemath_optim_small_capi.a` plus reported native libraries in order.
 Outputs: `target/xll/ricemath_optimsmall.xll`, `target/xll/harness.exe`; no C-library DLL needed.
 
@@ -115,7 +115,7 @@ It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and `cppcheck -
 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. Missing analyzers
 print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>` at
 the affected code. The Wine host checks thirteen registrations, invalid inputs, and bit equality with C and
-native Rust fixtures. Included `excel-xll/tests/docs.c` requires one table row per id, compares live UDF
+native Rust fixtures. Its document check, `excel-xll/tests/docs.c`, requires one table row per id, compares live UDF
 output with the marked block, and prints the first differing line (expected/actual). Missing
 documents/incomplete blocks fail. Run:
 
