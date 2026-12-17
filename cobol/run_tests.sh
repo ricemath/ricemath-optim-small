@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build and run the COBOL tests over the static C library. Needs cobc 3 or later.
+# Usage: cobol/run_tests.sh [folder with libricemath_optim_small_capi.a]
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+lib=${1:-$here/../target/release}
+out=${RM_COBOL_OUT:-$here/../target/cobol}
+mkdir -p "$out"
+cd "$here"
+cobc -x -free -fstatic-call -I copybooks -o "$out/check" tests/check.cob tests/callbacks.cob \
+  "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
+"$out/check"
