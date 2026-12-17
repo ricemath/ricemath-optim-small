@@ -97,7 +97,7 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 type examplePair struct{ code, output string }
 
 // fenced reads the next fenced block with the given tag from line i. It removes the indent of the fence.
-func fenced(lines []string, i int, tag string) (string, int, bool) {
+func fenced(lines []string, i int, tag string) (text string, next int, found bool) {
 	for ; i < len(lines); i++ {
 		if strings.TrimSpace(lines[i]) != "```"+tag {
 			continue
@@ -180,8 +180,12 @@ func runGo(t *testing.T, source string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
+	t.Cleanup(func() {
+		if rmErr := os.RemoveAll(dir); rmErr != nil {
+			t.Errorf("remove %s: %v", dir, rmErr)
+		}
+	})
+	if err = os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("go", "run", ".")
