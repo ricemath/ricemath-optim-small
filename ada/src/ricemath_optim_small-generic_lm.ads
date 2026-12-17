@@ -1,0 +1,49 @@
+with Ricemath_Optim_Small.Generic_Linalg;
+
+--  Levenberg-Marquardt uses IEEE arithmetic outside SPARK.
+
+generic
+   type Real is digits <>;
+   with package Types is new Generic_Types (Real);
+   with package L is new Generic_Linalg (Real, Types);
+package Ricemath_Optim_Small.Generic_Lm with SPARK_Mode => Off is
+   subtype Vector is L.Vector;
+   type Fit_Result (Ok : Boolean := True) is record
+      case Ok is
+         when True =>
+            Item : Types.Minimum_Type;
+
+         when False =>
+            Error : Types.Error_Type;
+      end case;
+   end record;
+   --  Residual (X, R) writes the M residuals. Jacobian (X, J) writes the
+   --  M by N Jacobian row by row. Every vector starts at index 0.
+   type Residual_Access is
+     not null access procedure (X : Vector; R : out Vector);
+   type Jacobian_Access is
+     not null access procedure (X : Vector; J : out Vector);
+   --  Formula: m n + 2 m + 2 n n + 3 n. Units: entries. Errors: none.
+   function Work_Len (M, N : Natural) return Long_Long_Integer;
+   --  Formula: minimize F = 1/2 sum r_k^2 with a caller Jacobian; X holds
+   --  the best point. Units: F is residual squared. Errors: Invalid_Input
+   --  (x, m, options, work, in this order), Non_Finite_Value at the start,
+   --  Iteration_Limit at Max_Iter or Max_Evals.
+   function Levenberg_Marquardt
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   with Pre => X'First = 0 and then Work'First = 0;
+   --  As Levenberg_Marquardt, with forward differences for the Jacobian.
+   --  Each Jacobian adds N evaluations. Errors: as above.
+   function Levenberg_Marquardt_FD
+     (Residual : Residual_Access;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   with Pre => X'First = 0 and then Work'First = 0;
+end Ricemath_Optim_Small.Generic_Lm;
