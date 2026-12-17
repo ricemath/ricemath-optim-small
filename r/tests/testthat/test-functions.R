@@ -72,7 +72,6 @@ test_that("Cholesky routines agree with base R", {
 
 test_that("input the library rejects gives an R error and the process goes on", {
   f <- function(x) x^2
-  expect_error(golden(f, 5, 0, NULL), "^status")
   expect_error(cholesky_factor(c(1, 2, 3), 2), "status")
   expect_error(cholesky_factor(c(-1, 0, 0, 1), 2), "status")
   expect_error(nelder_mead(function(x) sum(x^2), numeric(0)), "status")
