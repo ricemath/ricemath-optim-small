@@ -1,4 +1,4 @@
-useDynLib(ricemathoptimsmall, .registration = TRUE, .fixes = "C_")
+useDynLib(ricemathoptimsmall, .registration = TRUE)
 export(optim_version, optim_options, golden, brent_min, bracket_min,
        cholesky_factor, cholesky_solve, cholesky_logdet, cholesky_inverse,
        cholesky_rank1_update, covariance, covariance_unscaled, standard_errors,
