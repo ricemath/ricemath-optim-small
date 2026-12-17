@@ -50,7 +50,7 @@ static int docs_line(FILE *file, char *line, size_t capacity, unsigned *number) 
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
     ++*number;
     size_t length = strcspn(line, "\r\n");
-    if (length == capacity - 1) { printf("Document line %u is too long\n", *number); return 0; }
+    if (length >= capacity - 1) { printf("Document line %u is too long\n", *number); return 0; }
     line[length] = '\0'; return 1;
 }
 static int docs_output(FILE *file, const char lines[4][512], unsigned *number) {
