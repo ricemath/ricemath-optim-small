@@ -1,6 +1,6 @@
 !> Fortran binding of the C library in capi/ (header capi/include/ricemath_optimsmall.h).
 !>
-!> The module declares the C types and the double precision functions with iso_c_binding.
+!> The module declares the C types and every function (double and, with _f32, single precision) with iso_c_binding.
 !> Every function returns an integer status (0 is success); a failure never stops the process.
 !> Callbacks are procedures with bind(C); pass them with c_funloc.
 module ricemath_optimsmall
@@ -31,6 +31,26 @@ module ricemath_optimsmall
     real(c_double) :: value
     integer(c_int32_t) :: iterations, evaluations, jacobians, stop
   end type rm_minimum
+
+  type, bind(C), public :: rm_options_f32
+    real(c_float) :: xtol_abs, xtol_rel, ftol_abs, ftol_rel, gtol
+    integer(c_int32_t) :: max_iter, max_evals
+  end type rm_options_f32
+
+  type, bind(C), public :: rm_scalar_f32
+    real(c_float) :: x, value, lo, hi
+    integer(c_int32_t) :: iterations, evaluations, stop
+  end type rm_scalar_f32
+
+  type, bind(C), public :: rm_bracket_f32
+    real(c_float) :: a, b, c, fa, fb, fc
+    integer(c_int32_t) :: evaluations
+  end type rm_bracket_f32
+
+  type, bind(C), public :: rm_minimum_f32
+    real(c_float) :: value
+    integer(c_int32_t) :: iterations, evaluations, jacobians, stop
+  end type rm_minimum_f32
 
   type, bind(C), public :: rm_error_detail
     integer(c_int32_t) :: code
@@ -63,8 +83,29 @@ module ricemath_optimsmall
       integer(c_size_t), value :: out_len
       type(c_ptr), value :: ctx
     end subroutine rm_fn_vec
+    function rm_fn1_f32(x, ctx) bind(C) result(r)
+      import :: c_float, c_ptr
+      real(c_float), value :: x
+      type(c_ptr), value :: ctx
+      real(c_float) :: r
+    end function rm_fn1
+    function rm_fn_n_f32(x, n, ctx) bind(C) result(r)
+      import :: c_float, c_ptr, c_size_t
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: ctx
+      real(c_float) :: r
+    end function rm_fn_n
+    subroutine rm_fn_vec_f32(x, n, out, out_len, ctx) bind(C)
+      import :: c_float, c_ptr, c_size_t
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: n
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(c_ptr), value :: ctx
+    end subroutine rm_fn_vec
   end interface
-  public :: rm_fn1, rm_fn_n, rm_fn_vec
+  public :: rm_fn1, rm_fn_n, rm_fn_vec, rm_fn1_f32, rm_fn_n_f32, rm_fn_vec_f32
 
   interface
     function rm_optimsmall_error_kind(code) bind(C, name="rm_optimsmall_error_kind") result(r)
@@ -382,6 +423,310 @@ module ricemath_optimsmall
       integer(c_int32_t) :: r
     end function
 
+    function rm_options_default_f32(out, detail) bind(C, name="rm_optimsmall_options_default_f32") result(r)
+      import :: c_int32_t, rm_options_f32, rm_error_detail
+      type(rm_options_f32), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_golden_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_optimsmall_golden_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, rm_options_f32, rm_scalar_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), value :: a, b
+      type(rm_options_f32), intent(in) :: options
+      type(rm_scalar_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_brent_min_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_optimsmall_brent_min_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, rm_options_f32, rm_scalar_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), value :: a, b
+      type(rm_options_f32), intent(in) :: options
+      type(rm_scalar_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_bracket_min_f32(f, ctx, a, b, options, out, detail) bind(C, name="rm_optimsmall_bracket_min_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, rm_options_f32, rm_bracket_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), value :: a, b
+      type(rm_options_f32), intent(in) :: options
+      type(rm_bracket_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_cholesky_factor_f32(a, a_len, n, detail) bind(C, name="rm_optimsmall_cholesky_factor_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(inout) :: a(*)
+      integer(c_size_t), value :: a_len, n
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_cholesky_solve_f32(l, l_len, n, b, b_len, detail) bind(C, name="rm_optimsmall_cholesky_solve_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: l(*)
+      integer(c_size_t), value :: l_len, n
+      real(c_float), intent(inout) :: b(*)
+      integer(c_size_t), value :: b_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_cholesky_logdet_f32(l, l_len, n, out, detail) bind(C, name="rm_optimsmall_cholesky_logdet_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: l(*)
+      integer(c_size_t), value :: l_len, n
+      real(c_float), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_cholesky_inverse_f32(l, l_len, n, out, out_len, detail) bind(C, &
+        name="rm_optimsmall_cholesky_inverse_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: l(*)
+      integer(c_size_t), value :: l_len, n
+      real(c_float), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_cholesky_rank1_update_f32(l, l_len, n, v, v_len, detail) &
+        bind(C, name="rm_optimsmall_cholesky_rank1_update_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(inout) :: l(*)
+      integer(c_size_t), value :: l_len, n
+      real(c_float), intent(inout) :: v(*)
+      integer(c_size_t), value :: v_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_covariance_f32(jac, jac_len, m, n, cost, cov, cov_len, work, work_len, detail) &
+        bind(C, name="rm_optimsmall_covariance_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: jac(*)
+      integer(c_size_t), value :: jac_len, m, n
+      real(c_float), value :: cost
+      real(c_float), intent(inout) :: cov(*), work(*)
+      integer(c_size_t), value :: cov_len, work_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_covariance_unscaled_f32(jac, jac_len, m, n, cov, cov_len, work, work_len, detail) &
+        bind(C, name="rm_optimsmall_covariance_unscaled_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: jac(*)
+      integer(c_size_t), value :: jac_len, m, n
+      real(c_float), intent(inout) :: cov(*), work(*)
+      integer(c_size_t), value :: cov_len, work_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_standard_errors_f32(cov, cov_len, n, se, se_len, detail) bind(C, &
+        name="rm_optimsmall_standard_errors_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: cov(*)
+      integer(c_size_t), value :: cov_len, n
+      real(c_float), intent(inout) :: se(*)
+      integer(c_size_t), value :: se_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_correlation_f32(cov, cov_len, n, corr, corr_len, detail) bind(C, name="rm_optimsmall_correlation_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      real(c_float), intent(in) :: cov(*)
+      integer(c_size_t), value :: cov_len, n
+      real(c_float), intent(inout) :: corr(*)
+      integer(c_size_t), value :: corr_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_gradient_fd_f32(f, ctx, x, x_len, g, g_len, evals, detail) bind(C, &
+        name="rm_optimsmall_gradient_fd_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*), g(*)
+      integer(c_size_t), value :: x_len, g_len
+      integer(c_int32_t), intent(out) :: evals
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_gradient_richardson_f32(f, ctx, x, x_len, g, g_len, evals, detail) &
+        bind(C, name="rm_optimsmall_gradient_richardson_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*), g(*)
+      integer(c_size_t), value :: x_len, g_len
+      integer(c_int32_t), intent(out) :: evals
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_derivative_richardson_f32(f, ctx, x, out, evals, detail) &
+        bind(C, name="rm_optimsmall_derivative_richardson_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), value :: x
+      real(c_float), intent(out) :: out
+      integer(c_int32_t), intent(out) :: evals
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_hessian_fd_f32(f, ctx, x, x_len, hess, hess_len, evals, detail) bind(C, &
+        name="rm_optimsmall_hessian_fd_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*), hess(*)
+      integer(c_size_t), value :: x_len, hess_len
+      integer(c_int32_t), intent(out) :: evals
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_jacobian_fd_f32(f, ctx, x, x_len, r0, r0_len, jac, jac_len, work, work_len, evals, detail) &
+        bind(C, name="rm_optimsmall_jacobian_fd_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      real(c_float), intent(in) :: r0(*)
+      real(c_float), intent(inout) :: jac(*), work(*)
+      integer(c_size_t), value :: x_len, r0_len, jac_len, work_len
+      integer(c_int32_t), intent(out) :: evals
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_nelder_mead_f32(f, ctx, x, x_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_nelder_mead_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_powell_f32(f, ctx, x, x_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_powell_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_nelder_mead_bounded_f32(f, ctx, x, x_len, lower, lower_len, upper, upper_len, options, work, work_len, &
+        out, detail) bind(C, name="rm_optimsmall_nelder_mead_bounded_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: lower(*), upper(*)
+      integer(c_size_t), value :: lower_len, upper_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_powell_bounded_f32(f, ctx, x, x_len, lower, lower_len, upper, upper_len, options, work, work_len, &
+        out, detail) bind(C, name="rm_optimsmall_powell_bounded_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: lower(*), upper(*)
+      integer(c_size_t), value :: lower_len, upper_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_levenberg_marquardt_f32(residual, jacobian, ctx, x, x_len, m, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_levenberg_marquardt_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: residual, jacobian
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len, m
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_levenberg_marquardt_fd_f32(residual, ctx, x, x_len, m, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_levenberg_marquardt_fd_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: residual
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len, m
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_levenberg_marquardt_weighted_f32(residual, jacobian, ctx, weights, weights_len, x, x_len, m, options, &
+        work, work_len, out, detail) bind(C, name="rm_optimsmall_levenberg_marquardt_weighted_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: residual, jacobian
+      type(c_ptr), value :: ctx
+      real(c_float), intent(in) :: weights(*)
+      integer(c_size_t), value :: weights_len
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len, m
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_levenberg_marquardt_robust_f32(residual, jacobian, ctx, loss, f_scale, x, x_len, m, options, &
+        work, work_len, out, detail) bind(C, name="rm_optimsmall_levenberg_marquardt_robust_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: residual, jacobian
+      type(c_ptr), value :: ctx
+      integer(c_int32_t), value :: loss
+      real(c_float), value :: f_scale
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len, m
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
     function rm_nelder_mead_work_len(n) bind(C, name="rm_optimsmall_nelder_mead_work_len") result(r)
       import :: c_size_t
       integer(c_size_t), value :: n
@@ -412,6 +757,13 @@ module ricemath_optimsmall
   public :: rm_levenberg_marquardt, rm_levenberg_marquardt_fd, rm_levenberg_marquardt_weighted
   public :: rm_levenberg_marquardt_robust
   public :: rm_nelder_mead_work_len, rm_powell_work_len, rm_lm_work_len, rm_lm_robust_work_len
+  public :: rm_options_default_f32, rm_golden_f32, rm_brent_min_f32, rm_bracket_min_f32
+  public :: rm_cholesky_factor_f32, rm_cholesky_solve_f32, rm_cholesky_logdet_f32, rm_cholesky_inverse_f32
+  public :: rm_cholesky_rank1_update_f32, rm_covariance_f32, rm_covariance_unscaled_f32, rm_standard_errors_f32
+  public :: rm_correlation_f32, rm_gradient_fd_f32, rm_gradient_richardson_f32, rm_derivative_richardson_f32
+  public :: rm_hessian_fd_f32, rm_jacobian_fd_f32, rm_nelder_mead_f32, rm_powell_f32
+  public :: rm_nelder_mead_bounded_f32, rm_powell_bounded_f32, rm_levenberg_marquardt_f32, rm_levenberg_marquardt_fd_f32
+  public :: rm_levenberg_marquardt_weighted_f32, rm_levenberg_marquardt_robust_f32
   public :: rm_error_kind_name, rm_version
 
 contains

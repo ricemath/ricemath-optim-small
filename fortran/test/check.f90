@@ -17,6 +17,8 @@ program check
   call replay(trim(path))
   call test_misc()
   call test_errors()
+  call test_fit()
+  call test_single()
 
   print '(a,i0,a,i0,a)', 'fortran: ', replayed, ' fixture rows replayed, ', failures, ' failures'
   if (replayed < 100) then
@@ -327,5 +329,136 @@ contains
     st = rm_cholesky_solve(a, 4_c_size_t, 2_c_size_t, b, 1_c_size_t, d)
     call expect(st /= RM_OK, 'short right side is rejected')
   end subroutine test_errors
+
+  ! ---- curve fitting with a Jacobian: the data fit exactly at (1, 3) ----------------------
+  subroutine test_fit()
+    type(rm_error_detail) :: d
+    type(rm_options) :: o
+    type(rm_minimum) :: mn
+    real(c_double) :: x(2), w(3), wk(256)
+    integer(c_int32_t) :: st
+    st = rm_options_default(o, d)
+    x = 0.0_c_double
+    st = rm_levenberg_marquardt(c_funloc(line_resid), c_funloc(line_jac), c_null_ptr, x, 2_c_size_t, 3_c_size_t, &
+      o, wk, rm_lm_work_len(3_c_size_t, 2_c_size_t), mn, d)
+    call expect(st == RM_OK .and. close_to(x(2), 3.0_c_double, 1.0e-6_c_double), 'levenberg_marquardt')
+    x = 0.0_c_double
+    w = 1.0_c_double
+    st = rm_levenberg_marquardt_weighted(c_funloc(line_resid), c_funloc(line_jac), c_null_ptr, w, 3_c_size_t, &
+      x, 2_c_size_t, 3_c_size_t, o, wk, rm_lm_work_len(3_c_size_t, 2_c_size_t), mn, d)
+    call expect(st == RM_OK .and. close_to(x(2), 3.0_c_double, 1.0e-6_c_double), 'levenberg_marquardt_weighted')
+    x = 0.0_c_double
+    st = rm_levenberg_marquardt_robust(c_funloc(line_resid), c_funloc(line_jac), c_null_ptr, 1_c_int32_t, &
+      1.0_c_double, x, 2_c_size_t, 3_c_size_t, o, wk, rm_lm_robust_work_len(3_c_size_t, 2_c_size_t), mn, d)
+    call expect(st == RM_OK .and. close_to(x(2), 3.0_c_double, 1.0e-4_c_double), 'levenberg_marquardt_robust')
+  end subroutine test_fit
+
+  ! ---- single precision: each _f32 function against the same known answers ----------------
+  subroutine test_single()
+    type(rm_error_detail) :: d
+    type(rm_options_f32) :: o
+    type(rm_scalar_f32) :: sc
+    type(rm_bracket_f32) :: br
+    type(rm_minimum_f32) :: mn
+    real(c_float) :: a(4), b(2), g(3), x3(3), x2(2), h(4), s, out, se(2), corr(4), cov(4), work(256), jac(6), r0(3)
+    real(c_float) :: lo(2), hi(2), w(3), tol
+    integer(c_int32_t) :: st, ev
+    integer(c_size_t) :: n2, n3, n4, nw
+    n2 = 2
+    n3 = 3
+    n4 = 4
+    nw = 256
+    tol = 1.0e-2_c_float
+    st = rm_options_default_f32(o, d)
+    call expect(st == RM_OK, 'options_default_f32')
+    st = rm_golden_f32(c_funloc(parabola_f32), c_null_ptr, 0.0_c_float, 5.0_c_float, o, sc, d)
+    call expect(st == RM_OK .and. near(sc%x, 2.0_c_float, tol), 'golden_f32')
+    st = rm_brent_min_f32(c_funloc(parabola_f32), c_null_ptr, 0.0_c_float, 5.0_c_float, o, sc, d)
+    call expect(st == RM_OK .and. near(sc%x, 2.0_c_float, tol), 'brent_min_f32')
+    st = rm_golden_f32(c_funloc(nan_1d_f32), c_null_ptr, 0.0_c_float, 5.0_c_float, o, sc, d)
+    call expect(st == RM_NON_FINITE_VALUE .or. mod(st, 256) == RM_NON_FINITE_VALUE, 'golden_f32 NaN is a status')
+    st = rm_bracket_min_f32(c_funloc(parabola_f32), c_null_ptr, 0.0_c_float, 1.0_c_float, o, br, d)
+    call expect(st == RM_OK .and. br%fb <= br%fa .and. br%fb <= br%fc, 'bracket_min_f32')
+
+    a = [4.0_c_float, 2.0_c_float, 2.0_c_float, 3.0_c_float]
+    st = rm_cholesky_factor_f32(a, n4, n2, d)
+    call expect(st == RM_OK .and. near(a(1), 2.0_c_float, tol), 'cholesky_factor_f32')
+    b = [6.0_c_float, 5.0_c_float]
+    st = rm_cholesky_solve_f32(a, n4, n2, b, n2, d)
+    call expect(st == RM_OK .and. near(b(1), 1.0_c_float, tol), 'cholesky_solve_f32')
+    st = rm_cholesky_logdet_f32(a, n4, n2, s, d)
+    call expect(st == RM_OK .and. near(s, log(8.0_c_float), tol), 'cholesky_logdet_f32')
+    st = rm_cholesky_inverse_f32(a, n4, n2, h, n4, d)
+    call expect(st == RM_OK .and. near(h(1), 0.375_c_float, tol), 'cholesky_inverse_f32')
+    b = [1.0_c_float, 0.0_c_float]
+    st = rm_cholesky_rank1_update_f32(a, n4, n2, b, n2, d)
+    call expect(st == RM_OK .and. near(a(1), sqrt(5.0_c_float), tol), 'cholesky_rank1_update_f32')
+
+    jac = [1.0_c_float, 0.0_c_float, 1.0_c_float, 0.0_c_float, 1.0_c_float, 1.0_c_float]
+    st = rm_covariance_unscaled_f32(jac, 6_c_size_t, n3, n2, cov, n4, work, nw, d)
+    call expect(st == RM_OK, 'covariance_unscaled_f32')
+    st = rm_covariance_f32(jac, 6_c_size_t, n3, n2, 0.5_c_float, cov, n4, work, nw, d)
+    call expect(st == RM_OK, 'covariance_f32')
+    st = rm_standard_errors_f32(cov, n4, n2, se, n2, d)
+    call expect(st == RM_OK .and. se(1) > 0.0_c_float, 'standard_errors_f32')
+    st = rm_correlation_f32(cov, n4, n2, corr, n4, d)
+    call expect(st == RM_OK .and. near(corr(1), 1.0_c_float, tol), 'correlation_f32')
+
+    x3 = 0.0_c_float
+    st = rm_gradient_fd_f32(c_funloc(sphere3_f32), c_null_ptr, x3, n3, g, n3, ev, d)
+    call expect(st == RM_OK .and. near(g(2), 4.0_c_float, 0.1_c_float), 'gradient_fd_f32')
+    x3 = 0.0_c_float
+    st = rm_gradient_richardson_f32(c_funloc(sphere3_f32), c_null_ptr, x3, n3, g, n3, ev, d)
+    call expect(st == RM_OK .and. near(g(1), -2.0_c_float, tol), 'gradient_richardson_f32')
+    st = rm_derivative_richardson_f32(c_funloc(parabola_f32), c_null_ptr, 5.0_c_float, out, ev, d)
+    call expect(st == RM_OK .and. near(out, 6.0_c_float, tol), 'derivative_richardson_f32')
+    x2 = 0.0_c_float
+    st = rm_hessian_fd_f32(c_funloc(booth_f32), c_null_ptr, x2, n2, h, n4, ev, d)
+    call expect(st == RM_OK .and. near(h(1), 10.0_c_float, 0.5_c_float), 'hessian_fd_f32')
+    x2 = 0.0_c_float
+    r0 = [-1.0_c_float, -3.0_c_float, -4.0_c_float]
+    st = rm_jacobian_fd_f32(c_funloc(line_resid_f32), c_null_ptr, x2, n2, r0, n3, jac, 6_c_size_t, work, nw, ev, d)
+    call expect(st == RM_OK .and. near(jac(1), 1.0_c_float, tol), 'jacobian_fd_f32')
+
+    x2 = 0.0_c_float
+    st = rm_nelder_mead_f32(c_funloc(booth_f32), c_null_ptr, x2, n2, o, work, rm_nelder_mead_work_len(n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(1), 1.0_c_float, tol), 'nelder_mead_f32')
+    x2 = 0.0_c_float
+    st = rm_powell_f32(c_funloc(booth_f32), c_null_ptr, x2, n2, o, work, rm_powell_work_len(n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'powell_f32')
+    lo = -10.0_c_float
+    hi = 10.0_c_float
+    x2 = 0.0_c_float
+    st = rm_nelder_mead_bounded_f32(c_funloc(booth_f32), c_null_ptr, x2, n2, lo, n2, hi, n2, o, work, &
+      rm_nelder_mead_work_len(n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(1), 1.0_c_float, tol), 'nelder_mead_bounded_f32')
+    x2 = 0.0_c_float
+    st = rm_powell_bounded_f32(c_funloc(booth_f32), c_null_ptr, x2, n2, lo, n2, hi, n2, o, work, &
+      rm_powell_work_len(n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'powell_bounded_f32')
+    x2 = 0.0_c_float
+    st = rm_levenberg_marquardt_f32(c_funloc(line_resid_f32), c_funloc(line_jac_f32), c_null_ptr, x2, n2, n3, o, &
+      work, rm_lm_work_len(n3, n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'levenberg_marquardt_f32')
+    x2 = 0.0_c_float
+    st = rm_levenberg_marquardt_fd_f32(c_funloc(line_resid_f32), c_null_ptr, x2, n2, n3, o, work, &
+      rm_lm_work_len(n3, n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'levenberg_marquardt_fd_f32')
+    x2 = 0.0_c_float
+    w = 1.0_c_float
+    st = rm_levenberg_marquardt_weighted_f32(c_funloc(line_resid_f32), c_funloc(line_jac_f32), c_null_ptr, w, n3, &
+      x2, n2, n3, o, work, rm_lm_work_len(n3, n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'levenberg_marquardt_weighted_f32')
+    x2 = 0.0_c_float
+    st = rm_levenberg_marquardt_robust_f32(c_funloc(line_resid_f32), c_funloc(line_jac_f32), c_null_ptr, &
+      1_c_int32_t, 1.0_c_float, x2, n2, n3, o, work, rm_lm_robust_work_len(n3, n2), mn, d)
+    call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'levenberg_marquardt_robust_f32')
+  end subroutine test_single
+
+  function near(got, want, tol) result(ok)
+    real(c_float), intent(in) :: got, want, tol
+    logical :: ok
+    ok = abs(got - want) <= tol
+  end function near
 
 end program check

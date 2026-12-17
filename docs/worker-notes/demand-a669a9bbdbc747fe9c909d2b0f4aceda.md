@@ -1,1 +1,2 @@
 - start: task = Fortran binding in fortran/. First resolve tools/gate.sh merge conflict, inspect existing fortran state and r/ binding pattern, then finish.
+- resolved gate.sh conflict (kept fpm/gfortran + R/Rscript); added _f32 declarations; moved committed build output to target/. Next: tests, then README/pages.
