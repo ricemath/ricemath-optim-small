@@ -5,6 +5,15 @@ mod common;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+/// True when python3 runs. When it is missing, the test prints the reason and skips.
+fn have_python(test: &str) -> bool {
+    let ok = Command::new("python3").arg("--version").output().is_ok();
+    if !ok {
+        eprintln!("SKIP {test}: python3 is not installed");
+    }
+    ok
+}
+
 fn check(source: &str) -> std::process::Output {
     let mut child = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py", "--stdin"])
@@ -26,6 +35,9 @@ const SECTIONS: &str = "/// # Usage\n/// # Examples\n/// # See also\n";
 
 #[test]
 fn given_missing_sections_when_checked_then_report_file_line_and_sections() {
+    if !have_python("given_missing_sections_when_checked_then_report_file_line_and_sections") {
+        return;
+    }
     let output = check("pub fn missing() {}\n");
     assert_eq!(output.status.code(), Some(1));
     let errors = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
@@ -37,6 +49,9 @@ fn given_missing_sections_when_checked_then_report_file_line_and_sections() {
 
 #[test]
 fn given_result_return_when_errors_missing_then_reject() {
+    if !have_python("given_result_return_when_errors_missing_then_reject") {
+        return;
+    }
     let output = check(&format!(
         "{SECTIONS}pub fn f<T>(x: T)\n -> core::result::Result<T, ()> {{ Ok(x) }}"
     ));
@@ -50,6 +65,9 @@ fn given_result_return_when_errors_missing_then_reject() {
 
 #[test]
 fn given_documented_functions_when_checked_then_accept() {
+    if !have_python("given_documented_functions_when_checked_then_accept") {
+        return;
+    }
     let source = format!(
         "{SECTIONS}#[must_use]\npub const fn size(n: usize) -> usize {{ n }}\n\
          {SECTIONS}/// # Errors\n#[cfg(\n feature = \"std\"\n)]\n\
@@ -67,6 +85,9 @@ fn given_documented_functions_when_checked_then_accept() {
 
 #[test]
 fn given_comment_and_string_lookalikes_when_checked_then_ignore() {
+    if !have_python("given_comment_and_string_lookalikes_when_checked_then_ignore") {
+        return;
+    }
     let source = r####"
 // pub fn comment() {}
 /* pub fn block() {} /* nested */ */
@@ -80,12 +101,18 @@ fn helper() {}
 
 #[test]
 fn given_example_headings_when_not_sections_then_reject() {
+    if !have_python("given_example_headings_when_not_sections_then_reject") {
+        return;
+    }
     let source = "/// Example:\n/// ```rust\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {}";
     assert_eq!(check(source).status.code(), Some(1));
 }
 
 #[test]
 fn given_crate_when_checked_then_accept() {
+    if !have_python("given_crate_when_checked_then_accept") {
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
         .output()

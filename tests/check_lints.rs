@@ -5,7 +5,19 @@ mod common;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+/// True when python3 runs. When it is missing, the test prints the reason and skips.
+fn have_python(test: &str) -> bool {
+    let ok = Command::new("python3").arg("--version").output().is_ok();
+    if !ok {
+        eprintln!("SKIP {test}: python3 is not installed");
+    }
+    ok
+}
+
 fn python(source: &str) {
+    if !have_python("check_lints") {
+        return;
+    }
     let mut child = Command::new("python3")
         .args(["-I", "-"])
         .stdin(Stdio::piped())
