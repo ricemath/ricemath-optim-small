@@ -149,7 +149,7 @@ self_cases = {
     "publish job removed": mutate(real, "\n  publish:\n", "\n  publishx:\n"),
     "unpinned action": mutate(real, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7"),
     "id-token in a build job": mutate(
-        real, "    runs-on: ${{ matrix.os }}\n", "    runs-on: ${{ matrix.os }}\n    permissions:\n      id-token: write\n"
+        real, "    name: wheels\n", "    name: wheels\n    permissions:\n      id-token: write\n"
     ),
 }
 for label, mutated in self_cases.items():
