@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.alire/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.alire/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -23,13 +23,14 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck g++ gcc gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is missing"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is missing"
@@ -510,6 +511,11 @@ cp -R perl/. "$perl_build/"
 tar -xzf "$perl_build/Math-RiceMath-OptimSmall-v0.1.1.tar.gz" -C "$perl_unpack"
 (cd "$perl_unpack/Math-RiceMath-OptimSmall-v0.1.1" && perl Makefile.PL \
   && RICEMATH_OPTIMSMALL_LIB="$perl_root/target/release/libricemath_optim_small_capi.so" make test)
+
+step "R: install the package r/ and run its testthat tests"
+mkdir -p target/rlib
+R CMD INSTALL --no-test-load -l target/rlib r
+RICEMATH_OPTIMSMALL_LIBDIR="$PWD/target/release" R_LIBS="$PWD/target/rlib" Rscript -e 'library(testthat); library(ricemathoptimsmall); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

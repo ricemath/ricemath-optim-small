@@ -1,0 +1,13 @@
+Package: ricemathoptimsmall
+Type: Package
+Title: Small Optimisation and Curve Fitting Routines
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", email = "info@ricemath.com", role = c("aut", "cre", "cph"))
+Description: Finds the lowest point of a function of one or more variables,
+    fits models to data by least squares, and estimates derivatives and
+    covariances. It calls the C library of the ricemath-optim-small project.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+SystemRequirements: the ricemath-optim-small C library (libricemath_optim_small_capi)
