@@ -2,3 +2,4 @@
 - resolved gate.sh conflict (kept fpm/gfortran + R/Rscript); added _f32 declarations; moved committed build output to target/. Next: tests, then README/pages.
 - fpm link order broke the link (static lib before objects); switched to fpm.toml link= and -L. Running tests.
 - tests pass (70 rows, 0 failures); wrote fortran/README.md and page links. Next: full gate.
+- gate prerequisite test needs fpm/gfortran in its tool list and gate-setup.sh (fpm==0.14.0 on PyPI not verified offline). Rerunning gate.
