@@ -11,8 +11,8 @@ U = B + "docs/pages/under-construction.md#"
 _L = [
     ("Rust", B + "README.md"), ("Go", B + "go/README.md"), ("Python", B + "python/README.md"),
     ("JavaScript and TypeScript", B + "wasm/js/README.md"), ("C", B + "docs/c-api.md"),
-    ("R (under construction)", U + "r"), ("Perl", B + "docs/perl.md"),
-    ("Java (under construction)", U + "java"), ("Ada (under construction)", U + "ada"),
+    ("R", B + "r/README.md"), ("Perl", B + "docs/perl.md"),
+    ("Java (under construction)", U + "java"), ("Ada", B + "docs/ada.md"),
     ("Kotlin (under construction)", U + "kotlin"), ("Fortran (under construction)", U + "fortran"),
     ("MATLAB and Octave", B + "docs/matlab.md"), ("C# and .NET (under construction)", U + "csharp"),
     ("Excel", B + "docs/excel.md"), ("PHP (under construction)", U + "php"),
@@ -31,7 +31,7 @@ MARKER = "<!-- user-page -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap"]
 TECH = "## Technical notes"
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
          "docs/*.md", "docs/pages/*.md"]
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")

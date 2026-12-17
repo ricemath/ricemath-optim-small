@@ -1,0 +1,7 @@
+# The C library: header in capi/include, library built by cargo into target/release.
+# Set RICEMATH_OPTIMSMALL_INCLUDE and RICEMATH_OPTIMSMALL_LIBDIR to use another place.
+RM_ROOT = $(CURDIR)/../..
+RM_INC = $(if $(RICEMATH_OPTIMSMALL_INCLUDE),$(RICEMATH_OPTIMSMALL_INCLUDE),$(RM_ROOT)/capi/include)
+RM_LIB = $(if $(RICEMATH_OPTIMSMALL_LIBDIR),$(RICEMATH_OPTIMSMALL_LIBDIR),$(RM_ROOT)/target/release)
+PKG_CPPFLAGS = -I"$(RM_INC)"
+PKG_LIBS = -L"$(RM_LIB)" -Wl,-rpath,"$(RM_LIB)" -lricemath_optim_small_capi

@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
-  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc', 'go',
-  'gofumpt', 'goimports', 'golangci-lint', 'mh_lint', 'mh_metric', 'mh_style',
+  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'g++', 'gcc',
+  'gnat', 'gnatcheck', 'gnatformat', 'gnatprove', 'go',
+  'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
-  'perltidy', 'podchecker', 'prove', 'python3', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 
@@ -264,41 +265,60 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /cargo package --list failed/);
 });
-test('Given the release workflow, when inspected, then it publishes only from a v tag with the organization token', () => {
-  const workflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+function checkReleaseWorkflow(workflow) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:\n/m);
   const [, jobs] = workflow.split('\njobs:\n');
   const [check, publish] = jobs.split('\n  publish-crate:\n');
   assert.ok(check.startsWith('  check:\n'), 'job check must come first');
   assert.ok(publish, 'job publish-crate must exist');
-  assert.doesNotMatch(check, /secrets\./);
   assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
-  assert.match(publish, /^    permissions:\n      contents: read\n    env:$/m);
+  assert.match(publish, /^    permissions:\n      contents: read$/m);
   const uses = workflow.split('\n').filter((line) => /uses:/.test(line));
   assert.equal(uses.length, 4);
   for (const line of uses) assert.match(line, /uses: [\w.-]+\/[\w.-]+@[a-f0-9]{40} # v[0-9.]+$/);
-  assert.deepEqual(workflow.match(/secrets\.\w+/g), ['secrets.CARGO_REGISTRY_TOKEN']);
+  assert.equal(workflow.match(/secrets\./g)?.length, 1);
   for (const command of ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
     'test "${GITHUB_REF_NAME}" = "v${v}"', 'cargo publish --dry-run --locked']) {
     assert.ok(check.includes(command), `check must run ${command}`);
   }
   assert.match(publish, /id: exists/);
   assert.ok(publish.includes('curl -sf https://index.crates.io/ri/ce/ricemath-optim-small'));
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
-  assert.match(publish, /run: cargo publish --locked\n.*\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  const publishSteps = publish.split(/\n(?= {6}- )/);
+  const cargoSteps = publishSteps.filter((step) => step.startsWith('      - run: cargo publish --locked\n'));
+  assert.equal(cargoSteps.length, 1);
+  assert.match(cargoSteps[0], /^      - run: cargo publish --locked\n        if: steps\.exists\.outputs\.found == 'false'\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/);
+}
+
+const releaseWorkflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+test('Given the release workflow, when inspected, then only the v tag publish step uses the organisation secret', () => {
+  checkReleaseWorkflow(releaseWorkflow);
 });
+for (const location of ['job', 'second step']) {
+  test(`Given a token at ${location} scope, when the release workflow is checked, then it fails`, () => {
+    const tokenEnv = '        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}';
+    assert.ok(releaseWorkflow.includes(tokenEnv), 'publish step token must exist before mutation');
+    const withoutToken = releaseWorkflow.replace(tokenEnv, '');
+    const misplaced = location === 'job'
+      ? withoutToken.replace(/(  publish-crate:[\s\S]*?    env:\n)/, '$1      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n')
+      : withoutToken + `      - run: true\n${tokenEnv}\n`;
+    assert.equal(misplaced.match(/secrets\./g)?.length, 1);
+    assert.throws(() => checkReleaseWorkflow(misplaced), assert.AssertionError);
+  });
+}
 
 // Every program that the gate requires must be installed by the setup or be part of the runner image.
 const setup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
 const installed = {
+  gnat: 'gnat', gprbuild: 'gprbuild', gnatcheck: 'alr install gnatcheck',
+  gnatformat: 'alr install gnatformat', gnatprove: 'alr install gnatprove',
   'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', gofumpt: 'mvdan.cc/gofumpt@v',
   goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
   mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
-  perltidy: 'perltidy', ruff: 'ruff==', tsc: 'typescript@',
+  perltidy: 'perltidy', R: 'r-base', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
 };
 for (const [tool, marker] of Object.entries(installed)) {
   test(`Given the tool ${tool}, when the setup is read, then it installs ${marker}`, () => {

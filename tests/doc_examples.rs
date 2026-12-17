@@ -427,6 +427,7 @@ fn readme_examples_run_and_print_the_shown_result() {
 }
 
 // BEGIN GENERATED README EXAMPLES: the text of each example is the text in README.md.
+#[rustfmt::skip]
 mod readme_examples {
     use core::cell::RefCell;
     use ricemath_optim_small::Error;
@@ -501,11 +502,14 @@ mod readme_examples {
         use ricemath_optim_small::{Error, Options, brent_min};
 
         fn main() {
-            // Both endpoints are the same. The call gives an error and does not panic.
+            // Both endpoints are the same.
+            // The call gives an error and does not panic.
             let options = Options::<f64>::default();
             match brent_min(|x: f64| x * x, 1.0, 1.0, &options) {
                 Ok(minimum) => println!("x = {}", minimum.x),
-                Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+                Err(Error::InvalidInput { name, reason }) => {
+                    println!("bad input {name}: {reason}");
+                }
                 Err(error) => println!("error: {error}"),
             }
         }
@@ -557,13 +561,16 @@ mod readme_examples {
     });
 
     example!(nelder_mead, {
-        use ricemath_optim_small::{Error, Options, nelder_mead, nelder_mead_work_len};
+        use ricemath_optim_small::{
+            Error, Options, nelder_mead, nelder_mead_work_len,
+        };
 
         let options = Options::<f64>::default();
         let mut x = [1.0, 2.0, 3.0];
         let mut work = vec![0.0; nelder_mead_work_len(x.len())];
-        let objective =
-            |p: &[f64]| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2);
+        let objective = |p: &[f64]| {
+            (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2)
+        };
         let minimum = nelder_mead(objective, &mut x, &options, &mut work)?;
         println!("x = [{:.3}, {:.3}, {:.3}]", x[0], x[1], x[2]);
         println!("value = {:.1e}, stop = {:?}", minimum.value, minimum.stop);
@@ -582,8 +589,9 @@ mod readme_examples {
         let options = Options::<f64>::default();
         let mut x = [1.0, 2.0, 3.0];
         let mut work = vec![0.0; powell_work_len(x.len())];
-        let objective =
-            |p: &[f64]| (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2);
+        let objective = |p: &[f64]| {
+            (p[0] - 1.0).powi(2) + (p[1] + 2.0).powi(2) + (p[2] - 0.5).powi(2)
+        };
         let minimum = powell(objective, &mut x, &options, &mut work)?;
         println!("x = [{:.3}, {:.3}, {:.3}]", x[0], x[1], x[2]);
         println!("value = {:.1e}, stop = {:?}", minimum.value, minimum.stop);
@@ -597,11 +605,14 @@ mod readme_examples {
     });
 
     example!(levenberg_marquardt, {
-        use ricemath_optim_small::{Error, Options, levenberg_marquardt, lm_work_len};
+        use ricemath_optim_small::{
+            Error, Options, levenberg_marquardt, lm_work_len,
+        };
 
         let t = [0.0, 1.0, 2.0, 3.0];
         let y = [1.0, 3.1, 4.9, 7.0];
-        // Model: y = a * t + b. The residual is the model minus the measurement.
+        // Model: y = a * t + b.
+        // The residual is the model minus the measurement.
         let residual = |p: &[f64], r: &mut [f64]| {
             for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
                 *ri = p[0] * ti + p[1] - yi;
@@ -616,17 +627,22 @@ mod readme_examples {
         let options = Options::<f64>::default();
         let mut p = [0.0, 0.0];
         let mut work = vec![0.0; lm_work_len(4, 2)];
-        let fit = levenberg_marquardt(residual, jacobian, &mut p, 4, &options, &mut work)?;
+        let fit = levenberg_marquardt(
+            residual, jacobian, &mut p, 4, &options, &mut work,
+        )?;
         println!("a = {:.4}, b = {:.4}, cost = {:.4}", p[0], p[1], fit.value);
         Ok::<(), Error<f64>>(())
     });
 
     example!(levenberg_marquardt_fd, {
-        use ricemath_optim_small::{Error, Options, levenberg_marquardt_fd, lm_work_len};
+        use ricemath_optim_small::{
+            Error, Options, levenberg_marquardt_fd, lm_work_len,
+        };
 
         let t = [0.0, 1.0, 2.0, 3.0];
         let y = [1.0, 3.1, 4.9, 7.0];
-        // Model: y = a * t + b. The residual is the model minus the measurement.
+        // Model: y = a * t + b.
+        // The residual is the model minus the measurement.
         let residual = |p: &[f64], r: &mut [f64]| {
             for ((ri, ti), yi) in r.iter_mut().zip(t).zip(y) {
                 *ri = p[0] * ti + p[1] - yi;
@@ -652,7 +668,8 @@ mod readme_examples {
     example!(covariance, {
         use ricemath_optim_small::{Error, covariance};
 
-        // Jacobian of the line fit above: one row (t, 1) for each of the four measurements.
+        // Jacobian of the line fit above:
+        // one row (t, 1) for each of the four measurements.
         let jacobian = [0.0, 1.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0];
         let cost = 0.009;
         let mut cov = [0.0; 4];
@@ -681,7 +698,9 @@ mod readme_examples {
     example!(jacobian_fd, {
         use ricemath_optim_small::{Error, jacobian_fd};
 
-        let residual = |v: &[f64], r: &mut [f64]| r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
+        let residual = |v: &[f64], r: &mut [f64]| {
+            r.copy_from_slice(&[v[0] * v[1], v[0] - v[1]]);
+        };
         let mut x = [2.0, 1.0];
         let mut r0 = [0.0; 2];
         residual(&x, &mut r0);
