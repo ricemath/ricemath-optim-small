@@ -15,77 +15,16 @@ permissions:
 
 jobs:
   wheels:
-    name: wheels ${{ matrix.os }} ${{ matrix.arch }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            arch: x86_64
-            lib: libricemath_optim_small_capi.so
-          - os: ubuntu-24.04-arm
-            arch: aarch64
-            lib: libricemath_optim_small_capi.so
-          - os: macos-15-intel
-            arch: x86_64
-            lib: libricemath_optim_small_capi.dylib
-          - os: macos-15
-            arch: arm64
-            lib: libricemath_optim_small_capi.dylib
-          - os: windows-2022
-            arch: AMD64
-            lib: ricemath_optim_small_capi.dll
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-      # macOS and Windows: build the C library on the runner and put it in the package before maturin.
-      - name: C library into pyrmathoptimsmall/_lib
-        if: runner.os != 'Linux'
-        shell: bash
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '11.0'
-        run: |
-          cargo build --release --locked -p ricemath-optim-small-capi
-          mkdir -p python/pyrmathoptimsmall/_lib
-          cp "target/release/${{ matrix.lib }}" python/pyrmathoptimsmall/_lib/
-      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '11.0'
-        with:
-          command: build
-          working-directory: python
-          args: --release --locked -o ../wheelhouse
-          manylinux: auto
-          # Linux: the build runs in the manylinux container, so the C library is built there too.
-          before-script-linux: |
-            # The script runs in the same shell as maturin, in the folder python/: no `cd`, or maturin
-            # looks for pyo3/Cargo.toml in the wrong folder ("Couldn't detect the binding type").
-            cargo build --release --locked -p ricemath-optim-small-capi --manifest-path ../Cargo.toml
-            mkdir -p pyrmathoptimsmall/_lib
-            cp ../target/release/${{ matrix.lib }} pyrmathoptimsmall/_lib/
-      # The replay test runs against the installed wheel, from a folder outside the checkout.
-      - name: Install the wheel and replay through the pyo3 module
-        shell: bash
-        run: |
-          cargo run --release --locked --quiet -p ricemath-optim-small-wasm --example fixture_results > "$RUNNER_TEMP/fixture_results.tsv"
-          python -m venv "$RUNNER_TEMP/venv"
-          if [ "$RUNNER_OS" = Windows ]; then py="$RUNNER_TEMP/venv/Scripts/python"; else py="$RUNNER_TEMP/venv/bin/python"; fi
-          "$py" -m pip install pytest
-          "$py" -m pip install --no-deps --no-index --find-links wheelhouse pyrmathoptimsmall
-          wheel=$(ls wheelhouse/*.whl)
-          cd "$RUNNER_TEMP"
-          RICEMATH_OPTIM_SMALL_RESULTS="$RUNNER_TEMP/fixture_results.tsv" RICEMATH_OPTIM_SMALL_REQUIRE_PYO3=1 \
-            RICEMATH_OPTIM_SMALL_WHEEL="$GITHUB_WORKSPACE/$wheel" \
-            "$py" -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/python/tests/test_replay.py" \
-            "$GITHUB_WORKSPACE/python/tests/test_bdd_pyo3_wheel.py"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: wheels-${{ matrix.os }}-${{ matrix.arch }}
-          path: wheelhouse/*.whl
-          if-no-files-found: error
+    name: wheels
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb
+    with:
+      package-directory: python
+      python-version: '3.11'
+      artifact-prefix: wheels
+      c-library-package: ricemath-optim-small-capi
+      c-library-name: ricemath_optim_small_capi
+      replay-example-package: ricemath-optim-small-wasm
+      test-files: python/tests/test_replay.py python/tests/test_bdd_pyo3_wheel.py
 
   publish:
     name: publish to PyPI
