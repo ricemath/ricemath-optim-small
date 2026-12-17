@@ -88,14 +88,14 @@ module ricemath_optimsmall
       real(c_float), value :: x
       type(c_ptr), value :: ctx
       real(c_float) :: r
-    end function rm_fn1
+    end function rm_fn1_f32
     function rm_fn_n_f32(x, n, ctx) bind(C) result(r)
       import :: c_float, c_ptr, c_size_t
       real(c_float), intent(in) :: x(*)
       integer(c_size_t), value :: n
       type(c_ptr), value :: ctx
       real(c_float) :: r
-    end function rm_fn_n
+    end function rm_fn_n_f32
     subroutine rm_fn_vec_f32(x, n, out, out_len, ctx) bind(C)
       import :: c_float, c_ptr, c_size_t
       real(c_float), intent(in) :: x(*)
@@ -103,7 +103,7 @@ module ricemath_optimsmall
       real(c_float), intent(inout) :: out(*)
       integer(c_size_t), value :: out_len
       type(c_ptr), value :: ctx
-    end subroutine rm_fn_vec
+    end subroutine rm_fn_vec_f32
   end interface
   public :: rm_fn1, rm_fn_n, rm_fn_vec, rm_fn1_f32, rm_fn_n_f32, rm_fn_vec_f32
 

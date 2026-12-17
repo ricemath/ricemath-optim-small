@@ -7,10 +7,10 @@ description = "Fortran iso_c_binding module for the ricemath-optimsmall C librar
 auto-executables = false
 auto-tests = true
 auto-examples = false
+link = ["ricemath_optim_small_capi", "dl", "pthread", "m"]
 
-# The C library is not found by fpm itself. Pass it at the command line, for example:
-#   fpm test --link-flag "$PWD/../target/release/libricemath_optim_small_capi.a -ldl -lpthread -lm"
-# tools/gate.sh does this.
+# Build the C library first, then tell fpm where its static library is:
+#   fpm test --link-flag "-L/path/to/the/folder/with/libricemath_optim_small_capi.a"
 
 [[test]]
 name = "check"

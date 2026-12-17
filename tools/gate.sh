@@ -648,6 +648,9 @@ fi
 
 step "Fortran: fpm build and test over the C library (fortran/)"
 cargo build --offline --locked $J --release -p ricemath-optim-small-capi
-(cd fortran && fpm test --flag "-std=f2018 -Wall -Wextra -Wno-unused-dummy-argument -fcheck=all" --link-flag "$PWD/../target/release/libricemath_optim_small_capi.a -ldl -lpthread -lm")
+# A folder with only the static library, so the linker cannot pick the shared one.
+mkdir -p target/fortran/lib
+cp target/release/libricemath_optim_small_capi.a target/fortran/lib/
+(cd fortran && fpm test --flag "-std=f2018 -Wall -Wextra -Werror -Wno-unused-dummy-argument -fcheck=all" --link-flag "-L$PWD/../target/fortran/lib")
 
 printf '\nGATE GREEN\n'
