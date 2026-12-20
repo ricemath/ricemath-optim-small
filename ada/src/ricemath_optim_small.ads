@@ -6,7 +6,7 @@ with Ada.Strings.Bounded;
 package Ricemath_Optim_Small
   with SPARK_Mode => On
 is
-   Version           : constant String := "0.1.1";
+   Version           : constant String := "0.1.2";
    type Count is mod 2**32;
    --  A count of iterations or evaluations (u32 in the Rust crate).
    Default_Max_Iter  : constant Count := 10_000;
