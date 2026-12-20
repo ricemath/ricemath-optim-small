@@ -3,3 +3,4 @@ Update the eleven action references to the exact owner-supplied SHAs and version
 Preserve action inputs and prerequisite test fixtures.
 Run the prerequisite Node tests and the declared project gate; report the observed results.
 The eleven requested action pins are updated; the prerequisite suite passed all 98 tests. The full gate is running. The launcher snapshot advanced HEAD before the diff check, so validation will compare against the original parent.
+Validated all eleven SHA/comment replacements against the original base, with every other line in the three workflows preserved. Git confirms the prerequisite test file is unchanged; direct blob comparison was unsuitable for the checkout representation. Gate checks and Rust tests are passing so far.
