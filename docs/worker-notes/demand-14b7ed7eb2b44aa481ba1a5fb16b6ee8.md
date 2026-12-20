@@ -16,3 +16,4 @@ The npm cache override resolved the package failure: all five wasm README/packag
 - 2026-12-20T16:57:30Z launcher: no commit for 60 s; 606 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/npm.yml, .github/workflows/release.yml, docs/worker-notes/demand-14b7ed7eb2b44aa481ba1a5fb16b6ee8.md.
 Python passed 239 tests with 3 skips, plus 18 wheel tests. Perl passed 610 repository checks and 484 standalone-distribution checks. The gate is now checking the R binding.
 R, MATLAB/Octave, and all 20 Excel JavaScript tests passed. The gate is building the Windows XLL library next; the workflow changes remain limited to the eleven requested uses lines.
+- 2026-12-20T17:00:02Z launcher: no commit for 60 s; 757 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/npm.yml, .github/workflows/release.yml, docs/worker-notes/demand-14b7ed7eb2b44aa481ba1a5fb16b6ee8.md.
