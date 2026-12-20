@@ -7,3 +7,4 @@ Validated all eleven SHA/comment replacements against the original base, with ev
 The gate is still running its no_std Rust checks; no failure has been reported. Waiting for the complete gate result before finishing.
 The first gate run passed Rust std/no_std tests and reached Go linting, then staticcheck failed because its default cache is read-only. Retrying the unchanged gate with XDG_CACHE_HOME under /tmp.
 The writable-cache retry passed Go staticcheck, golangci-lint and race tests; the gate is continuing through cross builds and language bindings.
+Go cross builds and standalone-module tests passed. Ada build and formatting checks passed; the gate is checking Ada lint and proofs next.
