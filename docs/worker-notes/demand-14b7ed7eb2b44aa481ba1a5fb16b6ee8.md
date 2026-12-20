@@ -14,3 +14,4 @@ The second gate run passed Ada proofs and all 20 Ada tests, C smoke tests and th
 The third gate run uses writable Go and npm caches. Workflow, Rust and Go checks passed again; Ada proofs are running. No implementation changes were needed for these environment failures.
 The npm cache override resolved the package failure: all five wasm README/package tests passed. The gate is compiling and checking the Python binding next.
 - 2026-12-20T16:57:30Z launcher: no commit for 60 s; 606 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/npm.yml, .github/workflows/release.yml, docs/worker-notes/demand-14b7ed7eb2b44aa481ba1a5fb16b6ee8.md.
+Python passed 239 tests with 3 skips, plus 18 wheel tests. Perl passed 610 repository checks and 484 standalone-distribution checks. The gate is now checking the R binding.
