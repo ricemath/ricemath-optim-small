@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-optim-small"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 description = "Allocation-free Rust optimization: Brent and golden-section search, Nelder-Mead, Powell, Levenberg-Marquardt least squares, Cholesky and finite differences for f32/f64 and no_std."
@@ -17,8 +17,6 @@ include = [
     "!/tests/check_fn_docs.rs", "!/tests/check_lints.rs", "!/tests/doc_examples.rs",
     "!/tests/validation_report.rs",
 ]
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [lib]
 name = "ricemath_optim_small"

@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathoptimsmall"
-version = "0.1.1"
+version = "0.1.2"
 description = "Find the lowest point of a function and fit models to measured data. Small, with no other package needed."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]

@@ -94,6 +94,7 @@ def test_readme_sections() -> None:
     assert "https://justanyone.com" in rest
     assert "MIT" in rest
     assert rest.rstrip().endswith("<!-- user-page -->")
+    assert "### 0.1.2 (2026-12-14)" in document
     assert "### 0.1.1 (2026-12-13)" in document
 
 
