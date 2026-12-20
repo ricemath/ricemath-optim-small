@@ -27,7 +27,7 @@ Or add this line to the `[dependencies]` table of your `Cargo.toml`:
 ricemath-optim-small = "0.1"
 ```
 
-- Versions: 0.1.0 and 0.1.1 are on crates.io. Both date from 2026-12-08. Use 0.1.1.
+- Versions: 0.1.0 and 0.1.1 (both 2026-12-08) and 0.1.2 (2026-12-14) are on crates.io. Use 0.1.2.
 - Rust: version 1.85 or newer (edition 2024).
 - Platforms: any target that Rust supports. The crate has no system dependency.
 - `no_std`: add `default-features = false` to the dependency.
@@ -989,6 +989,11 @@ The reference values come from mpmath, numpy and scipy. The authors called them 
 [PROVENANCE.md](https://github.com/ricemath/ricemath-optim-small/blob/main/PROVENANCE.md) lists each source, its licence and what was read. It has the citation table.
 
 ## Release notes
+
+### Rust 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
 
 ### Rust 0.1.1 (2026-12-08)
 

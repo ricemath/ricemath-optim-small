@@ -792,7 +792,7 @@ cholesky_solve = -0.5 2
 
 None.
 
-- **Result:** A character vector, for example `'0.1.1'`. The class is `double`, or `single` for `single` inputs.
+- **Result:** A character vector, for example `'0.1.2'`. The class is `double`, or `single` for `single` inputs.
 - **Errors:**
   - none.
 - **Example:** `s = ricemath.optimsmall.version()` with the arguments above. See Quick start for a full program.

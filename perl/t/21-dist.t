@@ -59,7 +59,7 @@ is $CHILD_ERROR, 0, 'make distcheck works' or diag $check;
 unlike $check, qr/Not\ in\ MANIFEST|No\ such\ file/xms, 'distcheck finds no MANIFEST difference';
 my $make = run( 'make', 'dist' );
 is $CHILD_ERROR, 0, 'make dist works' or diag $make;
-my @tarballs = glob 'Math-RiceMath-OptimSmall-v0.1.1.tar.gz';
+my @tarballs = glob 'Math-RiceMath-OptimSmall-v0.1.2.tar.gz';
 is scalar @tarballs, 1, 'make dist writes one tarball';
 chdir $start or croak "Cannot return to $start: $OS_ERROR";
 

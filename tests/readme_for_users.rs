@@ -84,6 +84,7 @@ fn readme_has_release_notes_footer_and_page_marker() {
     let notes = heading("## Release notes").expect("## Release notes");
     let help = heading("## Help").expect("## Help");
     let notes = &README[notes..help];
+    assert!(notes.contains("### Rust 0.1.2 (2026-12-14)"));
     assert!(notes.contains("### Rust 0.1.1 (2026-12-08)"));
     assert!(notes.contains("### Rust 0.1.0 (2026-12-08)"));
     assert!(notes.find("0.1.1").expect("0.1.1") < notes.find("0.1.0").expect("0.1.0"));

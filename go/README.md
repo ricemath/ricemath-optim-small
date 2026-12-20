@@ -1651,7 +1651,7 @@ These single-iteration measurements include cold-call cost. They are not stable.
 
 The Go steps of `tools/gate.sh` are: gofumpt, goimports, go vet, staticcheck, golangci-lint with `go/.golangci.yml`, `go test -race`, and cross builds for linux/arm64, darwin/arm64, windows/amd64, js/wasm and linux/s390x. The test `go/docs_test.go` runs each example of this page and compares its output with the text block after it. It also checks that the Perl page prints the same text for each function.
 
-Each release is a git tag of the form `go/vX.Y.Z`, for example `go/v0.1.1`. The version is the version of the Rust crate. Version 0 makes no stability promise.
+Each release is a git tag of the form `go/vX.Y.Z`, for example `go/v0.1.2`. The version is the version of the Rust crate. Version 0 makes no stability promise.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
