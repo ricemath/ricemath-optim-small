@@ -10,3 +10,4 @@ The writable-cache retry passed Go staticcheck, golangci-lint and race tests; th
 Go cross builds and standalone-module tests passed. Ada build and formatting checks passed; the gate is checking Ada lint and proofs next.
 - 2026-12-20T16:53:27Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/npm.yml, .github/workflows/release.yml, docs/worker-notes/demand-14b7ed7eb2b44aa481ba1a5fb16b6ee8.md.
 The second gate run passed Ada proofs and all 20 Ada tests, C smoke tests and the wasm build. An npm package test hit the read-only default npm cache; retrying with both XDG_CACHE_HOME and npm_config_cache under /tmp.
+- 2026-12-20T16:54:59Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/npm.yml, .github/workflows/release.yml, docs/worker-notes/demand-14b7ed7eb2b44aa481ba1a5fb16b6ee8.md.
