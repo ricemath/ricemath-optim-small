@@ -12,7 +12,7 @@ const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
   'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'fpm', 'g++', 'gcc', 'gfortran',
   'gnat', 'gnatcheck', 'gnatformat', 'gnatprove', 'go',
-  'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'mh_lint', 'mh_metric', 'mh_style',
+  'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'java', 'javac', 'javadoc', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'ruff', 'rustup', 'staticcheck', 'tsc',
 ];
@@ -318,6 +318,7 @@ const installed = {
   goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
   mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
+  java: 'openjdk-22-jdk-headless', javac: 'openjdk-22-jdk-headless', javadoc: 'openjdk-22-jdk-headless',
   perltidy: 'perltidy', R: 'r-base', gfortran: 'gfortran', fpm: 'fpm==', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
 };
 for (const [tool, marker] of Object.entries(installed)) {
