@@ -13,14 +13,23 @@ public final class OptimSmallException extends RuntimeException {
     private static final int SET_EXPECTED_VALUE = 8;
     private static final int SET_FOUND_VALUE = 16;
 
+    /** The C error detail field {@code kind}. */
     private final ErrorKind kind;
+    /** The C error detail field {@code position}. */
     private final Integer position;
+    /** The C error detail field {@code field}. */
     private final String field;
+    /** The C error detail field {@code reason}. */
     private final String reason;
+    /** The C error detail field {@code expected}. */
     private final Long expected;
+    /** The C error detail field {@code found}. */
     private final Long found;
+    /** The C error detail field {@code index}. */
     private final Long index;
+    /** The C error detail field {@code expectedValue}. */
     private final Double expectedValue;
+    /** The C error detail field {@code foundValue}. */
     private final Double foundValue;
 
     OptimSmallException(String message) {
