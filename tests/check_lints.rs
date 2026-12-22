@@ -5,6 +5,15 @@ mod common;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+/// True when `python3` starts. Otherwise print the SKIP reason: these checks need the program.
+fn python_available() -> bool {
+    let ok = Command::new("python3").arg("--version").output().is_ok();
+    if !ok {
+        eprintln!("SKIP: python3 cannot start");
+    }
+    ok
+}
+
 fn python(source: &str) {
     let mut child = Command::new("python3")
         .args(["-I", "-"])
@@ -30,6 +39,9 @@ fn python(source: &str) {
 
 #[test]
 fn given_conditional_exceptions_when_counted_then_require_reason_and_baseline() {
+    if !python_available() {
+        return;
+    }
     python(
         r#"
 import pathlib
@@ -58,6 +70,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
 #[test]
 fn given_excluded_directories_when_scanned_then_ignore_their_exceptions() {
+    if !python_available() {
+        return;
+    }
     python(
         r#"
 import pathlib
@@ -82,6 +97,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
 #[test]
 fn given_repository_when_checked_then_accept_and_replay_unchanged() {
+    if !python_available() {
+        return;
+    }
     python(
         r"
 import pathlib

@@ -16,7 +16,6 @@ env:
   LIB_CAPI_PACKAGE: ricemath-optim-small-capi
   LIB_WASM_PACKAGE: ricemath-optim-small-wasm
   LIB_PYTHON_PACKAGE: pyrmathoptimsmall
-  LIB_REPLAY_EXAMPLE: catalog_results
   # LF line ends on every runner: git reads these before the checkout step.
   GIT_CONFIG_COUNT: "2"
   GIT_CONFIG_KEY_0: core.autocrlf
