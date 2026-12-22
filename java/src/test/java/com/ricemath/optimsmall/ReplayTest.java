@@ -62,7 +62,7 @@ public final class ReplayTest {
             int index = Integer.parseInt(c[10]);
             double got = index == 0 ? s.x() : s.value();
             double want = number(c[12]);
-            double bound = number(c[17]) * number(c[16]) * (c[14].equals("abs") ? 1.0 : EPS);
+            double bound = number(c[15]) * number(c[16]) * (c[14].equals("abs") ? 1.0 : EPS);
             check(Math.abs(got - want) <= bound, line + " got " + got + " want " + want + " bound " + bound);
             rows++;
         }
