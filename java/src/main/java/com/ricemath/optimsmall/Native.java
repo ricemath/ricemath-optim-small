@@ -48,7 +48,7 @@ final class Native {
         if (named != null && !named.isEmpty()) {
             try {
                 return SymbolLookup.libraryLookup(Path.of(named), Arena.global());
-            } catch (IllegalArgumentException | InvalidPathException e) {
+            } catch (IllegalArgumentException e) {
                 tried.add(named);
             }
         }
