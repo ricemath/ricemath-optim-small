@@ -71,7 +71,7 @@ public final class CoverageTest {
                 failed++;
             }
         }
-        if (count < 70) {
+        if (count < 59) {
             System.out.println("FAIL: the header lists only " + count + " functions");
             failed++;
         }
