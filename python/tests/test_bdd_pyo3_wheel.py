@@ -63,7 +63,14 @@ def test_workflow_builds_without_publish() -> None:
     text = (ROOT / ".github" / "workflows" / "wheels.yml").read_text()
     assert "maturin build --release --locked" in text
     assert "cibuildwheel" not in text
-    runners = ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-15", "windows-2025", "windows-11-arm")
+    runners = (
+        "ubuntu-24.04",
+        "ubuntu-24.04-arm",
+        "macos-15-intel",
+        "macos-15",
+        "windows-2025",
+        "windows-11-arm",
+    )
     for runner in runners:
         assert f"os: {runner}," in text, runner
     assert "secrets" not in text
