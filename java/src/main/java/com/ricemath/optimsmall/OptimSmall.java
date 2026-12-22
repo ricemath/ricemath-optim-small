@@ -8,6 +8,7 @@ import java.lang.foreign.ValueLayout;
  * through the Foreign Function and Memory API. A method with float arguments runs the f32 form of
  * the library. Methods that take an array and change it, change the array in place.
  */
+@SuppressWarnings({"restricted", "overloads"})
 public final class OptimSmall {
     private OptimSmall() {
     }
