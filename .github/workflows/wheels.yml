@@ -5,7 +5,7 @@ name: wheels
 
 on:
   push:
-    tags: 
+    tags:
       - 'py-v*'
   workflow_dispatch:
 
