@@ -23,7 +23,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -417,6 +417,19 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "Java: javac with all lint warnings as errors (java/)"
+rm -rf target/java
+mkdir -p target/java/main target/java/test target/java/doc
+javac --release 22 -Xlint:all -Werror -d target/java/main $(find java/src/main/java -name '*.java' | sort)
+javac --release 22 -Xlint:all -Werror -cp target/java/main -d target/java/test $(find java/src/test/java -name '*.java' | sort)
+step "Java: tests (plain programs with a main)"
+for t in CoverageTest ReplayTest ErrorTest ThreadsTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.optim-small.lib="$PWD/target/release/libricemath_optim_small_capi.so" \
+    -cp target/java/main:target/java/test "com.ricemath.optimsmall.$t"
+done
+step "Java: javadoc with doclint, no warning"
+javadoc -Xdoclint:all -Werror -quiet -d target/java/doc $(find java/src/main/java -name '*.java' | sort)
 
 step "C library: every example of the user page docs/c-api.md, output as in the page"
 sh capi/tests/check_page.sh docs/c-api.md target/release/libricemath_optim_small_capi.a target/capi/page
