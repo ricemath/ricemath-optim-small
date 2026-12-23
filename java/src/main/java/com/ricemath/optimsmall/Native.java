@@ -54,7 +54,23 @@ final class Native {
         Path packed = extract(file);
         if (packed != null) {
             try {
-                return SymbolLookup.libraryLookup(packed, Arena.global());
+                Arena arena = Arena.ofShared();
+                try {
+                    SymbolLookup library = SymbolLookup.libraryLookup(packed, arena);
+                    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                        arena.close();
+                        try {
+                            Files.deleteIfExists(packed);
+                            Files.deleteIfExists(packed.getParent());
+                        } catch (IOException e) {
+                            // deleteOnExit retries after all shutdown hooks have finished.
+                        }
+                    }));
+                    return library;
+                } catch (IllegalArgumentException e) {
+                    arena.close();
+                    throw e;
+                }
             } catch (IllegalArgumentException e) {
                 tried.add("the library packed in the jar");
             }
@@ -64,24 +80,41 @@ final class Native {
         } catch (IllegalArgumentException e) {
             tried.add("the system library path");
         }
-        throw new OptimSmallException("cannot load the C library " + file
+        throw new OptimSmallException("cannot load the C library for " + platform() + " (" + file + ")"
             + ": set the system property " + PROPERTY + " or the environment variable "
             + ENVIRONMENT + " to the path of the file " + file + " (tried " + tried + ")");
     }
 
+    static String platform() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        if (os.startsWith("windows")) {
+            os = "windows";
+        } else if (os.startsWith("mac") || os.equals("darwin")) {
+            os = "macos";
+        } else {
+            os = os.replace(" ", "");
+        }
+        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+        arch = switch (arch) {
+            case "amd64", "x86_64" -> "x86_64";
+            case "arm64", "aarch64" -> "aarch64";
+            default -> arch;
+        };
+        return os + "-" + arch;
+    }
+
     private static Path extract(String file) {
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).replace(" ", "");
-        String arch = System.getProperty("os.arch", "");
-        String resource = "/native/" + os + "-" + arch + "/" + file;
+        String resource = "/native/" + platform() + "/" + file;
         try (InputStream in = Native.class.getResourceAsStream(resource)) {
             if (in == null) {
                 return null;
             }
             Path dir = Files.createTempDirectory("ricemath-optim-small");
-            Path target = dir.resolve(file);
-            Files.copy(in, target);
-            target.toFile().deleteOnExit();
+            // deleteOnExit runs in reverse registration order, after library unload.
             dir.toFile().deleteOnExit();
+            Path target = dir.resolve(file);
+            target.toFile().deleteOnExit();
+            Files.copy(in, target);
             return target;
         } catch (IOException e) {
             return null;

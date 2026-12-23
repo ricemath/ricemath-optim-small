@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-optim-small</artifactId>
+  <version>0.1.2</version>
+  <name>RiceMath Optim Small</name>
+  <description>Small dense optimization and nonlinear least squares with bundled native libraries.</description>
+  <url>https://ricemath.com</url>
+  <licenses>
+    <license><name>MIT</name><url>https://opensource.org/license/mit</url><distribution>repo</distribution></license>
+    <license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0</url><distribution>repo</distribution></license>
+  </licenses>
+  <developers>
+    <developer><name>Kevin J. Rice</name><organization>RiceMath</organization><organizationUrl>https://ricemath.com</organizationUrl></developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/ricemath/ricemath-optim-small.git</connection>
+    <developerConnection>scm:git:https://github.com/ricemath/ricemath-optim-small.git</developerConnection>
+    <url>https://github.com/ricemath/ricemath-optim-small</url>
+  </scm>
+  <properties>
+    <maven.compiler.release>22</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
+        <configuration><compilerArgs><arg>-Xlint:all</arg><arg>-Werror</arg></compilerArgs></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-source-plugin</artifactId><version>3.3.1</version>
+        <executions><execution><id>sources</id><goals><goal>jar-no-fork</goal></goals></execution></executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-javadoc-plugin</artifactId><version>3.11.2</version>
+        <configuration><doclint>all</doclint><failOnWarnings>true</failOnWarnings></configuration>
+        <executions><execution><id>javadoc</id><goals><goal>jar</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
