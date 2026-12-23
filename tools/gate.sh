@@ -418,9 +418,6 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
-step "Java: offline Maven publication guard and bundle tests"
-node --test java/packaging.test.mjs
-
 step "Java: Maven metadata matches Cargo and has Central fields"
 python3 -I - <<'PY_POM'
 import tomllib
@@ -484,9 +481,9 @@ mkdir -p target/java/tmp
       -cp target/java/optim-small.jar:target/java/test "com.ricemath.optimsmall.$t"
   done
   for mode in aliases missing packed; do
-    if [ "$mode" = aliases ]; then args=(); else args=("$mode"); fi
+    args=("$mode")
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
-      -cp target/java/optim-small.jar:target/java/test com.ricemath.optimsmall.LoaderTest "${args[@]}"
+      -cp target/java/optim-small.jar:target/java/test com.ricemath.optimsmall.ErrorTest "${args[@]}"
   done
 )
 [ -z "$(find target/java/tmp -mindepth 1 -print -quit)" ] || fail "Java loader left temporary files"

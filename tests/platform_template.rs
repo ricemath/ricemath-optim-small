@@ -138,7 +138,7 @@ fn given_maven_workflow_when_read_then_only_version_tags_publish_after_all_repla
         "CENTRAL_PASSWORD",
         "GPG_PRIVATE_KEY",
         "GPG_PASSPHRASE",
-        "run: python3 java/publish-central.py",
+        "python3 - <<'PY_PUBLISH'",
     ] {
         assert!(publish.contains(required), "{required}");
     }
@@ -152,7 +152,7 @@ fn given_maven_workflow_when_read_then_only_version_tags_publish_after_all_repla
         "matrix: *platforms",
         "needs: jar",
         "name: java-jars",
-        "run: bash java/replay-jar.sh",
+        "Replay from the combined jar without library overrides",
         "mvn --batch-mode --no-transfer-progress -f java/pom.xml verify",
         "java/src/main/resources/native",
     ] {
