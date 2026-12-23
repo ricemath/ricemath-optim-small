@@ -8,17 +8,19 @@ Every function has an f64 form that uses `double` and an f32 form that uses `flo
 
 ## Install
 
-You need the .NET 10 SDK and the native library. Build the native library once:
+Add the package. It holds the native library, so nothing else is needed:
+
+```text
+dotnet add package RiceMath.OptimSmall
+```
+
+The package has the native library for these platforms (in `runtimes/<rid>/native/`): linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64 and win-arm64. Every one of them is built by the workflow `.github/workflows/nuget.yml`; no platform is left out. On another platform, build the library yourself:
 
 ```text
 cargo build --release -p ricemath-optim-small-capi
 ```
 
-Then add the project to your solution, or copy `RiceMath.OptimSmall.dll` next to your program:
-
-```text
-dotnet add reference csharp/src/RiceMath.OptimSmall.csproj
-```
+and set `RICEMATH_OPTIM_SMALL_LIB` to the file. To work from the source, use the project instead: `dotnet add reference csharp/src/RiceMath.OptimSmall.csproj`.
 
 The assembly finds the native library in this order:
 
