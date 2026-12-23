@@ -418,6 +418,9 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "Java: offline Maven publication guard and bundle tests"
+node --test java/packaging.test.mjs
+
 step "Java: Maven metadata matches Cargo and has Central fields"
 python3 -I - <<'PY_POM'
 import tomllib
