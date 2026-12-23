@@ -39,7 +39,7 @@ The job `check` runs the tests and a package check. The job `publish-crate` runs
 
 Values to change in the `env` block of `release.yml`:
 
-- `LIB_CRATE_INDEX_PATH`: the crates.io index path of the crate, for example `ri/ce/ricemath-roots`.
+- `LIB_CRATE_INDEX_PATH`: the crates.io index path of the crate, for example `ri/ce/ricemath-optim-small`.
 - `LIB_TOOLCHAIN`: the pinned Rust toolchain.
 
 Steps the owner does by hand:
