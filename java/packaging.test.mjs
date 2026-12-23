@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as temp:
     version = ET.parse('java/pom.xml').getroot().findtext('{http://maven.apache.org/POM/4.0.0}version')
     with patch.dict(os.environ, {'TAG': 'v' + version, 'GITHUB_OUTPUT': str(output)}), patch.object(urllib.request, 'urlopen', response):
         try:
-            exec(source)
+            exec(source, {})
         except urllib.error.HTTPError:
             assert status == 500
         else:
