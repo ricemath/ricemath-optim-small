@@ -27,7 +27,7 @@
 
   <!-- NativeStage: a folder that holds runtimes/<rid>/native/<library file>. Set by the gate and by nuget.yml. -->
   <ItemGroup Condition="'$(NativeStage)' != ''">
-    <None Include="$(NativeStage)/runtimes/**" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
+    <None Include="$(NativeStage)/runtimes/**" Pack="true" PackagePath="runtimes" />
   </ItemGroup>
 
 </Project>
