@@ -21,3 +21,5 @@ Final gate rerun uses writable Go, generic and npm caches. Implementation is com
 Monitoring the final full gate; no implementation changes or check bypasses during this run.
 Monitoring the final full gate; no implementation changes or check bypasses during this run.
 Monitoring the final full gate; no implementation changes or check bypasses during this run.
+Monitoring the final full gate; no implementation changes or check bypasses during this run.
+Completed: final full tools/gate.sh exited 0 and ended with GATE GREEN with writable build-cache environment overrides. Java jar replay, cleanup, metadata, workflow acceptance and offline publication tests passed; no publishing, tagging or remote writes occurred. Real multi-platform Maven builds run in the added GitHub workflow.
