@@ -1,0 +1,323 @@
+# optimsmall, for C# and .NET
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
+
+optimsmall finds the lowest point of a curve or a function, fits a model to measurements, and helps with the matrices and the slopes that those jobs need. The C# assembly `RiceMath.OptimSmall` calls the same native library as every other language of this project, so the answers agree.
+
+Every function has an f64 form that uses `double` and an f32 form that uses `float`. Methods that take a function use a delegate. Slices are `Span<T>` or `ReadOnlySpan<T>`. A result that has several numbers is a `readonly record struct`.
+
+## Install
+
+You need the .NET 10 SDK and the native library. Build the native library once:
+
+```text
+cargo build --release -p ricemath-optim-small-capi
+```
+
+Then add the project to your solution, or copy `RiceMath.OptimSmall.dll` next to your program:
+
+```text
+dotnet add reference csharp/src/RiceMath.OptimSmall.csproj
+```
+
+The assembly finds the native library in this order:
+
+1. The file named by the environment variable `RICEMATH_OPTIM_SMALL_LIB`.
+2. The library of the package, in `runtimes/<rid>/native/` or next to the assembly.
+3. The system search path.
+
+When none works, the exception names the variable `RICEMATH_OPTIM_SMALL_LIB` and the file name that it expects: `libricemath_optim_small_capi.so` on Linux, `libricemath_optim_small_capi.dylib` on macOS, `ricemath_optim_small_capi.dll` on Windows.
+
+## Example
+
+```csharp
+using RiceMath.OptimSmall;
+
+var options = OptimSmall.OptionsDefault();
+Scalar r = OptimSmall.Golden(x => (x - 2) * (x - 2), 0.0, 5.0, options);
+Console.WriteLine($"x = {r.X:F6}, value = {r.Value:F6}");
+```
+
+Output:
+
+```text
+x = 2.000000, value = 0.000000
+```
+
+The same call in F#:
+
+```fsharp
+open RiceMath.OptimSmall
+
+let options = OptimSmall.OptionsDefault()
+let r = OptimSmall.Golden(Fn1(fun x -> (x - 2.0) * (x - 2.0)), 0.0, 5.0, options)
+printfn "x = %.6f, value = %.6f" r.X r.Value
+```
+
+The same call in Visual Basic:
+
+```vb
+Imports System
+
+Module Example
+    Sub Main()
+        Dim options = RiceMath.OptimSmall.OptimSmall.OptionsDefault()
+        Dim r = RiceMath.OptimSmall.OptimSmall.Golden(Function(x As Double) (x - 2) * (x - 2), 0.0, 5.0, options)
+        Console.WriteLine("x = {0:F6}, value = {1:F6}", r.X, r.Value)
+    End Sub
+End Module
+```
+
+## How to read an error
+
+A call that the library rejects throws `OptimSmallException`. `Kind` is an `ErrorKind`: `InvalidInput`, `NonFiniteValue`, `IterationLimit`, `NotPositiveDefinite`, `NullPointer`, `Panic` or `UnknownError`. A status code of the C library never comes back as a number.
+`Field` and `Reason` say which input is wrong and why. `Expected`, `Found`, `Index`, `ExpectedValue` and `FoundValue` hold a number, or null when the library gives none. `Position` is the place of the argument, counted from 0, or -1.
+
+```csharp
+try
+{
+    OptimSmall.CholeskyFactor(new double[] { 1, 2, 2, 1 }, 2);
+}
+catch (OptimSmallException e)
+{
+    Console.WriteLine(e.Kind);
+}
+```
+
+Output:
+
+```text
+NotPositiveDefinite
+```
+
+An exception that your own function throws does not cross the C call. The library catches it, stops the solve, and throws the same exception again in C# when the call returns.
+
+The C library may run on any thread. There is no shared state, so several threads may call it at the same time.
+
+## Functions
+
+`Version()` gives the version text of the C library. `OptionsDefault()` and `OptionsDefaultF32()` give the default options. Each method below also has an f32 form with the same name that takes `float`, `Span<float>` and the `F32` types (`OptionsF32`, `ScalarF32`, `BracketF32`, `MinimumF32`, `Fn1F32`, `FnNF32`, `FnVecF32`).
+
+These methods also exist, in both forms. They work like the ones below.
+`CholeskyLogdet`, `CholeskyInverse`, `CholeskyRank1Update`, `CovarianceUnscaled`, `StandardErrors`, `Correlation`, `GradientRichardson`, `DerivativeRichardson`, `HessianFd`, `NelderMeadBounded`, `PowellBounded`, `LevenbergMarquardtWeighted` and `LevenbergMarquardtRobust`.
+
+### BracketMin
+
+**In plain words:** Finds an interval that surely holds a valley, when you only know two start points. Use it before `golden` or `brent_min` when you do not know where to search.
+
+```csharp
+Bracket BracketMin(Fn1 f, double a, double b, Options options)
+```
+
+Inputs:
+
+- `f`: the function
+- `a`: the first start point
+- `b`: the second start point
+- `options`: the options
+
+Result: a `Bracket`: the three points `A`, `B`, `C`, their values and the count of evaluations.
+
+### BrentMin
+
+**In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
+
+```csharp
+Scalar BrentMin(Fn1 f, double a, double b, Options options)
+```
+
+Inputs:
+
+- `f`: the function
+- `a`: one end of the interval
+- `b`: the other end of the interval
+- `options`: the options
+
+Result: a `Scalar`: the best input `X`, its `Value`, the last interval `Lo` and `Hi`, the counts, and the `Stop` reason.
+
+### Golden
+
+**In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
+
+```csharp
+Scalar Golden(Fn1 f, double a, double b, Options options)
+```
+
+Inputs:
+
+- `f`: the function
+- `a`: one end of the interval
+- `b`: the other end of the interval
+- `options`: the options
+
+Result: a `Scalar`: the best input `X`, its `Value`, the last interval `Lo` and `Hi`, the counts, and the `Stop` reason.
+
+### Covariance
+
+**In plain words:** Tells you how uncertain your fitted values are. Use it after a fit, to give error bars to the values.
+
+```csharp
+double[] Covariance(ReadOnlySpan<double> jac, int m, int n, double cost)
+```
+
+Inputs:
+
+- `jac`: the Jacobian, m by n, row by row
+- `m`: the number of residuals
+- `n`: the number of parameters
+- `cost`: the cost at the solution
+
+Result: the covariance as an array, n by n, row by row.
+
+### GradientFd
+
+**In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
+
+```csharp
+Evaluated<double> GradientFd(FnN f, Span<double> x)
+```
+
+Inputs:
+
+- `f`: the function
+- `x`: the point; the library may change it and restores it
+
+Result: an `Evaluated<double>`: `Values` and the count of `Evaluations`.
+
+### JacobianFd
+
+**In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.
+
+```csharp
+Evaluated<double> JacobianFd(FnVec f, Span<double> x, ReadOnlySpan<double> r0)
+```
+
+Inputs:
+
+- `f`: the function; it fills m residuals
+- `x`: the point; the library may change it and restores it
+- `r0`: the residuals at x, m entries
+
+Result: an `Evaluated<double>`: `Values` and the count of `Evaluations`.
+
+### CholeskyFactor
+
+**In plain words:** Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
+
+```csharp
+void CholeskyFactor(Span<double> a, int n)
+```
+
+Inputs:
+
+- `a`: the matrix, row by row, n by n; it is changed in place
+- `n`: the size of the matrix
+
+Result: nothing; the span that you pass is changed in place.
+
+### CholeskySolve
+
+**In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
+
+```csharp
+void CholeskySolve(ReadOnlySpan<double> l, int n, Span<double> b)
+```
+
+Inputs:
+
+- `l`: the Cholesky factor, n by n
+- `n`: the size of the matrix
+- `b`: the right side; it is changed in place
+
+Result: nothing; the span that you pass is changed in place.
+
+### LevenbergMarquardt
+
+**In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
+
+```csharp
+Minimum LevenbergMarquardt(FnVec residual, FnVec jacobian, Span<double> x, int m, Options options)
+```
+
+Inputs:
+
+- `residual`: the function that fills the m residuals
+- `jacobian`: the function that fills the m by n Jacobian, row by row
+- `x`: the start point; it holds the best point after the call
+- `m`: the number of residuals
+- `options`: the options
+
+Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
+
+### LevenbergMarquardtFd
+
+**In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
+
+```csharp
+Minimum LevenbergMarquardtFd(FnVec residual, Span<double> x, int m, Options options)
+```
+
+Inputs:
+
+- `residual`: the function that fills the m residuals
+- `x`: the start point; it holds the best point after the call
+- `m`: the number of residuals
+- `options`: the options
+
+Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
+
+### NelderMead
+
+**In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it for rough or noisy rules.
+
+```csharp
+Minimum NelderMead(FnN f, Span<double> x, Options options)
+```
+
+Inputs:
+
+- `f`: the function
+- `x`: the start point; it holds the best point after the call
+- `options`: the options
+
+Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
+
+### Powell
+
+**In plain words:** Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. Use it when the rule is smooth.
+
+```csharp
+Minimum Powell(FnN f, Span<double> x, Options options)
+```
+
+Inputs:
+
+- `f`: the function
+- `x`: the start point; it holds the best point after the call
+- `options`: the options
+
+Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
+
+Not in this language: lm_work_len nelder_mead_work_len powell_work_len
+
+These C functions have no C# method, for these reasons:
+
+- `rm_optimsmall_error_kind`: C# gives the error kind as `ErrorKind`, so a status code never comes back as a number.
+- `rm_optimsmall_error_kind_name`: the name of the `ErrorKind` is the name text.
+- `rm_optimsmall_nelder_mead_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_powell_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_lm_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_lm_robust_work_len`: C# makes the work space by itself.
+
+## Release notes
+
+Version 0.1: the first C# package. It has every function of the library in the f64 and the f32 form.
+
+More: [the C# directory on GitHub](https://github.com/ricemath/ricemath-optim-small/tree/main/csharp)
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
