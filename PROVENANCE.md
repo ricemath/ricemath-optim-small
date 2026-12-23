@@ -57,3 +57,15 @@ The specs in `spec/` record each method citation with `read: none` and `locator:
 Bracketing, finite-difference step rules and linearized covariance cite textbook mathematics without an identified source text (`read: none`, `locator: missing`).
 Oracle software: mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (BSD-3-Clause). It was called for reference values only; its source was not read. The specs record the numpy and scipy entries as `read: none`, with route-use notes as locators.
 See `NOTICE` for the complete record.
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |
+
+## Platform workflow template
+
+The owner supplied these workflow sources and authorized their use for this task.
+The saved copies preserve the pinned source files.
+
+| Source | Version | Licence | May read | Use |
+|---|---|---|---|---|
+| ricemath/ricemath-roots `.github/workflows/release-ci.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/release-ci.yml`; adapted for this library |
+| ricemath/ricemath-roots `.github/workflows/wheels.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/wheels.yml`; adapted for this library |
+| ricemath/ricemath-roots `.github/workflows/c-release.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/c-release.yml`; adapted for this library |
