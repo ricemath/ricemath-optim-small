@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
-  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'fpm', 'g++', 'gcc', 'gfortran',
+  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'dotnet', 'fpm', 'g++', 'gcc', 'gfortran',
   'gnat', 'gnatcheck', 'gnatformat', 'gnatprove', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'java', 'javac', 'javadoc', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
@@ -327,7 +327,7 @@ for (const [tool, marker] of Object.entries(installed)) {
     assert.ok(setup.includes(marker), `the setup does not install the tool ${tool} (${marker})`);
   });
 }
-const image = new Set(['c++', 'cargo', 'cc', 'g++', 'gcc', 'go', 'node', 'perl', 'podchecker', 'prove', 'python3', 'rustup']);
+const image = new Set(['c++', 'cargo', 'cc', 'dotnet', 'g++', 'gcc', 'go', 'node', 'perl', 'podchecker', 'prove', 'python3', 'rustup']);
 test('Given every tool of the gate, when the setup is read, then each is installed or in the runner image', () => {
   const missing = tools.filter((tool) => !(tool in installed) && !image.has(tool));
   assert.deepEqual(missing, [], `the setup does not install: ${missing.join(', ')}`);
