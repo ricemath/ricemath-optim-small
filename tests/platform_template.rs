@@ -92,7 +92,12 @@ fn given_wheel_build_when_replayed_then_use_local_tests_and_package_env() {
     ] {
         assert!(wheels.contains(required), "{required}");
     }
-    for pilot in ["catalog", "pyrmathroots", "wheel_replay.py", "python/pyrmathoptimsmall/"] {
+    for pilot in [
+        "catalog",
+        "pyrmathroots",
+        "wheel_replay.py",
+        "python/pyrmathoptimsmall/",
+    ] {
         assert!(!wheels.contains(pilot), "{pilot}");
     }
     // Check that the replay's core entry point still passes the shared routes.
