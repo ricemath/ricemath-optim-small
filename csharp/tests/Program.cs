@@ -170,8 +170,8 @@ public static class Program
         Check(e2.Position >= 0, "position " + e2.Position);
         var e3 = Assert.Throws<OptimSmallException>(() => OptimSmall.CholeskyFactor(Array.Empty<double>(), 2));
         Check(e3.Kind == ErrorKind.InvalidInput, "empty slice kind " + e3.Kind);
-        var e4 = Assert.Throws<OptimSmallException>(() => OptimSmall.Golden(x => x * x, 5.0, 0.0, OptimSmall.OptionsDefault()));
-        Check(e4.Kind == ErrorKind.InvalidInput, "bad interval kind " + e4.Kind);
+        var e4 = Assert.Throws<OptimSmallException>(() => OptimSmall.Golden(x => x * x, double.NaN, 1.0, OptimSmall.OptionsDefault()));
+        Check(e4.Kind == ErrorKind.InvalidInput, "bad bound kind " + e4.Kind);
         Check(OptimSmall.Version().Length > 0, "version");
     }
 
@@ -259,7 +259,7 @@ public static class Program
 
 internal static class Assert
 {
-    public static T Throws<T>(Action action)
+    public static T Throws<T>(Action action, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
         where T : Exception
     {
         try
@@ -271,6 +271,6 @@ internal static class Assert
             return e;
         }
 
-        throw new InvalidOperationException("no exception of type " + typeof(T).Name);
+        throw new InvalidOperationException("no exception of type " + typeof(T).Name + " at line " + line);
     }
 }
