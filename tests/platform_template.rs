@@ -159,3 +159,13 @@ fn given_maven_workflow_when_read_then_only_version_tags_publish_after_all_repla
         assert!(workflow.contains(required), "{required}");
     }
 }
+
+#[test]
+fn given_nuget_workflow_when_read_then_only_a_version_tag_publishes_from_environment_nuget() {
+    let text = read(".github/workflows/nuget.yml");
+    let publish = text.split_once("\n  publish:\n").expect("publish job").1;
+    assert!(publish.contains("startsWith(github.ref, 'refs/tags/v')"));
+    assert!(publish.contains("environment: nuget"));
+    assert_eq!(text.matches("dotnet nuget push").count(), 1);
+    assert!(!text.contains("uses: ricemath/"));
+}
