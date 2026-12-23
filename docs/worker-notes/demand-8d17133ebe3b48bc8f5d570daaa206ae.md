@@ -3,3 +3,4 @@ Inspect the existing loader, Java replay, release matrix and gate to preserve pr
 Add focused Java checks for jar loading and unavailable platform diagnostics, then run the offline gate.
 Keep changes within Java packaging, its workflow, gate and this required progress record; do not publish.
 Confirmed no pom or Maven workflow exists; the new loader test fails to compile because platform normalization is absent. Next implement normalization, scoped library lifetime and packaged replay.
+Platform alias and missing-platform tests now pass with javac warnings treated as errors. Added Maven metadata and gate jar-only checks; assembling a five-runner workflow that replays the same jar before gated publication.

@@ -1,0 +1,185 @@
+name: Maven Central
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix: &platforms
+        include:
+          - target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            os: ubuntu-24.04
+            shared: so
+            static: a
+          - target: aarch64-unknown-linux-gnu
+            platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            shared: so
+            static: a
+          - target: x86_64-apple-darwin
+            platform: macos-x86_64
+            os: macos-15-intel
+            shared: dylib
+            static: a
+          - target: aarch64-apple-darwin
+            platform: macos-aarch64
+            os: macos-15
+            shared: dylib
+            static: a
+          - target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            os: windows-2025
+            shared: dll
+            static: lib
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch then build the C library
+        run: |
+          cargo fetch --locked --target '${{ matrix.target }}'
+          cargo build --offline --locked --release --target '${{ matrix.target }}' -p ricemath-optim-small-capi
+          prefix=lib
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=''; fi
+          folder='java/src/main/resources/native/${{ matrix.platform }}'
+          mkdir -p "$folder"
+          cp "target/${{ matrix.target }}/release/${prefix}ricemath_optim_small_capi.${{ matrix.shared }}" "$folder/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-native-${{ matrix.target }}
+          path: java/src/main/resources/native/
+          if-no-files-found: error
+
+  jar:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: java-native-*
+          merge-multiple: true
+          path: java/src/main/resources/native
+      - name: Select a preinstalled JDK 22 or newer
+        shell: bash
+        run: source java/ci-jdk.sh
+      - name: Validate metadata, assemble all native platforms, sources and javadoc
+        run: |
+          python3 - <<'PY_META'
+          import tomllib
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = ET.parse('java/pom.xml').getroot()
+          version = p.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          assert version == tomllib.loads(Path('Cargo.toml').read_text())['package']['version']
+          files = list(Path('java/src/main/resources/native').glob('*/*'))
+          assert len(files) == 5, files
+          PY_META
+          mvn --batch-mode --no-transfer-progress -f java/pom.xml verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-jars
+          path: java/target/*.jar
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix: *platforms
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-jars
+          path: java/target
+      - name: Select a preinstalled JDK 22 or newer
+        run: source java/ci-jdk.sh
+      - name: Replay from the combined jar without library overrides
+        run: bash java/replay-jar.sh
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-jars
+          path: java/target
+      - name: Check the tag and skip versions already on Maven Central
+        id: central
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY_CHECK'
+          import os
+          import urllib.error
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          p = ET.parse('java/pom.xml').getroot()
+          version = p.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          if os.environ['TAG'] != 'v' + version:
+              raise SystemExit('Tag does not match java/pom.xml version')
+          url = f'https://repo.maven.apache.org/maven2/com/ricemath/ricemath-optim-small/{version}/ricemath-optim-small-{version}.pom'
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  response.read()
+              exists = True
+              print('Version already on Maven Central; nothing to publish')
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              exists = False
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('exists=' + str(exists).lower() + '\n')
+          PY_CHECK
+      - name: Check publishing secrets
+        if: steps.central.outputs.exists == 'false'
+        env: &publish-secrets
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD GPG_PRIVATE_KEY GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Maven Central publish requires secret $name in environment maven-central"
+              exit 1
+            fi
+          done
+      - name: Sign and publish the tested jars to Maven Central
+        if: steps.central.outputs.exists == 'false'
+        env: *publish-secrets
+        run: python3 java/publish-central.py
