@@ -23,7 +23,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck dotnet fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -489,6 +489,13 @@ mkdir -p target/java/tmp
 [ -z "$(find target/java/tmp -mindepth 1 -print -quit)" ] || fail "Java loader left temporary files"
 step "Java: javadoc with doclint, no warning"
 javadoc -Xdoclint:all -Werror -quiet -d target/java/doc $(find java/src/main/java -name '*.java' | sort)
+
+step "C#: build with a restore that uses no package source (csharp/)"
+dotnet build csharp/tests/Tests.csproj --configfile csharp/nuget.config -warnaserror --nologo -v q
+step "C#: dotnet format finds no change"
+dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
+step "C#: tests (console program, non-zero exit on a failure)"
+RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" dotnet target/csharp/Tests/bin/Debug/net10.0/Tests.dll
 
 step "C library: every example of the user page docs/c-api.md, output as in the page"
 sh capi/tests/check_page.sh docs/c-api.md target/release/libricemath_optim_small_capi.a target/capi/page
