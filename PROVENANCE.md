@@ -61,11 +61,11 @@ See `NOTICE` for the complete record.
 
 ## Platform workflow template
 
-The owner supplied these workflow sources for this task. The repository uses the same
-MIT OR Apache-2.0 licence. The saved copies preserve the pinned source files.
+The owner supplied these workflow sources and authorized their use for this task.
+The saved copies preserve the pinned source files.
 
 | Source | Version | Licence | May read | Use |
 |---|---|---|---|---|
-| ricemath/ricemath-roots `.github/workflows/release-ci.yml` | `15fc77b485c44db343662499f8178473234f911f` | MIT OR Apache-2.0 (owner-supplied project template) | workflow | saved in `docs/sources/ci-template/release-ci.yml`; adapted for this library |
-| ricemath/ricemath-roots `.github/workflows/wheels.yml` | `15fc77b485c44db343662499f8178473234f911f` | MIT OR Apache-2.0 (owner-supplied project template) | workflow | saved in `docs/sources/ci-template/wheels.yml`; adapted for this library |
-| ricemath/ricemath-roots `.github/workflows/c-release.yml` | `15fc77b485c44db343662499f8178473234f911f` | MIT OR Apache-2.0 (owner-supplied project template) | workflow | saved in `docs/sources/ci-template/c-release.yml`; adapted for this library |
+| ricemath/ricemath-roots `.github/workflows/release-ci.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/release-ci.yml`; adapted for this library |
+| ricemath/ricemath-roots `.github/workflows/wheels.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/wheels.yml`; adapted for this library |
+| ricemath/ricemath-roots `.github/workflows/c-release.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/c-release.yml`; adapted for this library |
