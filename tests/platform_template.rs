@@ -121,7 +121,10 @@ fn given_maven_workflow_when_read_then_only_version_tags_publish_after_all_repla
     let workflow = read(".github/workflows/maven.yml");
     assert!(workflow.contains("tags: ['v*']"));
     assert!(workflow.contains("  workflow_dispatch:"));
-    let publish = workflow.split_once("\n  publish:\n").expect("publish job").1;
+    let publish = workflow
+        .split_once("\n  publish:\n")
+        .expect("publish job")
+        .1;
     for required in [
         "needs: replay",
         "if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')",
