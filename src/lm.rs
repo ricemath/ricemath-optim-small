@@ -59,6 +59,8 @@ use crate::error::invalid;
 use crate::linalg::{cholesky_factor, cholesky_solve};
 use crate::{Error, Float, Minimum, Options, Stop};
 
+/// Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` slice.
+///
 /// Workspace length `m n + 2 m + 2 n n + 3 n` for residuals `m` and parameters `n`; saturates on overflow.
 ///
 /// # Usage
@@ -73,6 +75,10 @@ use crate::{Error, Float, Minimum, Options, Stop};
 /// assert_eq!(ricemath_optim_small::lm::lm_work_len(8, 2), 46);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`levenberg_marquardt`](fn@crate::levenberg_marquardt) or [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd), with `m` residuals and `n` model values.
+///
 /// # See also
 ///
 /// [`levenberg_marquardt`], [`levenberg_marquardt_fd`] and [`levenberg_marquardt_weighted`].
@@ -84,6 +90,8 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
         .saturating_add(n.saturating_mul(3))
 }
 
+/// Fits a model to measurements, when you can give the slopes (the Jacobian) of the model. Use it to find the model values that match your data best.
+///
 /// Minimizes half the squared residual norm with a row-major Jacobian and gain-ratio Cholesky steps.
 /// Checks finite, nonempty `x`, `m >= x.len()`, options, then workspace length.
 /// Callbacks fill all entries. Leaves the best point in `x`.
@@ -116,6 +124,10 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// assert!((x[0] - 2.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd) when you cannot write the Jacobian. Size `work` with [`lm_work_len`](fn@crate::lm_work_len). After the fit, call [`covariance`](fn@crate::covariance) to get error bars. Each step uses [`cholesky_factor`](fn@crate::cholesky_factor) and [`cholesky_solve`](fn@crate::cholesky_solve). The method is the [Levenberg-Marquardt algorithm](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm) for [non-linear least squares](https://en.wikipedia.org/wiki/Non-linear_least_squares).
 ///
 /// # See also
 ///
@@ -210,6 +222,8 @@ where
     levenberg_marquardt(scaled_residual, scaled_jacobian, x, m, options, work)
 }
 
+/// Fits a model to measurements, when you cannot give the slopes of the model. The function finds them by finite differences. Use it when slopes are hard to write.
+///
 /// Minimizes half the squared residual norm with forward differences and gain-ratio Cholesky steps.
 /// Input checks and callbacks follow [`levenberg_marquardt`]; `x` retains the best point.
 /// Each Jacobian uses `x.len()` counted residual calls through [`jacobian_fd`].
@@ -243,6 +257,10 @@ where
 /// assert!((x[0] - 2.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use [`levenberg_marquardt`](fn@crate::levenberg_marquardt) when you can write the Jacobian. Size `work` with [`lm_work_len`](fn@crate::lm_work_len). The slopes come from [`jacobian_fd`](fn@crate::jacobian_fd). For [`covariance`](fn@crate::covariance), find the Jacobian at the fitted values with [`jacobian_fd`](fn@crate::jacobian_fd). The method is the [Levenberg-Marquardt algorithm](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm).
 ///
 /// # See also
 ///

@@ -36,6 +36,8 @@ use crate::error::invalid;
 use crate::linalg::{cholesky_factor, cholesky_solve};
 use crate::{Error, Float};
 
+/// Tells you how uncertain your fitted values are. Use it after a fit, to give error bars to the values.
+///
 /// Computes `s^2 (J^T J)^-1`, where `s^2 = 2 cost / (m - n)`.
 ///
 /// Supply a row-major `m` by `n` Jacobian at the solution and the cost (half
@@ -78,6 +80,10 @@ use crate::{Error, Float};
 /// assert!((cov[0] - 1.0 / 3.0).abs() < 1e-15);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// Call it after [`levenberg_marquardt`](fn@crate::levenberg_marquardt) or [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd). Get the Jacobian at the fitted values from your own formulas or from [`jacobian_fd`](fn@crate::jacobian_fd). It uses [`cholesky_factor`](fn@crate::cholesky_factor) and [`cholesky_solve`](fn@crate::cholesky_solve). The result is a [covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix).
 ///
 /// # See also
 ///

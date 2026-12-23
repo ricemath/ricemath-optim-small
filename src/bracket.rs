@@ -34,6 +34,8 @@ use crate::outcome::{Bracket, value};
 /// The golden-ratio growth factor `(1 + sqrt(5)) / 2` as an `f64` literal.
 const PHI: f64 = 1.618_033_988_749_895;
 
+/// Finds an interval that holds a valley, when you only know two start points. Use it before a one-input minimizer when you do not know where to search.
+///
 /// Finds three points that bracket a minimum of `f` by downhill golden-ratio growth.
 ///
 /// `a` and `b` are start points, not an interval. Inputs are checked in this order: `a`
@@ -74,6 +76,10 @@ const PHI: f64 = 1.618_033_988_749_895;
 /// let hi = found.a.max(found.c);
 /// assert!(lo < 2.0 && 2.0 < hi);
 /// ```
+///
+/// # How it fits
+///
+/// Call it before [`golden`](fn@crate::golden) or [`brent_min`](fn@crate::brent_min) and give them the outer points `a` and `c` as limits. [`powell`](fn@crate::powell) calls it for each line search. The growth steps use the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio).
 ///
 /// # See also
 ///

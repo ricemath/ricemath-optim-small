@@ -193,6 +193,8 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
     Ok((d2 + (d2 - d1) / T::from_f64(3.0), evaluations))
 }
 
+/// Finds the slopes of a function with several inputs, at one point. Use it to check slopes that you wrote, or to feed a method that needs slopes.
+///
 /// Computes a central-difference gradient with step `cbrt(EPSILON) * abs(x[j])`,
 /// using `cbrt(EPSILON)` when the step is zero. Returns `2 * x.len()` evaluations.
 /// The original bits of `x` are restored before returning, including on errors.
@@ -224,6 +226,10 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 /// assert!((g[0] - 4.0).abs() < 1e-9);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use [`jacobian_fd`](fn@crate::jacobian_fd) for a function that gives a list of residuals. To fit residuals, call [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd), which finds slopes by itself. The method is a central [finite difference](https://en.wikipedia.org/wiki/Finite_difference).
 ///
 /// # See also
 ///
@@ -262,6 +268,8 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
     Ok(evaluations)
 }
 
+/// Finds the table of slopes (the Jacobian) of a function that gives several results, at one point. Use it to get slopes for a fit when you cannot write them.
+///
 /// Computes a row-major forward-difference Jacobian using the supplied residuals `r0`.
 /// The step is `sqrt(EPSILON) * abs(x[j])` (or `sqrt(EPSILON)` at zero), adjusted
 /// to the actual floating-point increment. Returns `x.len()` evaluations.
@@ -298,6 +306,10 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// assert!((jac[0] - 3.0).abs() < 1e-6);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd) calls it in each iteration. Call it yourself to get the Jacobian at the fitted values for [`covariance`](fn@crate::covariance). Use [`gradient_fd`](fn@crate::gradient_fd) for a function that gives one number. The method is a forward [finite difference](https://en.wikipedia.org/wiki/Finite_difference).
 ///
 /// # See also
 ///

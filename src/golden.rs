@@ -37,6 +37,8 @@ use crate::outcome::{Scalar, Stop, value};
 /// The golden-section ratio `(3 - sqrt 5) / 2` as an `f64` literal.
 const GOLDEN: f64 = 0.381_966_011_250_105_1;
 
+/// Finds the lowest point of a curve with one valley, between two known limits. Use it when you want a safe search that does not need smooth curves.
+///
 /// Finds a minimum of `f` on the interval between `a` and `b` (either order) by
 /// golden-section search.
 ///
@@ -71,6 +73,10 @@ const GOLDEN: f64 = 0.381_966_011_250_105_1;
 /// let m = golden(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()).unwrap();
 /// assert!((m.x - 2.0).abs() < 1e-7);
 /// ```
+///
+/// # How it fits
+///
+/// Call [`bracket_min`](fn@crate::bracket_min) first when you only have two guesses. Use [`brent_min`](fn@crate::brent_min) instead for a smooth curve and fewer calls. The method is [golden-section search](https://en.wikipedia.org/wiki/Golden-section_search).
 ///
 /// # See also
 ///

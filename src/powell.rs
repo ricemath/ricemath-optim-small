@@ -51,6 +51,8 @@ use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Minimum, Stop, value};
 
+/// Tells you how many spare numbers `powell` needs. Call it before you make the `work` slice.
+///
 /// Work length of [`powell`] for `n` variables: `n n + 3 n` values.
 ///
 /// # Usage
@@ -65,6 +67,10 @@ use crate::outcome::{Minimum, Stop, value};
 /// assert_eq!(powell_work_len(2), 10);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`powell`](fn@crate::powell), with `n` equal to the length of `x`. [`nelder_mead_work_len`](fn@crate::nelder_mead_work_len) does the same for [`nelder_mead`](fn@crate::nelder_mead).
+///
 /// # See also
 ///
 /// [`powell`] uses this workspace for directions and line searches.
@@ -73,6 +79,8 @@ pub const fn powell_work_len(n: usize) -> usize {
     n * n + 3 * n
 }
 
+/// Finds the inputs that give the lowest value of a function with a few inputs, without slopes. Use it when the function is smooth.
+///
 /// Minimizes `f` from the point in `x` by Powell's direction-set method.
 ///
 /// Each iteration runs a line search (`bracket_min`, then `brent_min`) along each direction,
@@ -115,6 +123,10 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// powell(f, &mut x, &Options::default(), &mut work).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-6 && (x[1] - 3.0).abs() < 1e-6);
 /// ```
+///
+/// # How it fits
+///
+/// Size `work` with [`powell_work_len`](fn@crate::powell_work_len). Use [`nelder_mead`](fn@crate::nelder_mead) instead for a rough function. Each line search calls [`bracket_min`](fn@crate::bracket_min) and [`brent_min`](fn@crate::brent_min). The method is [Powell's method](https://en.wikipedia.org/wiki/Powell%27s_method).
 ///
 /// # See also
 ///

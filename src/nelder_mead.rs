@@ -51,6 +51,8 @@ use crate::float::Float;
 use crate::options::Options;
 use crate::outcome::{Minimum, Stop, value};
 
+/// Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` slice.
+///
 /// Work length for `n` variables: vertices, values, centroid and two trial points.
 ///
 /// `n` is the length of the point passed to [`nelder_mead`].
@@ -70,6 +72,10 @@ use crate::outcome::{Minimum, Stop, value};
 /// assert_eq!(nelder_mead_work_len(2), 15);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before [`nelder_mead`](fn@crate::nelder_mead), with `n` equal to the length of `x`. [`powell_work_len`](fn@crate::powell_work_len) and [`lm_work_len`](fn@crate::lm_work_len) do the same for the other methods.
+///
 /// # See also
 ///
 /// [`nelder_mead`] and [`nelder_mead_bounded`] use the same workspace layout.
@@ -78,6 +84,8 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
     (n + 1) * n + (n + 1) + 3 * n
 }
 
+/// Finds the inputs that give the lowest value of a function with a few inputs, without slopes. Use it for rough or noisy functions.
+///
 /// Minimize by reflection, expansion, contraction and shrink of a simplex.
 ///
 /// Checks a nonempty finite `x`, valid options, then sufficient work memory.
@@ -117,6 +125,10 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// assert!(m.value < 1e-12);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// Size `work` with [`nelder_mead_work_len`](fn@crate::nelder_mead_work_len). Use [`powell`](fn@crate::powell) instead for a smooth function. For a fit to measurements, use [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd). The method is the [Nelder-Mead method](https://en.wikipedia.org/wiki/Nelder%E2%80%93Mead_method).
 ///
 /// # See also
 ///
