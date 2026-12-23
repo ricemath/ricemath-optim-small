@@ -17,3 +17,4 @@ Final-layout loader tests and workflow acceptance tests pass. Auditing the new-f
 The final diff has exactly three new files and fewer than 800 added lines. Executed the replay shell block directly from maven.yml against the host jar; all Java checks pass. The gate is through Ada proofs and continuing toward Java and remaining bindings.
 Final workflow replay passed coverage (59 functions), fixture replay (84 rows), error and thread tests, platform aliases, missing-platform diagnostics and private extraction. Awaiting the complete gate result.
 The full gate passed Java metadata, jar replay and cleanup, then hit npm's read-only home cache in an existing WebAssembly page test. Restarting the final unchanged code with npm's cache also redirected under target/.
+Final gate rerun uses writable Go, generic and npm caches. Implementation is complete; waiting for all existing project checks to finish without bypassing any step.
