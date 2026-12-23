@@ -13,3 +13,5 @@ Ran the exact CI replay-jar.sh locally against the host jar: all binding tests, 
 All local focused Java and publishing checks are green. Reviewing the final workflow guards and waiting for the complete offline gate; publication and real multi-platform runs are reserved for GitHub runners.
 The writable-cache gate passed Go staticcheck and golangci-lint (zero issues) and is continuing through the binding suites. No further implementation changes are pending.
 Consolidated the implementation to exactly three new files (pom, workflow, required notes): publishing/replay/JDK helpers are inline in the workflow, loader checks extend ErrorTest, and publication checks extend the existing workflow Node tests. Revalidating the equivalent final layout.
+Final-layout loader tests and workflow acceptance tests pass. Auditing the new-file count and line budget before the final full-gate rerun.
+The final diff has exactly three new files and fewer than 800 added lines. Executed the replay shell block directly from maven.yml against the host jar; all Java checks pass. The gate is through Ada proofs and continuing toward Java and remaining bindings.
