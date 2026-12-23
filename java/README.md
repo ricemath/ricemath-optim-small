@@ -10,8 +10,30 @@ You give it a rule that calculates a number. It tries many inputs and tells you 
 
 ## Install
 
-You need Java 22 or newer. The C library `libricemath_optim_small_capi` must be on your machine.
-Build it from a checkout with `cargo build --release -p ricemath-optim-small-capi`. Then compile your program with the sources in `java/src/main/java`.
+You need Java 22 or newer. Add this dependency; its jar includes the C library.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-optim-small</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-optim-small:0.1.2'
+```
+
+Bundled platforms: Linux x86_64 and aarch64, macOS x86_64 and aarch64,
+and Windows x86_64. Resources use `native/<os>-<arch>/<library-file>`.
+The loader extracts into a private process temporary folder, unloads the library
+at shutdown and deletes the file and folder. Other platforms need a compatible
+C library supplied with the property below; errors name the platform and property.
+To build that library from a checkout, run `cargo build --release -p ricemath-optim-small-capi`.
 
 The package finds the C library in this order:
 

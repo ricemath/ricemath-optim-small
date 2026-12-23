@@ -1,0 +1,317 @@
+name: Maven Central
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix: &platforms
+        include:
+          - target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            os: ubuntu-24.04
+            shared: so
+            static: a
+          - target: aarch64-unknown-linux-gnu
+            platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            shared: so
+            static: a
+          - target: x86_64-apple-darwin
+            platform: macos-x86_64
+            os: macos-15-intel
+            shared: dylib
+            static: a
+          - target: aarch64-apple-darwin
+            platform: macos-aarch64
+            os: macos-15
+            shared: dylib
+            static: a
+          - target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            os: windows-2025
+            shared: dll
+            static: lib
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch then build the C library
+        run: |
+          cargo fetch --locked --target '${{ matrix.target }}'
+          cargo build --offline --locked --release --target '${{ matrix.target }}' -p ricemath-optim-small-capi
+          prefix=lib
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=''; fi
+          folder='java/src/main/resources/native/${{ matrix.platform }}'
+          mkdir -p "$folder"
+          cp "target/${{ matrix.target }}/release/${prefix}ricemath_optim_small_capi.${{ matrix.shared }}" "$folder/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-native-${{ matrix.target }}
+          path: java/src/main/resources/native/
+          if-no-files-found: error
+
+  jar:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: java-native-*
+          merge-multiple: true
+          path: java/src/main/resources/native
+      - name: Select a preinstalled JDK 22 or newer
+        shell: bash
+        run: |
+          selected=''
+          for major in 25 24 23 22; do
+            name="JAVA_HOME_${major}_${RUNNER_ARCH}"
+            if [[ -n "${!name:-}" ]]; then selected="${!name}"; break; fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo '::error::The runner must provide a preinstalled JDK 22 or newer' >&2
+            exit 1
+          fi
+          export JAVA_HOME="$selected"
+          java_bin="$JAVA_HOME/bin"
+          if [[ "$RUNNER_OS" == Windows ]]; then java_bin="$(cygpath -u "$JAVA_HOME")/bin"; fi
+          export PATH="$java_bin:$PATH"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          javac -version
+      - name: Validate metadata, assemble all native platforms, sources and javadoc
+        run: |
+          python3 - <<'PY_META'
+          import tomllib
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = ET.parse('java/pom.xml').getroot()
+          version = p.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          assert version == tomllib.loads(Path('Cargo.toml').read_text())['package']['version']
+          files = list(Path('java/src/main/resources/native').glob('*/*'))
+          assert len(files) == 5, files
+          PY_META
+          mvn --batch-mode --no-transfer-progress -f java/pom.xml verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-jars
+          path: java/target/*.jar
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix: *platforms
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-jars
+          path: java/target
+      - name: Select a preinstalled JDK 22 or newer
+        run: |
+          selected=''
+          for major in 25 24 23 22; do
+            name="JAVA_HOME_${major}_${RUNNER_ARCH}"
+            if [[ -n "${!name:-}" ]]; then selected="${!name}"; break; fi
+          done
+          if [[ -z "$selected" ]]; then
+            echo '::error::The runner must provide a preinstalled JDK 22 or newer' >&2
+            exit 1
+          fi
+          export JAVA_HOME="$selected"
+          java_bin="$JAVA_HOME/bin"
+          if [[ "$RUNNER_OS" == Windows ]]; then java_bin="$(cygpath -u "$JAVA_HOME")/bin"; fi
+          export PATH="$java_bin:$PATH"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          javac -version
+      - name: Replay from the combined jar without library overrides
+        run: |
+          unset RICEMATH_OPTIM_SMALL_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
+          version=$(sed -n 's/^  <version>\([^<]*\)<\/version>/\1/p' java/pom.xml)
+          archive="java/target/ricemath-optim-small-$version.jar"
+          mkdir -p java/target/test-classes java/target/loader-tmp
+          sep=:
+          if [[ "${RUNNER_OS:-}" == Windows ]]; then sep=';'; fi
+          javac --release 22 -Xlint:all -Werror -cp "$archive" -d java/target/test-classes $(find java/src/test/java -name '*.java' | sort)
+          for t in CoverageTest ReplayTest ErrorTest ThreadsTest; do
+            java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/java/target/loader-tmp" \
+              -cp "$archive${sep}java/target/test-classes" "com.ricemath.optimsmall.$t"
+          done
+          for mode in aliases missing packed; do
+            args=("$mode")
+            java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/java/target/loader-tmp" \
+              -cp "$archive${sep}java/target/test-classes" com.ricemath.optimsmall.ErrorTest "${args[@]}"
+          done
+          if [[ -n "$(find java/target/loader-tmp -mindepth 1 -print -quit)" ]]; then
+            echo 'Java loader left temporary files' >&2
+            exit 1
+          fi
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-jars
+          path: java/target
+      - name: Check the tag and skip versions already on Maven Central
+        id: central
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY_CHECK'
+          import os
+          import urllib.error
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          p = ET.parse('java/pom.xml').getroot()
+          version = p.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          if os.environ['TAG'] != 'v' + version:
+              raise SystemExit('Tag does not match java/pom.xml version')
+          url = f'https://repo.maven.apache.org/maven2/com/ricemath/ricemath-optim-small/{version}/ricemath-optim-small-{version}.pom'
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  response.read()
+              exists = True
+              print('Version already on Maven Central; nothing to publish')
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              exists = False
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('exists=' + str(exists).lower() + '\n')
+          PY_CHECK
+      - name: Check publishing secrets
+        if: steps.central.outputs.exists == 'false'
+        env: &publish-secrets
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD GPG_PRIVATE_KEY GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Maven Central publish requires secret $name in environment maven-central"
+              exit 1
+            fi
+          done
+      - name: Sign and publish the tested jars to Maven Central
+        if: steps.central.outputs.exists == 'false'
+        env: *publish-secrets
+        run: |
+          python3 - <<'PY_PUBLISH'
+          """Sign tested Maven artifacts and upload a bundle through the Central Publisher API."""
+          
+          import base64
+          import hashlib
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import tempfile
+          import urllib.error
+          import urllib.request
+          import uuid
+          import xml.etree.ElementTree as ET
+          import zipfile
+          
+          
+          def publish():
+              """Build a signed bundle from the replayed jars and publish it once."""
+              names = ("CENTRAL_USERNAME", "CENTRAL_PASSWORD", "GPG_PRIVATE_KEY", "GPG_PASSPHRASE")
+              for name in names:
+                  if not os.environ.get(name):
+                      raise SystemExit(f"Maven Central publish requires secret {name}")
+              root = ET.parse("java/pom.xml").getroot()
+              version = root.findtext("{http://maven.apache.org/POM/4.0.0}version")
+              stem = f"ricemath-optim-small-{version}"
+              with tempfile.TemporaryDirectory(prefix="maven-central-") as temporary:
+                  work = Path(temporary)
+                  keyring = work / "gnupg"
+                  keyring.mkdir(mode=0o700)
+                  gpg = ["gpg", "--homedir", str(keyring), "--batch", "--yes"]
+                  subprocess.run(
+                      [*gpg, "--import"], input=os.environ["GPG_PRIVATE_KEY"].encode(), check=True,
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                  )
+                  folder = work / "bundle/com/ricemath/ricemath-optim-small" / version
+                  folder.mkdir(parents=True)
+                  shutil.copyfile("java/pom.xml", folder / f"{stem}.pom")
+                  for suffix in (".jar", "-sources.jar", "-javadoc.jar"):
+                      shutil.copyfile(Path("java/target") / f"{stem}{suffix}", folder / f"{stem}{suffix}")
+                  for artifact in sorted(folder.iterdir()):
+                      subprocess.run(
+                          [*gpg, "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+                           "--armor", "--detach-sign", str(artifact)],
+                          input=(os.environ["GPG_PASSPHRASE"] + "\n").encode(), check=True,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                      )
+                  for artifact in sorted(folder.iterdir()):
+                      for algorithm in ("md5", "sha1", "sha256", "sha512"):
+                          digest = hashlib.new(algorithm, artifact.read_bytes(), usedforsecurity=False).hexdigest()
+                          artifact.with_name(artifact.name + "." + algorithm).write_text(digest, encoding="ascii")
+                  archive = work / "bundle.zip"
+                  with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+                      for artifact in sorted(folder.iterdir()):
+                          bundle.write(artifact, artifact.relative_to(work / "bundle"))
+                  boundary = uuid.uuid4().hex
+                  body = (
+                      f'--{boundary}\r\nContent-Disposition: form-data; name="bundle"; '
+                      'filename="bundle.zip"\r\nContent-Type: application/zip\r\n\r\n'
+                  ).encode() + archive.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+                  credentials = os.environ["CENTRAL_USERNAME"] + ":" + os.environ["CENTRAL_PASSWORD"]
+                  token = base64.b64encode(credentials.encode()).decode()
+                  request = urllib.request.Request(
+                      "https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC",
+                      data=body,
+                      headers={"Authorization": "Bearer " + token,
+                               "Content-Type": "multipart/form-data; boundary=" + boundary},
+                      method="POST",
+                  )
+                  try:
+                      with urllib.request.urlopen(request, timeout=120) as response:
+                          deployment = response.read().decode().strip()
+                  except urllib.error.HTTPError as error:
+                      raise SystemExit(f"Maven Central upload failed: HTTP {error.code}") from None
+                  print("Maven Central deployment submitted: " + deployment)
+          
+          
+          if __name__ == "__main__":
+              publish()
+          PY_PUBLISH
