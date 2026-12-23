@@ -418,6 +418,32 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "Java: Maven metadata matches Cargo and has Central fields"
+python3 -I - <<'PY_POM'
+import tomllib
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+root = ET.parse("java/pom.xml").getroot()
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+def text(path):
+    return root.findtext(path, namespaces=ns)
+assert text("m:groupId") == "com.ricemath"
+assert text("m:artifactId") == "ricemath-optim-small"
+assert text("m:version") == tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+for field in ["m:name", "m:description", "m:url", "m:developers/m:developer/m:name",
+              "m:scm/m:connection", "m:scm/m:developerConnection", "m:scm/m:url"]:
+    assert text(field), field
+assert text("m:url") == "https://ricemath.com"
+assert {x.text for x in root.findall("m:licenses/m:license/m:name", ns)} == {"MIT", "Apache-2.0"}
+assert not root.findall(".//m:dependency", ns)
+for plugin, goal in [("maven-source-plugin", "jar-no-fork"), ("maven-javadoc-plugin", "jar")]:
+    matches = [p for p in root.findall("m:build/m:plugins/m:plugin", ns)
+               if p.findtext("m:artifactId", namespaces=ns) == plugin]
+    assert len(matches) == 1 and goal in [g.text for g in matches[0].findall(".//m:goal", ns)]
+print("Maven metadata ok: version, Central fields, licenses, sources and javadoc")
+PY_POM
+
 step "Java: javac with all lint warnings as errors (java/)"
 rm -rf target/java
 mkdir -p target/java/main target/java/test target/java/doc
@@ -428,6 +454,39 @@ for t in CoverageTest ReplayTest ErrorTest ThreadsTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.optim-small.lib="$PWD/target/release/libricemath_optim_small_capi.so" \
     -cp target/java/main:target/java/test "com.ricemath.optimsmall.$t"
 done
+step "Java: build a jar containing the host library and replay without a library override"
+command -v jar >/dev/null 2>&1 || fail "required tool jar is not installed"
+python3 -I - <<'PY_JAR'
+import platform
+import shutil
+import sys
+from pathlib import Path
+
+os_name, filename = {
+    "linux": ("linux", "libricemath_optim_small_capi.so"),
+    "darwin": ("macos", "libricemath_optim_small_capi.dylib"),
+    "win32": ("windows", "ricemath_optim_small_capi.dll"),
+}[sys.platform]
+arch = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
+folder = Path("target/java/resources/native") / f"{os_name}-{arch}"
+folder.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(Path("target/release") / filename, folder / filename)
+PY_JAR
+jar --create --file target/java/optim-small.jar -C target/java/main . -C target/java/resources .
+mkdir -p target/java/tmp
+(
+  unset RICEMATH_OPTIM_SMALL_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
+  for t in CoverageTest ReplayTest ErrorTest ThreadsTest; do
+    java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
+      -cp target/java/optim-small.jar:target/java/test "com.ricemath.optimsmall.$t"
+  done
+  for mode in aliases missing packed; do
+    if [ "$mode" = aliases ]; then args=(); else args=("$mode"); fi
+    java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
+      -cp target/java/optim-small.jar:target/java/test com.ricemath.optimsmall.LoaderTest "${args[@]}"
+  done
+)
+[ -z "$(find target/java/tmp -mindepth 1 -print -quit)" ] || fail "Java loader left temporary files"
 step "Java: javadoc with doclint, no warning"
 javadoc -Xdoclint:all -Werror -quiet -d target/java/doc $(find java/src/main/java -name '*.java' | sort)
 
