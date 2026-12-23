@@ -73,6 +73,10 @@ fn given_template_when_platform_files_checked_then_preserve_jobs_and_library_val
         "url: https://pypi.org/p/pyrmathoptimsmall",
         "id-token: write",
         "pypa/gh-action-pypi-publish@",
+        "name: check the version against the tag",
+        "name: check the wheel names",
+        "name: publish to PyPI (trusted publishing)",
+        "ls dist/*.whl > /dev/null",
     ] {
         assert!(publish.contains(required), "{required}");
     }
