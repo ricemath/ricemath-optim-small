@@ -19,3 +19,4 @@ Final workflow replay passed coverage (59 functions), fixture replay (84 rows), 
 The full gate passed Java metadata, jar replay and cleanup, then hit npm's read-only home cache in an existing WebAssembly page test. Restarting the final unchanged code with npm's cache also redirected under target/.
 Final gate rerun uses writable Go, generic and npm caches. Implementation is complete; waiting for all existing project checks to finish without bypassing any step.
 Monitoring the final full gate; no implementation changes or check bypasses during this run.
+Monitoring the final full gate; no implementation changes or check bypasses during this run.
