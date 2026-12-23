@@ -12,6 +12,23 @@
     <Version>0.1.2</Version>
     <Description>Small optimization routines (searches, curve fitting, derivatives, matrices) over the ricemath_optim_small_capi library.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <PackageId>RiceMath.OptimSmall</PackageId>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-optim-small</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>optimization;minimization;least-squares;nelder-mead;native</PackageTags>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- NativeStage: a folder that holds runtimes/<rid>/native/<library file>. Set by the gate and by nuget.yml. -->
+  <ItemGroup Condition="'$(NativeStage)' != ''">
+    <None Include="$(NativeStage)/runtimes/**" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
+  </ItemGroup>
 
 </Project>
