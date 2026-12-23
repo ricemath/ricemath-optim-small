@@ -11,7 +11,9 @@ if [[ -z "$selected" ]]; then
   exit 1
 fi
 export JAVA_HOME="$selected"
-export PATH="$JAVA_HOME/bin:$PATH"
+java_bin="$JAVA_HOME/bin"
+if [[ "$RUNNER_OS" == Windows ]]; then java_bin="$(cygpath -u "$JAVA_HOME")/bin"; fi
+export PATH="$java_bin:$PATH"
 echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
 javac -version
