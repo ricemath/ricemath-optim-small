@@ -4,3 +4,4 @@ Add focused Java checks for jar loading and unavailable platform diagnostics, th
 Keep changes within Java packaging, its workflow, gate and this required progress record; do not publish.
 Confirmed no pom or Maven workflow exists; the new loader test fails to compile because platform normalization is absent. Next implement normalization, scoped library lifetime and packaged replay.
 Platform alias and missing-platform tests now pass with javac warnings treated as errors. Added Maven metadata and gate jar-only checks; assembling a five-runner workflow that replays the same jar before gated publication.
+Added the complete native-build/combined-jar/replay/tag-only-publish workflow using existing pinned actions. Focused Rust workflow tests and the release C build are running; next run the jar checks and full gate.

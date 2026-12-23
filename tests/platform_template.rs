@@ -115,3 +115,44 @@ fn given_wheel_build_when_replayed_then_use_local_tests_and_package_env() {
         })
     });
 }
+
+#[test]
+fn given_maven_workflow_when_read_then_only_version_tags_publish_after_all_replays() {
+    let workflow = read(".github/workflows/maven.yml");
+    assert!(workflow.contains("tags: ['v*']"));
+    assert!(workflow.contains("  workflow_dispatch:"));
+    let publish = workflow.split_once("\n  publish:\n").expect("publish job").1;
+    for required in [
+        "needs: replay",
+        "if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')",
+        "environment: maven-central",
+        "Tag does not match java/pom.xml version",
+        "Version already on Maven Central; nothing to publish",
+        "if error.code != 404:",
+        "if: steps.central.outputs.exists == 'false'",
+        "Maven Central publish requires secret $name",
+        "CENTRAL_USERNAME",
+        "CENTRAL_PASSWORD",
+        "GPG_PRIVATE_KEY",
+        "GPG_PASSPHRASE",
+        "run: python3 java/publish-central.py",
+    ] {
+        assert!(publish.contains(required), "{required}");
+    }
+    let capi = read(".github/workflows/c-release.yml");
+    for line in capi.lines().filter(|line| {
+        line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:")
+    }) {
+        assert!(workflow.contains(line), "matrix must preserve {line}");
+    }
+    for required in [
+        "matrix: *platforms",
+        "needs: jar",
+        "name: java-jars",
+        "run: bash java/replay-jar.sh",
+        "mvn --batch-mode --no-transfer-progress -f java/pom.xml verify",
+        "java/src/main/resources/native",
+    ] {
+        assert!(workflow.contains(required), "{required}");
+    }
+}
