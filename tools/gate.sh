@@ -534,7 +534,7 @@ checks = {
     "readme": r"<readme>README\.md</readme>",
     "licence": r"<license type=\"expression\">MIT OR Apache-2\.0</license>",
     "repository": r"<repository [^>]*url=\"https://github\.com/ricemath/ricemath-optim-small\"",
-    "project url": r"<projectUrl>https://ricemath\.com</projectUrl>",
+    "project url": r"<projectUrl>https://ricemath\.com/?</projectUrl>",
 }
 for name, pattern in checks.items():
     if not re.search(pattern, spec):
