@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 336" width="640" height="336" font-family="sans-serif" font-size="14">
+<title>Three points that bracket a valley</title>
+<desc>A curve with one valley. Three points a, b and c lie on it. The middle point b is lower than a and c, so the lowest point of the curve lies between a and c. Illustration, not to scale.</desc>
+<line x1="40" y1="260" x2="600" y2="260" stroke="#6b7280" stroke-width="1.5"/>
+<text x="560" y="284" fill="#6b7280">input x</text>
+<polyline points="50,25.7 60,40.0 70,53.7 80,66.9 90,79.5 100,91.5 110,103.0 120,113.9 130,124.3 140,134.1 150,143.3 160,152.0 170,160.1 180,167.7 190,174.7 200,181.1 210,187.0 220,192.3 230,197.1 240,201.3 250,204.9 260,208.0 270,210.5 280,212.5 290,213.9 300,214.7 310,215.0 320,214.7 330,213.9 340,212.5 350,210.5 360,208.0 370,204.9 380,201.3 390,197.1 400,192.3 410,187.0 420,181.1 430,174.7 440,167.7 450,160.1 460,152.0 470,143.3 480,134.1 490,124.3 500,113.9 510,103.0 520,91.5 530,79.5 540,66.9 550,53.7 560,40.0 570,25.7" fill="none" stroke="#3b82f6" stroke-width="3"/>
+<line x1="110" y1="103.0" x2="110" y2="260" stroke="#6b7280" stroke-dasharray="5 4"/>
+<circle cx="110" cy="103.0" r="6" fill="#e8812c"/>
+<text x="110" y="282" fill="#6b7280" text-anchor="middle">a</text>
+<line x1="270" y1="210.5" x2="270" y2="260" stroke="#6b7280" stroke-dasharray="5 4"/>
+<circle cx="270" cy="210.5" r="6" fill="#2e9e5b"/>
+<text x="270" y="282" fill="#6b7280" text-anchor="middle">b</text>
+<line x1="500" y1="113.9" x2="500" y2="260" stroke="#6b7280" stroke-dasharray="5 4"/>
+<circle cx="500" cy="113.9" r="6" fill="#e8812c"/>
+<text x="500" y="282" fill="#6b7280" text-anchor="middle">c</text>
+<text x="96" y="130" fill="#6b7280" text-anchor="end">f(a)</text>
+<text x="290" y="246" fill="#6b7280">f(b) is the lowest of the three</text>
+<text x="512" y="150" fill="#6b7280">f(c)</text>
+<path d="M110 304 H500" stroke="#2e9e5b" stroke-width="2"/>
+<text x="305" y="26" fill="#6b7280" text-anchor="middle">The valley floor lies between a and c.</text>
+<text x="630" y="328" fill="#6b7280" text-anchor="end">Illustration, not to scale.</text>
+</svg>

@@ -42,6 +42,8 @@ use core::cmp::Ordering;
 use crate::error::invalid;
 use crate::{Error, Float};
 
+/// Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
+///
 /// Factors a symmetric positive definite matrix as `A = L L^T` in place.
 ///
 /// The matrix is row-major, with `n >= 1` and at least `n * n` elements. Only the
@@ -77,6 +79,10 @@ use crate::{Error, Float};
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`cholesky_solve`](fn@crate::cholesky_solve) after it, once for each right-hand side. [`levenberg_marquardt`](fn@crate::levenberg_marquardt) and [`covariance`](fn@crate::covariance) use it inside. The method is the [Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition).
+///
 /// # See also
 ///
 /// [`cholesky_solve`] solves using the factor;
@@ -110,6 +116,8 @@ pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> 
     Ok(())
 }
 
+/// Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
+///
 /// Solves `L L^T x = b`, replacing the first `n` elements of `b` with `x`.
 ///
 /// Supply the row-major lower factor from [`cholesky_factor`], with `n >= 1`,
@@ -146,6 +154,10 @@ pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> 
 /// assert_eq!(b, [0.5, 0.0]);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # How it fits
+///
+/// Call it after [`cholesky_factor`](fn@crate::cholesky_factor). [`levenberg_marquardt`](fn@crate::levenberg_marquardt) and [`covariance`](fn@crate::covariance) use it inside. The method is [forward and back substitution](https://en.wikipedia.org/wiki/Triangular_matrix#Forward_and_back_substitution).
 ///
 /// # See also
 ///

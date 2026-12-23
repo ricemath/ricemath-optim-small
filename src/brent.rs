@@ -146,6 +146,8 @@ impl<T: Float> Search<T> {
     }
 }
 
+/// Finds the lowest point of a curve with one valley, between two known limits, with few calls of your function. Use it when the curve is smooth.
+///
 /// Finds a minimum on the closed interval between finite, distinct `a` and `b`, in either
 /// order, using Brent's parabolic interpolation and golden-section fallback steps.
 ///
@@ -181,6 +183,10 @@ impl<T: Float> Search<T> {
 /// let m = brent_min(|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()).unwrap();
 /// assert!((m.x - 2.0).abs() < 1e-7);
 /// ```
+///
+/// # How it fits
+///
+/// Call [`bracket_min`](fn@crate::bracket_min) first when you do not know the limits. Use [`golden`](fn@crate::golden) for a search with golden-section steps alone. [`powell`](fn@crate::powell) calls this function for each line search. The method mixes [successive parabolic interpolation](https://en.wikipedia.org/wiki/Successive_parabolic_interpolation) with [golden-section search](https://en.wikipedia.org/wiki/Golden-section_search) steps.
 ///
 /// # See also
 ///

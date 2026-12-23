@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 470" width="860" height="470" font-family="sans-serif" font-size="14">
+<title>Map of the functions and the usual order of calls</title>
+<desc>Boxes for the function groups of the library. Find a bracket with bracket_min, then minimize in one input with golden or brent_min. Minimize in several inputs with nelder_mead or powell. Fit a model with levenberg_marquardt or levenberg_marquardt_fd, then call covariance. The finite-difference functions and the Cholesky functions support the fits. Illustration, not to scale.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/></marker></defs>
+<text x="20" y="26" fill="#6b7280" font-weight="bold">One input</text>
+<rect x="20" y="40" width="200" height="56" rx="8" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+<text x="120.0" y="62" fill="#6b7280" text-anchor="middle" font-weight="bold">bracket_min</text>
+<text x="120.0" y="82" fill="#6b7280" text-anchor="middle">two guesses to a bracket</text>
+<rect x="300" y="40" width="240" height="56" rx="8" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+<text x="420.0" y="62" fill="#6b7280" text-anchor="middle" font-weight="bold">golden or brent_min</text>
+<text x="420.0" y="82" fill="#6b7280" text-anchor="middle">lowest point in the bracket</text>
+<line x1="220" y1="68" x2="298" y2="68" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<text x="20" y="136" fill="#6b7280" font-weight="bold">Several inputs, no slopes</text>
+<rect x="20" y="150" width="200" height="56" rx="8" fill="none" stroke="#2e9e5b" stroke-width="2.5"/>
+<text x="120.0" y="172" fill="#6b7280" text-anchor="middle" font-weight="bold">nelder_mead</text>
+<text x="120.0" y="192" fill="#6b7280" text-anchor="middle">uses nelder_mead_work_len</text>
+<rect x="300" y="150" width="240" height="56" rx="8" fill="none" stroke="#2e9e5b" stroke-width="2.5"/>
+<text x="420.0" y="172" fill="#6b7280" text-anchor="middle" font-weight="bold">powell</text>
+<text x="420.0" y="192" fill="#6b7280" text-anchor="middle">uses powell_work_len</text>
+<line x1="420" y1="150" x2="420" y2="98" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="428" y="130" fill="#6b7280">each line search calls bracket_min and brent_min</text>
+<text x="20" y="246" fill="#6b7280" font-weight="bold">Fit a model to measurements</text>
+<rect x="20" y="260" width="220" height="56" rx="8" fill="none" stroke="#e8812c" stroke-width="2.5"/>
+<text x="130.0" y="282" fill="#6b7280" text-anchor="middle" font-weight="bold">levenberg_marquardt</text>
+<text x="130.0" y="302" fill="#6b7280" text-anchor="middle">you give residuals and slopes</text>
+<rect x="300" y="260" width="240" height="56" rx="8" fill="none" stroke="#e8812c" stroke-width="2.5"/>
+<text x="420.0" y="282" fill="#6b7280" text-anchor="middle" font-weight="bold">levenberg_marquardt_fd</text>
+<text x="420.0" y="302" fill="#6b7280" text-anchor="middle">you give residuals only</text>
+<rect x="620" y="260" width="220" height="56" rx="8" fill="none" stroke="#e8812c" stroke-width="2.5"/>
+<text x="730.0" y="282" fill="#6b7280" text-anchor="middle" font-weight="bold">covariance</text>
+<text x="730.0" y="302" fill="#6b7280" text-anchor="middle">error bars after the fit</text>
+<rect x="20" y="350" width="220" height="56" rx="8" fill="none" stroke="#6b7280" stroke-width="2.5"/>
+<text x="130.0" y="372" fill="#6b7280" text-anchor="middle" font-weight="bold">lm_work_len</text>
+<text x="130.0" y="392" fill="#6b7280" text-anchor="middle">size of the work list</text>
+<line x1="130" y1="350" x2="130" y2="318" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="240" y1="350" x2="320" y2="318" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="300" y="350" width="240" height="56" rx="8" fill="none" stroke="#6b7280" stroke-width="2.5"/>
+<text x="420.0" y="372" fill="#6b7280" text-anchor="middle" font-weight="bold">jacobian_fd (and gradient_fd)</text>
+<text x="420.0" y="392" fill="#6b7280" text-anchor="middle">slopes by finite differences</text>
+<line x1="420" y1="350" x2="420" y2="318" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="620" y="350" width="220" height="56" rx="8" fill="none" stroke="#6b7280" stroke-width="2.5"/>
+<text x="730.0" y="372" fill="#6b7280" text-anchor="middle" font-weight="bold">cholesky_factor</text>
+<text x="730.0" y="392" fill="#6b7280" text-anchor="middle">then cholesky_solve</text>
+<line x1="730" y1="350" x2="730" y2="318" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<line x1="540" y1="288" x2="618" y2="288" stroke="#6b7280" stroke-width="2" marker-end="url(#ah)"/>
+<text x="20" y="446" fill="#6b7280">Solid arrow: feeds or follows. Dashed arrow: called inside. The Cholesky functions also work inside both fits.</text>
+<text x="850" y="462" fill="#6b7280" text-anchor="end">Illustration, not to scale.</text>
+</svg>

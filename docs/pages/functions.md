@@ -4,31 +4,81 @@
 
 ## In plain words
 
-This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
-You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
-Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
-Example: you measure how fast a cup of tea cools, at ten times. You want the cooling rate that matches your ten readings best. You give the library a rule that shows how far a guess is from the readings. The library returns the best rate and tells you how sure it is.
-The library is small. It does not use extra memory by itself, so it also runs on small devices.
+This library finds the input that makes a result as small as possible, for example the lowest point of a curve. It also fits a curve to measured data.
+
+**What you can do with it:**
+- Find the lowest point of a curve with one input, between two limits you know: [golden](#golden) is the safe choice and [brent_min](#brent_min) needs fewer calls on a smooth curve.
+- Find those limits when you only have two guesses: [bracket_min](#bracket_min) walks downhill until it finds a valley.
+- Tune several inputs at once when you cannot write the slopes of your rule: [nelder_mead](#nelder_mead) and [powell](#powell).
+- Fit a model to measurements, with your own slopes ([levenberg_marquardt](#levenberg_marquardt)) or with slopes that the library finds for you ([levenberg_marquardt_fd](#levenberg_marquardt_fd)).
+- Put error bars on the fitted values with [covariance](#covariance).
+- Find the slopes of a rule by numbers alone, to check your own formulas: [gradient_fd](#gradient_fd) and [jacobian_fd](#jacobian_fd).
+- Solve a set of equations with a symmetric matrix, many times for one matrix: [cholesky_factor](#cholesky_factor), then [cholesky_solve](#cholesky_solve).
+- Find out how much spare memory a method needs: [nelder_mead_work_len](#nelder_mead_work_len), [powell_work_len](#powell_work_len) and [lm_work_len](#lm_work_len).
+
+**Who uses it:**
+- Chemists and physicists fit a rate or a decay curve to lab readings, for example how fast a cup of tea cools.
+- Engineers tune a design number, such as a gain or a dimension, until a cost is lowest.
+- Firmware developers calibrate a sensor on a small device. The library asks for no memory by itself, so it works without a heap.
+- Data analysts fit a curve to data and report the fitted values with their error bars.
+
+**Main topics:**
+- [Mathematical optimization](https://en.wikipedia.org/wiki/Mathematical_optimization): find the input that gives the lowest (or highest) value of a rule. This library looks for the lowest.
+- [Golden-section search](https://en.wikipedia.org/wiki/Golden-section_search): shrink an interval that holds the lowest point of a curve with one valley, step by step.
+- [Successive parabolic interpolation](https://en.wikipedia.org/wiki/Successive_parabolic_interpolation): jump to the lowest point of a parabola through three known points. [brent_min](#brent_min) mixes it with golden-section steps.
+- [Derivative-free optimization](https://en.wikipedia.org/wiki/Derivative-free_optimization): find a minimum without slopes. The [Nelder-Mead method](https://en.wikipedia.org/wiki/Nelder%E2%80%93Mead_method) and [Powell's method](https://en.wikipedia.org/wiki/Powell%27s_method) do this.
+- [Non-linear least squares](https://en.wikipedia.org/wiki/Non-linear_least_squares): fit a model to data by making the squared gaps small. The [Levenberg-Marquardt algorithm](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm) does this.
+- [Numerical differentiation](https://en.wikipedia.org/wiki/Numerical_differentiation): find a slope from the values of a rule, with [finite differences](https://en.wikipedia.org/wiki/Finite_difference).
+- [Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition): split a symmetric matrix in two triangles, to solve [equations](https://en.wikipedia.org/wiki/System_of_linear_equations) fast.
+- [Covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix): a table of the uncertainty of fitted values.
+
+**Example.** Where is the [lowest point](https://en.wikipedia.org/wiki/Maximum_and_minimum) of cos(x) between x = 2 and x = 5? The answer is x = pi.
+
+```rust
+use ricemath_optim_small::{Options, golden};
+let m = golden(|x: f64| x.cos(), 2.0, 5.0, &Options::default()).unwrap();
+// m.x is within 1e-7 of pi (3.14159...), and m.value is within 1e-14 of -1.
+```
+
+This is the example of the crate documentation, and its test checks both bounds.
+
+A fit works the same way. You measure how fast a cup of tea cools, at ten times. You give [levenberg_marquardt_fd](#levenberg_marquardt_fd) a rule that gives the gap between a guess and the ten readings. It returns the cooling rate that fits the readings best. [covariance](#covariance) then gives the error bar of that rate.
+
+The library is small. It uses no extra memory by itself, so it also runs on small devices.
 
 ## Words to know
 
-- **Objective function:** a rule that takes one or more numbers and gives one number. The library looks for the input that makes this number lowest.
-- **Minimum:** the lowest value of the objective function, and the input that gives it.
-- **Unimodal:** a curve with one valley only. Searches on one variable work best on such a curve.
-- **Bracket:** three points where the middle one is lower than the two outer ones. A valley must lie between the outer points.
-- **Tolerance:** how small a change must be before the search stops.
-- **Evaluation:** one call of your rule.
-- **Iteration:** one round of a search.
-- **Gradient:** the list of slopes of the objective function, one for each input.
-- **Finite difference:** a way to find a slope. The library changes an input a little and looks at the change of the result.
-- **Residual:** the difference between what a model predicts and what you measured.
-- **Least squares:** a way to fit a model. It makes the sum of the squared residuals as small as possible.
-- **Jacobian:** a table of slopes. Each row is one residual. Each column is one input.
-- **Covariance:** a table that shows how uncertain the fitted values are, and how they depend on each other.
-- **Cholesky factorization:** a way to split a symmetric matrix into a triangle and its mirror. It is the first step to solve some sets of equations.
-- **Positive definite:** a kind of symmetric matrix that can be split this way. All its pivots (the numbers on the diagonal during the split) are above zero.
-- **Work space:** a block of spare numbers that you give to a function. The function does its calculations in it. The library never asks for memory by itself.
-- **Row-major:** a table stored row after row in one list.
+- **<abbr title="A rule that takes numbers and gives one number. The library looks for the input that makes this number lowest.">Objective function</abbr>:** a rule that takes one or more numbers and gives one number. The library looks for the input that makes this number lowest. See [mathematical optimization](https://en.wikipedia.org/wiki/Mathematical_optimization).
+- **[Minimum](https://en.wikipedia.org/wiki/Maximum_and_minimum):** the lowest value of the objective function, and the input that gives it.
+- **[Unimodal](https://en.wikipedia.org/wiki/Unimodality):** a curve with one valley only. Searches on one variable work best on such a curve.
+- **<abbr title="Three points where the middle one is lower than the two outer ones.">Bracket</abbr>:** three points where the middle one is lower than the two outer ones. A valley must lie between the outer points.
+- **<abbr title="How small a change must be before the search stops.">Tolerance</abbr>:** how small a change must be before the search stops.
+- **<abbr title="One call of your rule.">Evaluation</abbr>:** one call of your rule.
+- **[Iteration](https://en.wikipedia.org/wiki/Iterative_method):** one round of a search.
+- **[Gradient](https://en.wikipedia.org/wiki/Gradient):** the list of slopes of the objective function, one for each input.
+- **[Finite difference](https://en.wikipedia.org/wiki/Finite_difference):** a way to find a slope. The library changes an input a little and looks at the change of the result.
+- **[Residual](https://en.wikipedia.org/wiki/Errors_and_residuals):** the difference between what a model predicts and what you measured.
+- **[Least squares](https://en.wikipedia.org/wiki/Least_squares):** a way to fit a model. It makes the sum of the squared residuals as small as possible.
+- **[Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant):** a table of slopes. Each row is one residual. Each column is one input.
+- **[Covariance](https://en.wikipedia.org/wiki/Covariance_matrix):** a table that shows how uncertain the fitted values are, and how they depend on each other.
+- **[Cholesky factorization](https://en.wikipedia.org/wiki/Cholesky_decomposition):** a way to split a symmetric matrix into a triangle and its mirror. It is the first step to solve some sets of equations.
+- **[Positive definite](https://en.wikipedia.org/wiki/Positive-definite_matrix):** a kind of symmetric matrix that can be split this way. All its [pivots](https://en.wikipedia.org/wiki/Pivot_element) (the numbers on the diagonal during the split) are above zero.
+- **<abbr title="A block of spare numbers that you give to a function. The function does its calculations in it.">Work space</abbr>:** a block of spare numbers that you give to a function. The function does its calculations in it. The library never asks for memory by itself.
+- **[Row-major](https://en.wikipedia.org/wiki/Row-_and_column-major_order):** a table stored row after row in one list.
+- **[Simplex](https://en.wikipedia.org/wiki/Simplex):** the simplest shape with n + 1 corners in n dimensions (a line piece for 1, a triangle for 2). [nelder_mead](#nelder_mead) moves one.
+- **[Golden ratio](https://en.wikipedia.org/wiki/Golden_ratio):** the number (1 + sqrt 5) / 2, about 1.618. The bracket and golden-section searches use it to size their steps.
+- **[Machine precision](https://en.wikipedia.org/wiki/Machine_epsilon):** the smallest relative gap between two numbers of the type (`f32` or `f64`). The library writes it EPSILON.
+- **[Line search](https://en.wikipedia.org/wiki/Line_search):** a search for the lowest point along one straight line. [powell](#powell) makes many of them.
+
+## How the parts fit together
+
+![Boxes and arrows: bracket_min feeds golden or brent_min; nelder_mead and powell search with several inputs; the two levenberg_marquardt functions fit a model and covariance follows; jacobian_fd, the work-length functions and the Cholesky functions support them.](../images/function-map.svg)
+
+- **One input:** call [bracket_min](#bracket_min) when you only have two guesses. Then call [golden](#golden) or [brent_min](#brent_min) with the first and last point of the bracket. When you already know the limits, call one of them at once.
+- **Several inputs, no slopes:** call [nelder_mead](#nelder_mead) or [powell](#powell). Make the `work` list first, with [nelder_mead_work_len](#nelder_mead_work_len) or [powell_work_len](#powell_work_len). [powell](#powell) uses [bracket_min](#bracket_min) and [brent_min](#brent_min) inside.
+- **Fit a model:** make the `work` list with [lm_work_len](#lm_work_len). Call [levenberg_marquardt](#levenberg_marquardt) when you can write the slopes, or [levenberg_marquardt_fd](#levenberg_marquardt_fd) when you cannot. Then call [covariance](#covariance) with the slopes at the fitted values to get error bars.
+- **Slopes:** [gradient_fd](#gradient_fd) is for a rule that gives one number. [jacobian_fd](#jacobian_fd) is for a rule that gives a list of residuals. [levenberg_marquardt_fd](#levenberg_marquardt_fd) calls [jacobian_fd](#jacobian_fd) by itself.
+- **Equations with a symmetric matrix:** call [cholesky_factor](#cholesky_factor) once. Then call [cholesky_solve](#cholesky_solve) for each right-hand side. The two fitting functions and [covariance](#covariance) use them inside.
 
 ## Finding the lowest point of a curve with one input
 
@@ -47,6 +97,12 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It walks downhill with steps that grow by the golden ratio, until the curve goes up again.
 
+**More detail:** A valley is bracketed when the middle point has a value that is not above the two outer points. For a curve with one valley, the lowest point then lies between the outer points. The function first orders your two points so that the step from `a` to `b` goes downhill. Then it takes a new point `c = b + phi * (b - a)`, where phi = 1.618033988749895 is the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio). It repeats this, with each step phi times longer, while the new value is lower than the middle value. An equal value stops the search. Only `max_evals` limits it, so a curve that only goes down uses all calls and gives an error.
+
+**How it fits:** Call it before [golden](#golden) or [brent_min](#brent_min), and give them the outer points `a` and `c` as their limits. Skip it when you already know limits. [powell](#powell) calls it inside, for each line search.
+
+![A curve with one valley. Three points a, b and c lie on it. The middle point b is the lowest of the three, so the valley floor lies between a and c.](../images/bracket-valley.svg)
+
 ### golden
 
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
@@ -62,6 +118,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It cuts the interval by the golden ratio at each step, and keeps the part that holds the lower point.
 
+**More detail:** [Golden-section search](https://en.wikipedia.org/wiki/Golden-section_search) keeps an interval that holds the lowest point of a curve with one valley. At each iteration it calls your rule once at a new inner point. It then drops the outer part that cannot hold the lowest point. The interval shrinks by the factor 0.618... each time. The search stops when the interval is at most `2 * (xtol_abs + xtol_rel * |xb|)` long, where `xb` is the better inner point. The library never calls your rule at the two limits, so a minimum at a limit is approached from inside. The answer is within the x tolerance of the true minimum, but it is also limited by how well the values of your rule show the small change near the minimum.
+
+**How it fits:** Use it after [bracket_min](#bracket_min) when you only have two guesses. Use [brent_min](#brent_min) instead when the curve is smooth and you want fewer calls. Both give the same kind of result.
+
 ### brent_min
 
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
@@ -76,6 +136,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 **It fails when:** `a` or `b` is not finite, `a` equals `b`, or an option is not valid. It also fails when the first value is not a finite number, or when the search reaches `max_iter` or `max_evals`.
 
 **Method:** It fits a parabola through the best points and jumps to its lowest point. When the jump is not good, it takes a golden-ratio step.
+
+**More detail:** Brent's method for a minimum mixes two kinds of step. When the best points look like a parabola, it jumps to the lowest point of the parabola through three of them ([successive parabolic interpolation](https://en.wikipedia.org/wiki/Successive_parabolic_interpolation)). When that jump is not good, it takes a safe [golden-section](https://en.wikipedia.org/wiki/Golden-section_search) step. A step is never shorter than `t1 = xtol_abs + xtol_rel * |x|`. The search stops when `|x - mid| <= 2 * t1 - (hi - lo) / 2`, where `mid` is the middle of the interval. For a curve with one valley, the lowest point stays inside the interval. A curve with several valleys may give a valley that is not the lowest.
+
+**How it fits:** Use it instead of [golden](#golden) when the curve is smooth. Call [bracket_min](#bracket_min) first when you do not know the limits. [powell](#powell) uses it inside, for each line search.
 
 ## Finding the lowest point with several inputs, without slopes
 
@@ -95,6 +159,12 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It moves a small shape of n+1 points (a simplex) downhill by reflection, expansion, contraction and shrink.
 
+**More detail:** The method keeps a [simplex](https://en.wikipedia.org/wiki/Simplex): n + 1 points for n inputs (a triangle for 2 inputs). The first point is your `x`. Each other point adds `0.05 * max(|x[i]|, 1)` to one input, so scale your inputs to suit this. At each iteration it finds the worst point and tries the mirror image of it through the centre of the other points (reflection). If that point is better than the best point, it tries a point twice as far (expansion) and keeps the better of the two. If it is better than the second worst point, it keeps it. Otherwise it tries a point half way back towards the centre (contraction). If that fails too, it moves all points half way to the best point (shrink). The [Nelder-Mead method](https://en.wikipedia.org/wiki/Nelder%E2%80%93Mead_method) uses no slopes, so it also works on rough rules. It stops when the simplex is small and its values are close. It does not keep trial points inside bounds.
+
+**How it fits:** Use it instead of [powell](#powell), or when you have no slopes. Call [nelder_mead_work_len](#nelder_mead_work_len) to size `work`. When your rule is a list of residuals, [levenberg_marquardt_fd](#levenberg_marquardt_fd) is a better choice.
+
+![A triangle with a worst corner W, a best corner B and a second worst corner S. The point c is the centre of B and S. A dashed line from W through c holds the reflection point, the expansion point twice as far, the outside contraction point and the inside contraction point.](../images/simplex-moves.svg)
+
 ### nelder_mead_work_len
 
 **In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
@@ -107,6 +177,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 **It fails when:** it does not fail. For a very large `n` the sum can overflow.
 
 **Method:** It adds the sizes of the points of the simplex, their values, the centre and two trial points.
+
+**More detail:** The length is `(n + 1) * n + (n + 1) + 3 * n`. The three parts are the n + 1 corners of the simplex with n numbers each, the n + 1 values, and the centre and two trial points. For n = 2 it gives 6 + 3 + 6 = 15, which is the length that the doc test of [nelder_mead](#nelder_mead) uses. It is a `const fn`, so you can use it to size a fixed array.
+
+**How it fits:** Call it before [nelder_mead](#nelder_mead), with `n` equal to the length of `x`. [powell_work_len](#powell_work_len) and [lm_work_len](#lm_work_len) do the same for the other methods.
 
 ### powell
 
@@ -124,6 +198,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It searches for the lowest point along one direction at a time, and then replaces a direction by the net move.
 
+**More detail:** [Powell's method](https://en.wikipedia.org/wiki/Powell%27s_method) starts with n directions, one for each input. At each iteration it does a [line search](https://en.wikipedia.org/wiki/Line_search) along each direction in turn. A line search minimizes `g(alpha) = f(x + alpha * u)`. The library calls [bracket_min](#bracket_min) and then [brent_min](#brent_min) for it, with `max_iter = 100` and `max_evals = 200`. Then it tries the point `x + d`, where `d` is the net move of the iteration. When a test says this is worth it, the direction that gave the biggest drop is replaced by `d`. The search stops when `2 * (fs - fx) <= ftol_rel * (|fs| + |fx|) + ftol_abs`, where `fs` and `fx` are the values at the start and at the end of the iteration. The line searches have no bounds.
+
+**How it fits:** Use it instead of [nelder_mead](#nelder_mead) when the rule is smooth. Call [powell_work_len](#powell_work_len) to size `work`. It builds on [bracket_min](#bracket_min) and [brent_min](#brent_min).
+
 ### powell_work_len
 
 **In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
@@ -136,6 +214,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 **It fails when:** it does not fail. For a very large `n` the sum can overflow.
 
 **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+**More detail:** The length is `n * n + 3 * n`. The `n * n` part holds the n directions with n numbers each. The `3 * n` part holds the start point of the iteration, the new direction and a trial point. For n = 2 it gives 4 + 6 = 10. It is a `const fn`.
+
+**How it fits:** Call it before [powell](#powell), with `n` equal to the length of `x`. [nelder_mead_work_len](#nelder_mead_work_len) does the same for [nelder_mead](#nelder_mead).
 
 ## Fitting a model to measurements
 
@@ -157,6 +239,12 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It takes steps that blend the Gauss-Newton step and the steepest descent step, and it solves each step with a Cholesky factorization.
 
+**More detail:** The function makes the cost `F = 0.5 * sum of r_k^2` small, where `r_k` are your residuals. In each iteration it solves `(J^T J + mu * I) dx = -J^T r` with [Cholesky factorization](https://en.wikipedia.org/wiki/Cholesky_decomposition), where `J` is your Jacobian. A small `mu` gives the [Gauss-Newton](https://en.wikipedia.org/wiki/Gauss%E2%80%93Newton_algorithm) step, which is fast near the answer. A large `mu` gives a short step that goes downhill, as in [gradient descent](https://en.wikipedia.org/wiki/Gradient_descent), which is safe far from the answer. After each trial step it compares the real drop of the cost with the drop that the model predicts. A good step is accepted and `mu` is set again from the size of that drop. A bad step is rejected and `mu` is made larger. This is the [Levenberg-Marquardt algorithm](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm) for [non-linear least squares](https://en.wikipedia.org/wiki/Non-linear_least_squares). The search stops when the largest `|J^T r|` is at most `gtol` (the default is 0), or when the step is at most the x tolerance.
+
+**How it fits:** Use [levenberg_marquardt_fd](#levenberg_marquardt_fd) when you cannot write the Jacobian. Size `work` with [lm_work_len](#lm_work_len). After the fit, call [covariance](#covariance) with the Jacobian at the fitted values to get error bars. The function uses [cholesky_factor](#cholesky_factor) and [cholesky_solve](#cholesky_solve) inside.
+
+![Six measured points scatter around a model line. A short vertical segment joins each point to the line. These segments are the residuals. Least squares makes the sum of their squares as small as possible.](../images/least-squares-residuals.svg)
+
 ### levenberg_marquardt_fd
 
 **In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
@@ -174,6 +262,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It is the same method as `levenberg_marquardt`, with slopes from forward finite differences.
 
+**More detail:** The method is the one of [levenberg_marquardt](#levenberg_marquardt). The only change is the Jacobian. The library finds it with [jacobian_fd](#jacobian_fd), by forward [finite differences](https://en.wikipedia.org/wiki/Finite_difference). Each Jacobian costs `n` more calls of your residual rule, and the library counts them in `evaluations`. Slopes found this way are less exact than slopes that you write yourself. Your rule may be called a little to the side of the current values, so it must work there. A result that is not finite in such a call gives an error.
+
+**How it fits:** Use it instead of [levenberg_marquardt](#levenberg_marquardt) when slopes are hard to write. Size `work` with [lm_work_len](#lm_work_len). For [covariance](#covariance), find the Jacobian at the fitted values with [jacobian_fd](#jacobian_fd).
+
 ### lm_work_len
 
 **In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
@@ -187,6 +279,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 **It fails when:** it does not fail. For very large numbers the result stops at the largest whole number.
 
 **Method:** It adds the sizes of the table of slopes, the residuals, and the small tables of the step.
+
+**More detail:** The length is `m * n + 2 * m + 2 * n * n + 3 * n`. It holds the Jacobian (`m * n`), two lists of residuals (`2 * m`), two small tables of the step (`2 * n * n`) and three lists of model values (`3 * n`). For m = 3 and n = 1 it gives 3 + 6 + 2 + 3 = 14. It is a `const fn`. For very large numbers the result stops at the largest whole number, so a `work` list of that size cannot exist and the fit reports an error.
+
+**How it fits:** Call it before [levenberg_marquardt](#levenberg_marquardt) or [levenberg_marquardt_fd](#levenberg_marquardt_fd), with `m` residuals and `n` model values.
 
 ### covariance
 
@@ -206,6 +302,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It inverts the product of the slope table with itself, by Cholesky factorization, and scales it by the residual variance.
 
+**More detail:** The result is `s^2 * (J^T J)^-1`, where `J` is the Jacobian at the fitted values and `s^2 = 2 * cost / (m - n)`. The value `2 * cost` is the sum of the squared residuals. Dividing by `m - n` (the number of measurements that remain after the fit) gives the [variance](https://en.wikipedia.org/wiki/Variance) of the scatter of the data. This is why `m` must be more than `n`. The diagonal of the table holds the variances of the fitted values, and their square roots are the [standard errors](https://en.wikipedia.org/wiki/Standard_error). The other entries show how two fitted values move together. The function builds `J^T J`, splits it with [Cholesky factorization](https://en.wikipedia.org/wiki/Cholesky_decomposition), and solves once for each column of the [identity matrix](https://en.wikipedia.org/wiki/Identity_matrix). The result is the usual [linear approximation](https://en.wikipedia.org/wiki/Linear_approximation) around the fit.
+
+**How it fits:** Call it after [levenberg_marquardt](#levenberg_marquardt) or [levenberg_marquardt_fd](#levenberg_marquardt_fd). Get the Jacobian from your own formulas or from [jacobian_fd](#jacobian_fd). It uses [cholesky_factor](#cholesky_factor) and [cholesky_solve](#cholesky_solve).
+
 ## Finding slopes
 
 ### gradient_fd
@@ -222,6 +322,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 **It fails when:** `x` is empty or holds a number that is not finite, or `g` is too short. It also fails when a value of `f` is not finite.
 
 **Method:** It uses central finite differences with a step of about the cube root of the machine precision times the input.
+
+**More detail:** The [gradient](https://en.wikipedia.org/wiki/Gradient) holds the slope of `f` along each input. The function finds slope `j` with a central difference: `(f(x + h*e_j) - f(x - h*e_j)) / (2*h)`, where `e_j` moves only input `j`. The step is `h = cbrt(EPSILON) * |x[j]|`, or `cbrt(EPSILON)` when `x[j]` is 0. The cube root of the [machine precision](https://en.wikipedia.org/wiki/Machine_epsilon) balances two errors: the rounding error of the subtraction and the error of the formula. Each input costs 2 calls of `f`. The function puts `x` back to its bits before it returns.
+
+**How it fits:** Use it to check slopes that you wrote by hand, or when you need the slope of a rule that gives one number. For a rule that gives a list of residuals, use [jacobian_fd](#jacobian_fd). To fit residuals, call [levenberg_marquardt_fd](#levenberg_marquardt_fd), which finds slopes by itself.
 
 ### jacobian_fd
 
@@ -240,6 +344,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It uses forward finite differences with a step of about the square root of the machine precision times the input.
 
+**More detail:** The [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant) holds the slope of each residual along each input. Entry `(k, j)` is the slope of residual `k` with input `j`. The function finds column `j` with a forward difference: `(r(x + h*e_j) - r0) / h`, where `r0` holds the residuals at `x`. The step is `h = sqrt(EPSILON) * |x[j]|`, or `sqrt(EPSILON)` when `x[j]` is 0, adjusted to the real floating-point step. Because `r0` is given, each input costs only one call of `f`. If `r0` is old, the slopes are wrong. The function puts `x` back to its bits before it returns.
+
+**How it fits:** [levenberg_marquardt_fd](#levenberg_marquardt_fd) calls it in each iteration. Call it yourself to get the Jacobian at the fitted values for [covariance](#covariance). For a rule that gives one number, use [gradient_fd](#gradient_fd).
+
 ## Solving sets of equations with a symmetric matrix
 
 ### cholesky_factor
@@ -256,6 +364,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 **Method:** It writes the matrix A as L times the mirror of L, column by column.
 
+**More detail:** The [Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition) writes a symmetric, [positive definite](https://en.wikipedia.org/wiki/Positive-definite_matrix) matrix A as `L * L^T`, where `L` is a [triangle](https://en.wikipedia.org/wiki/Triangular_matrix) with zeros above the diagonal. The function works column by column. It reads only the lower triangle of `a` and writes `L` over it. It needs the square root of each pivot, so each pivot must be above zero. If it is not, the matrix is not positive definite and the function gives `NotPositiveDefinite` with the number of the column. The upper triangle stays as it was.
+
+**How it fits:** Call it once for a matrix, then call [cholesky_solve](#cholesky_solve) for each right-hand side. [levenberg_marquardt](#levenberg_marquardt) uses it for each step, and [covariance](#covariance) uses it for `J^T J`.
+
 ### cholesky_solve
 
 **In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
@@ -270,6 +382,10 @@ The library is small. It does not use extra memory by itself, so it also runs on
 **It fails when:** `n` is 0, `l` is too short, or `b` is too short. `b` is not changed in these cases. The function does not check that the factor is good.
 
 **Method:** It solves with the triangle forward, and then with its mirror backward.
+
+**More detail:** The function solves `A x = b` when `A = L * L^T`. It does this in two easy steps. [Forward substitution](https://en.wikipedia.org/wiki/Triangular_matrix#Forward_and_back_substitution) solves `L y = b`. Back substitution then solves `L^T x = y`. The answer replaces the first `n` numbers of `b`. The function does not check the pivots of `l`, so give it a factor from [cholesky_factor](#cholesky_factor) and not the original matrix. If `A` has units A and `b` has units B, then `x` has units B / A.
+
+**How it fits:** Call it after [cholesky_factor](#cholesky_factor), as many times as you have right-hand sides. [levenberg_marquardt](#levenberg_marquardt) uses it for each step, and [covariance](#covariance) uses it for each column.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
