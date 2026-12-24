@@ -15,10 +15,10 @@ import csv
 import importlib
 import pathlib
 import sys
-from typing import Any
 
 mp = importlib.import_module("mpmath")
 DIGITS = 40
+MPF = type(mp.mpf(0))
 PARAMS = {
     "logistic4": [[0.05, 1.3, mp.log(2.5), 3.2], [10.0, 0.8, mp.log(0.7), 0.4]],
     "logistic5": [[0.1, 1.1, mp.log(3), 5.0, 0.6], [8.0, 1.7, mp.log(0.2), 0.3, 2.5]],
@@ -27,7 +27,7 @@ PARAMS = {
 XS = [0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 6.0, 12.0, 25.0, 60.0]
 
 
-def curve(kind: str, p: list, x: Any) -> Any:
+def curve(kind: str, p: list, x: MPF) -> MPF:
     """Return the curve from its definition."""
     if kind == "michaelis_menten":
         return p[0] * x / (mp.exp(p[1]) + x)
@@ -36,19 +36,19 @@ def curve(kind: str, p: list, x: Any) -> Any:
     return p[3] + (p[0] - p[3]) / (1 + mp.exp(u)) ** g
 
 
-def replaced(p: list, k: int, v: Any) -> list:
+def replaced(p: list, k: int, v: MPF) -> list:
     """Return a copy of p with entry k set to v."""
     q = p.copy()
     q[k] = v
     return q
 
 
-def grad(kind: str, p: list, x: Any) -> list:
+def grad(kind: str, p: list, x: MPF) -> list:
     """Return the derivatives with respect to each parameter, by numerical differentiation."""
     return [mp.diff(lambda v, k=k: curve(kind, replaced(p, k, v), x), p[k]) for k in range(len(p))]
 
 
-def inverse(kind: str, p: list, y: Any, x0: float) -> Any:
+def inverse(kind: str, p: list, y: MPF, x0: float) -> MPF:
     """Return the log concentration of a response, by root finding on the curve."""
     return mp.findroot(
         lambda lx: curve(kind, p, mp.exp(lx)) - y,
@@ -59,7 +59,7 @@ def inverse(kind: str, p: list, y: Any, x0: float) -> Any:
     )
 
 
-def half(kind: str, p: list) -> Any:
+def half(kind: str, p: list) -> MPF:
     """Return the concentration at half response, by root finding."""
     target = p[0] / 2 if kind == "michaelis_menten" else (p[0] + p[3]) / 2
     return mp.exp(inverse(kind, p, target, 1.0))
@@ -76,7 +76,7 @@ def cov_of(p: list) -> list:
     return [mp.mpf("0.4") ** abs(i - j) * s[i] * s[j] for i in range(len(p)) for j in range(len(p))]
 
 
-def quad(cov: list, v: list) -> Any:
+def quad(cov: list, v: list) -> MPF:
     """v^T cov v."""
     n = len(v)
     return sum(v[i] * cov[i * n + j] * v[j] for i in range(n) for j in range(n))
@@ -87,7 +87,7 @@ def least_squares(kind: str, start: list, xs: list, ys: list, ws: list) -> tuple
     n, m = len(start), len(xs)
     p = [mp.mpf(v) for v in start]
 
-    def cost(q: list) -> Any:
+    def cost(q: list) -> MPF:
         return sum(w * (curve(kind, q, x) - y) ** 2 for x, y, w in zip(xs, ys, ws, strict=True)) / 2
 
     def system(q: list) -> tuple:
