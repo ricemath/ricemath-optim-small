@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(repository, 'tools/gate.sh'), 'utf8');
 const tools = [
-  'c++', 'cargo', 'cc', 'clang-tidy', 'cppcheck', 'dotnet', 'fpm', 'g++', 'gcc', 'gfortran',
+  'c++', 'cargo', 'cc', 'clang-tidy', 'cobc', 'cppcheck', 'dotnet', 'fpm', 'g++', 'gcc', 'gfortran',
   'gnat', 'gnatcheck', 'gnatformat', 'gnatprove', 'go',
   'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'java', 'javac', 'javadoc', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
