@@ -52,6 +52,11 @@ Each function is generic over the type set `Float` (`float32` and `float64`). Un
 | `levenberg_marquardt_fd` | `LevenbergMarquardtFd` |
 | `levenberg_marquardt_weighted` | `LevenbergMarquardtWeighted` |
 | `levenberg_marquardt_robust` | `LevenbergMarquardtRobust` |
+| `curve_value`, `curve_gradient`, `curve_start` | `CurveValue`, `CurveGradient`, `CurveStart` |
+| `curve_work_len`, `curve_fit`, `curve_covariance` | `CurveWorkLen`, `CurveFit`, `CurveCovariance` |
+| `curve_value_u`, `curve_inverse`, `curve_inverse_u` | `CurveValueU`, `CurveInverse`, `CurveInverseU` |
+| `curve_half_response`, `curve_half_response_u` | `CurveHalfResponse`, `CurveHalfResponseU` |
+| `Curve` | `Curve` (`Logistic4`, `Logistic5`, `MichaelisMenten`) |
 | `nelder_mead_work_len` | `NelderMeadWorkLen` |
 | `nelder_mead` | `NelderMead` |
 | `nelder_mead_bounded` | `NelderMeadBounded` |
@@ -162,3 +167,21 @@ whatever arithmetic the caller supplies, so Go transcendental callbacks need not
 match a Rust callback’s last bits. Agreement tests replay all 493 applicable fixture
 rows: 375 of 383 successful value rows matched bits in this run; all met their
 oracle bounds and the cross-package agreement bound.
+
+## Calibration curves
+
+`Curve` is `Logistic4`, `Logistic5` or `MichaelisMenten`. The parameters are `p = [a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`. The 11 functions are in the table above. `CurveValue` gives the response at a concentration `x` above 0. `CurveInverse` gives the concentration for a signal; the signal must lie between the two plateaus, or the call returns `InvalidInputError` named `y`. `CurveStart`, `CurveFit` and `CurveCovariance` fit measurements: `CurveWorkLen` gives the work length. Pass `nil` options for the defaults. A result with two values (`CurveValueU`, `CurveInverseU`, `CurveHalfResponseU`) returns the value and its standard uncertainty.
+
+```go
+p := []float64{0.1, 1.3, 0.7, 4.0}
+y, _ := optimsmall.CurveValue(optimsmall.Logistic4, p, 2.5)
+x, _ := optimsmall.CurveInverse(optimsmall.Logistic4, p, y)
+_, err := optimsmall.CurveInverse(optimsmall.Logistic4, p, 5.0)
+fmt.Printf("x = %.6f, error = %v\n", x, err)
+```
+
+Output:
+
+```text
+x = 2.500000, error = invalid input y: the signal is outside the two plateaus
+```

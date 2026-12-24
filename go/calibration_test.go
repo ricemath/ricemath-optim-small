@@ -1,6 +1,7 @@
 package optimsmall
 
 import (
+	"fmt"
 	"errors"
 	"math"
 	"os"
@@ -192,4 +193,14 @@ func TestCalibrationInvalidInput(t *testing.T) {
 			t.Fatalf("no curve: %v", err)
 		}
 	}
+}
+
+func ExampleCurveInverse() {
+	p := []float64{0.1, 1.3, 0.7, 4.0}
+	y, _ := CurveValue(Logistic4, p, 2.5)
+	x, _ := CurveInverse(Logistic4, p, y)
+	_, err := CurveInverse(Logistic4, p, 5.0)
+	fmt.Printf("x = %.6f, error = %v\n", x, err)
+	// Output:
+	// x = 2.500000, error = invalid input y: the signal is outside the two plateaus
 }
