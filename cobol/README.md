@@ -273,7 +273,7 @@ Result: The same as `levenberg_marquardt`.
 CALL "rm_optimsmall_levenberg_marquardt_weighted" USING BY VALUE RES-PTR JAC-PTR NULLP BY REFERENCE WT-GRP BY VALUE WLEN2 BY REFERENCE X-GRP BY VALUE XLEN M BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL
 ```
 
-Inputs: The same as `levenberg_marquardt`, plus `weights`: `m` numbers, each zero or more, one for each measurement. Give the plain residuals; the library applies the weights.
+Inputs: The same as `levenberg_marquardt`, plus `weights`: `m` numbers, one for each measurement. Give the plain residuals; the library applies the weights.
 
 Result: The same as `levenberg_marquardt`.
 

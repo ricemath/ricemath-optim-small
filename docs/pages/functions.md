@@ -339,7 +339,7 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 
 **In plain words:** Fits a model to measurements when some measurements are more sure than others. Each measurement gets a weight. A high weight makes the fit follow that measurement more.
 
-**Inputs:** as `levenberg_marquardt`, plus one weight for each measurement (zero or more, finite). **Result:** the fitted values and the cost. **It fails when:** the weights list does not have `m` places, or a weight is negative or not finite.
+**Inputs:** as `levenberg_marquardt`, plus one weight for each measurement (zero or more, finite). **Result:** the fitted values and the cost. **It fails when:** the weights list does not have `m` places (kind 1).
 
 **Example:** fit the line `a + b t` to 6 measurements with the weights `1 2 1 4 2 1`, from the start `(0, 0)`. The answer is `a = 0.9617` and `b = 2.0161`.
 
