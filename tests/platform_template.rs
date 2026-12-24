@@ -46,7 +46,8 @@ fn given_template_when_platform_files_checked_then_preserve_jobs_and_library_val
     ] {
         assert!(capi_text.contains(needle), "{needle}");
     }
-    for name in ["release-ci.yml"] {
+    {
+        let name = "release-ci.yml";
         let source = read(&format!("docs/sources/ci-template/{name}"));
         let expected = source
             .replace("ricemath-roots", "ricemath-optim-small")
