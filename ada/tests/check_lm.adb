@@ -231,7 +231,7 @@ package body Check_Lm is
               W);
          if Col (Line, 12) /= "-" then
             pragma Assert (not Fit.Ok and then Fit.Error.Kind = Invalid_Input);
-            pragma Assert (X = Start);
+            pragma Assert (L."=" (X, Start));
             Errors := Errors + 1;
             return;
          end if;
