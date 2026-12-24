@@ -21,6 +21,17 @@ export const registrations = {
   LM_ROBUST_WORK_LEN: functions.lm_robust_work_len,
   NELDER_MEAD_WORK_LEN: functions.nelder_mead_work_len,
   POWELL_WORK_LEN: functions.powell_work_len,
+  CURVE_VALUE: functions.curve_value,
+  CURVE_GRADIENT: functions.curve_gradient,
+  CURVE_START: functions.curve_start,
+  CURVE_WORK_LEN: functions.curve_work_len,
+  CURVE_FIT: functions.curve_fit,
+  CURVE_COVARIANCE: functions.curve_covariance,
+  CURVE_VALUE_U: functions.curve_value_u,
+  CURVE_INVERSE: functions.curve_inverse,
+  CURVE_INVERSE_U: functions.curve_inverse_u,
+  CURVE_HALF_RESPONSE: functions.curve_half_response,
+  CURVE_HALF_RESPONSE_U: functions.curve_half_response_u,
 };
 void Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_optim_small_wasm.wasm", import.meta.url));

@@ -17,6 +17,7 @@ with Check_Lm;
 with Check_Nelder_Mead;
 with Check_Powell;
 with Check_Doc;
+with Check_Calibration;
 
 procedure Run_Tests is
    use AUnit.Assertions;
@@ -101,6 +102,7 @@ procedure Run_Tests is
    package Lm is new AUnit.Test_Caller (Check_Lm.Fixture);
    package Nm is new AUnit.Test_Caller (Check_Nelder_Mead.Fixture);
    package Pw is new AUnit.Test_Caller (Check_Powell.Fixture);
+   package Cal is new AUnit.Test_Caller (Check_Calibration.Fixture);
    package Dc is new AUnit.Test_Caller (Check_Doc.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
    Result   : AUnit.Test_Results.Result;
@@ -139,8 +141,18 @@ begin
    S.Add_Test (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
    S.Add_Test (Pw.Create ("Long powell", Check_Powell.Long_Powell'Access));
    S.Add_Test
+     (Cal.Create
+        ("Long calibration", Check_Calibration.Long_Calibration'Access));
+   S.Add_Test
+     (Cal.Create
+        ("Float calibration", Check_Calibration.Float_Calibration'Access));
+   S.Add_Test
      (Dc.Create
         ("Example equals page", Check_Doc.Example_Matches_Page'Access));
+   S.Add_Test
+     (Dc.Create
+        ("Calibration example equals page",
+         Check_Doc.Calibration_Example_Matches_Page'Access));
    S.Add_Test
      (Dc.Create ("Functions in page", Check_Doc.Functions_In_Page'Access));
    S.Add_Test (Dc.Create ("Alire fields", Check_Doc.Alire_Fields'Access));

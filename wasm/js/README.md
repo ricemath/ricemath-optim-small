@@ -96,6 +96,9 @@ const fromModule = await load(module);
 | `choleskySolve` | `n, l, b` | Solve a linear system with the factor. |
 | `choleskyLogdet`, `choleskyInverse` | `n, l` | Calculate the log determinant or the inverse from the factor. |
 | `choleskyRank1Update` | `n, l, v` | Update the factor with one vector. |
+| `curveValue`, `curveGradient`, `curveInverse` | `curve, p, x` (`y` for `curveInverse`) | Calibration curve: response, slopes, or the concentration for a reading. |
+| `curveStart`, `curveFit`, `curveCovariance` | see the sections below | Calibration curve: start values, weighted fit, error bars of the fit. |
+| `curveValueU`, `curveInverseU`, `curveHalfResponse`, `curveHalfResponseU`, `curveWorkLen` | see the sections below | Calibration curve: values with uncertainty, half response, work length. |
 | `covariance` | `m, n, cost, jac` | Calculate the covariance of fitted parameters. |
 | `covarianceUnscaled` | `m, n, jac` | Calculate the covariance without the residual variance factor. |
 | `standardErrors`, `correlation` | `n, cov` | Calculate standard errors or correlations from a covariance matrix. |
@@ -617,6 +620,241 @@ console.log(m.f64.choleskySolve(2, l, [2, 1]).map((v) => v.toFixed(6)).join(' ')
 
 - **Method:** It solves with the triangle forward, and then with its mirror backward.
 - **Single precision:** use `m.f32.choleskySolve`. It has the same arguments and result. It rounds inputs and callback values to 32 bits, and it widens the outputs exactly. Its results differ from `f64` in the last digits.
+
+### `curveValue`
+
+**In plain words:** Gives the response of a calibration curve at one concentration.
+
+- **Call:** `m.f64.curveValue(curve, p, x)`
+- **Inputs:** `curve` is `'logistic4'`, `'logistic5'` or `'michaelisMenten'`. `p` holds the parameters: `[a, b, ln c, d]`, `[a, b, ln c, d, g]` or `[vmax, ln km]`. `x` is the concentration, above 0 (0 or more for `michaelisMenten`). Units: those of your readings and your concentrations.
+- **Result:** `number`, the response.
+- **Errors:** `invalid_input` (status 1): `p` or `x` is not valid. `input` names it.
+- **Example:**
+
+```js
+console.log(m.f64.curveValue('logistic4', [0.1, 1.3, 0.7, 4.0], 2.5).toFixed(6));
+```
+
+```text
+2.322356
+```
+
+- **Method:** `f = d + (a - d) / (1 + exp(b (ln x - ln c)))`, computed as in the Rust function `curve_value`.
+
+### `curveGradient`
+
+**In plain words:** Gives the response and its slope with respect to each parameter.
+
+- **Call:** `m.f64.curveGradient(curve, p, x)`
+- **Inputs:** as `curveValue`.
+- **Result:** `{ value, gradient }`: the response, and one slope for each parameter in the order of `p`.
+- **Errors:** as `curveValue`.
+- **Example:**
+
+```js
+const g = m.f64.curveGradient('logistic4', [0.1, 1.3, 0.7, 4.0], 2.5);
+console.log(g.value.toFixed(6), g.gradient.map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+2.322356 0.430165 0.206770 -1.242774 0.569835
+```
+
+- **Method:** The chain rule on the formula.
+
+### `curveStart`
+
+**In plain words:** Finds start values for a fit from the data itself.
+
+- **Call:** `m.f64.curveStart(curve, x, y)`
+- **Inputs:** `x` and `y` are the concentrations and the readings: the same length, finite, at least as many points as the curve has parameters.
+- **Result:** `readonly number[]`, the start values in the order of `p`.
+- **Errors:** `invalid_input` (status 1): the data is not valid, or it has no curve in it (the two end readings are equal, or all `michaelisMenten` readings are 0). `input` is `y` in that case.
+- **Example:**
+
+```js
+console.log(m.f64.curveStart('logistic4', [0.1, 1, 10, 100], [0.2, 0.6, 2.5, 3.9]).map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+0.200000 1.132054 1.864057 3.900000
+```
+
+- **Method:** The plateaus come from the end readings. The slope and `ln c` come from a line through the scaled readings.
+
+### `curveWorkLen`
+
+**In plain words:** Tells how many spare numbers a fit of `m` points needs in the Rust function.
+
+- **Call:** `m.f64.curveWorkLen(curve, m)`
+- **Inputs:** `curve`, and `m`, the number of points.
+- **Result:** `number` (a `bigint` above 2^53), the work length. The wrapper makes the work list for you; the number is for your information.
+- **Errors:** it does not fail for a valid `curve`.
+- **Example:**
+
+```js
+console.log(String(m.f64.curveWorkLen('logistic4', 8)));
+```
+
+```text
+92
+```
+
+- **Method:** The larger of the fit work length and `m n + n n + n`.
+
+### `curveFit`
+
+**In plain words:** Fits the curve to your readings by weighted least squares.
+
+- **Call:** `m.f64.curveFit(curve, x, y, weights, options, p)`
+- **Inputs:** `x` and `y` as `curveStart`. `weights` has one number per point, 0 or more (use `1 / s^2`). `options` has the seven fields of the other fits. `p` holds the start values (take them from `curveStart`).
+- **Result:** `{ value, iterations, evaluations, jacobians, stop, x }`: half the weighted sum of squares, the counts, the stop code, and the fitted parameters in `x`.
+- **Errors:** `invalid_input` (status 1) for a bad input, `non_finite_value` (status 2) when the start is not finite, and `iteration_limit` (status 3) when a limit is reached.
+- **Example:**
+
+```js
+const x = [1, 2, 4, 8];
+const y = [0.9, 1.5, 2.1, 2.5];
+const o = { xtol_abs: 1e-10, xtol_rel: 1e-10, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const fit = m.f64.curveFit('michaelisMenten', x, y, [1, 1, 1, 1], o, m.f64.curveStart('michaelisMenten', x, y));
+console.log(fit.x.map((v) => v.toFixed(6)).join(' '), fit.value.toFixed(6));
+```
+
+```text
+3.317679 0.908018 0.003487
+```
+
+- **Method:** Levenberg-Marquardt with the slopes of `curveGradient`. The second parameter is `ln km`, so `km` stays above 0.
+
+### `curveCovariance`
+
+**In plain words:** Gives the error bars of the fitted parameters.
+
+- **Call:** `m.f64.curveCovariance(curve, x, weights, cost, p)`
+- **Inputs:** `x`, `weights`, the `value` of the fit as `cost`, and the fitted `p`. The fit needs more points than parameters.
+- **Result:** `readonly number[]`, the covariance, `n` by `n` row by row.
+- **Errors:** `invalid_input` (status 1) for a bad input, `not_positive_definite` (status 4) when the fit has no clear minimum.
+- **Example:**
+
+```js
+const x = [1, 2, 4, 8];
+const y = [0.9, 1.5, 2.1, 2.5];
+const o = { xtol_abs: 1e-10, xtol_rel: 1e-10, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const fit = m.f64.curveFit('michaelisMenten', x, y, [1, 1, 1, 1], o, m.f64.curveStart('michaelisMenten', x, y));
+console.log(m.f64.curveCovariance('michaelisMenten', x, [1, 1, 1, 1], fit.value, fit.x).map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+0.020003 0.014264 0.014264 0.011826
+```
+
+- **Method:** `s^2 (J^T W J)^-1`, with `s^2 = 2 cost / (m - n)`.
+
+### `curveValueU`
+
+**In plain words:** Gives the response of the fitted curve and its standard uncertainty.
+
+- **Call:** `m.f64.curveValueU(curve, p, cov, x)`
+- **Inputs:** as `curveValue`, and `cov`, the covariance of `p` from `curveCovariance` (`n` by `n`).
+- **Result:** `{ value, sd }`.
+- **Errors:** as `curveValue`, or `cov` has the wrong length.
+- **Example:**
+
+```js
+const d = [0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01];
+const r = m.f64.curveValueU('logistic4', [0.1, 1.3, 0.7, 4.0], d, 2.5);
+console.log(r.value.toFixed(6), r.sd.toFixed(6));
+```
+
+```text
+2.322356 0.144810
+```
+
+- **Method:** The first-order rule `sqrt(g^T cov g)` with the slopes of `curveGradient`.
+
+### `curveInverse`
+
+**In plain words:** Gives the concentration that makes a given reading.
+
+- **Call:** `m.f64.curveInverse(curve, p, y)`
+- **Inputs:** `y` is the reading. It must lie between the two plateaus.
+- **Result:** `number`, the concentration.
+- **Errors:** `invalid_input` (status 1): `p` is not valid, or `y` is on or outside a plateau. `input` is `y` in that case.
+- **Example:**
+
+```js
+console.log(m.f64.curveInverse('logistic4', [0.1, 1.3, 0.7, 4.0], 2.0).toFixed(6));
+```
+
+```text
+1.935844
+```
+
+- **Method:** The formula solved for `x`.
+
+### `curveInverseU`
+
+**In plain words:** Gives the concentration for a reading and its standard uncertainty.
+
+- **Call:** `m.f64.curveInverseU(curve, p, cov, y, sigmaY)`
+- **Inputs:** as `curveInverse`, `cov`, and `sigmaY`, the standard uncertainty of the reading (0 or more).
+- **Result:** `{ value, sd }`.
+- **Errors:** as `curveInverse`, or `cov` or `sigma_y` is not valid.
+- **Example:**
+
+```js
+const d = [0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01];
+const r = m.f64.curveInverseU('logistic4', [0.1, 1.3, 0.7, 4.0], d, 2.0, 0.01);
+console.log(r.value.toFixed(6), r.sd.toFixed(6));
+```
+
+```text
+1.935844 0.222327
+```
+
+- **Method:** The first-order rule on the inverse. It is poor near a plateau.
+
+### `curveHalfResponse`
+
+**In plain words:** Gives the concentration where the curve is half way between its two plateaus.
+
+- **Call:** `m.f64.curveHalfResponse(curve, p)`
+- **Inputs:** `curve` and `p`.
+- **Result:** `number`, the concentration.
+- **Errors:** `invalid_input` (status 1): `p` is not valid.
+- **Example:**
+
+```js
+console.log(m.f64.curveHalfResponse('logistic4', [0.1, 1.3, 0.7, 4.0]).toFixed(6));
+```
+
+```text
+2.013753
+```
+
+- **Method:** `c` for `logistic4`, `km` for `michaelisMenten`, and a shifted point for `logistic5`.
+
+### `curveHalfResponseU`
+
+**In plain words:** Gives the half-response concentration and its standard uncertainty.
+
+- **Call:** `m.f64.curveHalfResponseU(curve, p, cov)`
+- **Inputs:** `curve`, `p` and `cov`.
+- **Result:** `{ value, sd }`.
+- **Errors:** `invalid_input` (status 1): `p` or `cov` is not valid.
+- **Example:**
+
+```js
+const d = [0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01];
+const r = m.f64.curveHalfResponseU('logistic4', [0.1, 1.3, 0.7, 4.0], d);
+console.log(r.value.toFixed(6), r.sd.toFixed(6));
+```
+
+```text
+2.013753 0.201375
+```
+
+- **Method:** The first-order rule on the half-response formula.
 
 ## Errors
 

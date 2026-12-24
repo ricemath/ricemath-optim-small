@@ -34,6 +34,10 @@ package Ricemath_Optim_Small.Generic_Floats with SPARK_Mode => Off is
    function Cos (V : Real) return Real;
    function Log (V : Real) return Real;
    --  Natural log, computed in Long_Float then rounded (as the Rust crate).
+   function Expm1 (V : Real) return Real;
+   --  exp (V) - 1 from the C library in Long_Float, rounded to Real.
+   function Log1p (V : Real) return Real;
+   --  ln (1 + V) from the C library in Long_Float, rounded to Real.
    function Hypot (X, Y : Real) return Real;
    --  sqrt (X*X + Y*Y) in Long_Float without overflow, rounded to Real.
    function Is_Nan (V : Real) return Boolean
