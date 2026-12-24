@@ -65,7 +65,7 @@ contains
   subroutine replay(file)
     character(len=*), intent(in) :: file
     character(len=4096) :: line
-    character(len=1024) :: cell(9)
+    character(len=2048) :: cell(9)
     integer :: u, ios, i, start, k
     open (newunit=u, file=file, status='old', action='read', iostat=ios)
     if (ios /= 0) then
@@ -94,7 +94,7 @@ contains
   end subroutine replay
 
   subroutine row(cell)
-    character(len=1024), intent(in) :: cell(9)
+    character(len=2048), intent(in) :: cell(9)
     real(c_double) :: c(maxn, 7), g(maxn), p(maxn), cov(maxn), work(maxn * 8)
     integer :: n(7), j, code, np
     integer(c_int32_t) :: st, curve
