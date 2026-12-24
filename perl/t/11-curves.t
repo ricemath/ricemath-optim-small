@@ -21,15 +21,16 @@ sub rows {
     my ($kind) = @_;
     open my $handle, q{<}, "$Bin/../../tests/data/calibration_curves.tsv"
         or croak "Cannot open the reference file: $OS_ERROR";
+    my @lines = <$handle>;
+    close $handle or croak "Cannot close the reference file: $OS_ERROR";
     my @rows;
-    while ( my $line = <$handle> ) {
+    for my $line (@lines) {
         chomp $line;
         next if $line =~ /\A\#/xms;
         my @cell = split /\t/xms, $line, -1;
         next if $cell[0] ne $kind;
         push @rows, [ $code{ $cell[1] }, map { [ split /,/xms ] } @cell[ 2 .. 8 ] ];
     }
-    close $handle or croak "Cannot close the reference file: $OS_ERROR";
     return @rows;
 }
 
