@@ -30,6 +30,23 @@ const rows: [string, () => Cell][] = [
   ["=OPTIMSMALL.POWELL_WORK_LEN(2)", (): Cell => functions.powell_work_len(2)],
   ["=OPTIMSMALL.CHOLESKY_LOGDET({2},0)", (): Cell => functions.cholesky_logdet([[2]], 0)],
   ["=OPTIMSMALL.CHOLESKY_FACTOR({-1},1)", (): Cell => functions.cholesky_factor([[-1]], 1)],
+  [
+    '=OPTIMSMALL.CURVE_VALUE("logistic4",{0.1;1.3;0.7;4},2.5)',
+    (): Cell => functions.curve_value("logistic4", [[0.1], [1.3], [0.7], [4]], 2.5),
+  ],
+  [
+    '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},0.7)',
+    (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 0.7),
+  ],
+  [
+    '=OPTIMSMALL.CURVE_HALF_RESPONSE("michaelisMenten",{2;3})',
+    (): Cell => functions.curve_half_response("michaelisMenten", [[2], [3]]),
+  ],
+  ['=OPTIMSMALL.CURVE_WORK_LEN("logistic4",10)', (): Cell => functions.curve_work_len("logistic4", 10)],
+  [
+    '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5)',
+    (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 5),
+  ],
 ];
 console.log("Formula | Cell result (spilled values in order; error hover message)");
 for (const [formula, calculate] of rows) {
