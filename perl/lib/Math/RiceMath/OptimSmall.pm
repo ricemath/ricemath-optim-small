@@ -37,6 +37,17 @@ nelder_mead|f x options work|2 ctx +x #x options +work #work res|Minimum
 nelder_mead_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
 powell|f x options work|2 ctx +x #x options +work #work res|Minimum
 powell_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
+curve_work_len|curve m|curve m|size
+curve_value|curve p x|curve +p #p x val|value
+curve_gradient|curve p x grad|curve +p #p x +grad #grad val|value
+curve_start|curve x y p|curve +x #x +y #y +p #p|none
+curve_fit|curve x y weights p options work|curve +x #x +y #y +weights #weights +p #p options +work #work res|Minimum:p
+curve_covariance|curve x weights p cost cov work|curve +x #x +weights #weights +p #p cost +cov #cov +work #work|none
+curve_value_u|curve p cov x|curve +p #p +cov #cov x val sd|pair
+curve_inverse|curve p y|curve +p #p y val|value
+curve_inverse_u|curve p cov y sigma_y|curve +p #p +cov #cov y sigma_y val sd|pair
+curve_half_response|curve p|curve +p #p val|value
+curve_half_response_u|curve p cov|curve +p #p +cov #cov val sd|pair
 TABLE
 
 for my $row (@table) {
