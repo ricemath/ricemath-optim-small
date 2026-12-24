@@ -241,6 +241,408 @@ public final class OptimSmall {
             s.get(ValueLayout.JAVA_INT, b + 8), stop(s, b + 12));
     }
 
+    // ---- calibration curves
+
+    /** The curve code of the four-parameter logistic, p = [a, b, ln c, d]. */
+    public static final int LOGISTIC4 = 0;
+
+    /** The curve code of the five-parameter logistic, p = [a, b, ln c, d, g]. */
+    public static final int LOGISTIC5 = 1;
+
+    /** The curve code of the Michaelis-Menten curve, p = [vmax, ln km]. */
+    public static final int MICHAELIS_MENTEN = 2;
+
+    /**
+     * A curve value with its derivatives.
+     *
+     * @param value the value of the curve
+     * @param gradient the derivatives with respect to the parameters
+     */
+    public record CurveGradient(double value, double[] gradient) {
+    }
+
+    /**
+     * A number with its standard uncertainty.
+     *
+     * @param value the number
+     * @param sd the standard uncertainty of the number
+     */
+    public record Estimate(double value, double sd) {
+    }
+
+    private static double curveScalar(boolean f32, String base, int curve, double[] p, Double x) {
+        try (Call c = new Call(f32)) {
+            MemorySegment out = c.out(1);
+            if (x == null) {
+                c.run(base, curve, c.in(p), (long) p.length, out);
+            } else {
+                c.run(base, curve, c.in(p), (long) p.length, c.num(x), out);
+            }
+            return c.value(out, 0);
+        }
+    }
+
+    private static Estimate curvePair(boolean f32, String base, int curve, double[] p, double[] cov, Double[] more) {
+        try (Call c = new Call(f32)) {
+            MemorySegment v = c.out(1);
+            MemorySegment s = c.out(1);
+            Object[] args = new Object[5 + more.length + 2];
+            args[0] = curve;
+            args[1] = c.in(p);
+            args[2] = (long) p.length;
+            args[3] = c.in(cov);
+            args[4] = (long) cov.length;
+            for (int i = 0; i < more.length; i++) {
+                args[5 + i] = c.num(more[i]);
+            }
+            args[5 + more.length] = v;
+            args[6 + more.length] = s;
+            c.run(base, args);
+            return new Estimate(c.value(v, 0), c.value(s, 0));
+        }
+    }
+
+    /**
+     * Returns the number of workspace values that {@link #curveFit(int, double[], double[], double[], double[],
+     * Options)} needs.
+     *
+     * @param curve the curve code, {@link #LOGISTIC4}, {@link #LOGISTIC5} or {@link #MICHAELIS_MENTEN}
+     * @param m the number of readings
+     * @return the length, or 0 when the curve code is unknown
+     */
+    public static long curveWorkLen(int curve, int m) {
+        return (Long) Native.invoke("rm_optimsmall_curve_work_len", ValueLayout.JAVA_LONG, curve, (long) m);
+    }
+
+    /**
+     * Returns the value of a calibration curve.
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param x the concentration, above zero
+     * @return the response
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static double curveValue(int curve, double[] p, double x) {
+        return curveScalar(false, "curve_value", curve, p, x);
+    }
+
+    /**
+     * Returns the value of a calibration curve (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param x the concentration, above zero
+     * @return the response
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static float curveValue(int curve, float[] p, float x) {
+        return (float) curveScalar(true, "curve_value", curve, toD(p), (double) x);
+    }
+
+    /**
+     * Returns the value of a calibration curve and its derivatives with respect to the parameters.
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param x the concentration, above zero
+     * @return the value and the derivatives
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static CurveGradient curveGradient(int curve, double[] p, double x) {
+        return curveGradient(false, curve, p, x);
+    }
+
+    /**
+     * Returns the value of a calibration curve and its derivatives (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param x the concentration, above zero
+     * @return the value and the derivatives
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static CurveGradient curveGradient(int curve, float[] p, float x) {
+        return curveGradient(true, curve, toD(p), x);
+    }
+
+    private static CurveGradient curveGradient(boolean f32, int curve, double[] p, double x) {
+        try (Call c = new Call(f32)) {
+            MemorySegment g = c.out(p.length);
+            MemorySegment v = c.out(1);
+            c.run("curve_gradient", curve, c.in(p), (long) p.length, c.num(x), g, (long) p.length, v);
+            return new CurveGradient(c.value(v, 0), c.read(g, p.length));
+        }
+    }
+
+    /**
+     * Returns start parameters for a fit of a calibration curve to readings.
+     *
+     * @param curve the curve code
+     * @param x the concentrations
+     * @param y the responses
+     * @return the start parameters
+     * @throws OptimSmallException when an input is invalid or the data have no curve
+     */
+    public static double[] curveStart(int curve, double[] x, double[] y) {
+        return curveStart(false, curve, x, y);
+    }
+
+    /**
+     * Returns start parameters for a fit of a calibration curve to readings (f32 form).
+     *
+     * @param curve the curve code
+     * @param x the concentrations
+     * @param y the responses
+     * @return the start parameters
+     * @throws OptimSmallException when an input is invalid or the data have no curve
+     */
+    public static float[] curveStart(int curve, float[] x, float[] y) {
+        double[] t = curveStart(true, curve, toD(x), toD(y));
+        float[] r = new float[t.length];
+        fromD(t, r);
+        return r;
+    }
+
+    private static double[] curveStart(boolean f32, int curve, double[] x, double[] y) {
+        int n = curve == LOGISTIC4 ? 4 : curve == LOGISTIC5 ? 5 : 2;
+        try (Call c = new Call(f32)) {
+            MemorySegment p = c.out(n);
+            c.run("curve_start", curve, c.in(x), (long) x.length, c.in(y), (long) y.length, p, (long) n);
+            return c.read(p, n);
+        }
+    }
+
+    /**
+     * Fits a calibration curve to readings by weighted least squares.
+     *
+     * @param curve the curve code
+     * @param x the concentrations
+     * @param y the responses
+     * @param weights the weights, one for each reading, 1 / s squared
+     * @param p the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum curveFit(int curve, double[] x, double[] y, double[] weights, double[] p, Options o) {
+        return curveFit(false, curve, x, y, weights, p, o);
+    }
+
+    /**
+     * Fits a calibration curve to readings by weighted least squares (f32 form).
+     *
+     * @param curve the curve code
+     * @param x the concentrations
+     * @param y the responses
+     * @param weights the weights, one for each reading, 1 / s squared
+     * @param p the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum curveFit(int curve, float[] x, float[] y, float[] weights, float[] p, Options o) {
+        double[] t = toD(p);
+        try {
+            return curveFit(true, curve, toD(x), toD(y), toD(weights), t, o);
+        } finally {
+            fromD(t, p);
+        }
+    }
+
+    private static Minimum curveFit(boolean f32, int curve, double[] x, double[] y, double[] weights, double[] p,
+                                    Options o) {
+        try (Call c = new Call(f32)) {
+            long wl = curveWorkLen(curve, x.length);
+            MemorySegment work = c.out(wl);
+            MemorySegment out = c.bytes(24);
+            MemorySegment opt = c.options(o);
+            c.run("curve_fit", curve, c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(weights),
+                (long) weights.length, c.inout(p), (long) p.length, opt, work, wl, out);
+            return minimum(c, out);
+        }
+    }
+
+    /**
+     * Returns the covariance matrix of the parameters of a fitted calibration curve.
+     *
+     * @param curve the curve code
+     * @param x the concentrations of the fit
+     * @param weights the weights of the fit
+     * @param p the fitted parameters
+     * @param cost the value of the fit, half the weighted sum of squares
+     * @return the covariance matrix, row by row
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static double[] curveCovariance(int curve, double[] x, double[] weights, double[] p, double cost) {
+        return curveCovariance(false, curve, x, weights, p, cost);
+    }
+
+    /**
+     * Returns the covariance matrix of the parameters of a fitted calibration curve (f32 form).
+     *
+     * @param curve the curve code
+     * @param x the concentrations of the fit
+     * @param weights the weights of the fit
+     * @param p the fitted parameters
+     * @param cost the value of the fit, half the weighted sum of squares
+     * @return the covariance matrix, row by row
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static float[] curveCovariance(int curve, float[] x, float[] weights, float[] p, float cost) {
+        double[] t = curveCovariance(true, curve, toD(x), toD(weights), toD(p), cost);
+        float[] r = new float[t.length];
+        fromD(t, r);
+        return r;
+    }
+
+    private static double[] curveCovariance(boolean f32, int curve, double[] x, double[] weights, double[] p,
+                                            double cost) {
+        int n = p.length;
+        try (Call c = new Call(f32)) {
+            MemorySegment cov = c.out((long) n * n);
+            long wl = (long) x.length * n + (long) n * n + n;
+            MemorySegment work = c.out(wl);
+            c.run("curve_covariance", curve, c.in(x), (long) x.length, c.in(weights), (long) weights.length,
+                c.in(p), (long) n, c.num(cost), cov, (long) n * n, work, wl);
+            return c.read(cov, n * n);
+        }
+    }
+
+    /**
+     * Returns the value of a calibration curve with its standard uncertainty.
+     *
+     * @param curve the curve code
+     * @param p the fitted parameters
+     * @param cov the covariance matrix of the parameters, row by row
+     * @param x the concentration
+     * @return the value and its standard uncertainty
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static Estimate curveValueU(int curve, double[] p, double[] cov, double x) {
+        return curvePair(false, "curve_value_u", curve, p, cov, new Double[] {x});
+    }
+
+    /**
+     * Returns the value of a calibration curve with its standard uncertainty (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the fitted parameters
+     * @param cov the covariance matrix of the parameters, row by row
+     * @param x the concentration
+     * @return the value and its standard uncertainty
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static Estimate curveValueU(int curve, float[] p, float[] cov, float x) {
+        return curvePair(true, "curve_value_u", curve, toD(p), toD(cov), new Double[] {(double) x});
+    }
+
+    /**
+     * Returns the concentration that gives a response.
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param y the response, inside the two plateaus
+     * @return the concentration
+     * @throws OptimSmallException when an input is invalid or the response is on a plateau
+     */
+    public static double curveInverse(int curve, double[] p, double y) {
+        return curveScalar(false, "curve_inverse", curve, p, y);
+    }
+
+    /**
+     * Returns the concentration that gives a response (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param y the response, inside the two plateaus
+     * @return the concentration
+     * @throws OptimSmallException when an input is invalid or the response is on a plateau
+     */
+    public static float curveInverse(int curve, float[] p, float y) {
+        return (float) curveScalar(true, "curve_inverse", curve, toD(p), (double) y);
+    }
+
+    /**
+     * Returns the concentration that gives a response, with its standard uncertainty.
+     *
+     * @param curve the curve code
+     * @param p the fitted parameters
+     * @param cov the covariance matrix of the parameters, row by row
+     * @param y the response
+     * @param sigmaY the standard uncertainty of the response
+     * @return the concentration and its standard uncertainty
+     * @throws OptimSmallException when an input is invalid or the response is on a plateau
+     */
+    public static Estimate curveInverseU(int curve, double[] p, double[] cov, double y, double sigmaY) {
+        return curvePair(false, "curve_inverse_u", curve, p, cov, new Double[] {y, sigmaY});
+    }
+
+    /**
+     * Returns the concentration that gives a response, with its standard uncertainty (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the fitted parameters
+     * @param cov the covariance matrix of the parameters, row by row
+     * @param y the response
+     * @param sigmaY the standard uncertainty of the response
+     * @return the concentration and its standard uncertainty
+     * @throws OptimSmallException when an input is invalid or the response is on a plateau
+     */
+    public static Estimate curveInverseU(int curve, float[] p, float[] cov, float y, float sigmaY) {
+        return curvePair(true, "curve_inverse_u", curve, toD(p), toD(cov), new Double[] {(double) y, (double) sigmaY});
+    }
+
+    /**
+     * Returns the concentration at half of the response.
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @return the concentration at half response
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static double curveHalfResponse(int curve, double[] p) {
+        return curveScalar(false, "curve_half_response", curve, p, null);
+    }
+
+    /**
+     * Returns the concentration at half of the response (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @return the concentration at half response
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static float curveHalfResponse(int curve, float[] p) {
+        return (float) curveScalar(true, "curve_half_response", curve, toD(p), null);
+    }
+
+    /**
+     * Returns the concentration at half of the response, with its standard uncertainty.
+     *
+     * @param curve the curve code
+     * @param p the fitted parameters
+     * @param cov the covariance matrix of the parameters, row by row
+     * @return the concentration and its standard uncertainty
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static Estimate curveHalfResponseU(int curve, double[] p, double[] cov) {
+        return curvePair(false, "curve_half_response_u", curve, p, cov, new Double[0]);
+    }
+
+    /**
+     * Returns the concentration at half of the response, with its standard uncertainty (f32 form).
+     *
+     * @param curve the curve code
+     * @param p the fitted parameters
+     * @param cov the covariance matrix of the parameters, row by row
+     * @return the concentration and its standard uncertainty
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static Estimate curveHalfResponseU(int curve, float[] p, float[] cov) {
+        return curvePair(true, "curve_half_response_u", curve, toD(p), toD(cov), new Double[0]);
+    }
+
     // ---- version and options
 
     /**
