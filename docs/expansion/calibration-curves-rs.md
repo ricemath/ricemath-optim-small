@@ -11,7 +11,9 @@ Rust and Go (`go/calibration.go`, all 11 functions, replay of the same reference
 `go/calibration_test.go`). Ada: `Generic_Calibration` (with the weighted Levenberg-Marquardt and
 `Generic_Covariance` it needs), all 11 functions, replay of the same reference rows with the same bounds in
 `ada/tests/check_calibration.adb` (`Long_Float`; `Float` has the round trip), and a checked example on
-`docs/ada.md`. WebAssembly and JavaScript, and the Excel add-in do not have them yet.
+`docs/ada.md`. WebAssembly and JavaScript: all 11 functions as `curveValue`, `curveFit` and so on (wire
+functions 29 to 39 in `wasm/src/lib.rs`), replay of the same rows in `wasm/tests/calibration.mjs`, a section
+with a checked example for each on `wasm/js/README.md`. The Excel add-in does not have them yet.
 
 ## Parameter forms
 

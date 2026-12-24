@@ -96,6 +96,9 @@ const fromModule = await load(module);
 | `choleskySolve` | `n, l, b` | Solve a linear system with the factor. |
 | `choleskyLogdet`, `choleskyInverse` | `n, l` | Calculate the log determinant or the inverse from the factor. |
 | `choleskyRank1Update` | `n, l, v` | Update the factor with one vector. |
+| `curveValue`, `curveGradient`, `curveInverse` | `curve, p, x` (`y` for `curveInverse`) | Calibration curve: response, slopes, or the concentration for a reading. |
+| `curveStart`, `curveFit`, `curveCovariance` | see the sections below | Calibration curve: start values, weighted fit, error bars of the fit. |
+| `curveValueU`, `curveInverseU`, `curveHalfResponse`, `curveHalfResponseU`, `curveWorkLen` | see the sections below | Calibration curve: values with uncertainty, half response, work length. |
 | `covariance` | `m, n, cost, jac` | Calculate the covariance of fitted parameters. |
 | `covarianceUnscaled` | `m, n, jac` | Calculate the covariance without the residual variance factor. |
 | `standardErrors`, `correlation` | `n, cov` | Calculate standard errors or correlations from a covariance matrix. |
