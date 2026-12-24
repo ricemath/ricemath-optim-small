@@ -37,7 +37,17 @@ fn given_workflows_when_actions_checked_then_use_pinned_actions_and_no_remote_wo
 
 #[test]
 fn given_template_when_platform_files_checked_then_preserve_jobs_and_library_values() {
-    for name in ["release-ci.yml", "c-release.yml"] {
+    let capi_text = read(".github/workflows/c-release.yml");
+    // c-release.yml grew the ARM64 Windows and level builds on purpose; the template copy stays as is.
+    for needle in [
+        "LIB_CAPI_PACKAGE: ricemath-optim-small-capi",
+        "LIB_CAPI_FILE: ricemath_optim_small_capi",
+        "LIB_HEADER: ricemath_optimsmall.h",
+    ] {
+        assert!(capi_text.contains(needle), "{needle}");
+    }
+    {
+        let name = "release-ci.yml";
         let source = read(&format!("docs/sources/ci-template/{name}"));
         let expected = source
             .replace("ricemath-roots", "ricemath-optim-small")
@@ -144,7 +154,9 @@ fn given_maven_workflow_when_read_then_only_version_tags_publish_after_all_repla
     }
     let capi = read(".github/workflows/c-release.yml");
     for line in capi.lines().filter(|line| {
-        line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:")
+        (line.trim_start().starts_with("- target:") || line.trim_start().starts_with("os:"))
+            && !line.contains("aarch64-pc-windows-msvc")
+            && !line.contains("windows-11-arm")
     }) {
         assert!(workflow.contains(line), "matrix must preserve {line}");
     }

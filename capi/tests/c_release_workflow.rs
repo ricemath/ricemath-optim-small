@@ -75,3 +75,48 @@ fn docs_have_prebuilt_section() {
     assert!(d.contains("ricemath-optim-small-capi-<version>-<target>"));
     assert!(d.contains("sha256sum -c SHA256SUMS.txt"));
 }
+
+#[test]
+fn matrix_has_ten_entries_with_levels() {
+    let w = read(".github/workflows/c-release.yml");
+    let build = w.split("\n  release:").next().unwrap_or("");
+    let entries = build
+        .lines()
+        .filter(|l| l.trim_start().starts_with("- target:"))
+        .count();
+    assert_eq!(entries, 10);
+    assert_eq!(build.matches("level: baseline").count(), 6);
+    assert_eq!(build.matches("level: x86-64-v3").count(), 2);
+    assert_eq!(build.matches("level: x86-64-v4").count(), 2);
+    assert!(build.contains("target: aarch64-pc-windows-msvc\n            os: windows-11-arm"));
+}
+
+#[test]
+fn level_builds_turn_off_fma_and_never_use_native() {
+    let w = read(".github/workflows/c-release.yml");
+    assert!(w.contains("-C target-cpu={0} -C target-feature=-fma"));
+    assert!(!w.contains("target-cpu=native"));
+    assert!(w.contains("tests/c-archives/cpu.rs"));
+    assert!(w.contains("built and not run"));
+    assert!(w.contains("test_replay.py"));
+    assert!(w.contains("python/pyrmathoptimsmall/_lib"));
+}
+
+#[test]
+fn windows_arm_picks_the_tools_and_release_counts_ten() {
+    let w = read(".github/workflows/c-release.yml");
+    assert!(w.contains("-arch=$arch -host_arch=$arch"));
+    assert!(w.contains("Microsoft.VisualStudio.Component.VC.Tools.ARM64"));
+    assert!(w.contains("-eq 10"));
+    assert!(!w.contains("-eq 5"));
+}
+
+#[test]
+fn docs_table_lists_normal_archive_first() {
+    let d = read("docs/c-api.md");
+    let normal = d.find("| `ricemath-optim-small-capi-<version>-x86_64-unknown-linux-gnu` |");
+    let level = d.find("-x86-64-v3` |");
+    assert!(normal.is_some() && level.is_some() && normal < level);
+    assert!(d.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+    assert!(d.contains("-x86-64-v4` |"));
+}
