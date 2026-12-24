@@ -87,7 +87,7 @@ contains
           start = i + 1
         end if
       end do
-      if (k < 9) cycle
+      if (k < 9 .or. trim(cell(1)) == 'kind') cycle
       call row(cell)
     end do
     close (u)
