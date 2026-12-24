@@ -10,6 +10,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>RiceMath.OptimSmall.Tests</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)../../target/nuget-packages</RestorePackagesPath>
   </PropertyGroup>
 
   <ItemGroup>

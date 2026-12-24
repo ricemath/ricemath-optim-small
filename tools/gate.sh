@@ -510,7 +510,7 @@ step "C#: NuGet package for this platform, then the replay against that package 
     *) fail "no NuGet runtime id for this platform" ;;
   esac
   stage="$PWD/target/nuget-stage"
-  rm -rf "$stage" target/nuget target/csharp/PackageTests
+  rm -rf "$stage" target/nuget target/nuget-packages target/csharp/PackageTests
   mkdir -p "$stage/runtimes/$rid/native" target/nuget
   cp "target/release/$lib" "$stage/runtimes/$rid/native/"
   dotnet pack csharp/src/RiceMath.OptimSmall.csproj -c Release --configfile csharp/nuget.config -p:NativeStage="$stage" -o target/nuget --nologo -v q
