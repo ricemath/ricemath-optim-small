@@ -21,10 +21,10 @@ package body Ricemath_Optim_Small.Generic_Covariance is
          return Bad ("jac", "must have at least m * n elements");
       elsif not F.Is_Finite (Cost) or else Cost < F.Zero then
          return Bad ("cost", "must be finite and nonnegative");
-      elsif Long_Long_Integer (Cov_Len) < Long_Long_Integer (N) ** 2 then
+      elsif Long_Long_Integer (Cov_Len) < Long_Long_Integer (N)**2 then
          return Bad ("cov", "must have at least n * n elements");
       elsif Long_Long_Integer (Work_Len)
-        < Long_Long_Integer (N) ** 2 + Long_Long_Integer (N)
+        < Long_Long_Integer (N)**2 + Long_Long_Integer (N)
       then
          return Bad ("work", "must have at least n * n + n elements");
       end if;

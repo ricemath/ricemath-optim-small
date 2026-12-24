@@ -4,8 +4,8 @@ with Ricemath_Optim_Small.Generic_Options;
 package body Ricemath_Optim_Small.Generic_Lm is
    package F is new Ricemath_Optim_Small.Generic_Floats (Real);
    package O is new Ricemath_Optim_Small.Generic_Options (Real, Types);
-   C_Mu : constant Long_Float := 1.0E-3;
-   C_3  : constant Long_Float := 3.0;
+   C_Mu       : constant Long_Float := 1.0E-3;
+   C_3        : constant Long_Float := 3.0;
    function Work_Len (M, N : Natural) return Long_Long_Integer
    is (Long_Long_Integer (M)
        * Long_Long_Integer (N)
@@ -331,8 +331,7 @@ package body Ricemath_Optim_Small.Generic_Lm is
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
    is (Run
-         (Residual, Jac_Callback (Jacobian), No_Weights, X, M, Options,
-          Work));
+         (Residual, Jac_Callback (Jacobian), No_Weights, X, M, Options, Work));
    function Levenberg_Marquardt_Weighted
      (Residual : Residual_Access;
       Jacobian : Jacobian_Access;
@@ -348,14 +347,12 @@ package body Ricemath_Optim_Small.Generic_Lm is
       if not Checked.Ok then
          return Checked;
       elsif Weights'Length /= M
-        or else not
-          (for all W of Weights => F.Is_Finite (W) and then W >= F.Zero)
+        or else not (for all W of Weights =>
+                       F.Is_Finite (W) and then W >= F.Zero)
       then
          return Bad ("weights", "must have m finite nonnegative entries");
       end if;
-      return
-        Solve
-          (Residual, Jac_Callback (Jacobian), Weights, X, M, Options);
+      return Solve (Residual, Jac_Callback (Jacobian), Weights, X, M, Options);
    end Levenberg_Marquardt_Weighted;
    function Levenberg_Marquardt_FD
      (Residual : Residual_Access;

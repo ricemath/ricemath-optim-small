@@ -8,9 +8,9 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    subtype Grad_Vector is L.Vector (0 .. 4);
    function Param_Count (C : Curve_Kind) return Positive
    is (case C is
-         when Logistic_4        => 4,
-         when Logistic_5        => 5,
-         when Michaelis_Menten  => 2);
+         when Logistic_4       => 4,
+         when Logistic_5       => 5,
+         when Michaelis_Menten => 2);
    function Is_Logistic (C : Curve_Kind) return Boolean
    is (C /= Michaelis_Menten);
    function Bad (Name, Reason : String) return L.Status
@@ -38,17 +38,13 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    end Softplus;
    --  Value F and x slope Dfdx; derivatives for each parameter in G.
    procedure Logistic
-     (A, B, Lc, D, Gam, X : Real;
-      G                   : out Grad_Vector;
-      Fv, Dfdx            : out Real);
+     (A, B, Lc, D, Gam, X : Real; G : out Grad_Vector; Fv, Dfdx : out Real);
    procedure Logistic
-     (A, B, Lc, D, Gam, X : Real;
-      G                   : out Grad_Vector;
-      Fv, Dfdx            : out Real)
+     (A, B, Lc, D, Gam, X : Real; G : out Grad_Vector; Fv, Dfdx : out Real)
    is
-      Lx             : constant Real := Ln (X);
-      U              : constant Real := B * (Lx - Lc);
-      Ln_Den, Sigma  : Real;
+      Lx            : constant Real := Ln (X);
+      U             : constant Real := B * (Lx - Lc);
+      Ln_Den, Sigma : Real;
    begin
       Softplus (U, Ln_Den, Sigma);
       declare
@@ -127,26 +123,25 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    function Check_X (C : Curve_Kind; X : Real) return L.Status;
    function Check_X (C : Curve_Kind; X : Real) return L.Status
    is (if F.Is_Finite (X)
-         and then
-           (X > F.Zero or else (not Is_Logistic (C) and then X >= F.Zero))
+         and then (X > F.Zero
+                   or else (not Is_Logistic (C) and then X >= F.Zero))
        then OK
        else
          Bad
-           ("x",
-            "must be finite and above 0 (Michaelis_Menten: 0 or more)"));
+           ("x", "must be finite and above 0 (Michaelis_Menten: 0 or more)"));
    function Check_Cov (C : Curve_Kind; Cov : L.Vector) return L.Status;
    function Check_Cov (C : Curve_Kind; Cov : L.Vector) return L.Status
-   is (if Cov'Length < Param_Count (C) ** 2
+   is (if Cov'Length < Param_Count (C)**2
          or else not (for all V of Cov => F.Is_Finite (V))
        then Bad ("cov", "must hold n * n finite entries")
        else OK);
    function Curve_Value
      (C : Curve_Kind; P : L.Vector; X : Real) return Types.Result
    is
-      S    : L.Status := Check_Params (C, P);
-      G    : Grad_Vector;
+      S        : L.Status := Check_Params (C, P);
+      G        : Grad_Vector;
       Fv, Dfdx : Real;
-      Good : Boolean;
+      Good     : Boolean;
    begin
       if S.Ok then
          S := Check_X (C, X);
@@ -302,12 +297,12 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    procedure Start_Mm
      (X, Y : L.Vector; P : in out L.Vector; Result : out L.Status)
    is
-      Fit        : Line;
-      Ymax, Xm   : Real := F.Zero;
-      Len        : constant Real := F.From_Len (Long_Long_Integer (X'Length));
-      Slope, Ic  : Real;
-      Good       : Boolean;
-      Vmax, Km   : Real;
+      Fit       : Line;
+      Ymax, Xm  : Real := F.Zero;
+      Len       : constant Real := F.From_Len (Long_Long_Integer (X'Length));
+      Slope, Ic : Real;
+      Good      : Boolean;
+      Vmax, Km  : Real;
    begin
       for I in X'Range loop
          if X (I) > F.Zero and then F.Absolute (Y (I)) > F.Zero then
@@ -352,12 +347,13 @@ package body Ricemath_Optim_Small.Generic_Calibration is
          Start_Mm (X, Y, P, Result);
       end if;
    end Curve_Start;
-   function Curve_Work_Len (C : Curve_Kind; Points : Natural)
-      return Long_Long_Integer
+   function Curve_Work_Len
+     (C : Curve_Kind; Points : Natural) return Long_Long_Integer
    is
       N   : constant Natural := Param_Count (C);
       Cov : constant Long_Long_Integer :=
-        Long_Long_Integer (Points) * Long_Long_Integer (N)
+        Long_Long_Integer (Points)
+        * Long_Long_Integer (N)
         + Long_Long_Integer (N) * Long_Long_Integer (N)
         + Long_Long_Integer (N);
    begin
@@ -366,11 +362,9 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    function Check_Weights
      (Weights : L.Vector; Points : Natural) return L.Status
    is (if Weights'Length /= Points
-         or else not
-           (for all W of Weights => F.Is_Finite (W) and then W >= F.Zero)
-       then
-         Bad
-           ("weights", "must have one finite nonnegative entry per point")
+         or else not (for all W of Weights =>
+                        F.Is_Finite (W) and then W >= F.Zero)
+       then Bad ("weights", "must have one finite nonnegative entry per point")
        else OK);
    function Curve_Fit
      (C       : Curve_Kind;
@@ -446,8 +440,9 @@ package body Ricemath_Optim_Small.Generic_Calibration is
       if Result.Ok then
          Result := Check_Weights (Weights, Pts);
       end if;
-      if Result.Ok and then Long_Long_Integer (Work'Length)
-        < Long_Long_Integer (Pts) * Long_Long_Integer (N)
+      if Result.Ok
+        and then Long_Long_Integer (Work'Length)
+                 < Long_Long_Integer (Pts) * Long_Long_Integer (N)
       then
          Result := Bad ("work", "must hold Curve_Work_Len entries");
       end if;
@@ -585,8 +580,7 @@ package body Ricemath_Optim_Small.Generic_Calibration is
       return
         (Ok    => True,
          Value => R.Value,
-         Sd    =>
-           F.Sqrt (Quad (Cov, Param_Count (C), Dxdp) + Noise * Noise));
+         Sd    => F.Sqrt (Quad (Cov, Param_Count (C), Dxdp) + Noise * Noise));
    end Curve_Inverse_U;
    function Curve_Half_Response
      (C : Curve_Kind; P : L.Vector) return Types.Result

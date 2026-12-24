@@ -24,8 +24,8 @@ package body Check_Calibration is
       package Ty is new Ricemath_Optim_Small.Generic_Types (Real);
       package L is new Ricemath_Optim_Small.Generic_Linalg (Real, Ty);
       package M is new Ricemath_Optim_Small.Generic_Lm (Real, Ty, L);
-      package C is new Ricemath_Optim_Small.Generic_Calibration
-        (Real, Ty, L, M);
+      package C is new
+        Ricemath_Optim_Small.Generic_Calibration (Real, Ty, L, M);
 
       type Fields is array (1 .. 9) of Unbounded_String;
 
@@ -78,8 +78,11 @@ package body Check_Calibration is
       begin
          Assert
            (abs (Got - Want) <= Rel * abs (Want) + Floor,
-            What & ": got" & Long_Float'Image (Long_Float (Got))
-            & " want" & Long_Float'Image (Long_Float (Want)));
+            What
+            & ": got"
+            & Long_Float'Image (Long_Float (Got))
+            & " want"
+            & Long_Float'Image (Long_Float (Want)));
       end Close;
 
       function Largest (V : L.Vector; From : Natural) return Real;
@@ -102,8 +105,9 @@ package body Check_Calibration is
          P   : L.Vector (0 .. N - 1) := [others => 0.0];
          St  : L.Status;
          O   : Ty.Options_Type := Ty.Default_Options;
-         Wk  : constant L.Vector
-           (0 .. Natural (C.Curve_Work_Len (Cv, Xs'Length)) - 1) :=
+         Wk  :
+           constant L.Vector
+                      (0 .. Natural (C.Curve_Work_Len (Cv, Xs'Length)) - 1) :=
              [others => 0.0];
          Cov : L.Vector (0 .. N * N - 1) := [others => 0.0];
       begin
@@ -129,8 +133,11 @@ package body Check_Calibration is
             begin
                for I in 0 .. N * N - 1 loop
                   Close
-                    (Cov (I), E (N + 1 + I), 1.0E-3,
-                     1.0E-3 * Scale + 1.0E-14, "covariance");
+                    (Cov (I),
+                     E (N + 1 + I),
+                     1.0E-3,
+                     1.0E-3 * Scale + 1.0E-14,
+                     "covariance");
                end loop;
             end;
          end;
@@ -270,7 +277,8 @@ package body Check_Calibration is
                   begin
                      if Strict then
                         Value_Row
-                          (To_String (Fd (1)), Curve_Of (To_String (Fd (2))),
+                          (To_String (Fd (1)),
+                           Curve_Of (To_String (Fd (2))),
                            Fd);
                         Rows := Rows + 1;
                      end if;

@@ -47,8 +47,8 @@ package Ricemath_Optim_Small.Generic_Calibration with SPARK_Mode => Off is
       Result : out L.Status)
    with Pre => X'First = 0 and then Y'First = 0 and then P'First = 0;
    --  Work length in entries for Curve_Fit and Curve_Covariance.
-   function Curve_Work_Len (C : Curve_Kind; Points : Natural)
-      return Long_Long_Integer;
+   function Curve_Work_Len
+     (C : Curve_Kind; Points : Natural) return Long_Long_Integer;
    --  Weighted least squares, weights 1/s^2 (ones for none). The cost in
    --  the result is 1/2 sum w r^2. Errors: Invalid_Input, Non_Finite_Value,
    --  Iteration_Limit.
@@ -96,8 +96,7 @@ package Ricemath_Optim_Small.Generic_Calibration with SPARK_Mode => Off is
    --  Concentration and its standard uncertainty from Cov and Sigma_Y
    --  (standard uncertainty of the signal, 0 or more).
    function Curve_Inverse_U
-     (C : Curve_Kind; P, Cov : L.Vector; Y, Sigma_Y : Real)
-      return Pair_Result
+     (C : Curve_Kind; P, Cov : L.Vector; Y, Sigma_Y : Real) return Pair_Result
    with Pre => P'First = 0 and then Cov'First = 0;
    --  Concentration at half response. Error: Invalid_Input named p.
    function Curve_Half_Response

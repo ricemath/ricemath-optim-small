@@ -49,9 +49,7 @@ package Ricemath_Optim_Small.Generic_Lm with SPARK_Mode => Off is
       M        : Natural;
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
-   with
-     Pre =>
-       X'First = 0 and then Work'First = 0 and then Weights'First = 0;
+   with Pre => X'First = 0 and then Work'First = 0 and then Weights'First = 0;
    --  As Levenberg_Marquardt, with forward differences for the Jacobian.
    --  Each Jacobian adds N evaluations. Errors: as above.
    function Levenberg_Marquardt_FD
