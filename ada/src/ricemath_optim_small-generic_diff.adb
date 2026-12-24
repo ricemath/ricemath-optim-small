@@ -36,8 +36,8 @@ package body Ricemath_Optim_Small.Generic_Diff is
       end if;
       for J in 0 .. N - 1 loop
          declare
-            Xj : constant Real := X (J);
-            H  : Real := H0 * abs Xj;
+            Xj             : constant Real := X (J);
+            H              : Real := H0 * abs Xj;
             Xp, Xm, Fp, Fm : Real;
          begin
             if H = Fl.Zero then
@@ -76,9 +76,9 @@ package body Ricemath_Optim_Small.Generic_Diff is
       end if;
       for J in 0 .. N - 1 loop
          declare
-            Xj : constant Real := X (J);
-            H  : Real := H0 * abs Xj;
-            D  : array (1 .. 2) of Real;
+            Xj  : constant Real := X (J);
+            H   : Real := H0 * abs Xj;
+            D   : array (1 .. 2) of Real;
             Div : Real := Fl.One;
          begin
             if H = Fl.Zero then
@@ -119,20 +119,18 @@ package body Ricemath_Optim_Small.Generic_Diff is
       Evals : Count := 0;
    begin
       if not Fl.Is_Finite (X) then
-         return
-           (Ok    => False,
-            Error => Types.Invalid ("x", "must be finite"));
+         return (Ok => False, Error => Types.Invalid ("x", "must be finite"));
       end if;
       if H = Fl.Zero then
          H := H0;
       end if;
       for I in 1 .. 2 loop
          declare
-            Step   : constant Real := H / Div;
-            Xp     : constant Real := X + Step;
-            Xm     : constant Real := X - Step;
-            Fp     : constant Real := F (Xp);
-            Fm     : constant Real := F (Xm);
+            Step : constant Real := H / Div;
+            Xp   : constant Real := X + Step;
+            Xm   : constant Real := X - Step;
+            Fp   : constant Real := F (Xp);
+            Fm   : constant Real := F (Xm);
          begin
             Evals := Evals + 2;
             if not Fl.Is_Finite (Fp) or else not Fl.Is_Finite (Fm) then
@@ -151,10 +149,10 @@ package body Ricemath_Optim_Small.Generic_Diff is
      (F : Objective_Access; X : in out L.Vector; Hess : in out L.Vector)
       return Eval_Result
    is
-      N     : constant Natural := X'Length;
-      H0    : constant Real := Fl.Sqrt (Fl.Sqrt (Fl.Epsilon));
-      Evals : Count := 1;
-      F0    : Real;
+      N      : constant Natural := X'Length;
+      H0     : constant Real := Fl.Sqrt (Fl.Sqrt (Fl.Epsilon));
+      Evals  : Count := 1;
+      F0     : Real;
       Failed : Boolean := False;
       function Step (V : Real) return Real;
       function Step (V : Real) return Real is
@@ -163,10 +161,10 @@ package body Ricemath_Optim_Small.Generic_Diff is
          return (V + (if H = Fl.Zero then H0 else H)) - V;
       end Step;
       --  f with X(I) = Vi and X(J) = Vj; X is put back afterwards.
-      function Sample (I : Natural; Vi : Real; J : Natural; Vj : Real)
-         return Real;
-      function Sample (I : Natural; Vi : Real; J : Natural; Vj : Real)
-         return Real
+      function Sample
+        (I : Natural; Vi : Real; J : Natural; Vj : Real) return Real;
+      function Sample
+        (I : Natural; Vi : Real; J : Natural; Vj : Real) return Real
       is
          Xi : constant Real := X (I);
          Xj : constant Real := X (J);
@@ -186,7 +184,7 @@ package body Ricemath_Optim_Small.Generic_Diff is
    begin
       if not X_Ok (X) then
          return Bad_X;
-      elsif Long_Long_Integer (Hess'Length) < Long_Long_Integer (N) ** 2 then
+      elsif Long_Long_Integer (Hess'Length) < Long_Long_Integer (N)**2 then
          return Bad_Eval ("hess", "must hold x.len() * x.len() entries");
       end if;
       F0 := F (X);
@@ -207,8 +205,8 @@ package body Ricemath_Optim_Small.Generic_Diff is
             Hess (I * N + I) := (Fp - Fl.Two * F0 + Fm) / (Hi * Hi);
             for J in I + 1 .. N - 1 loop
                declare
-                  Xj : constant Real := X (J);
-                  Hj : constant Real := Step (Xj);
+                  Xj                : constant Real := X (J);
+                  Hj                : constant Real := Step (Xj);
                   Pp, Pm, Mp, Mm, E : Real;
                begin
                   Pp := Sample (I, Xi + Hi, J, Xj + Hj);

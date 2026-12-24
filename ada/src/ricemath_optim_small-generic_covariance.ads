@@ -34,10 +34,7 @@ package Ricemath_Optim_Small.Generic_Covariance with SPARK_Mode => Off is
    --  length, se length, then cov diagonal not finite or negative), before
    --  any write.
    procedure Standard_Errors
-     (Cov    : L.Vector;
-      N      : Natural;
-      Se     : in out L.Vector;
-      Result : out L.Status)
+     (Cov : L.Vector; N : Natural; Se : in out L.Vector; Result : out L.Status)
    with Pre => Cov'First = 0 and then Se'First = 0;
    --  Formula: corr_ij = cov_ij / sqrt (cov_ii cov_jj), diagonal 1. Cov is
    --  N by N, Corr receives N N values. Unitless. Errors: Invalid_Input

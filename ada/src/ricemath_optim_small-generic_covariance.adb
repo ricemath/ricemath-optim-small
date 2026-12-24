@@ -115,7 +115,8 @@ package body Ricemath_Optim_Small.Generic_Covariance is
       elsif Long_Long_Integer (Cov_Len) < Long_Long_Integer (N)**2 then
          return Bad ("cov", "must have at least n * n elements");
       elsif Out_Len < Out_Need then
-         return Bad
+         return
+           Bad
              (Out_Name,
               (if Out_Name = "se"
                then "must have at least n elements"
@@ -124,10 +125,8 @@ package body Ricemath_Optim_Small.Generic_Covariance is
       return (Ok => True);
    end Square_Bad;
    procedure Standard_Errors
-     (Cov    : L.Vector;
-      N      : Natural;
-      Se     : in out L.Vector;
-      Result : out L.Status) is
+     (Cov : L.Vector; N : Natural; Se : in out L.Vector; Result : out L.Status)
+   is
    begin
       Result := Square_Bad (Cov'Length, N, "se", Se'Length, N);
       if not Result.Ok then
@@ -150,8 +149,7 @@ package body Ricemath_Optim_Small.Generic_Covariance is
       Corr   : in out L.Vector;
       Result : out L.Status) is
    begin
-      Result :=
-        Square_Bad (Cov'Length, N, "corr", Corr'Length, N * N);
+      Result := Square_Bad (Cov'Length, N, "corr", Corr'Length, N * N);
       if not Result.Ok then
          return;
       end if;
