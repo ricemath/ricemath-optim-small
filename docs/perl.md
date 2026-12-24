@@ -1319,7 +1319,7 @@ The test `perl/t/10-replay.t` replays stored Rust result rows through the module
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the Perl module `Math::RiceMath::OptimSmall` is new. You use it from a checkout. It is not on CPAN.
+- **Released:** the Perl module `Math::RiceMath::OptimSmall` version 0.1.2 is on CPAN. Install it with `cpanm Math::RiceMath::OptimSmall`. You can also use it from a checkout.
 - The version number is the same in the whole repository. The functions are the same as in Rust 0.1.0 and 0.1.1.
 
 ## Help
