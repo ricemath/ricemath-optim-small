@@ -15,10 +15,10 @@ import csv
 import importlib
 import pathlib
 import sys
+from typing import Any
 
 mp = importlib.import_module("mpmath")
 DIGITS = 40
-NPAR = {"logistic4": 4, "logistic5": 5, "michaelis_menten": 2}
 PARAMS = {
     "logistic4": [[0.05, 1.3, mp.log(2.5), 3.2], [10.0, 0.8, mp.log(0.7), 0.4]],
     "logistic5": [[0.1, 1.1, mp.log(3), 5.0, 0.6], [8.0, 1.7, mp.log(0.2), 0.3, 2.5]],
@@ -27,7 +27,7 @@ PARAMS = {
 XS = [0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 6.0, 12.0, 25.0, 60.0]
 
 
-def curve(kind: str, p: list, x: object) -> object:
+def curve(kind: str, p: list, x: Any) -> Any:
     """Return the curve from its definition."""
     if kind == "michaelis_menten":
         return p[0] * x / (mp.exp(p[1]) + x)
@@ -36,19 +36,19 @@ def curve(kind: str, p: list, x: object) -> object:
     return p[3] + (p[0] - p[3]) / (1 + mp.exp(u)) ** g
 
 
-def replaced(p: list, k: int, v: object) -> list:
+def replaced(p: list, k: int, v: Any) -> list:
     """Return a copy of p with entry k set to v."""
-    q = list(p)
+    q = p.copy()
     q[k] = v
     return q
 
 
-def grad(kind: str, p: list, x: object) -> list:
+def grad(kind: str, p: list, x: Any) -> list:
     """Return the derivatives with respect to each parameter, by numerical differentiation."""
     return [mp.diff(lambda v, k=k: curve(kind, replaced(p, k, v), x), p[k]) for k in range(len(p))]
 
 
-def inverse(kind: str, p: list, y: object, x0: float) -> object:
+def inverse(kind: str, p: list, y: Any, x0: float) -> Any:
     """Return the log concentration of a response, by root finding on the curve."""
     return mp.findroot(
         lambda lx: curve(kind, p, mp.exp(lx)) - y,
@@ -59,7 +59,7 @@ def inverse(kind: str, p: list, y: object, x0: float) -> object:
     )
 
 
-def half(kind: str, p: list) -> object:
+def half(kind: str, p: list) -> Any:
     """Return the concentration at half response, by root finding."""
     target = p[0] / 2 if kind == "michaelis_menten" else (p[0] + p[3]) / 2
     return mp.exp(inverse(kind, p, target, 1.0))
@@ -76,7 +76,7 @@ def cov_of(p: list) -> list:
     return [mp.mpf("0.4") ** abs(i - j) * s[i] * s[j] for i in range(len(p)) for j in range(len(p))]
 
 
-def quad(cov: list, v: list) -> object:
+def quad(cov: list, v: list) -> Any:
     """v^T cov v."""
     n = len(v)
     return sum(v[i] * cov[i * n + j] * v[j] for i in range(n) for j in range(n))
@@ -87,7 +87,7 @@ def least_squares(kind: str, start: list, xs: list, ys: list, ws: list) -> tuple
     n, m = len(start), len(xs)
     p = [mp.mpf(v) for v in start]
 
-    def cost(q: list) -> object:
+    def cost(q: list) -> Any:
         return sum(w * (curve(kind, q, x) - y) ** 2 for x, y, w in zip(xs, ys, ws, strict=True)) / 2
 
     def system(q: list) -> tuple:
@@ -124,19 +124,12 @@ def point_rows(kind: str, p: list) -> list:
     for x in (0.05, 0.9, 7.0, 40.0):
         g = grad(kind, p, x)
         f = curve(kind, p, x)
-        out.append(["value", kind, fmt(p), fmt([x]), "", "", "", "", fmt([f, *g])])
-        out.append(
-            [
-                "value_u",
-                kind,
-                fmt(p),
-                fmt([x]),
-                "",
-                "",
-                fmt(cov),
-                "",
-                fmt([f, mp.sqrt(quad(cov, g))]),
-            ]
+        sd = mp.sqrt(quad(cov, g))
+        out.extend(
+            (
+                ["value", kind, fmt(p), fmt([x]), "", "", "", "", fmt([f, *g])],
+                ["value_u", kind, fmt(p), fmt([x]), "", "", fmt(cov), "", fmt([f, sd])],
+            )
         )
     for x0 in (0.1, 1.0, 8.0):
         y = mp.mpf(float(curve(kind, p, x0)))
@@ -145,15 +138,19 @@ def point_rows(kind: str, p: list) -> list:
         dfdx = mp.diff(lambda v: curve(kind, p, v), xr)
         dxdp = [-v / dfdx for v in grad(kind, p, xr)]
         sd = mp.sqrt(quad(cov, dxdp) + (sig / dfdx) ** 2)
-        out.append(["inverse", kind, fmt(p), "", fmt([y]), "", "", "", fmt([xr])])
-        out.append(
-            ["inverse_u", kind, fmt(p), "", fmt([y]), "", fmt(cov), fmt([sig]), fmt([xr, sd])]
+        out.extend(
+            (
+                ["inverse", kind, fmt(p), "", fmt([y]), "", "", "", fmt([xr])],
+                ["inverse_u", kind, fmt(p), "", fmt([y]), "", fmt(cov), fmt([sig]), fmt([xr, sd])],
+            )
         )
     hx = half(kind, p)
     dh = [mp.diff(lambda v, k=k: half(kind, replaced(p, k, v)), p[k]) for k in range(n)]
-    out.append(["half", kind, fmt(p), "", "", "", "", "", fmt([hx])])
-    out.append(
-        ["half_u", kind, fmt(p), "", "", "", fmt(cov), "", fmt([hx, mp.sqrt(quad(cov, dh))])]
+    out.extend(
+        (
+            ["half", kind, fmt(p), "", "", "", "", "", fmt([hx])],
+            ["half_u", kind, fmt(p), "", "", "", fmt(cov), "", fmt([hx, mp.sqrt(quad(cov, dh))])],
+        )
     )
     return out
 
@@ -206,9 +203,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    mp.mp.dps = DIGITS
     path = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data" / "calibration_curves.tsv"
-    with path.open("w", encoding="utf-8", newline="") as stream:
+    with mp.workdps(DIGITS), path.open("w", encoding="utf-8", newline="") as stream:
         stream.write(
             "# generator: tools/oracle/gen_calibration_curves.py 1.0; "
             f"python {sys.version.split()[0]}; "
