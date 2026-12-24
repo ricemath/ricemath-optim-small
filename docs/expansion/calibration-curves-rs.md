@@ -13,7 +13,9 @@ Rust and Go (`go/calibration.go`, all 11 functions, replay of the same reference
 `ada/tests/check_calibration.adb` (`Long_Float`; `Float` has the round trip), and a checked example on
 `docs/ada.md`. WebAssembly and JavaScript: all 11 functions as `curveValue`, `curveFit` and so on (wire
 functions 29 to 39 in `wasm/src/lib.rs`), replay of the same rows in `wasm/tests/calibration.mjs`, a section
-with a checked example for each on `wasm/js/README.md`. The Excel add-in does not have them yet.
+with a checked example for each on `wasm/js/README.md`. The Excel add-in: all 11 as custom functions `CURVE_VALUE`, `CURVE_FIT` and so on
+(`excel/src/functions.ts`), replay of the same rows in `excel/tests/calibration.test.ts`, a section with a
+checked example for each on `docs/excel.md`.
 
 ## Parameter forms
 
