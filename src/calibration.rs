@@ -47,7 +47,7 @@
 //! the plateaus from the responses at the smallest and the largest concentration, and a line
 //! through `ln((1 - t) / t)` against `ln x` for the normalized response `t` (the logistic
 //! curves), or a line through `1 / y` against `1 / x` (Michaelis-Menten). The fit calls
-//! [`levenberg_marquardt_weighted`](crate::lm::levenberg_marquardt_weighted); the covariance
+//! [`levenberg_marquardt_weighted`]; the covariance
 //! calls [`covariance`](fn@crate::covariance) on the weighted Jacobian. Transcendental
 //! functions (`ln`, `exp`, `log1p`, `expm1`) are evaluated in `f64` through `libm` and rounded
 //! to `T`.
@@ -531,7 +531,7 @@ fn check_weights<T: Float>(weights: &[T], m: usize) -> Result<(), Error<T>> {
 /// find the curve parameters of an assay.
 ///
 /// Minimizes `1/2 sum w_i (f(x_i; p) - y_i)^2` with
-/// [`levenberg_marquardt_weighted`](crate::lm::levenberg_marquardt_weighted) and the analytic
+/// [`levenberg_marquardt_weighted`] and the analytic
 /// derivatives of [`curve_gradient`]. `p` holds the start values (see [`curve_start`]) and
 /// receives the best parameters. The returned cost is the minimum, in squared response units
 /// times the weight units.
