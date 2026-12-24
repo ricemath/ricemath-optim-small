@@ -363,7 +363,7 @@ package body Check_Extras is
       procedure Invalid_Inputs is
          X0    : L.Vector := [1.0, 2.0];
          G     : L.Vector (0 .. 1) := [others => 0.0];
-         Empty : L.Vector (1 .. 0);
+         Empty : L.Vector (0 .. -1);
          Hs    : L.Vector (0 .. 3) := [others => 0.0];
          R     : D.Eval_Result;
          S     : L.Status;
