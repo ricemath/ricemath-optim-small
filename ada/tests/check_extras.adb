@@ -127,9 +127,10 @@ package body Check_Extras is
       end Problem_R;
       Along_Base : L.Vector (0 .. 3);
       Along_J    : Natural := 0;
+      Along_N    : Natural := 0;
       function Along (V : Real) return Real;
       function Along (V : Real) return Real is
-         S : L.Vector := Along_Base;
+         S : L.Vector := Along_Base (0 .. Along_N - 1);
       begin
          S (Along_J) := V;
          return Problem_R (S);
@@ -234,7 +235,8 @@ package body Check_Extras is
                            Kk (J - 1) * F.Epsilon * Sc (J - 1),
                            "gradient_richardson");
                         --  The scalar form gives the same value.
-                        Along_Base := Vec (P (3));
+                        Along_N := X'Length;
+                        Along_Base (0 .. Along_N - 1) := Vec (P (3));
                         Along_J := Integer'Value (Idx (J));
                         declare
                            Sc_Res : constant D.Derivative_Result :=
