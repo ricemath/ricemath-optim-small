@@ -29,9 +29,9 @@ func (c Curve) ParamCount() int {
 
 func (c Curve) logistic() bool { return c != MichaelisMenten }
 
-func ln[T Float](v T) T       { return T(math.Log(float64(v))) }
-func expm1[T Float](v T) T    { return T(math.Expm1(float64(v))) }
-func log1p[T Float](v T) T    { return T(math.Log1p(float64(v))) }
+func ln[T Float](v T) T    { return T(math.Log(float64(v))) }
+func expm1[T Float](v T) T { return T(math.Expm1(float64(v))) }
+func log1p[T Float](v T) T { return T(math.Log1p(float64(v))) }
 func curveInvalid(name, reason string) error {
 	return &InvalidInputError{Name: name, Reason: reason}
 }
