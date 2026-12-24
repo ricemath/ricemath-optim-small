@@ -1333,9 +1333,9 @@ These functions fit and read back assay curves. The first argument is the curve 
 | `curve_half_response_u`, `curve_half_response_u_f32` | Gives the half response concentration and its standard uncertainty. |
 | `curve_work_len`, `curve_work_len_f32` | Gives the length of the `work` list that `curve_fit` and `curve_covariance` need. |
 
-Example:
+Example (the test `perl/t/11-curves.t` checks the printed lines):
 
-```perl
+```text
 use Math::RiceMath::OptimSmall qw(curve_value curve_inverse curve_half_response);
 my @p = ( 0.05, 1.3, 0.9, 3.2 );
 my $y = curve_value( 0, \@p, 1.5 );
