@@ -12,6 +12,7 @@ This library finds the input that makes a result as small as possible, for examp
 - Tune several inputs at once when you cannot write the slopes of your rule: [nelder_mead](#nelder_mead) and [powell](#powell).
 - Fit a model to measurements, with your own slopes ([levenberg_marquardt](#levenberg_marquardt)) or with slopes that the library finds for you ([levenberg_marquardt_fd](#levenberg_marquardt_fd)).
 - Put error bars on the fitted values with [covariance](#covariance).
+- Fit a four- or five-parameter logistic or a Michaelis-Menten curve to assay readings, and read concentrations back with error bars: [curve_fit](#curve_fit) and [curve_inverse_u](#curve_inverse_u).
 - Find the slopes of a rule by numbers alone, to check your own formulas: [gradient_fd](#gradient_fd) and [jacobian_fd](#jacobian_fd).
 - Solve a set of equations with a symmetric matrix, many times for one matrix: [cholesky_factor](#cholesky_factor), then [cholesky_solve](#cholesky_solve).
 - Find out how much spare memory a method needs: [nelder_mead_work_len](#nelder_mead_work_len), [powell_work_len](#powell_work_len) and [lm_work_len](#lm_work_len).
@@ -305,6 +306,192 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **More detail:** The result is `s^2 * (J^T J)^-1`, where `J` is the Jacobian at the fitted values and `s^2 = 2 * cost / (m - n)`. The value `2 * cost` is the sum of the squared residuals. Dividing by `m - n` (the number of measurements that remain after the fit) gives the [variance](https://en.wikipedia.org/wiki/Variance) of the scatter of the data. This is why `m` must be more than `n`. The diagonal of the table holds the variances of the fitted values, and their square roots are the [standard errors](https://en.wikipedia.org/wiki/Standard_error). The other entries show how two fitted values move together. The function builds `J^T J`, splits it with [Cholesky factorization](https://en.wikipedia.org/wiki/Cholesky_decomposition), and solves once for each column of the [identity matrix](https://en.wikipedia.org/wiki/Identity_matrix). The result is the usual [linear approximation](https://en.wikipedia.org/wiki/Linear_approximation) around the fit.
 
 **How it fits:** Call it after [levenberg_marquardt](#levenberg_marquardt) or [levenberg_marquardt_fd](#levenberg_marquardt_fd). Get the Jacobian from your own formulas or from [jacobian_fd](#jacobian_fd). It uses [cholesky_factor](#cholesky_factor) and [cholesky_solve](#cholesky_solve).
+
+## Calibration curves for assays
+
+These functions turn a table of instrument readings into a calibration curve and read concentrations back from it. They are in `ricemath_optim_small::calibration`. The `Curve` value chooses one of three kinds:
+
+- `Curve::Logistic4`: `f(x) = d + (a - d) / (1 + exp(b (ln x - ln c)))`, with `p = [a, b, ln c, d]`. It is the same as `d + (a - d) / (1 + (x / c)^b)`. For `b > 0` the response goes from `a` (at a very small `x`) to `d` (at a very large `x`). A program with base-10 logarithms has a slope `b10`; here `b = b10 * ln 10`.
+- `Curve::Logistic5`: `f(x) = d + (a - d) / (1 + exp(b (ln x - ln c)))^g`, with `p = [a, b, ln c, d, g]` and `g > 0`. With `g = 1` it is the four-parameter curve.
+- `Curve::MichaelisMenten`: `f(x) = vmax * x / (km + x)`, with `p = [vmax, ln km]`.
+
+The concentration `x` is in the units of your data. The parameter `ln c` is the natural logarithm of the half-response concentration, so the concentration stays above 0 during a fit. Make the plain call first (start values, then the fit). The weights, the covariance and the uncertainties are options after it. The 11 functions work with `f32` and `f64`; the logarithms and exponentials are computed in `f64` and rounded to the type.
+
+### curve_value
+
+**In plain words:** Gives the response of the curve at one concentration.
+
+**Inputs:** `curve`; `p`, the parameters in the order above (finite; `b` not 0; `g` above 0); `x`, the concentration (above 0; for Michaelis-Menten 0 or more).
+
+**Result:** the response, in the units of your readings.
+
+**It fails when:** `p` has the wrong length or a value that is not valid, or `x` is out of range.
+
+**Method:** It evaluates the formula above, in a stable form for a very large or very small `x`.
+
+**More detail:** `curve_value(Curve::Logistic4, &[2.0, 1.5, 0.0, 0.0], 1.0)` gives `1.0`, half way between the plateaus, because `ln c = 0`.
+
+**How it fits:** [curve_gradient](#curve_gradient) gives the slopes; [curve_inverse](#curve_inverse) goes the other way.
+
+### curve_gradient
+
+**In plain words:** Gives the response and its slope with respect to each parameter.
+
+**Inputs:** the inputs of [curve_value](#curve_value), and `grad`, a list of at least as many numbers as the curve has parameters.
+
+**Result:** the response; `grad` holds one slope per parameter, in the order of `p`.
+
+**It fails when:** the inputs of [curve_value](#curve_value) are not valid, or `grad` is too short.
+
+**Method:** The chain rule on the formula. The slopes agree with numerical differentiation at 40 digits to 1e-11 (relative) in the tests.
+
+**More detail:** For `p = [10, 2, 0, 1]` at `x = 1`, the response is `5.5` and the slope with respect to `a` is `0.5`.
+
+**How it fits:** [curve_fit](#curve_fit) uses these slopes as its Jacobian.
+
+### curve_start
+
+**In plain words:** Finds start values for a fit from the data itself.
+
+**Inputs:** `curve`; `x` and `y`, the concentrations and the readings (the same length, at least as many points as parameters, finite); `p`, the output list.
+
+**Result:** `p` holds the start values. For the logistic curves the plateaus come from the readings at the smallest and the largest concentration, and the slope and `ln c` from a line through the scaled readings. For Michaelis-Menten they come from a line through `1 / y` against `1 / x`. `g` starts at 1.
+
+**It fails when:** the data is not valid, `p` is too short, or the data has no curve in it (the two end readings are equal, or all Michaelis-Menten readings are 0). The error names `y`.
+
+**Method:** Linear regression on a transformed table, derived from the definition of each curve.
+
+**More detail:** For `x = [0.1, 0.3, 1, 3, 10, 30]` and `y = [9.9, 9.5, 7, 3, 0.6, 0.15]` the start value of `a` is above that of `d`.
+
+**How it fits:** Call it before [curve_fit](#curve_fit).
+
+### curve_work_len
+
+**In plain words:** Tells how many spare numbers [curve_fit](#curve_fit) and [curve_covariance](#curve_covariance) need for `m` points.
+
+**Inputs:** `curve`; `m`, the number of points.
+
+**Result:** the length of the `work` list.
+
+**It fails when:** it does not fail.
+
+**Method:** The larger of `lm_work_len(m, n)` and `m * n + n * n + n`.
+
+**More detail:** `curve_work_len(Curve::Logistic4, 8)` is at least 32.
+
+**How it fits:** Call it before [curve_fit](#curve_fit).
+
+### curve_fit
+
+**In plain words:** Fits the curve to your readings by weighted least squares.
+
+**Inputs:** `curve`; `x` and `y` (see [curve_start](#curve_start)); `weights`, one per point, finite and at least 0 (use `1 / s^2` for a reading with standard deviation `s`, or all 1); `p`, the start values, replaced by the best values; `options`; `work`, at least `curve_work_len(curve, m)` numbers.
+
+**Result:** the final cost (half the weighted sum of squared residuals) and the usual counts. The parameters are in `p`.
+
+**It fails when:** the data, the weights, `p`, the options or `work` are not valid; the start values give a response that is not finite; or the search reaches its limit (the best values are in `p`).
+
+**Method:** [levenberg_marquardt](#levenberg_marquardt) with weights, and the slopes of [curve_gradient](#curve_gradient). A fit to exact data returns the parameters. A fit to fixed noisy data agrees with a high-precision least-squares solution to 1e-5 (relative) in the tests.
+
+**More detail:** Start with [curve_start](#curve_start), then call `curve_fit(Curve::Logistic4, &x, &y, &[1.0; 9], &mut p, &Options::default(), &mut work)`.
+
+**How it fits:** [curve_covariance](#curve_covariance) gives the error bars.
+
+### curve_covariance
+
+**In plain words:** Gives the error bars of the fitted parameters.
+
+**Inputs:** `curve`; `x`; `weights`; `p`, the fitted values; `cost`, the cost that [curve_fit](#curve_fit) returned; `cov`, at least `n * n` numbers; `work`.
+
+**Result:** `cov` holds the `n` by `n` covariance matrix, row by row. The square roots of its diagonal are the standard errors.
+
+**It fails when:** an input is not valid, there are not more points than parameters, or the data cannot tell two parameters apart.
+
+**Method:** [covariance](#covariance) on the weighted slope table at `p`.
+
+**More detail:** After a fit, call `curve_covariance(Curve::Logistic4, &x, &w, &p, fit.value, &mut cov, &mut work)`.
+
+**How it fits:** The matrix feeds [curve_value_u](#curve_value_u), [curve_inverse_u](#curve_inverse_u) and [curve_half_response_u](#curve_half_response_u).
+
+### curve_value_u
+
+**In plain words:** Gives the response of the fitted curve and its standard uncertainty.
+
+**Inputs:** the inputs of [curve_value](#curve_value), and `cov` with at least `n * n` finite numbers.
+
+**Result:** the response and `sqrt(g^T cov g)`, where `g` is the list of slopes. It is the uncertainty of the curve, not of a new reading.
+
+**It fails when:** the inputs of [curve_value](#curve_value) are not valid or `cov` is too short.
+
+**Method:** First-order propagation.
+
+**More detail:** With a variance of `0.04` for `a` only, and `x = c` (four-parameter curve with `b = 1`), the uncertainty is `0.1`.
+
+**How it fits:** [curve_value](#curve_value) gives the response alone.
+
+### curve_inverse
+
+**In plain words:** Gives the concentration that makes a given reading.
+
+**Inputs:** `curve`; `p`; `y`, the reading. It must lie strictly between the two plateaus.
+
+**Result:** the concentration, in the units of `x`.
+
+**It fails when:** `p` is not valid, `y` is not finite, or `y` is on or outside a plateau. The error names `y`. There is no number for such a reading.
+
+**Method:** The closed-form inverse of the curve. For the four-parameter curve, `ln x = ln c + ln((1 - t) / t) / b` with `t = (y - d) / (a - d)`. For the five-parameter curve, `ln x = ln c + ln(t^(-1/g) - 1) / b`.
+
+**More detail:** A reading from [curve_value](#curve_value) at `x = 2.5` gives `2.5` back to 1e-12.
+
+**How it fits:** [curve_inverse_u](#curve_inverse_u) adds the uncertainty.
+
+### curve_inverse_u
+
+**In plain words:** Gives the concentration for a reading and its standard uncertainty.
+
+**Inputs:** the inputs of [curve_inverse](#curve_inverse), `cov` from [curve_covariance](#curve_covariance), and `sigma_y`, the standard uncertainty of the reading (finite, 0 or more).
+
+**Result:** the concentration and its standard uncertainty. The rule is first order: `var(x) = (dx/dp)^T cov (dx/dp) + (sigma_y / f'(x))^2`. It is poor near a plateau.
+
+**It fails when:** the inputs of [curve_inverse](#curve_inverse) are not valid, `cov` is too short or `sigma_y` is not valid.
+
+**Method:** Implicit derivatives of `f(x; p) = y`.
+
+**More detail:** For `p = [0, 1, 0, 10]`, `y = 5` and `sigma_y = 0.5`, the result is `(1, 0.2)` when `cov` is 0.
+
+**How it fits:** [curve_half_response_u](#curve_half_response_u) is the case of the middle reading.
+
+### curve_half_response
+
+**In plain words:** Gives the concentration where the curve is half way between its two plateaus.
+
+**Inputs:** `curve`; `p`.
+
+**Result:** the concentration, always above 0. It is `c` for the four-parameter curve, `km` for Michaelis-Menten and `exp(ln c + ln(2^(1/g) - 1) / b)` for the five-parameter curve.
+
+**It fails when:** `p` is not valid or the two plateaus are equal.
+
+**Method:** The inverse at the middle of the plateaus.
+
+**More detail:** `p = [0, 2, ln 2, 1]` gives `2`.
+
+**How it fits:** [curve_half_response_u](#curve_half_response_u) adds the uncertainty.
+
+### curve_half_response_u
+
+**In plain words:** Gives the half-response concentration and its standard uncertainty.
+
+**Inputs:** the inputs of [curve_half_response](#curve_half_response), and `cov`.
+
+**Result:** the concentration and `x * sqrt(h^T cov h)`, where `h` holds the slopes of `ln x` with respect to the parameters.
+
+**It fails when:** the inputs of [curve_half_response](#curve_half_response) are not valid or `cov` is too short.
+
+**Method:** First-order propagation on the logarithm.
+
+**More detail:** For Michaelis-Menten with a variance of `0.01` for `ln km`, the uncertainty is `0.1 * km`.
+
+**How it fits:** Use it with [curve_covariance](#curve_covariance).
 
 ## Finding slopes
 
