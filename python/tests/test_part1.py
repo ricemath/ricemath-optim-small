@@ -29,7 +29,7 @@ def test_public_contract() -> None:
         definition = definitions.get(name)
         if isinstance(definition, ast.FunctionDef):
             assert list(inspect.signature(getattr(optim, name)).parameters) == [
-                arg.arg for arg in definition.args.args
+                arg.arg for arg in definition.args.args + definition.args.kwonlyargs
             ]
     assert f'version = "{optim.__version__}"' in (ROOT / "Cargo.toml").read_text()
     options = optim.options_default()
