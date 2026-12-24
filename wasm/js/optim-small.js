@@ -30,6 +30,7 @@ export class OptimSmallError extends Error {
 
 const OPTION_FIELDS = ['xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'];
 const LOSS = Object.freeze({ linear: 0, softL1: 1, huber: 2, cauchy: 3, arctan: 4 });
+const CURVE = Object.freeze({ logistic4: 0, logistic5: 1, michaelisMenten: 2 });
 const PREFIX = 'rm_optimsmall_wasm_';
 
 /**
@@ -40,7 +41,8 @@ const PREFIX = 'rm_optimsmall_wasm_';
 
 // One row per function: member, function name, arguments as `name:kind`, result shape.
 // Kinds: n number (default), S scalar callback, V vector objective callback, R callback that fills `out`,
-// O options object, X list taking the rest, L list with a length prefix, K loss name or number.
+// O options object, X list taking the rest, L list with a length prefix, K loss name or number,
+// C curve name ('logistic4', 'logistic5', 'michaelisMenten') or number.
 const TABLE = [
   ['golden', 'golden', 'f:S a b options:O', 'scalar'],
   ['brentMin', 'brent_min', 'f:S a b options:O', 'scalar'],
@@ -120,6 +122,8 @@ function decode(result, out, flat) {
       return Object.freeze({ factor: list(0, flat[0] * flat[0]), v: list(flat[0] * flat[0]) });
     case 'count': return count(out[0]);
     case 'number': return out[0];
+    case 'withSd': return Object.freeze({ value: out[0], sd: out[1] });
+    case 'withGradient': return Object.freeze({ value: out[0], gradient: list(1) });
     default:
       return list(0);
   }
@@ -253,6 +257,9 @@ export async function load(source) {
       if (value === null || typeof value !== 'object' || typeof value.length !== 'number') throw fail(`${name} must be a list`);
       if (kind === 'L') flat.push(value.length);
       for (const item of Array.from(value)) flat.push(item);
+    } else if (kind === 'C') {
+      if (typeof value === 'string' && !Object.hasOwn(CURVE, value)) throw fail(`${name} is not a curve name`);
+      flat.push(typeof value === 'string' ? CURVE[/** @type {keyof typeof CURVE} */ (value)] : value);
     } else if (kind === 'K') {
       flat.push(typeof value === 'string' && value in LOSS ? LOSS[/** @type {keyof typeof LOSS} */ (value)] : value);
     } else {
