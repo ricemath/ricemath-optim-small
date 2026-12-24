@@ -358,6 +358,349 @@
         "type": "any",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "CURVE_VALUE",
+      "name": "CURVE_VALUE",
+      "description": "Computes the value of a calibration curve at x.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units; 4, 5 or 2 entries (see the curve).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Concentration in the units the curve was fitted in.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_GRADIENT",
+      "name": "CURVE_GRADIENT",
+      "description": "Computes a calibration curve value and its derivatives with respect to the parameters.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units; 4, 5 or 2 entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Concentration in the units the curve was fitted in.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_START",
+      "name": "CURVE_START",
+      "description": "Computes start values for a curve fit from the data.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Concentrations, at least as many as parameters.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Signals, one for each concentration.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_WORK_LEN",
+      "name": "CURVE_WORK_LEN",
+      "description": "Returns the workspace length for a curve fit.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Dimensionless number of data points, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_FIT",
+      "name": "CURVE_FIT",
+      "description": "Fits a calibration curve to data from the start values of CURVE_START.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Concentrations in the units of the curve.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Signals, one for each concentration.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "weights",
+          "description": "Positive weights, one for each concentration; use 1 for an unweighted fit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_COVARIANCE",
+      "name": "CURVE_COVARIANCE",
+      "description": "Computes the covariance of the fitted curve parameters.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Concentrations of the fit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "weights",
+          "description": "Weights of the fit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cost",
+          "description": "Cost of the fit, the first entry of CURVE_FIT.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Fitted parameters.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_VALUE_U",
+      "name": "CURVE_VALUE_U",
+      "description": "Computes the curve value at x and its standard deviation from the parameter covariance.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Covariance of the parameters, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Concentration in the units of the curve.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_INVERSE",
+      "name": "CURVE_INVERSE",
+      "description": "Computes the concentration that gives a signal y.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Signal strictly between the plateaus of the curve.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_INVERSE_U",
+      "name": "CURVE_INVERSE_U",
+      "description": "Computes the concentration for a signal y and its standard deviation.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Covariance of the parameters, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Signal strictly between the plateaus of the curve.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sigma_y",
+          "description": "Standard deviation of the signal, in signal units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CURVE_HALF_RESPONSE",
+      "name": "CURVE_HALF_RESPONSE",
+      "description": "Computes the concentration at half the response of the curve.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CURVE_HALF_RESPONSE_U",
+      "name": "CURVE_HALF_RESPONSE_U",
+      "description": "Computes the concentration at half the response and its standard deviation.",
+      "parameters": [
+        {
+          "name": "curve",
+          "description": "Curve name \"logistic4\", \"logistic5\" or \"michaelisMenten\", or its number 0, 1 or 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Curve parameters in curve units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Covariance of the parameters, row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }
