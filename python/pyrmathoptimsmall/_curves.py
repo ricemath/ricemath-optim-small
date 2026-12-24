@@ -22,13 +22,13 @@ class Curve(enum.IntEnum):
     MICHAELIS_MENTEN = 2
 
 
-def _array(values: Sequence[float], single: bool) -> object:  # noqa: FBT001
+def _array(values: Sequence[float], *, single: bool) -> object:
     t = c.c_float if single else c.c_double
     # A zero length array still gets a valid address.
     return (t * max(len(values), 1))(*values)
 
 
-def _call(name: str, single: bool, *args: object) -> object:  # noqa: FBT001
+def _call(name: str, *args: object, single: bool) -> object:
     """Call `rm_optimsmall_curve_<name>` and raise the error of a bad status."""
     function = getattr(_native.LIB, "rm_optimsmall_curve_" + name + ("_f32" if single else ""))
     detail = _native.Detail()
@@ -41,7 +41,7 @@ def _call(name: str, single: bool, *args: object) -> object:  # noqa: FBT001
     return None
 
 
-def _scalar(single: bool) -> object:  # noqa: FBT001
+def _scalar(*, single: bool) -> object:
     return (c.c_float if single else c.c_double)()
 
 
@@ -115,11 +115,9 @@ def curve_fit(
     single: bool = False,
 ) -> Minimum:
     """Fit the curve to the data; `p` holds the start and receives the fit."""
-    from . import _functions  # noqa: PLC0415
-
-    struct = _functions._options(options, single=single)  # noqa: SLF001
+    struct = options_struct(options, single=single)
     q = _array(p, single)
-    work = _array([0.0] * curve_work_len(curve, len(x)), single)
+    work = _array(([0.0] * curve_work_len(curve, len(x)), single)
     out = _native.STRUCTS[single]["minimum"]()
     try:
         _call(
@@ -145,9 +143,9 @@ def curve_covariance(
 ) -> list[float]:
     """Return the covariance matrix of the fitted parameters, row by row."""
     k = len(p)
-    cov = _array([0.0] * (k * k), single)
+    cov = _array(([0.0] * (k * k), single)
     size = curve_work_len(curve, len(x))
-    work = _array([0.0] * size, single)
+    work = _array(([0.0] * size, single)
     _call(
         "covariance", single, c.c_uint32(int(curve)), _array(x, single), _n(x),
         _array(weights, single), _n(weights), _array(p, single), _n(p), cost, cov,
