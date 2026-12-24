@@ -275,7 +275,9 @@ export function curve_start(curve: number | string, x: number[][], y: number[][]
  * @returns Dimensionless entry count, or decimal digit text above 2^53.
  */
 export function curve_work_len(curve: number | string, m: number): number | string {
-  return call((): number | string => count(engine().f64.curveWorkLen(curve, workspaceDimension(m))));
+  return call((): number | string =>
+    count(engine().f64.curveWorkLen(curve, workspaceDimension(m))),
+  );
 }
 
 /**
@@ -295,14 +297,7 @@ export function curve_fit(
 ): number[][] {
   return call((): number[][] => {
     const start = engine().f64.curveStart(curve, list(x), list(y));
-    const fit = engine().f64.curveFit(
-      curve,
-      list(x),
-      list(y),
-      list(weights),
-      FIT_OPTIONS,
-      start,
-    );
+    const fit = engine().f64.curveFit(curve, list(x), list(y), list(weights), FIT_OPTIONS, start);
     return [[fit.value, fit.iterations, fit.evaluations, fit.jacobians, fit.stop, ...fit.x]];
   });
 }

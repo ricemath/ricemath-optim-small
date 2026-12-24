@@ -28,7 +28,10 @@ const names: Record<string, string> = {
 };
 const list = (text: string): number[] => (text === "" ? [] : text.split(",").map(Number));
 const col = (values: number[]): number[][] => values.map((v: number): number[] => [v]);
-const text = await readFile(new URL("../../tests/data/calibration_curves.tsv", import.meta.url), "utf8");
+const text = await readFile(
+  new URL("../../tests/data/calibration_curves.tsv", import.meta.url),
+  "utf8",
+);
 const rows: Row[] = text
   .split("\n")
   .filter((l: string): boolean => l !== "" && !l.startsWith("#") && !l.startsWith("kind\t"))
@@ -52,9 +55,13 @@ const of = (kind: string): Row[] => {
   return found;
 };
 function close(got: number, want: number, rel: number, floor: number, what: string): void {
-  assert.ok(Math.abs(got - want) <= rel * Math.abs(want) + floor, `${what}: ${String(got)} vs ${String(want)}`);
+  assert.ok(
+    Math.abs(got - want) <= rel * Math.abs(want) + floor,
+    `${what}: ${String(got)} vs ${String(want)}`,
+  );
 }
-const peak = (values: number[]): number => values.reduce((a: number, v: number): number => Math.max(a, Math.abs(v)), 0);
+const peak = (values: number[]): number =>
+  values.reduce((a: number, v: number): number => Math.max(a, Math.abs(v)), 0);
 
 await test("Given the reference rows, when the value and inverse functions run, then they match the Rust bounds", (): void => {
   for (const r of of("value")) {
@@ -72,7 +79,13 @@ await test("Given the reference rows, when the value and inverse functions run, 
     close(v[1] ?? 0, r.e[1] ?? 0, 1e-9, 1e-14, "sd");
   }
   for (const r of of("inverse")) {
-    close(functions.curve_inverse(r.curve, col(r.p), r.ys[0] ?? 0), r.e[0] ?? 0, 1e-9, 0, "inverse");
+    close(
+      functions.curve_inverse(r.curve, col(r.p), r.ys[0] ?? 0),
+      r.e[0] ?? 0,
+      1e-9,
+      0,
+      "inverse",
+    );
   }
   for (const r of of("inverse_u")) {
     const v = functions
@@ -107,7 +120,9 @@ await test("Given the reference rows, when a fit runs, then parameters, cost and
         close(v, r.e[i] ?? 0, tol, tol, "parameter");
       });
       close(fit[0] ?? 0, r.e[n] ?? 0, 1e-6, 1e-12, "cost");
-      const cov = functions.curve_covariance(r.curve, col(r.xs), col(r.w), fit[0] ?? 0, col(p)).flat();
+      const cov = functions
+        .curve_covariance(r.curve, col(r.xs), col(r.w), fit[0] ?? 0, col(p))
+        .flat();
       const scale = peak(r.e.slice(n + 1));
       cov.forEach((v: number, i: number): void => {
         close(v, r.e[n + 1 + i] ?? 0, 1e-3, 1e-3 * scale + 1e-14, "covariance");
@@ -119,7 +134,10 @@ await test("Given the reference rows, when a fit runs, then parameters, cost and
 await test("Given invalid input, when a curve function runs, then Excel gets #NUM! naming the input", (): void => {
   const p = col([0.1, 1.3, 0.7, 4.0]);
   assert.throws((): unknown => functions.curve_inverse("logistic4", p, 5.0), /#NUM!.*y/);
-  assert.throws((): unknown => functions.curve_value("logistic5", col([0, 1, 0, 1, -1]), 1), /#NUM!/);
+  assert.throws(
+    (): unknown => functions.curve_value("logistic5", col([0, 1, 0, 1, -1]), 1),
+    /#NUM!/,
+  );
   assert.throws((): unknown => functions.curve_value("cubic", p, 1), /#VALUE!|#NUM!/);
   for (const r of of("no_curve")) {
     assert.throws((): unknown => functions.curve_start(r.curve, col(r.xs), col(r.ys)), /#NUM!.*y/);

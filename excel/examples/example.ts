@@ -42,7 +42,10 @@ const rows: [string, () => Cell][] = [
     '=OPTIMSMALL.CURVE_HALF_RESPONSE("michaelisMenten",{2;3})',
     (): Cell => functions.curve_half_response("michaelisMenten", [[2], [3]]),
   ],
-  ['=OPTIMSMALL.CURVE_WORK_LEN("logistic4",10)', (): Cell => functions.curve_work_len("logistic4", 10)],
+  [
+    '=OPTIMSMALL.CURVE_WORK_LEN("logistic4",10)',
+    (): Cell => functions.curve_work_len("logistic4", 10),
+  ],
   [
     '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5)',
     (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 5),
