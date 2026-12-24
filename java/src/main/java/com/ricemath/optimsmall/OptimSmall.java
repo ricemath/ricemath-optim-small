@@ -501,7 +501,7 @@ public final class OptimSmall {
         int n = p.length;
         try (Call c = new Call(f32)) {
             MemorySegment cov = c.out((long) n * n);
-            long wl = (long) x.length * n + (long) n * n + n;
+            long wl = curveWorkLen(curve, x.length);
             MemorySegment work = c.out(wl);
             c.run("curve_covariance", curve, c.in(x), (long) x.length, c.in(weights), (long) weights.length,
                 c.in(p), (long) n, c.num(cost), cov, (long) n * n, work, wl);
