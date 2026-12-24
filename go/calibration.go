@@ -47,10 +47,16 @@ func softplus[T Float](u T) (T, T) {
 
 type curveEval[T Float] struct{ f, dfdx T }
 
+// above reports x > lo; it is false for NaN.
+func above[T Float](x, lo T) bool { return x > lo }
+
+// curveXOK reports whether x is in the domain of the curve; NaN is not.
+func curveXOK[T Float](c Curve, x T) bool { return x > 0 || (!c.logistic() && x >= 0) }
+
 // curveEvaluate returns the value and the x slope; the parameter derivatives go into g.
 func curveEvaluate[T Float](c Curve, p []T, x T, g *[curveMaxP]T) (curveEval[T], bool) {
 	*g = [curveMaxP]T{}
-	if !(x > 0 || (!c.logistic() && x >= 0)) {
+	if !curveXOK(c, x) {
 		return curveEval[T]{}, false
 	}
 	switch {
@@ -92,10 +98,10 @@ func checkCurveParams[T Float](c Curve, p []T) error {
 			return curveInvalid("p", "must be finite")
 		}
 	}
-	if c.logistic() && !(abs(p[1]) > 0) {
+	if c.logistic() && !above(abs(p[1]), 0) {
 		return curveInvalid("p", "the slope factor b must not be 0")
 	}
-	if c == Logistic5 && !(p[4] > 0) {
+	if c == Logistic5 && !above(p[4], 0) {
 		return curveInvalid("p", "the asymmetry factor g must be above 0")
 	}
 	return nil
@@ -177,7 +183,7 @@ func (l *curveLine[T]) add(x, y T) {
 
 func (l *curveLine[T]) fit() (slope, icpt T, ok bool) {
 	den := l.n*l.sxx - l.sx*l.sx
-	if !(l.n > 1 && den > 0) {
+	if !above(l.n, 1) || !above(den, 0) {
 		return 0, 0, false
 	}
 	slope = (l.n*l.sxy - l.sx*l.sy) / den
@@ -214,7 +220,7 @@ func curveStartLogistic[T Float](x, y, p []T) error {
 	a, d := y[lo], y[hi]
 	span := a - d
 	scale := fmax(abs(a), abs(d))
-	if !(abs(span) > 16*epsilon[T]()*scale) {
+	if !above(abs(span), 16*epsilon[T]()*scale) {
 		return curveNoCurve()
 	}
 	var line curveLine[T]
@@ -248,7 +254,7 @@ func curveStartMM[T Float](x, y, p []T) error {
 		}
 		xmean += xi / fromLen[T](len(x))
 	}
-	if !(abs(ymax) > 0) {
+	if !above(abs(ymax), 0) {
 		return curveNoCurve()
 	}
 	vmax, km := ymax+ymax, xmean
@@ -396,7 +402,7 @@ func curveInverseT[T Float](c Curve, p []T, t T) T {
 		lx = p[1] + ln(t/(1-t))
 	case Logistic4:
 		lx = p[2] + ln((1-t)/t)/p[1]
-	default:
+	case Logistic5:
 		lx = p[2] + ln(expm1(-ln(t)/p[4]))/p[1]
 	}
 	return exp(lx)
@@ -445,7 +451,7 @@ func CurveInverseU[T Float](c Curve, p, cov []T, y, sigmaY T) (x, sd T, err erro
 	if !ok {
 		return 0, 0, curveInvalid("p", "not valid")
 	}
-	if !(abs(e.dfdx) > 0 && isFinite(e.dfdx)) {
+	if !above(abs(e.dfdx), 0) || !isFinite(e.dfdx) {
 		return 0, 0, curveInvalid("y", "the curve is flat at this signal")
 	}
 	var dxdp [curveMaxP]T
@@ -461,7 +467,7 @@ func CurveHalfResponse[T Float](c Curve, p []T) (T, error) {
 	if err := checkCurveParams(c, p); err != nil {
 		return 0, err
 	}
-	if c.logistic() && !(abs(p[0]-p[3]) > 0) {
+	if c.logistic() && !above(abs(p[0]-p[3]), 0) {
 		return 0, curveInvalid("p", "the two plateaus must differ")
 	}
 	return curveInverseT(c, p, 0.5), nil
@@ -481,7 +487,7 @@ func CurveHalfResponseU[T Float](c Curve, p, cov []T) (x, sd T, err error) {
 		h[1] = 1
 	case Logistic4:
 		h[2] = 1
-	default:
+	case Logistic5:
 		b, gam := p[1], p[4]
 		ln2 := ln(T(2))
 		r := exp(ln2 / gam)
