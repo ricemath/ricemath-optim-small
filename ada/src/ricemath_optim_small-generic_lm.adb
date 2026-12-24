@@ -330,7 +330,9 @@ package body Ricemath_Optim_Small.Generic_Lm is
       M        : Natural;
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
-   is (Run (Residual, Jac_Callback (Jacobian), No_Weights, X, M, Options, Work));
+   is (Run
+         (Residual, Jac_Callback (Jacobian), No_Weights, X, M, Options,
+          Work));
    function Levenberg_Marquardt_Weighted
      (Residual : Residual_Access;
       Jacobian : Jacobian_Access;
