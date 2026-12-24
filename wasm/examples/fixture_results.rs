@@ -421,8 +421,11 @@ fn run() -> Result<(), String> {
         let (args, values) = (hex(&c.args), hex(&buf));
         let tail = if details {
             let meta = "options_default,error_kind,error_kind_name,version".split(',');
+            // Ids 29 to 32 of this table are the four meta calls; the wire names of the
+            // calibration curve functions (29 and up) are not in the MATLAB replay.
             let name = FUNCTION_NAMES
                 .iter()
+                .take(29)
                 .filter_map(|n| n.to_str().ok())
                 .chain(meta)
                 .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
