@@ -93,9 +93,8 @@ public final class CurveTest {
         }
         for (Row r : rows(lines, "fit_exact")) {
             double[] p = OptimSmall.curveStart(r.curve, r.cols[1], r.cols[2]);
-            OptimSmall.Options o = new OptimSmall.Options(1e-13, 1e-13, 0, 0, 0, 0, 0);
-            OptimSmall.Options d = OptimSmall.defaultOptions();
-            o = new OptimSmall.Options(1e-13, 1e-13, d.ftolAbs(), d.ftolRel(), d.gtol(), d.maxIter(), d.maxEvals());
+            OptimSmall.Options d = OptimSmall.optionsDefault();
+            OptimSmall.Options o = new OptimSmall.Options(1e-13, 1e-13, d.ftolAbs(), d.ftolRel(), d.gtol(), d.maxIter(), d.maxEvals());
             OptimSmall.curveFit(r.curve, r.cols[1], r.cols[2], r.cols[3], p, o);
             for (int i = 0; i < p.length; i++) {
                 near(p[i], r.cols[6][i], 1e-6, 1e-6, "fit");
