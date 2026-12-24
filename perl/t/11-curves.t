@@ -91,7 +91,7 @@ ok dies { curve_value( 9, \@p4, 1.0 ) }, 'Given curve code 9, when called, then 
 
 # Given the example of docs/perl.md, when its values run, then the printed lines match the page.
 sub check_page_example {
-    my $y = curve_value( 0, \@p4, 1.5 );
+    my $y     = curve_value( 0, \@p4, 1.5 );
     my @lines = (
         sprintf( 'curve_value: %.6f',         $y ),
         sprintf( 'curve_inverse: %.6f',       curve_inverse( 0, \@p4, $y ) ),
