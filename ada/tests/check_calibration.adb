@@ -4,7 +4,6 @@ with AUnit.Assertions;
 with Fixture_Tables;
 with Ricemath_Optim_Small;
 with Ricemath_Optim_Small.Generic_Calibration;
-with Ricemath_Optim_Small.Generic_Floats;
 with Ricemath_Optim_Small.Generic_Linalg;
 with Ricemath_Optim_Small.Generic_Lm;
 
@@ -22,7 +21,6 @@ package body Check_Calibration is
    end Checks;
 
    package body Checks is
-      package F is new Ricemath_Optim_Small.Generic_Floats (Real);
       package Ty is new Ricemath_Optim_Small.Generic_Types (Real);
       package L is new Ricemath_Optim_Small.Generic_Linalg (Real, Ty);
       package M is new Ricemath_Optim_Small.Generic_Lm (Real, Ty, L);
@@ -260,7 +258,8 @@ package body Check_Calibration is
             begin
                if Line'Length > 0
                  and then Line (Line'First) /= '#'
-                 and then Line (Line'First .. Line'First + 4) /= "kind" & ASCII.HT
+                 and then Line (Line'First .. Line'First + 4)
+                          /= "kind" & ASCII.HT
                then
                   declare
                      Fd : constant Fields := Split (Line);
