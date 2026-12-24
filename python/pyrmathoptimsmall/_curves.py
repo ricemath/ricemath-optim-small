@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from . import _native
 from ._errors import check
 from ._functions import Minimum, Options
+from ._functions import _options as options_struct
 
 if TYPE_CHECKING:
     from collections.abc import MutableSequence, Sequence
@@ -59,8 +60,16 @@ def curve_work_len(curve: int, m: int) -> int:
 
 def curve_value(curve: int, p: Sequence[float], x: float, *, single: bool = False) -> float:
     """Return the response of the curve at the concentration `x`."""
-    out = _scalar(single)
-    _call("value", single, c.c_uint32(int(curve)), _array(p, single), _n(p), x, c.byref(out))
+    out = _scalar(single=single)
+    _call(
+        "value",
+        c.c_uint32(int(curve)),
+        _array(p, single=single),
+        _n(p),
+        x,
+        c.byref(out),
+        single=single,
+    )
     return out.value
 
 
@@ -73,12 +82,19 @@ def curve_gradient(
     single: bool = False,
 ) -> float:
     """Return the response at `x` and write its derivatives for the parameters into `grad`."""
-    out = _scalar(single)
-    g = _array(grad, single)
+    out = _scalar(single=single)
+    g = _array(grad, single=single)
     try:
         _call(
-            "gradient", single, c.c_uint32(int(curve)), _array(p, single), _n(p), x,
-            g, _n(grad), c.byref(out),
+            "gradient",
+            c.c_uint32(int(curve)),
+            _array(p, single=single),
+            _n(p),
+            x,
+            g,
+            _n(grad),
+            c.byref(out),
+            single=single,
         )
     finally:
         grad[:] = list(g)[: len(grad)]
@@ -94,11 +110,18 @@ def curve_start(
     single: bool = False,
 ) -> None:
     """Write a start guess of the parameters, taken from the data, into `p`."""
-    q = _array(p, single)
+    q = _array(p, single=single)
     try:
         _call(
-            "start", single, c.c_uint32(int(curve)), _array(x, single), _n(x),
-            _array(y, single), _n(y), q, _n(p),
+            "start",
+            c.c_uint32(int(curve)),
+            _array(x, single=single),
+            _n(x),
+            _array(y, single=single),
+            _n(y),
+            q,
+            _n(p),
+            single=single,
         )
     finally:
         p[:] = list(q)[: len(p)]
@@ -116,14 +139,26 @@ def curve_fit(
 ) -> Minimum:
     """Fit the curve to the data; `p` holds the start and receives the fit."""
     struct = options_struct(options, single=single)
-    q = _array(p, single)
-    work = _array(([0.0] * curve_work_len(curve, len(x)), single)
+    q = _array(p, single=single)
+    work = _array([0.0] * curve_work_len(curve, len(x)), single=single)
     out = _native.STRUCTS[single]["minimum"]()
     try:
         _call(
-            "fit", single, c.c_uint32(int(curve)), _array(x, single), _n(x), _array(y, single),
-            _n(y), _array(weights, single), _n(weights), q, _n(p), c.byref(struct), work,
-            c.c_size_t(curve_work_len(curve, len(x))), c.byref(out),
+            "fit",
+            c.c_uint32(int(curve)),
+            _array(x, single=single),
+            _n(x),
+            _array(y, single=single),
+            _n(y),
+            _array(weights, single=single),
+            _n(weights),
+            q,
+            _n(p),
+            c.byref(struct),
+            work,
+            c.c_size_t(curve_work_len(curve, len(x))),
+            c.byref(out),
+            single=single,
         )
     finally:
         p[:] = list(q)[: len(p)]
@@ -143,13 +178,24 @@ def curve_covariance(
 ) -> list[float]:
     """Return the covariance matrix of the fitted parameters, row by row."""
     k = len(p)
-    cov = _array(([0.0] * (k * k), single)
+    cov = _array([0.0] * (k * k), single=single)
     size = curve_work_len(curve, len(x))
-    work = _array(([0.0] * size, single)
+    work = _array([0.0] * size, single=single)
     _call(
-        "covariance", single, c.c_uint32(int(curve)), _array(x, single), _n(x),
-        _array(weights, single), _n(weights), _array(p, single), _n(p), cost, cov,
-        c.c_size_t(k * k), work, c.c_size_t(size),
+        "covariance",
+        c.c_uint32(int(curve)),
+        _array(x, single=single),
+        _n(x),
+        _array(weights, single=single),
+        _n(weights),
+        _array(p, single=single),
+        _n(p),
+        cost,
+        cov,
+        c.c_size_t(k * k),
+        work,
+        c.c_size_t(size),
+        single=single,
     )
     return list(cov)[: k * k]
 
@@ -163,18 +209,34 @@ def curve_value_u(
     single: bool = False,
 ) -> tuple[float, float]:
     """Return the response at `x` and its standard uncertainty."""
-    out, sd = _scalar(single), _scalar(single)
+    out, sd = _scalar(single=single), _scalar(single=single)
     _call(
-        "value_u", single, c.c_uint32(int(curve)), _array(p, single), _n(p),
-        _array(cov, single), _n(cov), x, c.byref(out), c.byref(sd),
+        "value_u",
+        c.c_uint32(int(curve)),
+        _array(p, single=single),
+        _n(p),
+        _array(cov, single=single),
+        _n(cov),
+        x,
+        c.byref(out),
+        c.byref(sd),
+        single=single,
     )
     return out.value, sd.value
 
 
 def curve_inverse(curve: int, p: Sequence[float], y: float, *, single: bool = False) -> float:
     """Return the concentration that gives the response `y`."""
-    out = _scalar(single)
-    _call("inverse", single, c.c_uint32(int(curve)), _array(p, single), _n(p), y, c.byref(out))
+    out = _scalar(single=single)
+    _call(
+        "inverse",
+        c.c_uint32(int(curve)),
+        _array(p, single=single),
+        _n(p),
+        y,
+        c.byref(out),
+        single=single,
+    )
     return out.value
 
 
@@ -188,18 +250,34 @@ def curve_inverse_u(
     single: bool = False,
 ) -> tuple[float, float]:
     """Return the concentration for the response `y` and its standard uncertainty."""
-    out, sd = _scalar(single), _scalar(single)
+    out, sd = _scalar(single=single), _scalar(single=single)
     _call(
-        "inverse_u", single, c.c_uint32(int(curve)), _array(p, single), _n(p),
-        _array(cov, single), _n(cov), y, sigma_y, c.byref(out), c.byref(sd),
+        "inverse_u",
+        c.c_uint32(int(curve)),
+        _array(p, single=single),
+        _n(p),
+        _array(cov, single=single),
+        _n(cov),
+        y,
+        sigma_y,
+        c.byref(out),
+        c.byref(sd),
+        single=single,
     )
     return out.value, sd.value
 
 
 def curve_half_response(curve: int, p: Sequence[float], *, single: bool = False) -> float:
     """Return the concentration at half of the response range."""
-    out = _scalar(single)
-    _call("half_response", single, c.c_uint32(int(curve)), _array(p, single), _n(p), c.byref(out))
+    out = _scalar(single=single)
+    _call(
+        "half_response",
+        c.c_uint32(int(curve)),
+        _array(p, single=single),
+        _n(p),
+        c.byref(out),
+        single=single,
+    )
     return out.value
 
 
@@ -211,9 +289,16 @@ def curve_half_response_u(
     single: bool = False,
 ) -> tuple[float, float]:
     """Return the half response concentration and its standard uncertainty."""
-    out, sd = _scalar(single), _scalar(single)
+    out, sd = _scalar(single=single), _scalar(single=single)
     _call(
-        "half_response_u", single, c.c_uint32(int(curve)), _array(p, single), _n(p),
-        _array(cov, single), _n(cov), c.byref(out), c.byref(sd),
+        "half_response_u",
+        c.c_uint32(int(curve)),
+        _array(p, single=single),
+        _n(p),
+        _array(cov, single=single),
+        _n(cov),
+        c.byref(out),
+        c.byref(sd),
+        single=single,
     )
     return out.value, sd.value
