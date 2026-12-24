@@ -15,6 +15,20 @@ from ._errors import (
     PanicError,
     UnknownError,
 )
+from ._curves import (
+    Curve,
+    curve_covariance,
+    curve_fit,
+    curve_gradient,
+    curve_half_response,
+    curve_half_response_u,
+    curve_inverse,
+    curve_inverse_u,
+    curve_start,
+    curve_value,
+    curve_value_u,
+    curve_work_len,
+)
 from ._functions import Bracket, Derivative, Minimum, Options, Scalar, Stop
 from ._native import LIB, LibraryNotFoundError
 
@@ -92,6 +106,18 @@ standard_errors_f32 = _PUBLIC["standard_errors_f32"]
 __version__ = (LIB.rm_optimsmall_version() or b"").decode()
 __all__ = [
     "Bracket",
+    "Curve",
+    "curve_covariance",
+    "curve_fit",
+    "curve_gradient",
+    "curve_half_response",
+    "curve_half_response_u",
+    "curve_inverse",
+    "curve_inverse_u",
+    "curve_start",
+    "curve_value",
+    "curve_value_u",
+    "curve_work_len",
     "Derivative",
     "InvalidInputError",
     "IterationLimitError",
