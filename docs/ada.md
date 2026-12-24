@@ -101,6 +101,59 @@ nelder_mead: x = 1000 / 1000, y = -3000 / 1000
 error: invalid input xtol_abs: must be finite and at least 0
 ```
 
+## Calibration curves
+
+The package `Generic_Calibration` has the 11 calibration curve functions. Instantiate it with `Generic_Types`, `Generic_Linalg` and `Generic_Lm`. `Curve_Kind` is `Logistic_4`, `Logistic_5` or `Michaelis_Menten`. The parameters are `P = [a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; the vector starts at index 0. `Curve_Value` gives the response at a concentration `X` above 0 (0 or more for `Michaelis_Menten`). `Curve_Inverse` gives the concentration for a signal that lies between the two plateaus; a signal on or outside a plateau gives `Invalid_Input` named `y`. A function with two values (`Curve_Value_U`, `Curve_Inverse_U`, `Curve_Half_Response_U`) returns a `Pair_Result` with the value and its standard uncertainty in `Sd`. The program below is `ada/examples/calibration_example.adb`. A test keeps it equal to this page.
+
+```ada
+with Ada.Strings;
+with Ada.Strings.Fixed;
+with Ricemath_Optim_Small;
+with Ricemath_Optim_Small.Generic_Calibration;
+with Ricemath_Optim_Small.Generic_Linalg;
+with Ricemath_Optim_Small.Generic_Lm;
+
+package body Calibration_Example is
+   package Types is new Ricemath_Optim_Small.Generic_Types (Long_Float);
+   package L is new Ricemath_Optim_Small.Generic_Linalg (Long_Float, Types);
+   package M is new Ricemath_Optim_Small.Generic_Lm (Long_Float, Types, L);
+   package Cal is new
+     Ricemath_Optim_Small.Generic_Calibration (Long_Float, Types, L, M);
+
+   function Micro (V : Long_Float) return String;
+   function Micro (V : Long_Float) return String is
+      Digits_Text : constant String :=
+        Ada.Strings.Fixed.Trim
+          (Long_Long_Integer'Image
+             (Long_Long_Integer (Long_Float'Rounding (V * 1.0E6))),
+           Ada.Strings.Left);
+   begin
+      return
+        Digits_Text (Digits_Text'First .. Digits_Text'Last - 6)
+        & "." & Digits_Text (Digits_Text'Last - 5 .. Digits_Text'Last);
+   end Micro;
+
+   procedure Run (Put : not null access procedure (Line : String)) is
+      P : constant L.Vector := [0.1, 1.3, 0.7, 4.0];
+      Y : constant Types.Result := Cal.Curve_Value (Cal.Logistic_4, P, 2.5);
+      X : constant Types.Result :=
+        Cal.Curve_Inverse (Cal.Logistic_4, P, Y.Value);
+      E : constant Types.Result := Cal.Curve_Inverse (Cal.Logistic_4, P, 5.0);
+   begin
+      if X.Ok and then not E.Ok then
+         Put
+           ("x = " & Micro (X.Value) & ", error = " & Types.Message (E.Error));
+      end if;
+   end Run;
+end Calibration_Example;
+```
+
+Output:
+
+```text
+x = 2.500000, error = invalid input y: the signal is outside the two plateaus
+```
+
 ## Functions
 ### `Golden`
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
@@ -153,6 +206,39 @@ error: invalid input xtol_abs: must be finite and at least 0
 ### `Cholesky_Rank1_Update`
 **In plain words:** Part of the Ada package, not in the crate root.
 **Ada call:** `Linalg.Cholesky_Rank1_Update (L, N, V, Status)` Units: those of your input. **Result:** `Linalg.Status`. **Example:** `Answer := Linalg.Cholesky_Rank1_Update (L, N, V, Status);`
+### `Curve_Value`
+**In plain words:** Gives the response of the curve at one concentration.
+**Ada call:** `Cal.Curve_Value (Cal.Logistic_4, P, X)` Units: those of your readings; `X` is a concentration. **Result:** `Types.Result` with the response. **Errors:** `p` or `x` is not valid (`x` must be above 0; 0 or more for `Michaelis_Menten`). **Example:** `Y := Cal.Curve_Value (Cal.Logistic_4, P, 2.5);`
+### `Curve_Gradient`
+**In plain words:** Gives the response and its slope with respect to each parameter.
+**Ada call:** `Cal.Curve_Gradient (Cal.Logistic_4, P, X, Grad)` Units: as `Curve_Value`. **Result:** the response; `Grad` holds one slope per parameter. **Errors:** `p`, `x` or `grad` is not valid. **Example:** `Y := Cal.Curve_Gradient (Cal.Logistic_4, P, 2.5, Grad);`
+### `Curve_Start`
+**In plain words:** Finds start values for a fit from the data itself.
+**Ada call:** `Cal.Curve_Start (Cal.Logistic_4, X, Y, P, Status)` Units: those of your readings. **Result:** `P` holds the start values. **Errors:** `x`, `y` or `p` is not valid; `y` also when the data has no curve in it. **Example:** `Cal.Curve_Start (Cal.Logistic_4, X, Y, P, Status);`
+### `Curve_Work_Len`
+**In plain words:** Tells how many spare numbers `Curve_Fit` and `Curve_Covariance` need for `Points` readings.
+**Ada call:** `Cal.Curve_Work_Len (Cal.Logistic_4, Points)` Units: entries. **Result:** the length of `Work`. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Cal.Curve_Work_Len (Cal.Logistic_4, 8);`
+### `Curve_Fit`
+**In plain words:** Fits the curve to your readings by weighted least squares.
+**Ada call:** `Cal.Curve_Fit (Cal.Logistic_4, X, Y, Weights, P, Options, Work)` Units: weights are `1 / s^2` of each reading. **Result:** the final cost, the number of iterations, evaluations and Jacobians, and the reason for the stop; `P` holds the fitted parameters. **Errors:** an input is not valid, the start is not finite, or the iteration limit is reached. **Example:** `Fit := Cal.Curve_Fit (Cal.Logistic_4, X, Y, W, P, Options, Work);`
+### `Curve_Covariance`
+**In plain words:** Gives the error bars of the fitted parameters.
+**Ada call:** `Cal.Curve_Covariance (Cal.Logistic_4, X, Weights, P, Cost, Cov, Work, Status)` Units: parameter times parameter. **Result:** `Cov` holds the N by N covariance. **Errors:** an input is not valid (more points than parameters are needed), or the matrix is not positive definite. **Example:** `Cal.Curve_Covariance (Cal.Logistic_4, X, W, P, Cost, Cov, Work, Status);`
+### `Curve_Value_U`
+**In plain words:** Gives the response of the fitted curve and its standard uncertainty.
+**Ada call:** `Cal.Curve_Value_U (Cal.Logistic_4, P, Cov, X)` Units: as `Curve_Value`. **Result:** `Pair_Result` with `Value` and `Sd`. **Errors:** as `Curve_Value`, or `cov` is not valid. **Example:** `R := Cal.Curve_Value_U (Cal.Logistic_4, P, Cov, 2.5);`
+### `Curve_Inverse`
+**In plain words:** Gives the concentration that makes a given reading.
+**Ada call:** `Cal.Curve_Inverse (Cal.Logistic_4, P, Y)` Units: those of `X`. **Result:** `Types.Result` with the concentration. **Errors:** `p` is not valid, or `y` is on or outside a plateau (named `y`). **Example:** `X := Cal.Curve_Inverse (Cal.Logistic_4, P, 2.0);`
+### `Curve_Inverse_U`
+**In plain words:** Gives the concentration for a reading and its standard uncertainty.
+**Ada call:** `Cal.Curve_Inverse_U (Cal.Logistic_4, P, Cov, Y, Sigma_Y)` Units: `Sigma_Y` is the standard uncertainty of the reading. **Result:** `Pair_Result` with `Value` and `Sd`. **Errors:** as `Curve_Inverse`, or `cov` or `sigma_y` is not valid. **Example:** `R := Cal.Curve_Inverse_U (Cal.Logistic_4, P, Cov, 2.0, 0.01);`
+### `Curve_Half_Response`
+**In plain words:** Gives the concentration where the curve is half way between its two plateaus.
+**Ada call:** `Cal.Curve_Half_Response (Cal.Logistic_4, P)` Units: those of `X`. **Result:** `Types.Result` with the concentration. **Errors:** `p` is not valid. **Example:** `X := Cal.Curve_Half_Response (Cal.Logistic_4, P);`
+### `Curve_Half_Response_U`
+**In plain words:** Gives the half-response concentration and its standard uncertainty.
+**Ada call:** `Cal.Curve_Half_Response_U (Cal.Logistic_4, P, Cov)` Units: those of `X`. **Result:** `Pair_Result` with `Value` and `Sd`. **Errors:** `p` or `cov` is not valid. **Example:** `R := Cal.Curve_Half_Response_U (Cal.Logistic_4, P, Cov);`
 
 ## Release notes
 
