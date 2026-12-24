@@ -418,6 +418,23 @@ package body Ricemath_Optim_Small.Generic_Lm is
       end loop;
       return Sum;
    end Robust_Cost;
+   --  Step and cost changes meet the relative tolerances (as the Rust crate).
+   function Converged
+     (X, Prev : Vector; Options : Types.Options_Type; Old, Now : Real)
+      return Boolean;
+   function Converged
+     (X, Prev : Vector; Options : Types.Options_Type; Old, Now : Real)
+      return Boolean
+   is
+      Change : Real := F.Zero;
+   begin
+      for I in X'Range loop
+         Change := F.Max (Change, abs (X (I) - Prev (I)));
+      end loop;
+      return
+        Change <= Options.Xtol_Rel * (F.One + Norm (X))
+        and then abs (Now - Old) <= Options.Ftol_Rel * (F.One + abs Now);
+   end Converged;
    function Levenberg_Marquardt_Robust
      (Residual : Residual_Access;
       Jacobian : Jacobian_Access;
@@ -470,7 +487,6 @@ package body Ricemath_Optim_Small.Generic_Lm is
                Done      : Fit_Result;
                Ev        : Count;
                Exhausted : Boolean := False;
-               Change    : Real := F.Zero;
             begin
                Inner.Max_Evals := Options.Max_Evals - Fit.Evaluations - 1;
                Done :=
@@ -489,13 +505,8 @@ package body Ricemath_Optim_Small.Generic_Lm is
                Residual (X, R);
                Fit.Evaluations := Fit.Evaluations + Ev + 1;
                Fit.Value := Robust_Cost (R, W, Loss, F_Scale);
-               for I in X'Range loop
-                  Change := F.Max (Change, abs (X (I) - Prev (I)));
-               end loop;
                if not Exhausted
-                 and then Change <= Options.Xtol_Rel * (F.One + Norm (X))
-                 and then abs (Fit.Value - Old)
-                          <= Options.Ftol_Rel * (F.One + abs Fit.Value)
+                 and then Converged (X, Prev, Options, Old, Fit.Value)
                then
                   return (Ok => True, Item => Fit);
                end if;
