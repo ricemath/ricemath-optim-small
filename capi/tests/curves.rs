@@ -284,15 +284,14 @@ fn given_f32_when_value_and_inverse_called_then_round_trip() {
     let p = [0.05_f32, 1.3, 0.9, 3.2];
     let (mut y, mut x) = (0.0_f32, 0.0_f32);
     // SAFETY: live buffers of the stated lengths.
-    unsafe {
-        assert_eq!(
-            rm_optimsmall_curve_value_f32(0, p.as_ptr(), 4, 1.5, &raw mut y, core::ptr::null_mut()),
-            0
-        );
-        assert_eq!(
-            rm_optimsmall_curve_inverse_f32(0, p.as_ptr(), 4, y, &raw mut x, core::ptr::null_mut()),
-            0
-        );
-    }
+    let s1 = unsafe {
+        rm_optimsmall_curve_value_f32(0, p.as_ptr(), 4, 1.5, &raw mut y, core::ptr::null_mut())
+    };
+    assert_eq!(s1, 0);
+    // SAFETY: live buffers of the stated lengths.
+    let s2 = unsafe {
+        rm_optimsmall_curve_inverse_f32(0, p.as_ptr(), 4, y, &raw mut x, core::ptr::null_mut())
+    };
+    assert_eq!(s2, 0);
     assert!((x - 1.5).abs() < 1e-3);
 }
