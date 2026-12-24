@@ -45,6 +45,14 @@ package body Ricemath_Optim_Small.Generic_Floats is
        elsif V > 0.0
        then V
        else NaN);
+   function C_Expm1 (V : Long_Float) return Long_Float;
+   pragma Import (C, C_Expm1, "expm1");
+   function C_Log1p (V : Long_Float) return Long_Float;
+   pragma Import (C, C_Log1p, "log1p");
+   function Expm1 (V : Real) return Real
+   is (Real (C_Expm1 (Long_Float (V))));
+   function Log1p (V : Real) return Real
+   is (Real (C_Log1p (Long_Float (V))));
    function Hypot (X, Y : Real) return Real is
       A : constant Long_Float := abs Long_Float (X);
       B : constant Long_Float := abs Long_Float (Y);

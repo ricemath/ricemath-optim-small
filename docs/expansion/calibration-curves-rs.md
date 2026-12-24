@@ -5,6 +5,18 @@ tests `tests/calibration.rs`, reference rows `tests/data/calibration_curves.tsv`
 `tools/oracle/gen_calibration_curves.py` (mpmath, 40 digits, no code shared with the crate).
 No existing function was changed. `capi/` and the other language folders are not changed.
 
+## Languages that have the functions now
+
+Rust and Go (`go/calibration.go`, all 11 functions, replay of the same reference rows in
+`go/calibration_test.go`). Ada: `Generic_Calibration` (with the weighted Levenberg-Marquardt and
+`Generic_Covariance` it needs), all 11 functions, replay of the same reference rows with the same bounds in
+`ada/tests/check_calibration.adb` (`Long_Float`; `Float` has the round trip), and a checked example on
+`docs/ada.md`. WebAssembly and JavaScript: all 11 functions as `curveValue`, `curveFit` and so on (wire
+functions 29 to 39 in `wasm/src/lib.rs`), replay of the same rows in `wasm/tests/calibration.mjs`, a section
+with a checked example for each on `wasm/js/README.md`. The Excel add-in: all 11 as custom functions `CURVE_VALUE`, `CURVE_FIT` and so on
+(`excel/src/functions.ts`), replay of the same rows in `excel/tests/calibration.test.ts`, a section with a
+checked example for each on `docs/excel.md`.
+
 ## Parameter forms
 
 With `u = b (ln x - ln c)`:

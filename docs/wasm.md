@@ -57,7 +57,7 @@ Every export below has the prefix `rm_optimsmall_wasm_`. Addresses are unsigned 
 | `call`, `call_f32` | `(function: u32) -> i32`: execute with f64 or f32 arithmetic. |
 | `result_ptr`, `result_len` | `() -> u32`: f64 result address and element count. |
 | `error_ptr` | `() -> u32`: address of the 208-byte C error detail record. |
-| `function_count` | `() -> u32`: 29. |
+| `function_count` | `() -> u32`: 40. |
 | `function_name` | `(function: u32) -> u32`: static NUL-terminated name, zero for an unknown number. |
 | `status_name` | `(status: i32) -> u32`: static C error-kind name, or `bad_call` for 100. |
 | `version` | `() -> u32`: static NUL-terminated core version. |
@@ -157,6 +157,18 @@ The function name is the member in snake_case (`lmWorkLen` is `lm_work_len`, `br
 | `levenbergMarquardtWeighted` | `residual, jacobian, m, weights, options, x` |
 | `levenbergMarquardtRobust` | `residual, jacobian, m, loss, fScale, options, x` |
 | `nelderMeadBounded`, `powellBounded` | `f, options, x, lower, upper` |
+| `curveValue`, `curveInverse` | `curve, p, x` or `curve, p, y` |
+| `curveGradient` | `curve, p, x` |
+| `curveStart` | `curve, x, y` |
+| `curveWorkLen` | `curve, m` |
+| `curveFit` | `curve, x, y, weights, options, p` |
+| `curveCovariance` | `curve, x, weights, cost, p` |
+| `curveValueU` | `curve, p, cov, x` |
+| `curveInverseU` | `curve, p, cov, y, sigmaY` |
+| `curveHalfResponse` | `curve, p` |
+| `curveHalfResponseU` | `curve, p, cov` |
+
+`curve` is `'logistic4'`, `'logistic5'`, `'michaelisMenten'` or the number 0, 1 or 2 (kind `C`). The parameters are `p = [a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`. The 11 `curve...` members are the calibration curve functions of the Rust module `calibration`: functions 29 to 39 of the module. A result with a standard uncertainty is `{value, sd}`; `curveGradient` gives `{value, gradient}`; `curveFit` gives a `Minimum` whose `x` holds the fitted parameters. These functions take no callback, so no callback error can cross the call. The test `wasm/tests/calibration.mjs` replays the reference rows of `tests/data/calibration_curves.tsv` with the bounds of the Rust tests. The npm page `wasm/js/README.md` has a section and a checked example for each of them.
 
 Results: `Scalar`, `Bracket` and `Minimum` objects, `{evaluations, gradient}`, `{evaluations, jacobian}`, `{evaluations, hessian}`, `{derivative, evaluations}`, `{factor, v}`; lists and numbers otherwise.
 

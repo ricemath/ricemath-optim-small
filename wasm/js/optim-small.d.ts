@@ -25,7 +25,10 @@ export interface Derivative { readonly derivative: number; readonly evaluations:
 export interface Gradient { readonly evaluations: number; readonly gradient: readonly number[] }
 export interface HessianResult { readonly evaluations: number; readonly hessian: readonly number[] }
 export interface JacobianResult { readonly evaluations: number; readonly jacobian: readonly number[] }
-export interface Rank1 { readonly factor: readonly number[]; readonly v: readonly number[] }
+export type CurveName = 'logistic4' | 'logistic5' | 'michaelisMenten' | number;
+export interface ValueGradient { readonly value: number; readonly gradient: readonly number[] }
+export interface ValueSd { readonly value: number; readonly sd: number }
+export interface Rank1{ readonly factor: readonly number[]; readonly v: readonly number[] }
 
 export interface Functions {
   golden(f: (x: number) => number, a: number, b: number, options: Options): Scalar;
@@ -57,6 +60,17 @@ export interface Functions {
   levenbergMarquardtRobust(residual: Fill, jacobian: Fill, m: number, loss: Loss, fScale: number, options: Options, x: Numbers): Minimum;
   nelderMeadBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
   powellBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
+  curveValue(curve: CurveName, p: Numbers, x: number): number;
+  curveGradient(curve: CurveName, p: Numbers, x: number): ValueGradient;
+  curveStart(curve: CurveName, x: Numbers, y: Numbers): readonly number[];
+  curveWorkLen(curve: CurveName, m: number): Count;
+  curveFit(curve: CurveName, x: Numbers, y: Numbers, weights: Numbers, options: Options, p: Numbers): Minimum;
+  curveCovariance(curve: CurveName, x: Numbers, weights: Numbers, cost: number, p: Numbers): readonly number[];
+  curveValueU(curve: CurveName, p: Numbers, cov: Numbers, x: number): ValueSd;
+  curveInverse(curve: CurveName, p: Numbers, y: number): number;
+  curveInverseU(curve: CurveName, p: Numbers, cov: Numbers, y: number, sigmaY: number): ValueSd;
+  curveHalfResponse(curve: CurveName, p: Numbers): number;
+  curveHalfResponseU(curve: CurveName, p: Numbers, cov: Numbers): ValueSd;
 }
 
 export interface Precision extends Functions {

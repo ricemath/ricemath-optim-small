@@ -1,3 +1,4 @@
+import type { CurveName } from "../../wasm/js/optim-small.js";
 import { call, column, dimension, engine, range } from "./engine.ts";
 
 /**
@@ -212,4 +213,212 @@ export function nelder_mead_work_len(n: number): number | string {
  */
 export function powell_work_len(n: number): number | string {
   return call((): number | string => count(engine().f64.powellWorkLen(workspaceDimension(n))));
+}
+
+const FIT_OPTIONS = {
+  xtol_abs: 1e-13,
+  xtol_rel: 1e-13,
+  ftol_abs: 2 ** -52,
+  ftol_rel: 2 ** -52,
+  gtol: 0,
+  max_iter: 2000,
+  max_evals: 20000,
+};
+
+// The module checks the name at run time and answers with an error for an unknown one.
+function name(curve: number | string): CurveName {
+  return curve as CurveName;
+}
+
+function list(values: number[][]): number[] {
+  return values.flat();
+}
+
+/**
+ * Computes the value of a calibration curve at x.
+ * @customfunction CURVE_VALUE
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units; 4, 5 or 2 entries (see the curve).
+ * @param x Concentration in the units the curve was fitted in.
+ * @returns Signal in the signal units of the curve.
+ */
+export function curve_value(curve: number | string, p: number[][], x: number): number {
+  return call((): number => engine().f64.curveValue(name(curve), list(p), x));
+}
+
+/**
+ * Computes a calibration curve value and its derivatives with respect to the parameters.
+ * @customfunction CURVE_GRADIENT
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units; 4, 5 or 2 entries.
+ * @param x Concentration in the units the curve was fitted in.
+ * @returns One row: the signal, then its derivative for each parameter.
+ */
+export function curve_gradient(curve: number | string, p: number[][], x: number): number[][] {
+  return call((): number[][] => {
+    const result = engine().f64.curveGradient(name(curve), list(p), x);
+    return [[result.value, ...result.gradient]];
+  });
+}
+
+/**
+ * Computes start values for a curve fit from the data.
+ * @customfunction CURVE_START
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param x Concentrations, at least as many as parameters.
+ * @param y Signals, one for each concentration.
+ * @returns Start values for the parameters, as a column.
+ */
+export function curve_start(curve: number | string, x: number[][], y: number[][]): number[][] {
+  return call((): number[][] => column(engine().f64.curveStart(name(curve), list(x), list(y))));
+}
+
+/**
+ * Returns the workspace length for a curve fit.
+ * @customfunction CURVE_WORK_LEN
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param m Dimensionless number of data points, integer 0..4294967295.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function curve_work_len(curve: number | string, m: number): number | string {
+  return call((): number | string =>
+    count(engine().f64.curveWorkLen(name(curve), workspaceDimension(m))),
+  );
+}
+
+/**
+ * Fits a calibration curve to data from the start values of CURVE_START.
+ * @customfunction CURVE_FIT
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param x Concentrations in the units of the curve.
+ * @param y Signals, one for each concentration.
+ * @param weights Positive weights, one for each concentration; use 1 for an unweighted fit.
+ * @returns One row: half the weighted squared residual, iterations, evaluations, Jacobians, stop code, then the parameters.
+ */
+export function curve_fit(
+  curve: number | string,
+  x: number[][],
+  y: number[][],
+  weights: number[][],
+): number[][] {
+  return call((): number[][] => {
+    const start = engine().f64.curveStart(name(curve), list(x), list(y));
+    const fit = engine().f64.curveFit(
+      name(curve),
+      list(x),
+      list(y),
+      list(weights),
+      FIT_OPTIONS,
+      start,
+    );
+    return [[fit.value, fit.iterations, fit.evaluations, fit.jacobians, fit.stop, ...fit.x]];
+  });
+}
+
+/**
+ * Computes the covariance of the fitted curve parameters.
+ * @customfunction CURVE_COVARIANCE
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param x Concentrations of the fit.
+ * @param weights Weights of the fit.
+ * @param cost Cost of the fit, the first entry of CURVE_FIT.
+ * @param p Fitted parameters.
+ * @returns Covariance in parameter-product units, row by row as a column.
+ */
+export function curve_covariance(
+  curve: number | string,
+  x: number[][],
+  weights: number[][],
+  cost: number,
+  p: number[][],
+): number[][] {
+  return call((): number[][] =>
+    column(engine().f64.curveCovariance(name(curve), list(x), list(weights), cost, list(p))),
+  );
+}
+
+/**
+ * Computes the curve value at x and its standard deviation from the parameter covariance.
+ * @customfunction CURVE_VALUE_U
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units.
+ * @param cov Covariance of the parameters, row by row.
+ * @param x Concentration in the units of the curve.
+ * @returns One row: signal, then its standard deviation.
+ */
+export function curve_value_u(
+  curve: number | string,
+  p: number[][],
+  cov: number[][],
+  x: number,
+): number[][] {
+  return call((): number[][] => {
+    const result = engine().f64.curveValueU(name(curve), list(p), list(cov), x);
+    return [[result.value, result.sd]];
+  });
+}
+
+/**
+ * Computes the concentration that gives a signal y.
+ * @customfunction CURVE_INVERSE
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units.
+ * @param y Signal strictly between the plateaus of the curve.
+ * @returns Concentration in the units of the curve.
+ */
+export function curve_inverse(curve: number | string, p: number[][], y: number): number {
+  return call((): number => engine().f64.curveInverse(name(curve), list(p), y));
+}
+
+/**
+ * Computes the concentration for a signal y and its standard deviation.
+ * @customfunction CURVE_INVERSE_U
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units.
+ * @param cov Covariance of the parameters, row by row.
+ * @param y Signal strictly between the plateaus of the curve.
+ * @param sigma_y Standard deviation of the signal, in signal units.
+ * @returns One row: concentration, then its standard deviation.
+ */
+export function curve_inverse_u(
+  curve: number | string,
+  p: number[][],
+  cov: number[][],
+  y: number,
+  sigma_y: number,
+): number[][] {
+  return call((): number[][] => {
+    const result = engine().f64.curveInverseU(name(curve), list(p), list(cov), y, sigma_y);
+    return [[result.value, result.sd]];
+  });
+}
+
+/**
+ * Computes the concentration at half the response of the curve.
+ * @customfunction CURVE_HALF_RESPONSE
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units.
+ * @returns Concentration in the units of the curve.
+ */
+export function curve_half_response(curve: number | string, p: number[][]): number {
+  return call((): number => engine().f64.curveHalfResponse(name(curve), list(p)));
+}
+
+/**
+ * Computes the concentration at half the response and its standard deviation.
+ * @customfunction CURVE_HALF_RESPONSE_U
+ * @param curve Curve name "logistic4", "logistic5" or "michaelisMenten", or its number 0, 1 or 2.
+ * @param p Curve parameters in curve units.
+ * @param cov Covariance of the parameters, row by row.
+ * @returns One row: concentration, then its standard deviation.
+ */
+export function curve_half_response_u(
+  curve: number | string,
+  p: number[][],
+  cov: number[][],
+): number[][] {
+  return call((): number[][] => {
+    const result = engine().f64.curveHalfResponseU(name(curve), list(p), list(cov));
+    return [[result.value, result.sd]];
+  });
 }

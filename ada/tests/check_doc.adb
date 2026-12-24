@@ -3,6 +3,7 @@ with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
+with Calibration_Example;
 with Optim_Example;
 
 package body Check_Doc is
@@ -23,17 +24,24 @@ package body Check_Doc is
       return Result;
    end Read_File;
 
-   function Block (Page : Lines.Vector; Opener : String) return Lines.Vector;
-   function Block (Page : Lines.Vector; Opener : String) return Lines.Vector is
+   function Block
+     (Page : Lines.Vector; Opener : String; Nth : Positive := 1)
+      return Lines.Vector;
+   function Block
+     (Page : Lines.Vector; Opener : String; Nth : Positive := 1)
+      return Lines.Vector
+   is
       Result : Lines.Vector;
       Inside : Boolean := False;
+      Seen   : Natural := 0;
    begin
       for Line of Page loop
          if Inside then
             exit when Line = "```";
             Result.Append (Line);
          elsif Line = Opener then
-            Inside := True;
+            Seen := Seen + 1;
+            Inside := Seen = Nth;
          end if;
       end loop;
       return Result;
@@ -87,6 +95,19 @@ package body Check_Doc is
       Compare (Output, Block (Page, "```text"), "example output");
    end Example_Matches_Page;
 
+   procedure Calibration_Example_Matches_Page (T : in out Fixture) is
+      pragma Unreferenced (T);
+      Page : constant Lines.Vector := Read_File ("docs/ada.md");
+   begin
+      Compare
+        (Read_File ("ada/examples/calibration_example.adb"),
+         Block (Page, "```ada", 2),
+         "calibration example code");
+      Output.Clear;
+      Calibration_Example.Run (Put'Access);
+      Compare (Output, Block (Page, "```text", 2), "calibration output");
+   end Calibration_Example_Matches_Page;
+
    procedure Functions_In_Page (T : in out Fixture) is
       pragma Unreferenced (T);
       Page  : constant Lines.Vector := Read_File ("docs/ada.md");
@@ -107,7 +128,18 @@ package body Check_Doc is
          "Nelder_Mead_Bounded",
          "Powell_Work_Len",
          "Powell",
-         "Powell_Bounded"];
+         "Powell_Bounded",
+         "Curve_Value",
+         "Curve_Gradient",
+         "Curve_Start",
+         "Curve_Work_Len",
+         "Curve_Fit",
+         "Curve_Covariance",
+         "Curve_Value_U",
+         "Curve_Inverse",
+         "Curve_Inverse_U",
+         "Curve_Half_Response",
+         "Curve_Half_Response_U"];
       Found : Boolean;
    begin
       for Name of Names loop

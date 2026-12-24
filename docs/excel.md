@@ -64,6 +64,26 @@ const rows: [string, () => Cell][] = [
   ["=OPTIMSMALL.POWELL_WORK_LEN(2)", (): Cell => functions.powell_work_len(2)],
   ["=OPTIMSMALL.CHOLESKY_LOGDET({2},0)", (): Cell => functions.cholesky_logdet([[2]], 0)],
   ["=OPTIMSMALL.CHOLESKY_FACTOR({-1},1)", (): Cell => functions.cholesky_factor([[-1]], 1)],
+  [
+    '=OPTIMSMALL.CURVE_VALUE("logistic4",{0.1;1.3;0.7;4},2.5)',
+    (): Cell => functions.curve_value("logistic4", [[0.1], [1.3], [0.7], [4]], 2.5),
+  ],
+  [
+    '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},0.7)',
+    (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 0.7),
+  ],
+  [
+    '=OPTIMSMALL.CURVE_HALF_RESPONSE("michaelisMenten",{2;3})',
+    (): Cell => functions.curve_half_response("michaelisMenten", [[2], [3]]),
+  ],
+  [
+    '=OPTIMSMALL.CURVE_WORK_LEN("logistic4",10)',
+    (): Cell => functions.curve_work_len("logistic4", 10),
+  ],
+  [
+    '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5)',
+    (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 5),
+  ],
 ];
 console.log("Formula | Cell result (spilled values in order; error hover message)");
 for (const [formula, calculate] of rows) {
@@ -96,11 +116,16 @@ Formula | Cell result (spilled values in order; error hover message)
 =OPTIMSMALL.POWELL_WORK_LEN(2) | 10.0000000000
 =OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!: InvalidInput (n): must be an integer in 1..4294967295
 =OPTIMSMALL.CHOLESKY_FACTOR({-1},1) | #VALUE!: not_positive_definite:
+=OPTIMSMALL.CURVE_VALUE("logistic4",{0.1;1.3;0.7;4},2.5) | 2.32235646388
+=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},0.7) | 0.542620723603
+=OPTIMSMALL.CURVE_HALF_RESPONSE("michaelisMenten",{2;3}) | 20.0855369232
+=OPTIMSMALL.CURVE_WORK_LEN("logistic4",10) | 104.000000000
+=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5) | #NUM!: invalid_input (y): the signal is outside the two plateaus
 ```
 
 ## Functions
 
-Click a name to go to its section. Results spill as one column in row order. The rank-one update spills one row. A scalar uses one cell. Leave empty cells below for a spill. A range is read row by row. The wrapper limits a list to 16777216 values.
+Click a name to go to its section. Results spill as one column in row order. The rank-one update and the curve functions with several values spill one row (`CURVE_START` and `CURVE_COVARIANCE` spill a column). A scalar uses one cell. Leave empty cells below for a spill. A range is read row by row. The wrapper limits a list to 16777216 values.
 
 | Function | What it does |
 |---|---|
@@ -117,6 +142,17 @@ Click a name to go to its section. Results spill as one column in row order. The
 | [`LM_ROBUST_WORK_LEN`](#lm_robust_work_len) | Tells you how many spare numbers the robust fit needs. |
 | [`NELDER_MEAD_WORK_LEN`](#nelder_mead_work_len) | Tells you how many spare numbers `nelder_mead` needs. |
 | [`POWELL_WORK_LEN`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
+| [`CURVE_VALUE`](#curve_value) | Gives the signal of a calibration curve at a concentration. |
+| [`CURVE_GRADIENT`](#curve_gradient) | Gives the signal and its slope for each parameter. |
+| [`CURVE_START`](#curve_start) | Gives start values for a fit from your data. |
+| [`CURVE_WORK_LEN`](#curve_work_len) | Tells you how many spare numbers a fit of `m` points needs. |
+| [`CURVE_FIT`](#curve_fit) | Fits the curve to your points and gives the parameters. |
+| [`CURVE_COVARIANCE`](#curve_covariance) | Tells you how uncertain the fitted parameters are. |
+| [`CURVE_VALUE_U`](#curve_value_u) | Gives the signal at a concentration and its standard deviation. |
+| [`CURVE_INVERSE`](#curve_inverse) | Gives the concentration for a measured signal. |
+| [`CURVE_INVERSE_U`](#curve_inverse_u) | Gives the concentration for a signal and its standard deviation. |
+| [`CURVE_HALF_RESPONSE`](#curve_half_response) | Gives the concentration at half the response of the curve. |
+| [`CURVE_HALF_RESPONSE_U`](#curve_half_response_u) | Gives the half-response concentration and its standard deviation. |
 
 Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, levenberg_marquardt, levenberg_marquardt_fd, gradient_fd, jacobian_fd. These need a callback, and a cell cannot hold one. Use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md).
 
@@ -369,6 +405,125 @@ Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, leven
 =OPTIMSMALL.POWELL_WORK_LEN(2) | 10.0000000000
 ```
 - **Method:** Adds the sizes of the direction table and trial points.
+
+### `CURVE_VALUE`
+
+**In plain words:** Gives the signal of a calibration curve at a concentration. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_VALUE(...)` in a cell, with the inputs `curve, p, x`. Ranges are read row by row.
+- **Result:** One number: the signal.
+- **Errors:** `#NUM!` when `p` or `x` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.CURVE_VALUE("logistic4",{0.1;1.3;0.7;4},2.5) | 2.32235646388
+```
+- **Method:** Evaluates the curve formula.
+
+### `CURVE_GRADIENT`
+
+**In plain words:** Gives the signal and its slope for each parameter. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_GRADIENT(...)` in a cell, with the inputs `curve, p, x`. Ranges are read row by row.
+- **Result:** One row: the signal, then one slope for each parameter.
+- **Errors:** `#NUM!` when `p` or `x` is not valid.
+- **Method:** Differentiates the curve formula.
+
+### `CURVE_START`
+
+**In plain words:** Gives start values for a fit from your data. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_START(...)` in a cell, with the inputs `curve, x, y`. Ranges are read row by row.
+- **Result:** One column: the start values of the parameters.
+- **Errors:** `#NUM!` when the data have no curve, for example equal signals at both ends.
+- **Method:** Reads the plateaus and the middle of the data.
+
+### `CURVE_WORK_LEN`
+
+**In plain words:** Tells you how many spare numbers a fit of `m` points needs. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_WORK_LEN(...)` in a cell, with the inputs `curve, m`. Ranges are read row by row.
+- **Result:** One number: the work length.
+- **Errors:** `#NUM!` when `m` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.CURVE_WORK_LEN("logistic4",10) | 104.000000000
+```
+- **Method:** Adds the sizes of the fit and covariance tables.
+
+### `CURVE_FIT`
+
+**In plain words:** Fits the curve to your points and gives the parameters. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_FIT(...)` in a cell, with the inputs `curve, x, y, weights`. Ranges are read row by row.
+- **Result:** One row: half the weighted squared residual, iterations, evaluations, Jacobians, stop code, then the fitted parameters. The fit starts from `CURVE_START` and uses fixed tolerances (1e-13 on the step and on the cost, at most 2000 iterations).
+- **Errors:** `#NUM!` when the data or the weights are not valid. Use 1 for each weight for an unweighted fit.
+- **Method:** Levenberg-Marquardt with weights.
+
+### `CURVE_COVARIANCE`
+
+**In plain words:** Tells you how uncertain the fitted parameters are. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_COVARIANCE(...)` in a cell, with the inputs `curve, x, weights, cost, p`. Ranges are read row by row.
+- **Result:** One column: the covariance, row by row.
+- **Errors:** `#NUM!` when there are not more points than parameters.
+- **Method:** Scales the inverse normal matrix by the residual variance.
+
+### `CURVE_VALUE_U`
+
+**In plain words:** Gives the signal at a concentration and its standard deviation. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_VALUE_U(...)` in a cell, with the inputs `curve, p, cov, x`. Ranges are read row by row.
+- **Result:** One row: the signal, then its standard deviation.
+- **Errors:** `#NUM!` when an input is not valid.
+- **Method:** First-order propagation of the covariance.
+
+### `CURVE_INVERSE`
+
+**In plain words:** Gives the concentration for a measured signal. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_INVERSE(...)` in a cell, with the inputs `curve, p, y`. Ranges are read row by row.
+- **Result:** One number: the concentration.
+- **Errors:** `#NUM!` when `y` is on or outside the plateaus (an example is in the checked output above).
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},0.7) | 0.542620723603
+```
+- **Method:** Solves the curve formula for `x`.
+
+### `CURVE_INVERSE_U`
+
+**In plain words:** Gives the concentration for a signal and its standard deviation. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_INVERSE_U(...)` in a cell, with the inputs `curve, p, cov, y, sigma_y`. Ranges are read row by row.
+- **Result:** One row: the concentration, then its standard deviation.
+- **Errors:** `#NUM!` when an input is not valid.
+- **Method:** First-order propagation of the covariance and of `sigma_y`.
+
+### `CURVE_HALF_RESPONSE`
+
+**In plain words:** Gives the concentration at half the response of the curve. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_HALF_RESPONSE(...)` in a cell, with the inputs `curve, p`. Ranges are read row by row.
+- **Result:** One number: the concentration.
+- **Errors:** `#NUM!` when `p` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.CURVE_HALF_RESPONSE("michaelisMenten",{2;3}) | 20.0855369232
+```
+- **Method:** Solves the curve formula at the middle signal.
+
+### `CURVE_HALF_RESPONSE_U`
+
+**In plain words:** Gives the half-response concentration and its standard deviation. `curve` is `"logistic4"`, `"logistic5"` or `"michaelisMenten"` (or 0, 1, 2). The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`; `ln` is the natural logarithm.
+
+- **Call:** type `=OPTIMSMALL.CURVE_HALF_RESPONSE_U(...)` in a cell, with the inputs `curve, p, cov`. Ranges are read row by row.
+- **Result:** One row: the concentration, then its standard deviation.
+- **Errors:** `#NUM!` when an input is not valid.
+- **Method:** First-order propagation of the covariance.
 
 ## Errors
 
