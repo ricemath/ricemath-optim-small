@@ -666,7 +666,11 @@ fn curve_of(code: u32, inputs: &[&str]) -> Result<ricemath_optim_small::calibrat
         0 => Ok(Curve::Logistic4),
         1 => Ok(Curve::Logistic5),
         2 => Ok(Curve::MichaelisMenten),
-        _ => Err(Fault::new(position(RM_OPTIMSMALL_INVALID_INPUT, "curve", inputs), "curve", "the curve code is unknown")),
+        _ => Err(Fault::new(
+            position(RM_OPTIMSMALL_INVALID_INPUT, "curve", inputs),
+            "curve",
+            "the curve code is unknown",
+        )),
     }
 }
 macro_rules! curve_value {
@@ -764,7 +768,9 @@ pair! { curve_half_response_u,rm_optimsmall_curve_half_response_u,rm_optimsmall_
 /// Returns the core workspace length of `rm_optimsmall_curve_fit` for a curve code and m readings; an unknown code gives 0.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_curve_work_len(curve: u32, m: usize) -> usize {
-    curve_of(curve, &[]).map_or(0, |c| ricemath_optim_small::calibration::curve_work_len(c, m))
+    curve_of(curve, &[]).map_or(0, |c| {
+        ricemath_optim_small::calibration::curve_work_len(c, m)
+    })
 }
 /// Returns the saturating core robust least-squares workspace length for m residuals and n coordinates.
 #[unsafe(no_mangle)]
