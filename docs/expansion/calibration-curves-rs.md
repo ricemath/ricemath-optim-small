@@ -5,6 +5,11 @@ tests `tests/calibration.rs`, reference rows `tests/data/calibration_curves.tsv`
 `tools/oracle/gen_calibration_curves.py` (mpmath, 40 digits, no code shared with the crate).
 No existing function was changed. `capi/` and the other language folders are not changed.
 
+## Languages that have the functions now
+
+Rust and Go (`go/calibration.go`, all 11 functions, replay of the same reference rows in
+`go/calibration_test.go`). Ada, WebAssembly and JavaScript, and the Excel add-in do not have them yet.
+
 ## Parameter forms
 
 With `u = b (ln x - ln c)`:
