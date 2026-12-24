@@ -52,7 +52,14 @@ scratch_bad() {
 if git rev-parse --git-dir >/dev/null 2>&1; then
   tracked_files=$(git ls-files)
 else
-  tracked_files=$(find . -type f -not -path './.git/*' -not -path './target/*' | sed 's|^\./||')
+  # A copy without git: its own files, bash only, and target/ is left out.
+  tracked_files=""
+  shopt -s globstar dotglob nullglob
+  for f in **; do
+    case "$f" in .git|.git/*|target|target/*) continue ;; esac
+    if [ -f "$f" ]; then tracked_files="$tracked_files$f"$'\n'; fi
+  done
+  shopt -u globstar dotglob nullglob
 fi
 bad_files=$(printf '%s\n' "$tracked_files" | scratch_bad)
 [ -z "$bad_files" ] || fail "tracked scratch, build or binary file (git rm it and ignore it): $bad_files"
