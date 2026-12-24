@@ -1445,7 +1445,7 @@ static mxArray *rm_slice_curve_fit(const mxArray **a, int single, int *status,
         options.gtol = (float)mxGetScalar(mxGetField(a[5], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum_f32 result = {0};
         *status = (int)rm_optimsmall_curve_fit_f32(v_curve, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_y), len_y, (float *)mxGetData(v_weights), len_weights, (float *)mxGetData(v_p), len_p, &options, (float *)mxGetData(v_work), len_work, &result, d);
@@ -1482,7 +1482,7 @@ static mxArray *rm_slice_curve_fit(const mxArray **a, int single, int *status,
         options.gtol = mxGetScalar(mxGetField(a[5], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum result = {0};
         *status = (int)rm_optimsmall_curve_fit(v_curve, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_y), len_y, (double *)mxGetData(v_weights), len_weights, (double *)mxGetData(v_p), len_p, &options, (double *)mxGetData(v_work), len_work, &result, d);
@@ -1516,7 +1516,7 @@ static mxArray *rm_slice_curve_covariance(const mxArray **a, int single, int *st
         float v_cost = (float)mxGetScalar(a[4]);
         size_t len_cov = mxGetNumberOfElements(a[5]);
         mxArray *v_cov = rm_copy(a[5], single);
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         *status = (int)rm_optimsmall_curve_covariance_f32(v_curve, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_weights), len_weights, (float *)mxGetData(v_p), len_p, v_cost, (float *)mxGetData(v_cov), len_cov, (float *)mxGetData(v_work), len_work, d);
         mxArray *answer = v_cov;
@@ -1537,7 +1537,7 @@ static mxArray *rm_slice_curve_covariance(const mxArray **a, int single, int *st
         double v_cost = mxGetScalar(a[4]);
         size_t len_cov = mxGetNumberOfElements(a[5]);
         mxArray *v_cov = rm_copy(a[5], single);
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         *status = (int)rm_optimsmall_curve_covariance(v_curve, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_weights), len_weights, (double *)mxGetData(v_p), len_p, v_cost, (double *)mxGetData(v_cov), len_cov, (double *)mxGetData(v_work), len_work, d);
         mxArray *answer = v_cov;

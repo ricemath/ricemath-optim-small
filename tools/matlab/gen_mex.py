@@ -121,6 +121,7 @@ def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
                 f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
                 f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
                 name.startswith(("powell", "nelder")) else
+                f"{PREFIX}curve_work_len(v_curve, len_x)" if name.startswith("curve_") else
                 m if name == "jacobian_fd" else "v_n * v_n + v_n")
         length = {"g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
                   "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
