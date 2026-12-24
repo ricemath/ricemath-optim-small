@@ -110,12 +110,16 @@ package body Ricemath_Optim_Small.Generic_Covariance is
      (Cov_Len, N : Natural; Out_Name : String; Out_Len, Out_Need : Natural)
       return L.Status is
    begin
-      if N = 0 or else Long_Long_Integer (Cov_Len)
-        < Long_Long_Integer (N)**2
-      then
+      if N = 0 then
+         return Bad ("n", "must be positive");
+      elsif Long_Long_Integer (Cov_Len) < Long_Long_Integer (N)**2 then
          return Bad ("cov", "must have at least n * n elements");
       elsif Out_Len < Out_Need then
-         return Bad (Out_Name, "must have at least " & Out_Name & " elements");
+         return Bad
+             (Out_Name,
+              (if Out_Name = "se"
+               then "must have at least n elements"
+               else "must have at least n * n elements"));
       end if;
       return (Ok => True);
    end Square_Bad;
