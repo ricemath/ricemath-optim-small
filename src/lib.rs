@@ -72,6 +72,7 @@ pub mod golden;
 
 pub mod bracket;
 pub mod brent;
+pub mod calibration;
 pub mod covariance;
 pub mod diff;
 pub mod linalg;
