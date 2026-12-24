@@ -80,4 +80,6 @@ These are test bounds, not the smallest bounds that hold. The `f32` test checks 
 
 - C (`capi/`): all 11 functions, `f64` and `f32`, as `rm_optimsmall_curve_*`; the curve is a `uint32_t` code (0, 1, 2).
 - C# (`csharp/`): `OptimSmall.Curve*` with the `Curve` enum; Java (`java/`): `OptimSmall.curve*` with the codes `LOGISTIC4`, `LOGISTIC5` and `MICHAELIS_MENTEN`.
-- Not yet: Python (ctypes and pyo3), Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL and the user pages of those languages. `cobol/` and `excel-xll/` exist.
+- Python (`python/`, the ctypes module `curve_*` with `Curve`; the pyo3 module does not have them), Perl (`Math::RiceMath::OptimSmall`), MATLAB and Octave (`+ricemath/+optimsmall/curve_*`), R (`r/`), Fortran (`fortran/`).
+- COBOL (`cobol/`): the C exports are called in `cobol/tests/check.cob` (`TEST-CURVES`: value, inverse, half response, one invalid curve code); the folder has no user page.
+- Not offered: Excel XLL (no worksheet form; named with the reason in `docs/excel-xll.md`), and the pyo3 module.
