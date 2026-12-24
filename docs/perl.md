@@ -1346,7 +1346,7 @@ printf "curve_half_response: %.6f\n", curve_half_response( 0, \@p );
 
 Printed result:
 
-```text
+```output
 curve_value: 1.135466
 curve_inverse: 1.500000
 curve_half_response: 2.459603
