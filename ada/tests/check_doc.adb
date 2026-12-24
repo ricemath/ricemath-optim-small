@@ -139,7 +139,16 @@ package body Check_Doc is
          "Curve_Inverse",
          "Curve_Inverse_U",
          "Curve_Half_Response",
-         "Curve_Half_Response_U"];
+         "Curve_Half_Response_U",
+         "Gradient_FD",
+         "Gradient_Richardson",
+         "Derivative_Richardson",
+         "Hessian_FD",
+         "Covariance_Unscaled",
+         "Standard_Errors",
+         "Correlation",
+         "Robust_Work_Len",
+         "Levenberg_Marquardt_Robust"];
       Found : Boolean;
    begin
       for Name of Names loop

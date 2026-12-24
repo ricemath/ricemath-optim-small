@@ -574,6 +574,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** Use it to check slopes that you wrote by hand, or when you need the slope of a rule that gives one number. For a rule that gives a list of residuals, use [jacobian_fd](#jacobian_fd). To fit residuals, call [levenberg_marquardt_fd](#levenberg_marquardt_fd), which finds slopes by itself.
 
+**In Ada:** the package has the functions `Gradient_FD`, `Gradient_Richardson`, `Derivative_Richardson` and `Hessian_FD` (units: result units per input unit; `Hessian_FD`: per unit of input i times unit of input j). For `x**2 + y**3` at `[2.0, 1.0]`, `Gradient_FD` gives 4 evaluations and slopes `3.99999999996333` and `3.00000000008250`, `Gradient_Richardson` gives 8 evaluations and `4.00000000000000` and `2.99999999999993`, and `Hessian_FD` gives 9 evaluations with `2.0` and `6.0` on the diagonal. An empty or not finite `x`, a short output list or a value that is not finite is an error. The Ada page also has `Covariance_Unscaled`, `Standard_Errors`, `Correlation` and `Levenberg_Marquardt_Robust`, with units, errors and one example each.
+
 ### jacobian_fd
 
 **In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.

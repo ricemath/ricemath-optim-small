@@ -1,3 +1,4 @@
+with Ada.Text_IO;
 with Fixture_Tables;
 with Fixture_Replay;
 with Ricemath_Optim_Small;
@@ -19,15 +20,16 @@ package body Check_Lm is
       package L is new Ricemath_Optim_Small.Generic_Linalg (Real, R.Types);
       package M is new Ricemath_Optim_Small.Generic_Lm (Real, R.Types, L);
       type Problem is (Rosen_Ls, Exp_Fit, Quad_Fit, Circle);
-      Current : Problem := Rosen_Ls;
+      Current  : Problem := Rosen_Ls;
+      Outliers : Boolean := False;
       --  The data of the fixture problems, as in the generator mirror.
-      Exp_Y   : constant array (0 .. 7) of Long_Float :=
+      Exp_Y    : constant array (0 .. 7) of Long_Float :=
         [2.05, 1.18, 0.75, 0.43, 0.29, 0.15, 0.10, 0.06];
-      Quad_Y  : constant array (0 .. 5) of Long_Float :=
+      Quad_Y   : constant array (0 .. 5) of Long_Float :=
         [1.1, 1.9, 3.2, 4.8, 7.1, 9.9];
-      Px      : constant array (0 .. 5) of Long_Float :=
+      Px       : constant array (0 .. 5) of Long_Float :=
         [4.0, 3.1, 1.0, -1.9, -2.1, 1.2];
-      Py      : constant array (0 .. 5) of Long_Float :=
+      Py       : constant array (0 .. 5) of Long_Float :=
         [2.1, 4.2, 5.0, 2.9, 0.8, -1.0];
       function Rows_Of (P : Problem) return Natural
       is (case P is
@@ -63,6 +65,10 @@ package body Check_Lm is
                end case;
             end;
          end loop;
+         if Outliers then
+            Rv (1) := Rv (1) - 2.0;
+            Rv (Rv'Last - 1) := Rv (Rv'Last - 1) + 2.0;
+         end if;
       end Res;
       procedure Jac (X : L.Vector; J : out L.Vector);
       procedure Jac (X : L.Vector; J : out L.Vector) is
@@ -160,6 +166,120 @@ package body Check_Lm is
             return Got;
          end;
       end Run_Row;
+      --  Column N (from 1) of a tab-separated line.
+      function Col (Line : String; N : Positive) return String;
+      function Col (Line : String; N : Positive) return String is
+         First : Positive := Line'First;
+         Seen  : Positive := 1;
+      begin
+         for I in Line'Range loop
+            if Line (I) = ASCII.HT then
+               if Seen = N then
+                  return Line (First .. I - 1);
+               end if;
+               Seen := Seen + 1;
+               First := I + 1;
+            end if;
+         end loop;
+         return Line (First .. Line'Last);
+      end Col;
+      function Loss_Of (Name : String) return Loss_Kind
+      is (if Name = "linear"
+          then Linear
+          elsif Name = "soft_l1"
+          then Soft_L1
+          elsif Name = "huber"
+          then Huber
+          elsif Name = "cauchy"
+          then Cauchy
+          else Arctan);
+      --  Robust replay: reference rows of tests/data/lm_robust.
+      procedure Robust_Row (Line : String; Errors : in out Natural);
+      procedure Robust_Row (Line : String; Errors : in out Natural) is
+         Prob  : constant Problem := Problem'Value (Col (Line, 3));
+         Start : constant L.Vector :=
+           (case Prob is
+              when Exp_Fit  => [1.0, -0.1],
+              when Quad_Fit => [1.0, 0.5, 0.25],
+              when others   => [0.0, 0.0, 1.0]);
+         X     : L.Vector := Start;
+         Mr    : constant Natural := Rows_Of (Prob);
+         W     :
+           constant L.Vector
+                      (0 .. Natural (M.Robust_Work_Len (Mr, X'Length)) - 1) :=
+             [others => 0.0];
+         O     : R.Types.Options_Type := R.Types.Default_Options;
+         Tol   : constant Real :=
+           (if Real'Machine_Mantissa = 24 then 1.0E-4 else 1.0E-9);
+         Loss  : constant Loss_Kind := Loss_Of (Col (Line, 2));
+         Fit   : M.Fit_Result;
+      begin
+         Current := Prob;
+         Outliers := Col (Line, 4) = "2";
+         O.Xtol_Rel := Tol;
+         O.Xtol_Abs := Tol;
+         O.Ftol_Rel := Tol;
+         Fit :=
+           M.Levenberg_Marquardt_Robust
+             (Res'Access,
+              Jac'Access,
+              Loss,
+              Real (Number (Col (Line, 5))),
+              X,
+              Mr,
+              O,
+              W);
+         if Col (Line, 12) /= "-" then
+            pragma Assert (not Fit.Ok and then Fit.Error.Kind = Invalid_Input);
+            pragma Assert (L."=" (X, Start));
+            Errors := Errors + 1;
+            return;
+         end if;
+         pragma Assert (Fit.Ok);
+         declare
+            I     : constant Natural := Natural'Value (Col (Line, 6));
+            Got   : constant Real :=
+              (if I = X'Length then Fit.Item.Value else X (I));
+            Bound : constant Real :=
+              Real (Number (Col (Line, 8)) * Number (Col (Line, 9)));
+            Ev    : constant Long_Float := Number (Col (Line, 11));
+         begin
+            pragma Assert (abs (Got - Real (Number (Col (Line, 7)))) <= Bound);
+            pragma
+              Assert
+                (Long_Float (Fit.Item.Evaluations)
+                   <= Long_Float'Max (2.0 * Ev, Ev + 30.0));
+         end;
+      end Robust_Row;
+      procedure Robust_Replay;
+      procedure Robust_Replay is
+         File         : Ada.Text_IO.File_Type;
+         Rows, Errors : Natural := 0;
+         Header       : Boolean := True;
+      begin
+         Ada.Text_IO.Open
+           (File,
+            Ada.Text_IO.In_File,
+            "tests/data/lm_robust"
+            & (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv"));
+         while not Ada.Text_IO.End_Of_File (File) loop
+            declare
+               Line : constant String := Ada.Text_IO.Get_Line (File);
+            begin
+               if Line'Length > 0 and then Line (Line'First) /= '#' then
+                  if Header then
+                     Header := False;
+                  else
+                     Robust_Row (Line, Errors);
+                     Rows := Rows + 1;
+                  end if;
+               end if;
+            end;
+         end loop;
+         Ada.Text_IO.Close (File);
+         Outliers := False;
+         pragma Assert (Rows = 184 and then Errors = 4);
+      end Robust_Replay;
       procedure Replay;
       procedure Replay is
          Rows, Errors : Natural := 0;
@@ -210,6 +330,7 @@ package body Check_Lm is
          S : M.Fit_Result;
       begin
          Replay;
+         Robust_Replay;
          Current := Rosen_Ls;
          pragma Assert (M.Work_Len (8, 2) = 46);
          Rosen (False);

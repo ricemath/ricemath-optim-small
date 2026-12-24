@@ -361,4 +361,166 @@ package body Ricemath_Optim_Small.Generic_Lm is
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
    is (Run (Residual, null, No_Weights, X, M, Options, Work));
+   function Robust_Work_Len (M, N : Natural) return Long_Long_Integer
+   is (Work_Len (M, N) + 2 * Long_Long_Integer (M) + Long_Long_Integer (N));
+   --  The loss rho (z) and its slope rho' (z), z = (r / scale)^2.
+   procedure Loss_Terms (Loss : Loss_Kind; Z : Real; Rho, Slope : out Real);
+   procedure Loss_Terms (Loss : Loss_Kind; Z : Real; Rho, Slope : out Real) is
+   begin
+      case Loss is
+         when Soft_L1 =>
+            declare
+               S : constant Real := F.Sqrt (F.One + Z);
+            begin
+               Rho := F.Two * (Z / (S + F.One));
+               Slope := F.One / S;
+            end;
+
+         when Huber   =>
+            if Z > F.One then
+               Rho := F.Two * F.Sqrt (Z) - F.One;
+               Slope := F.One / F.Sqrt (Z);
+            else
+               Rho := Z;
+               Slope := F.One;
+            end if;
+
+         when Linear  =>
+            Rho := Z;
+            Slope := F.One;
+
+         when Cauchy  =>
+            Rho := F.Log1p (Z);
+            Slope := F.One / (F.One + Z);
+
+         when Arctan  =>
+            Rho := F.Atan (Z);
+            Slope := F.One / (F.One + Z * Z);
+      end case;
+   end Loss_Terms;
+   function Robust_Cost
+     (R : Vector; W : in out Vector; Loss : Loss_Kind; Scale : Real)
+      return Real;
+   function Robust_Cost
+     (R : Vector; W : in out Vector; Loss : Loss_Kind; Scale : Real)
+      return Real
+   is
+      Sum : Real := F.Zero;
+      Rho : Real;
+   begin
+      for K in R'Range loop
+         declare
+            Q : constant Real := R (K) / Scale;
+         begin
+            Loss_Terms (Loss, Q * Q, Rho, W (K));
+            Sum := Sum + F.Half * Scale * Scale * Rho;
+         end;
+      end loop;
+      return Sum;
+   end Robust_Cost;
+   --  Step and cost changes meet the relative tolerances (as the Rust crate).
+   function Converged
+     (X, Prev : Vector; Options : Types.Options_Type; Old, Now : Real)
+      return Boolean;
+   function Converged
+     (X, Prev : Vector; Options : Types.Options_Type; Old, Now : Real)
+      return Boolean
+   is
+      Change : Real := F.Zero;
+   begin
+      for I in X'Range loop
+         Change := F.Max (Change, abs (X (I) - Prev (I)));
+      end loop;
+      return
+        Change <= Options.Xtol_Rel * (F.One + Norm (X))
+        and then abs (Now - Old) <= Options.Ftol_Rel * (F.One + abs Now);
+   end Converged;
+   function Levenberg_Marquardt_Robust
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      Loss     : Loss_Kind;
+      F_Scale  : Real;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   is
+      Checked : constant Fit_Result :=
+        Check_Inputs (X, M, Options, Work'Length);
+      N       : constant Natural := X'Length;
+   begin
+      if not Checked.Ok then
+         return Checked;
+      elsif Long_Long_Integer (Work'Length) < Robust_Work_Len (M, N) then
+         return Bad ("work", "too short for robust LM");
+      elsif not F.Is_Finite (F_Scale) or else F_Scale <= F.Zero then
+         return Bad ("f_scale", "must be finite and positive");
+      elsif Loss = Linear then
+         return Levenberg_Marquardt (Residual, Jacobian, X, M, Options, Work);
+      end if;
+      declare
+         R    : Vector (0 .. M - 1);
+         W    : Vector (0 .. M - 1);
+         Prev : Vector (0 .. N - 1);
+         Fit  : Types.Minimum_Type;
+      begin
+         Residual (X, R);
+         if not Finite (R) then
+            return
+              (Ok    => False,
+               Error => (Kind => Non_Finite_Value, NF_Evaluations => 1));
+         end if;
+         Fit :=
+           (Value       => Robust_Cost (R, W, Loss, F_Scale),
+            Iterations  => 0,
+            Evaluations => 1,
+            Jacobians   => 0,
+            Stop        => Tolerance);
+         while Fit.Iterations < Options.Max_Iter
+           and then Options.Max_Evals > 0
+           and then Fit.Evaluations < Options.Max_Evals - 1
+         loop
+            Prev := X;
+            declare
+               Old       : constant Real := Fit.Value;
+               Inner     : Types.Options_Type := Options;
+               Done      : Fit_Result;
+               Ev        : Count;
+               Exhausted : Boolean := False;
+            begin
+               Inner.Max_Evals := Options.Max_Evals - Fit.Evaluations - 1;
+               Done :=
+                 Levenberg_Marquardt_Weighted
+                   (Residual, Jacobian, W, X, M, Inner, Work);
+               Fit.Iterations := Fit.Iterations + 1;
+               if Done.Ok then
+                  Ev := Done.Item.Evaluations;
+                  Fit.Jacobians := Fit.Jacobians + Done.Item.Jacobians;
+               elsif Done.Error.Kind = Iteration_Limit then
+                  Ev := Done.Error.IL_Evaluations;
+                  Exhausted := True;
+               else
+                  return Done;
+               end if;
+               Residual (X, R);
+               Fit.Evaluations := Fit.Evaluations + Ev + 1;
+               Fit.Value := Robust_Cost (R, W, Loss, F_Scale);
+               if not Exhausted
+                 and then Converged (X, Prev, Options, Old, Fit.Value)
+               then
+                  return (Ok => True, Item => Fit);
+               end if;
+               exit when Exhausted;
+            end;
+         end loop;
+         return
+           (Ok    => False,
+            Error =>
+              (Kind           => Iteration_Limit,
+               X              => F.NaN,
+               Value          => Fit.Value,
+               IL_Iterations  => Fit.Iterations,
+               IL_Evaluations => Fit.Evaluations));
+      end;
+   end Levenberg_Marquardt_Robust;
 end Ricemath_Optim_Small.Generic_Lm;
