@@ -46,7 +46,10 @@ def replaced(p: list, k: int, v: MPF) -> list:
 
 def grad(kind: str, p: list, x: MPF) -> list:
     """Return the derivatives with respect to each parameter, by numerical differentiation."""
-    return [mp.diff(lambda v, k=k: curve(kind, replaced(p, k, v), x), p[k]) for k in range(len(p))]
+    return [
+        mp.diff(lambda v, k=k: curve(kind, replaced(p, k, v), x), p[k])
+        for k in range(len(p))
+    ]
 
 
 def inverse(kind: str, p: list, y: MPF, x0: float) -> MPF:
@@ -68,13 +71,19 @@ def half(kind: str, p: list) -> MPF:
 
 def fmt(values: list) -> str:
     """Comma separated list."""
-    return ",".join(mp.nstr(mp.mpf(v), DIGITS, min_fixed=-6, max_fixed=6) for v in values)
+    return ",".join(
+        mp.nstr(mp.mpf(v), DIGITS, min_fixed=-6, max_fixed=6) for v in values
+    )
 
 
 def cov_of(p: list) -> list:
     """Return a deterministic positive definite matrix, row-major."""
     s = [mp.mpf("0.02") * (abs(v) + 1) for v in p]
-    return [mp.mpf("0.4") ** abs(i - j) * s[i] * s[j] for i in range(len(p)) for j in range(len(p))]
+    return [
+        mp.mpf("0.4") ** abs(i - j) * s[i] * s[j]
+        for i in range(len(p))
+        for j in range(len(p))
+    ]
 
 
 def quad(cov: list, v: list) -> MPF:
@@ -89,7 +98,13 @@ def least_squares(kind: str, start: list, xs: list, ys: list, ws: list) -> tuple
     p = [mp.mpf(v) for v in start]
 
     def cost(q: list) -> MPF:
-        return sum(w * (curve(kind, q, x) - y) ** 2 for x, y, w in zip(xs, ys, ws, strict=True)) / 2
+        return (
+            sum(
+                w * (curve(kind, q, x) - y) ** 2
+                for x, y, w in zip(xs, ys, ws, strict=True)
+            )
+            / 2
+        )
 
     def system(q: list) -> tuple:
         jac = mp.matrix(m, n)
@@ -105,7 +120,9 @@ def least_squares(kind: str, start: list, xs: list, ys: list, ws: list) -> tuple
         step = mp.lu_solve(a, -g)
         t = mp.mpf(1)
         base = cost(p)
-        while t > mp.mpf(2) ** -20 and cost([p[k] + t * step[k] for k in range(n)]) > base:
+        while (
+            t > mp.mpf(2) ** -20 and cost([p[k] + t * step[k] for k in range(n)]) > base
+        ):
             t /= 2
         p = [p[k] + t * step[k] for k in range(n)]
         if mp.norm(t * step) < mp.mpf(10) ** (8 - DIGITS):
@@ -142,7 +159,17 @@ def point_rows(kind: str, p: list) -> list:
         out.extend(
             (
                 ["inverse", kind, fmt(p), "", fmt([y]), "", "", "", fmt([xr])],
-                ["inverse_u", kind, fmt(p), "", fmt([y]), "", fmt(cov), fmt([sig]), fmt([xr, sd])],
+                [
+                    "inverse_u",
+                    kind,
+                    fmt(p),
+                    "",
+                    fmt([y]),
+                    "",
+                    fmt(cov),
+                    fmt([sig]),
+                    fmt([xr, sd]),
+                ],
             )
         )
     hx = half(kind, p)
@@ -150,7 +177,17 @@ def point_rows(kind: str, p: list) -> list:
     out.extend(
         (
             ["half", kind, fmt(p), "", "", "", "", "", fmt([hx])],
-            ["half_u", kind, fmt(p), "", "", "", fmt(cov), "", fmt([hx, mp.sqrt(quad(cov, dh))])],
+            [
+                "half_u",
+                kind,
+                fmt(p),
+                "",
+                "",
+                "",
+                fmt(cov),
+                "",
+                fmt([hx, mp.sqrt(quad(cov, dh))]),
+            ],
         )
     )
     return out
@@ -170,7 +207,17 @@ def fit_rows(kind: str, p: list) -> list:
         expected, c, cv = least_squares(kind, p, xs, ys, ws)
         name = "fit_noise" if noise else "fit_exact"
         out.append(
-            [name, kind, fmt(p), fmt(xs), fmt(ys), fmt(ws), "", "", fmt([*expected, c, *cv])]
+            [
+                name,
+                kind,
+                fmt(p),
+                fmt(xs),
+                fmt(ys),
+                fmt(ws),
+                "",
+                "",
+                fmt([*expected, c, *cv]),
+            ]
         )
     return out
 
@@ -204,7 +251,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     date = parser.parse_args().date
-    path = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data" / "calibration_curves.tsv"
+    path = (
+        pathlib.Path(__file__).resolve().parents[2]
+        / "tests"
+        / "data"
+        / "calibration_curves.tsv"
+    )
     with mp.workdps(DIGITS), path.open("w", encoding="utf-8", newline="") as stream:
         stream.write(
             "# generator: tools/oracle/gen_calibration_curves.py 1.0; "
@@ -218,5 +270,7 @@ if __name__ == "__main__":
             "# s^2 = 2 cost/(m-n).\n"
         )
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-        writer.writerow(["kind", "curve", "p", "xs", "ys", "weights", "cov", "extra", "expected"])
+        writer.writerow(
+            ["kind", "curve", "p", "xs", "ys", "weights", "cov", "extra", "expected"]
+        )
         writer.writerows(rows())
