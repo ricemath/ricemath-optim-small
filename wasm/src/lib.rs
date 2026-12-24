@@ -2,6 +2,7 @@
 use core::cell::RefCell;
 use core::ffi::CStr;
 use ricemath_optim_small::{self as core_api, Float, Options};
+use core_api::calibration as cal;
 use ricemath_optim_small_capi as c;
 const MAX: usize = 16_777_216;
 /// Malformed wire call status.
@@ -90,6 +91,7 @@ macro_rules! pack {
     (value,$r:expr,$out:expr) => { floats!($out; $r) };
     (count,$r:expr,$out:expr) => { counts!($out; $r) };
     (pair,$r:expr,$out:expr) => {{ let (v,n) = $r; floats!($out; v); counts!($out; n); }};
+    (pairf,$r:expr,$out:expr) => {{ let (v,s) = $r; floats!($out; v,s); }};
     (unit,$r:expr,$out:expr) => { $r };
 }
 macro_rules! limit {
@@ -164,7 +166,8 @@ rows! { p,out,inputs;
 38 c"curve_half_response" ["curve","p"] { let c=curve(p.uint()?)?; let q=p.rest::<T>(); invoke!(value,cal::curve_half_response(c,&q),inputs,out); } [0.0,0.1,1.3,0.7,4.0] => { Ok(vec![cal::curve_half_response(cal::Curve::Logistic4,&[0.1,1.3,0.7,4.0].map(T::from_f64))?.to_f64()]) };
 39 c"curve_half_response_u" ["curve","p","p_len","cov"] { let c=curve(p.uint()?)?; let q=p.slice::<T>()?; let cov=p.rest::<T>(); invoke!(pairf,cal::curve_half_response_u(c,&q,&cov),inputs,out); } [0.0,4.0,0.1,1.3,0.7,4.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01] => { let (v,s)=cal::curve_half_response_u(cal::Curve::Logistic4,&[0.1,1.3,0.7,4.0].map(T::from_f64),&DIAG.map(T::from_f64))?; Ok(vec![v.to_f64(),s.to_f64()]) };
 }
-const DIAG: [f64; 16] = [0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01];
+#[cfg(test)]
+const DIAG:[f64; 16] = [0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01];
 helpers! { curve [] (n: u32) -> Result<cal::Curve, Fault> { match n { 0 => Ok(cal::Curve::Logistic4), 1 => Ok(cal::Curve::Logistic5), 2 => Ok(cal::Curve::MichaelisMenten), _ => Err(bad()) } } }
 helpers! { integer [](n: usize) -> f64 { let n=u64::try_from(n).unwrap_or(u64::MAX); if n <= (1_u64 << 53) { f64::from(u32::try_from(n >> 32).unwrap_or(0)) * 4_294_967_296.0 + f64::from(u32::try_from(n & 0xffff_ffff).unwrap_or(0)) } else { f64::from_bits(n) } } }
 helpers! { minimum [T: Float] (r: Result<core_api::Minimum<T>, core_api::Error<T>>, x: &[T], inputs: &[&str], out: &mut Vec<f64>,) -> Result<(), Fault> { match r { Ok(r) => { pack!(minimum, r, out); append(out, x); Ok(()) } Err(e) => { if let Some((_, value, it, ev)) = c::limit_of(&e) { floats!(out; value); counts!(out; it,ev,u32::MAX,4); append(out, x); } Err(Fault::Core(c::fault_of(&e, inputs))) } } } }
