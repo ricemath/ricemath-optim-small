@@ -11,7 +11,7 @@ rows <- function(kind) {
     cell <- strsplit(l, "\t", fixed = TRUE)[[1]]
     if (cell[1] != kind) next
     cols <- lapply(cell[3:9], function(s) if (is.na(s) || !nzchar(s)) numeric(0) else as.numeric(strsplit(s, ",")[[1]]))
-    out[[length(out) + 1]] <- c(list(curve = switch(cell[2], logistic4 = 0L, logistic5 = 1L, 2L)), cols)
+    out[[length(out) + 1]] <- c(cols, list(curve = switch(cell[2], logistic4 = 0L, logistic5 = 1L, 2L)))
   }
   out
 }
