@@ -59,4 +59,23 @@ package Ricemath_Optim_Small.Generic_Lm with SPARK_Mode => Off is
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
    with Pre => X'First = 0 and then Work'First = 0;
+   --  Formula: Work_Len (M, N) + 2 M + N. Units: entries. Errors: none.
+   function Robust_Work_Len (M, N : Natural) return Long_Long_Integer;
+   --  Formula: minimize sum f_scale^2 rho ((r / f_scale)^2) / 2 by
+   --  reweighted LM (weights rho'); Linear is plain LM. Loss kinds: Linear,
+   --  Soft_L1, Huber, Cauchy, Arctan. Units: F_Scale is residual units.
+   --  Errors: as Levenberg_Marquardt, work shorter than Robust_Work_Len,
+   --  F_Scale not finite or not above 0 (Invalid_Input, checked in this
+   --  order after x, m, options), Non_Finite_Value at the start,
+   --  Iteration_Limit (robust cost, passes and evaluations).
+   function Levenberg_Marquardt_Robust
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      Loss     : Loss_Kind;
+      F_Scale  : Real;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   with Pre => X'First = 0 and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Lm;
