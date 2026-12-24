@@ -8,9 +8,10 @@ No existing function was changed. `capi/` and the other language folders are not
 ## Languages that have the functions now
 
 Rust and Go (`go/calibration.go`, all 11 functions, replay of the same reference rows in
-`go/calibration_test.go`). Ada has the source (`Generic_Calibration`, with the weighted Levenberg-Marquardt
-and `Generic_Covariance` it needs), but it is not yet built, tested against the reference rows, or described
-on `docs/ada.md`. WebAssembly and JavaScript, and the Excel add-in do not have them yet.
+`go/calibration_test.go`). Ada: `Generic_Calibration` (with the weighted Levenberg-Marquardt and
+`Generic_Covariance` it needs), all 11 functions, replay of the same reference rows with the same bounds in
+`ada/tests/check_calibration.adb` (`Long_Float`; `Float` has the round trip), and a checked example on
+`docs/ada.md`. WebAssembly and JavaScript, and the Excel add-in do not have them yet.
 
 ## Parameter forms
 
