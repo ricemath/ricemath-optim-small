@@ -162,7 +162,7 @@ the Michaelis-Menten curve. Pass `Curve.LOGISTIC4`, `Curve.LOGISTIC5` or `Curve.
 first argument and the parameters `p` as a list of floats. The plain call comes first:
 `curve_value(curve, p, x)` returns the response at the concentration `x`, and
 `curve_inverse(curve, p, y)` returns the concentration for a response `y`. Write `single=True` to use f32.
-`curve_fit(curve, x, y, weights, p, options)` writes the fit into `p`; pass `[]` for equal weights.
+`curve_fit(curve, (x, y, weights), p, options)` writes the fit into `p`. `curve_covariance(curve, (x, weights), p, cost)` and `curve_inverse_u(curve, p, cov, (y, sigma_y))` take tuples too.
 A wrong curve code, a wrong list length or a response outside the curve raises `InvalidInputError`
 (or the error class of the status). A callback is not part of these functions, so no exception can cross
 the C call. The `curve_*` functions use the ctypes layer only; the pyo3 module does not have them yet.

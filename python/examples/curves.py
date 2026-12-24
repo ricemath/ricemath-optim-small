@@ -1,4 +1,4 @@
-"""Calibration curves: the response of a four parameter logistic curve, read back as a concentration."""
+"""Calibration curves: read a four parameter logistic response back as a concentration."""
 
 import pyrmathoptimsmall as optim
 

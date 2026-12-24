@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import ctypes as c
+import dataclasses
 import enum
 from typing import TYPE_CHECKING
 
 from . import _native
 from ._errors import check
-from ._functions import Minimum, Options
+from ._functions import Minimum, Options, Stop
 from ._functions import _options as options_struct
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ def _call(name: str, *args: object, single: bool) -> object:
     detail = _native.Detail()
     function.restype = c.c_int32
     t = c.c_float if single else c.c_double
-    # A bare Python number is a value of the curve precision; every other argument is a ctypes object.
+    # A bare Python number has the curve precision; every other argument is a ctypes object.
     typed = [t(a) if isinstance(a, (int, float)) else a for a in args]
     code = function(*typed, c.byref(detail))
     check(code, detail)
@@ -129,15 +130,14 @@ def curve_start(
 
 def curve_fit(
     curve: int,
-    x: Sequence[float],
-    y: Sequence[float],
-    weights: Sequence[float],
+    data: tuple[Sequence[float], Sequence[float], Sequence[float]],
     p: MutableSequence[float],
     options: Options | None = None,
     *,
     single: bool = False,
 ) -> Minimum:
-    """Fit the curve to the data; `p` holds the start and receives the fit."""
+    """Fit the curve to `data`, the tuple `(x, y, weights)`; `p` receives the fit."""
+    x, y, weights = data
     struct = options_struct(options, single=single)
     q = _array(p, single=single)
     work = _array([0.0] * curve_work_len(curve, len(x)), single=single)
@@ -162,21 +162,21 @@ def curve_fit(
         )
     finally:
         p[:] = list(q)[: len(p)]
-    fields = {f.name: getattr(out, f.name) for f in _functions.dataclasses.fields(Minimum)}
-    fields["stop"] = _functions.Stop(fields["stop"])
+    fields = {f.name: getattr(out, f.name) for f in dataclasses.fields(Minimum)}
+    fields["stop"] = Stop(fields["stop"])
     return Minimum(**fields)
 
 
 def curve_covariance(
     curve: int,
-    x: Sequence[float],
-    weights: Sequence[float],
+    data: tuple[Sequence[float], Sequence[float]],
     p: Sequence[float],
     cost: float,
     *,
     single: bool = False,
 ) -> list[float]:
-    """Return the covariance matrix of the fitted parameters, row by row."""
+    """Return the covariance matrix of the fit; `data` is the tuple `(x, weights)`."""
+    x, weights = data
     k = len(p)
     cov = _array([0.0] * (k * k), single=single)
     size = curve_work_len(curve, len(x))
@@ -244,12 +244,12 @@ def curve_inverse_u(
     curve: int,
     p: Sequence[float],
     cov: Sequence[float],
-    y: float,
-    sigma_y: float,
+    reading: tuple[float, float],
     *,
     single: bool = False,
 ) -> tuple[float, float]:
-    """Return the concentration for the response `y` and its standard uncertainty."""
+    """Return the concentration for `reading`, the tuple `(y, sigma_y)`, and its uncertainty."""
+    y, sigma_y = reading
     out, sd = _scalar(single=single), _scalar(single=single)
     _call(
         "inverse_u",

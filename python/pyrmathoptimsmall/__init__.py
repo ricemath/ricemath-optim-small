@@ -5,16 +5,6 @@ from __future__ import annotations
 import importlib
 
 from . import _errors, _functions
-from ._errors import (
-    InvalidInputError,
-    IterationLimitError,
-    NonFiniteValueError,
-    NotPositiveDefiniteError,
-    NullPointerError,
-    OptimSmallError,
-    PanicError,
-    UnknownError,
-)
 from ._curves import (
     Curve,
     curve_covariance,
@@ -28,6 +18,16 @@ from ._curves import (
     curve_value,
     curve_value_u,
     curve_work_len,
+)
+from ._errors import (
+    InvalidInputError,
+    IterationLimitError,
+    NonFiniteValueError,
+    NotPositiveDefiniteError,
+    NullPointerError,
+    OptimSmallError,
+    PanicError,
+    UnknownError,
 )
 from ._functions import Bracket, Derivative, Minimum, Options, Scalar, Stop
 from ._native import LIB, LibraryNotFoundError
@@ -107,17 +107,6 @@ __version__ = (LIB.rm_optimsmall_version() or b"").decode()
 __all__ = [
     "Bracket",
     "Curve",
-    "curve_covariance",
-    "curve_fit",
-    "curve_gradient",
-    "curve_half_response",
-    "curve_half_response_u",
-    "curve_inverse",
-    "curve_inverse_u",
-    "curve_start",
-    "curve_value",
-    "curve_value_u",
-    "curve_work_len",
     "Derivative",
     "InvalidInputError",
     "IterationLimitError",
@@ -153,6 +142,17 @@ __all__ = [
     "covariance_f32",
     "covariance_unscaled",
     "covariance_unscaled_f32",
+    "curve_covariance",
+    "curve_fit",
+    "curve_gradient",
+    "curve_half_response",
+    "curve_half_response_u",
+    "curve_inverse",
+    "curve_inverse_u",
+    "curve_start",
+    "curve_value",
+    "curve_value_u",
+    "curve_work_len",
     "derivative_richardson",
     "derivative_richardson_f32",
     "golden",

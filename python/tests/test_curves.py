@@ -12,6 +12,7 @@ CURVES = {"logistic4": optim.Curve.LOGISTIC4, "logistic5": optim.Curve.LOGISTIC5
 
 
 def rows(kind: str) -> list[tuple[int, list[list[float]]]]:
+    """Read the reference rows of one kind."""
     out = []
     for line in DATA.read_text().splitlines():
         cells = line.split("\t")
@@ -24,10 +25,12 @@ def rows(kind: str) -> list[tuple[int, list[list[float]]]]:
 
 
 def near(a: float, o: float, rel: float, floor: float = 0.0) -> None:
+    """Assert the two numbers agree within the tolerance."""
     assert abs(a - o) <= rel * abs(o) + floor, (a, o)
 
 
 def test_value_and_gradient() -> None:
+    """The value and gradient match the reference rows."""
     value_rows = rows("value")
     assert len(value_rows) == 24
     for curve, cols in value_rows:
@@ -42,6 +45,7 @@ def test_value_and_gradient() -> None:
 
 
 def test_inverse_half_and_uncertainty() -> None:
+    """The inverse, half response and uncertainty match the reference rows."""
     for curve, c in rows("inverse"):
         near(optim.curve_inverse(curve, c[0], c[2][0]), c[6][0], 1e-9)
     for curve, c in rows("value_u"):
@@ -49,7 +53,7 @@ def test_inverse_half_and_uncertainty() -> None:
         near(v, c[6][0], 1e-13, 1e-14)
         near(sd, c[6][1], 1e-9, 1e-14)
     for curve, c in rows("inverse_u"):
-        v, sd = optim.curve_inverse_u(curve, c[0], c[4], c[2][0], c[5][0])
+        v, sd = optim.curve_inverse_u(curve, c[0], c[4], (c[2][0], c[5][0]))
         near(v, c[6][0], 1e-9)
         near(sd, c[6][1], 1e-7)
     for curve, c in rows("half"):
@@ -61,22 +65,25 @@ def test_inverse_half_and_uncertainty() -> None:
 
 
 def test_fit_exact() -> None:
+    """The fit of exact data matches the reference rows."""
     for curve, c in rows("fit_exact"):
         p = [0.0] * len(c[0])
         optim.curve_start(curve, c[1], c[2], p)
         options = optim.options_default()
         options = type(options)(**{**options.__dict__, "xtol_abs": 1e-13, "xtol_rel": 1e-13})
-        optim.curve_fit(curve, c[1], c[2], c[3], p, options)
-        for got, want in zip(p, c[6], strict=False):  # the expected column may hold the cost after the parameters
+        optim.curve_fit(curve, (c[1], c[2], c[3]), p, options)
+        for got, want in zip(p, c[6], strict=False):
             near(got, want, 1e-6, 1e-6)
 
 
 def test_f32_round_trip() -> None:
+    """The f32 value and inverse round trip."""
     p = [0.05, 1.3, 0.9, 3.2]
     y = optim.curve_value(optim.Curve.LOGISTIC4, p, 1.5, single=True)
     near(optim.curve_inverse(optim.Curve.LOGISTIC4, p, y, single=True), 1.5, 1e-3)
 
 
 def test_invalid_curve_code() -> None:
+    """A wrong curve code raises InvalidInputError."""
     with pytest.raises(optim.InvalidInputError):
         optim.curve_value(9, [0.05, 1.3, 0.9, 3.2], 1.0)
