@@ -1,2 +1,3 @@
 Start: fix 2 failing tests in tests/platform_template.rs after workflow changes.
 - 2026-12-24T22:11:22Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-4f2345c28ff54ec69fc4aaa77632ddad.md, tests/platform_template.rs.
+Fixed platform_template.rs (c-release no longer exact-matches template; maven matrix skips arm64 windows). Gate running.
