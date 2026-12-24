@@ -167,8 +167,13 @@ fn fit_row(r: &Row, tol_p: f64, tol_cov: f64) {
     let cost = r.expected[n];
     check(fit.value, cost, 1e-6, 1e-12, "cost", r);
     let mut cov = vec![0.0; n * n];
-    curve_covariance(r.curve, &r.xs, &r.weights, &p, fit.value, &mut cov, &mut work).unwrap();
-    let scale = r.expected[n + 1..].iter().fold(0.0_f64, |s, v| s.max(v.abs()));
+    curve_covariance(
+        r.curve, &r.xs, &r.weights, &p, fit.value, &mut cov, &mut work,
+    )
+    .unwrap();
+    let scale = r.expected[n + 1..]
+        .iter()
+        .fold(0.0_f64, |s, v| s.max(v.abs()));
     for (a, o) in cov.iter().zip(&r.expected[n + 1..]) {
         check(*a, *o, tol_cov, tol_cov * scale + 1e-14, "covariance", r);
     }
@@ -224,38 +229,108 @@ fn given_an_invalid_argument_when_called_then_invalid_input_names_it() {
     let mm = [1.0, 0.0];
     // p: wrong length, not finite, b = 0, g <= 0.
     assert_eq!(name_of(curve_value(Curve::Logistic4, &l4[..3], 1.0)), "p");
-    assert_eq!(name_of(curve_value(Curve::Logistic4, &[1.0, f64::NAN, 0.0, 0.0], 1.0)), "p");
-    assert_eq!(name_of(curve_value(Curve::Logistic4, &[1.0, 0.0, 0.0, 0.0], 1.0)), "p");
-    assert_eq!(name_of(curve_value(Curve::Logistic5, &[1.0, 1.0, 0.0, 0.0, 0.0], 1.0)), "p");
-    assert_eq!(name_of(curve_value(Curve::Logistic5, &[1.0, 1.0, 0.0, 0.0, -1.0], 1.0)), "p");
-    assert_eq!(name_of(curve_value(Curve::MichaelisMenten, &mm[..1], 1.0)), "p");
+    assert_eq!(
+        name_of(curve_value(
+            Curve::Logistic4,
+            &[1.0, f64::NAN, 0.0, 0.0],
+            1.0
+        )),
+        "p"
+    );
+    assert_eq!(
+        name_of(curve_value(Curve::Logistic4, &[1.0, 0.0, 0.0, 0.0], 1.0)),
+        "p"
+    );
+    assert_eq!(
+        name_of(curve_value(
+            Curve::Logistic5,
+            &[1.0, 1.0, 0.0, 0.0, 0.0],
+            1.0
+        )),
+        "p"
+    );
+    assert_eq!(
+        name_of(curve_value(
+            Curve::Logistic5,
+            &[1.0, 1.0, 0.0, 0.0, -1.0],
+            1.0
+        )),
+        "p"
+    );
+    assert_eq!(
+        name_of(curve_value(Curve::MichaelisMenten, &mm[..1], 1.0)),
+        "p"
+    );
     // x: zero or negative (logistic), negative or NaN (Michaelis-Menten), infinite.
     assert_eq!(name_of(curve_value(Curve::Logistic4, &l4, 0.0)), "x");
     assert_eq!(name_of(curve_value(Curve::Logistic5, &l5, -1.0)), "x");
-    assert_eq!(name_of(curve_value(Curve::MichaelisMenten, &mm, -1e-9)), "x");
-    assert_eq!(name_of(curve_value(Curve::MichaelisMenten, &mm, f64::NAN)), "x");
-    assert_eq!(name_of(curve_value(Curve::Logistic4, &l4, f64::INFINITY)), "x");
+    assert_eq!(
+        name_of(curve_value(Curve::MichaelisMenten, &mm, -1e-9)),
+        "x"
+    );
+    assert_eq!(
+        name_of(curve_value(Curve::MichaelisMenten, &mm, f64::NAN)),
+        "x"
+    );
+    assert_eq!(
+        name_of(curve_value(Curve::Logistic4, &l4, f64::INFINITY)),
+        "x"
+    );
     assert!(curve_value(Curve::MichaelisMenten, &mm, 0.0).unwrap().abs() < 1e-300);
     // grad too short.
     let mut g = [0.0; 3];
-    assert_eq!(name_of(curve_gradient(Curve::Logistic4, &l4, 1.0, &mut g)), "grad");
+    assert_eq!(
+        name_of(curve_gradient(Curve::Logistic4, &l4, 1.0, &mut g)),
+        "grad"
+    );
     // y outside the plateaus, on a plateau, not finite.
     let p = [0.0, 1.0, 0.0, 10.0];
     for y in [-1.0, 0.0, 10.0, 11.0] {
         assert_eq!(name_of(curve_inverse(Curve::Logistic4, &p, y)), "y");
     }
     assert_eq!(name_of(curve_inverse(Curve::Logistic4, &p, f64::NAN)), "y");
-    assert_eq!(name_of(curve_inverse(Curve::MichaelisMenten, &[2.0, 0.0], 2.0)), "y");
-    assert_eq!(name_of(curve_inverse(Curve::MichaelisMenten, &[2.0, 0.0], -0.5)), "y");
-    assert_eq!(name_of(curve_inverse(Curve::Logistic5, &[3.0, 1.0, 0.0, 1.0, 2.0], 0.5)), "y");
-    assert_eq!(name_of(curve_half_response(Curve::Logistic4, &[2.0, 1.0, 0.0, 2.0])), "p");
+    assert_eq!(
+        name_of(curve_inverse(Curve::MichaelisMenten, &[2.0, 0.0], 2.0)),
+        "y"
+    );
+    assert_eq!(
+        name_of(curve_inverse(Curve::MichaelisMenten, &[2.0, 0.0], -0.5)),
+        "y"
+    );
+    assert_eq!(
+        name_of(curve_inverse(
+            Curve::Logistic5,
+            &[3.0, 1.0, 0.0, 1.0, 2.0],
+            0.5
+        )),
+        "y"
+    );
+    assert_eq!(
+        name_of(curve_half_response(Curve::Logistic4, &[2.0, 1.0, 0.0, 2.0])),
+        "p"
+    );
     // cov and sigma_y.
     let cov = [0.0; 16];
-    assert_eq!(name_of(curve_inverse_u(Curve::Logistic4, &p, &cov[..15], 5.0, 0.1)), "cov");
-    assert_eq!(name_of(curve_inverse_u(Curve::Logistic4, &p, &cov, 5.0, -0.1)), "sigma_y");
-    assert_eq!(name_of(curve_inverse_u(Curve::Logistic4, &p, &cov, 5.0, f64::NAN)), "sigma_y");
-    assert_eq!(name_of(curve_value_u(Curve::Logistic4, &p, &cov[..3], 1.0)), "cov");
-    assert_eq!(name_of(curve_half_response_u(Curve::Logistic4, &p, &cov[..3])), "cov");
+    assert_eq!(
+        name_of(curve_inverse_u(Curve::Logistic4, &p, &cov[..15], 5.0, 0.1)),
+        "cov"
+    );
+    assert_eq!(
+        name_of(curve_inverse_u(Curve::Logistic4, &p, &cov, 5.0, -0.1)),
+        "sigma_y"
+    );
+    assert_eq!(
+        name_of(curve_inverse_u(Curve::Logistic4, &p, &cov, 5.0, f64::NAN)),
+        "sigma_y"
+    );
+    assert_eq!(
+        name_of(curve_value_u(Curve::Logistic4, &p, &cov[..3], 1.0)),
+        "cov"
+    );
+    assert_eq!(
+        name_of(curve_half_response_u(Curve::Logistic4, &p, &cov[..3])),
+        "cov"
+    );
 }
 
 #[test]
@@ -271,16 +346,37 @@ fn given_invalid_fit_inputs_when_called_then_invalid_input_names_it() {
     };
     assert_eq!(fit(&x, &y[..5], &w, &mut p, &mut work), "y");
     assert_eq!(fit(&x[..3], &y[..3], &w[..3], &mut p, &mut work), "x");
-    assert_eq!(fit(&[0.0, 0.5, 1.0, 2.0, 8.0, 20.0], &y, &w, &mut p, &mut work), "x");
-    assert_eq!(fit(&x, &[f64::NAN, 8.0, 5.0, 2.5, 0.5, 0.1], &w, &mut p, &mut work), "y");
+    assert_eq!(
+        fit(&[0.0, 0.5, 1.0, 2.0, 8.0, 20.0], &y, &w, &mut p, &mut work),
+        "x"
+    );
+    assert_eq!(
+        fit(
+            &x,
+            &[f64::NAN, 8.0, 5.0, 2.5, 0.5, 0.1],
+            &w,
+            &mut p,
+            &mut work
+        ),
+        "y"
+    );
     assert_eq!(fit(&x, &y, &w[..5], &mut p, &mut work), "weights");
-    assert_eq!(fit(&x, &y, &[1.0, 1.0, 1.0, 1.0, 1.0, -1.0], &mut p, &mut work), "weights");
+    assert_eq!(
+        fit(&x, &y, &[1.0, 1.0, 1.0, 1.0, 1.0, -1.0], &mut p, &mut work),
+        "weights"
+    );
     assert_eq!(fit(&x, &y, &w, &mut p[..3], &mut work), "p");
     assert_eq!(fit(&x, &y, &w, &mut p, &mut work[..10]), "work");
     // Start values: short p, mismatched data.
     let mut short = [0.0; 3];
-    assert_eq!(name_of(curve_start(Curve::Logistic4, &x, &y, &mut short)), "p");
-    assert_eq!(name_of(curve_start(Curve::Logistic4, &x, &y[..5], &mut p)), "y");
+    assert_eq!(
+        name_of(curve_start(Curve::Logistic4, &x, &y, &mut short)),
+        "p"
+    );
+    assert_eq!(
+        name_of(curve_start(Curve::Logistic4, &x, &y[..5], &mut p)),
+        "y"
+    );
     // Covariance: work too short, bad weights.
     let mut cov = [0.0; 16];
     let r = curve_covariance(Curve::Logistic4, &x, &w, &p, 0.1, &mut cov, &mut work[..10]);
@@ -296,7 +392,15 @@ fn given_start_values_when_noisy_assay_then_fit_converges() {
     let mut p = [0.0; 4];
     curve_start(Curve::Logistic4, &x, &y, &mut p).unwrap();
     let mut work = vec![0.0; curve_work_len(Curve::Logistic4, 6)];
-    let fit = curve_fit(Curve::Logistic4, &x, &y, &[1.0; 6], &mut p, &Options::default(), &mut work);
+    let fit = curve_fit(
+        Curve::Logistic4,
+        &x,
+        &y,
+        &[1.0; 6],
+        &mut p,
+        &Options::default(),
+        &mut work,
+    );
     assert!(fit.is_ok(), "{fit:?}");
 }
 

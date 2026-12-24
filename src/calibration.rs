@@ -215,7 +215,10 @@ fn check_x<T: Float>(curve: Curve, x: T) -> Result<(), Error<T>> {
     if ok {
         Ok(())
     } else {
-        Err(invalid("x", "must be finite and above 0 (MichaelisMenten: 0 or more)"))
+        Err(invalid(
+            "x",
+            "must be finite and above 0 (MichaelisMenten: 0 or more)",
+        ))
     }
 }
 
@@ -253,7 +256,9 @@ pub fn curve_value<T: Float>(curve: Curve, p: &[T], x: T) -> Result<T, Error<T>>
     check_params(curve, p)?;
     check_x(curve, x)?;
     let mut g = [T::ZERO; MAX_P];
-    eval(curve, p, x, &mut g).map(|e| e.f).ok_or_else(|| invalid("p", "not valid"))
+    eval(curve, p, x, &mut g)
+        .map(|e| e.f)
+        .ok_or_else(|| invalid("p", "not valid"))
 }
 
 /// The derivatives of a calibration curve with respect to each parameter at a concentration,
@@ -514,7 +519,10 @@ pub fn curve_work_len(curve: Curve, m: usize) -> usize {
 
 fn check_weights<T: Float>(weights: &[T], m: usize) -> Result<(), Error<T>> {
     if weights.len() != m || weights.iter().any(|w| !w.is_finite() || *w < T::ZERO) {
-        return Err(invalid("weights", "must have one finite nonnegative entry per point"));
+        return Err(invalid(
+            "weights",
+            "must have one finite nonnegative entry per point",
+        ));
     }
     Ok(())
 }
@@ -703,12 +711,7 @@ fn quad_form<T: Float>(cov: &[T], n: usize, v: &[T; MAX_P]) -> T {
 /// # See also
 ///
 /// [`curve_value`] gives the value alone.
-pub fn curve_value_u<T: Float>(
-    curve: Curve,
-    p: &[T],
-    cov: &[T],
-    x: T,
-) -> Result<(T, T), Error<T>> {
+pub fn curve_value_u<T: Float>(curve: Curve, p: &[T], cov: &[T], x: T) -> Result<(T, T), Error<T>> {
     check_params(curve, p)?;
     check_x(curve, x)?;
     check_cov(curve, cov)?;
