@@ -304,7 +304,7 @@ package body Check_Extras is
                end if;
             end;
          end loop;
-         Assert (Seen = 25, "hessian rows replayed");
+         Assert (Seen = 40, "hessian rows replayed");
       end Hessian_Table;
       procedure Covariance_Table;
       procedure Covariance_Table is
@@ -364,6 +364,7 @@ package body Check_Extras is
          X0    : L.Vector := [1.0, 2.0];
          G     : L.Vector (0 .. 1) := [others => 0.0];
          Empty : L.Vector (1 .. 0);
+         Hs    : L.Vector (0 .. 3) := [others => 0.0];
          R     : D.Eval_Result;
          S     : L.Status;
          Se    : L.Vector (0 .. 1) := [others => F.NaN];
@@ -382,7 +383,7 @@ package body Check_Extras is
          Assert
            (not R.Ok and then R.Error.NF_Evaluations = 2,
             "gradient_richardson NaN sample");
-         R := D.Hessian_FD (Nan_Fn'Access, X0, G);
+         R := D.Hessian_FD (Nan_Fn'Access, X0, Hs);
          Assert
            (not R.Ok and then R.Error.NF_Evaluations = 1,
             "hessian_fd NaN start");
