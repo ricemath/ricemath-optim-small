@@ -397,7 +397,85 @@ SEXP C_covariance(SEXP jac, SEXP mm, SEXP nn, SEXP cost, SEXP scaled) {
   return real_vec(cov, n * n);
 }
 
+/* Parameters of a curve code; an unknown code gets 4 and the library rejects it. */
+static size_t curve_params(uint32_t curve) { return curve == 1 ? 5 : curve == 2 ? 2 : 4; }
+
+/* Calibration curves. op: 0 value, 1 gradient, 2 start, 3 fit, 4 covariance, 5 value_u, 6 inverse,
+ * 7 inverse_u, 8 half response, 9 half response u, 10 work length. a, b, c, d carry the inputs of
+ * the operation in the order of the C functions; the R wrappers name them. */
+SEXP C_curve(SEXP op, SEXP cv, SEXP a, SEXP b, SEXP c, SEXP d, SEXP opts) {
+  int o = Rf_asInteger(op);
+  uint32_t curve = (uint32_t)Rf_asInteger(cv);
+  size_t la = 0, lb = 0, lc = 0, ld = 0;
+  detail_t det;
+  int32_t st = 0;
+  double out = NAN, sd = NAN;
+  if (o == 10) return Rf_ScalarReal((double)rm_optimsmall_curve_work_len(curve, as_size(a)));
+  double *va = copy_real(a, &la);
+  double *vb = b == R_NilValue ? NULL : copy_real(b, &lb);
+  double *vc = c == R_NilValue ? NULL : copy_real(c, &lc);
+  double *vd = d == R_NilValue ? NULL : copy_real(d, &ld);
+  size_t k = curve_params(curve);
+  if (o == 0) {
+    st = rm_optimsmall_curve_value(curve, va, la, Rf_asReal(b), &out, &det);
+    check(st, &det);
+    return Rf_ScalarReal(out);
+  }
+  if (o == 1) {
+    double *g = zeros(la);
+    st = rm_optimsmall_curve_gradient(curve, va, la, Rf_asReal(b), g, la, &out, &det);
+    check(st, &det);
+    const char *names[2] = {"value", "gradient"};
+    SEXP v[2];
+    v[0] = PROTECT(Rf_ScalarReal(out));
+    v[1] = PROTECT(real_vec(g, la));
+    SEXP r = named_list(2, names, v);
+    UNPROTECT(2);
+    return r;
+  }
+  if (o == 2) {
+    double *p = zeros(k);
+    st = rm_optimsmall_curve_start(curve, va, la, vb, lb, p, k, &det);
+    check(st, &det);
+    return real_vec(p, k);
+  }
+  if (o == 3 || o == 4) {
+    size_t wl = rm_optimsmall_curve_work_len(curve, la);
+    double *work = zeros(wl);
+    if (o == 3) {
+      rm_optimsmall_options op3 = get_options(opts);
+      rm_optimsmall_minimum m;
+      memset(&m, 0, sizeof m);
+      st = rm_optimsmall_curve_fit(curve, va, la, vb, lb, vc, lc, vd, ld, &op3, work, wl, &m, &det);
+      check(st, &det);
+      return minimum_result(&m, vd, ld);
+    }
+    double *cov = zeros(lc * lc);
+    st = rm_optimsmall_curve_covariance(curve, va, la, vb, lb, vc, lc, Rf_asReal(d), cov, lc * lc, work, wl, &det);
+    check(st, &det);
+    return real_vec(cov, lc * lc);
+  }
+  if (o == 6 || o == 8) {
+    st = o == 6 ? rm_optimsmall_curve_inverse(curve, va, la, Rf_asReal(b), &out, &det)
+                : rm_optimsmall_curve_half_response(curve, va, la, &out, &det);
+    check(st, &det);
+    return Rf_ScalarReal(out);
+  }
+  if (o == 5) st = rm_optimsmall_curve_value_u(curve, va, la, vb, lb, Rf_asReal(c), &out, &sd, &det);
+  else if (o == 7) st = rm_optimsmall_curve_inverse_u(curve, va, la, vb, lb, Rf_asReal(c), Rf_asReal(d), &out, &sd, &det);
+  else st = rm_optimsmall_curve_half_response_u(curve, va, la, vb, lb, &out, &sd, &det);
+  check(st, &det);
+  const char *names[2] = {"value", "sd"};
+  SEXP v[2];
+  v[0] = PROTECT(Rf_ScalarReal(out));
+  v[1] = PROTECT(Rf_ScalarReal(sd));
+  SEXP r = named_list(2, names, v);
+  UNPROTECT(2);
+  return r;
+}
+
 static const R_CallMethodDef calls[] = {
+    {"C_curve", (DL_FUNC)&C_curve, 7},
     {"C_version", (DL_FUNC)&C_version, 0},
     {"C_options_default", (DL_FUNC)&C_options_default, 0},
     {"C_scalar", (DL_FUNC)&C_scalar, 6},
