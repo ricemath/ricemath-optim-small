@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Rust: calibration curves in `ricemath_optim_small::calibration`: four- and five-parameter logistic and Michaelis-Menten curves with derivatives, start values, a weighted fit, parameter covariance, the inverse with its uncertainty and the half-response concentration.
+- Go: the 11 calibration curve functions (`CurveValue`, `CurveFit`, `CurveInverse` and others) for four- and five-parameter logistic and Michaelis-Menten curves.
 - C library in `capi/`: a static and a shared library with a header file. Each function works with `f64` and `f32` and takes C callbacks. A static library for `no_std` targets is also built.
 - Go package in `go/`, built from a checkout.
 - Perl, MATLAB and Octave, and Excel interfaces, built from a checkout.

@@ -1,8 +1,8 @@
 package optimsmall
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"strconv"
