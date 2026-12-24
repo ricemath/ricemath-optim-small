@@ -17,7 +17,7 @@ package Ricemath_Optim_Small.Generic_Covariance with SPARK_Mode => Off is
       M, N   : Natural;
       Cost   : Real;
       Cov    : in out L.Vector;
-      Work   : in out L.Vector;
+      Work   : L.Vector;
       Result : out L.Status)
    with Pre => Jac'First = 0 and then Cov'First = 0 and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Covariance;
