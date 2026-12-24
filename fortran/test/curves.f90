@@ -46,12 +46,15 @@ contains
     real(c_double), intent(out) :: v(maxn)
     integer, intent(out) :: n
     integer :: i, start
+    logical :: split
     v = 0.0_c_double
     n = 0
     if (len_trim(s) == 0) return
     start = 1
     do i = 1, len_trim(s) + 1
-      if (i > len_trim(s) .or. s(i:i) == ',') then
+      split = i > len_trim(s)
+      if (.not. split) split = s(i:i) == ','
+      if (split) then
         n = n + 1
         read (s(start:i - 1), *) v(n)
         start = i + 1
