@@ -345,7 +345,7 @@ Single precision form of L</cholesky_rank1_update>. Use C<cholesky_rank1_update_
 
 =head2 Calibration curves
 
-The curve is a number: 0 for the four parameter logistic curve (parameters C<a d c b>: response at zero, response at infinity, mid point and slope), 1 for the five parameter logistic curve (the same four and an asymmetry C<g>) and 2 for the Michaelis-Menten curve (C<vmax km>). Every function has an C<_f32> form for single precision. A wrong curve number, a wrong array length or a response outside the curve range raises an error object, as the other functions do.
+The curve is a number: 0 for the four parameter logistic curve (parameters C<a b ln_c d>: response at zero, slope, natural logarithm of the mid point and response at infinity), 1 for the five parameter logistic curve (the same four and an asymmetry C<g> at the end) and 2 for the Michaelis-Menten curve (C<vmax ln_km>). Every function has an C<_f32> form for single precision. A wrong curve number, a wrong array length or a response outside the curve range raises an error object, as the other functions do.
 
 =head2 curve_work_len
 
