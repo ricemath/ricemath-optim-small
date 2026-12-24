@@ -225,6 +225,7 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             outputs = ["out", "out_sigma"]
         else:
             lines += [f"        mxArray *answer = v_{outputs[0]};"]
+            lines += [f"        mxDestroyArray(v_{n});" for n in outputs[1:]]
         lines += [f"        mxDestroyArray(v_{n});" for n in arrays if n not in outputs]
         lines += ["        return answer;", "    }"]
     return [*lines, "}"]

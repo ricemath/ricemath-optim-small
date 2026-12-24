@@ -1374,6 +1374,7 @@ static mxArray *rm_slice_curve_gradient(const mxArray **a, int single, int *stat
         mxArray *v_out = rm_buffer(len_out, single);
         *status = (int)rm_optimsmall_curve_gradient_f32(v_curve, (float *)mxGetData(v_p), len_p, v_x, (float *)mxGetData(v_grad), len_grad, (float *)mxGetData(v_out), d);
         mxArray *answer = v_grad;
+        mxDestroyArray(v_out);
         mxDestroyArray(v_p);
         return answer;
     }
@@ -1388,6 +1389,7 @@ static mxArray *rm_slice_curve_gradient(const mxArray **a, int single, int *stat
         mxArray *v_out = rm_buffer(len_out, single);
         *status = (int)rm_optimsmall_curve_gradient(v_curve, (double *)mxGetData(v_p), len_p, v_x, (double *)mxGetData(v_grad), len_grad, (double *)mxGetData(v_out), d);
         mxArray *answer = v_grad;
+        mxDestroyArray(v_out);
         mxDestroyArray(v_p);
         return answer;
     }
