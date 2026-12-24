@@ -216,10 +216,10 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
         elif "out_sigma" in outputs:
             typ = "float" if suffix else "double"
+            cast = f"(({typ} *)mxGetData("
             lines += ["        mxArray *answer = rm_buffer(2, single);",
-                      f"        (({typ} *)mxGetData(answer))[0] = (({typ} *)mxGetData(v_out))[0];",
-                      f"        (({typ} *)mxGetData(answer))[1] = "
-                      f"(({typ} *)mxGetData(v_out_sigma))[0];",
+                      f"        {cast}answer))[0] = {cast}v_out))[0];",
+                      f"        {cast}answer))[1] = {cast}v_out_sigma))[0];",
                       "        mxDestroyArray(v_out);", "        mxDestroyArray(v_out_sigma);"]
             outputs = ["out", "out_sigma"]
         else:
