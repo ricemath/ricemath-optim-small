@@ -127,7 +127,8 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    function Check_X (C : Curve_Kind; X : Real) return L.Status;
    function Check_X (C : Curve_Kind; X : Real) return L.Status
    is (if F.Is_Finite (X)
-         and then (X > F.Zero or else (not Is_Logistic (C) and then X >= F.Zero))
+         and then
+           (X > F.Zero or else (not Is_Logistic (C) and then X >= F.Zero))
        then OK
        else
          Bad
@@ -362,9 +363,11 @@ package body Ricemath_Optim_Small.Generic_Calibration is
    begin
       return Long_Long_Integer'Max (M.Work_Len (Points, N), Cov);
    end Curve_Work_Len;
-   function Check_Weights (Weights : L.Vector; Points : Natural) return L.Status
+   function Check_Weights
+     (Weights : L.Vector; Points : Natural) return L.Status
    is (if Weights'Length /= Points
-         or else not (for all W of Weights => F.Is_Finite (W) and then W >= F.Zero)
+         or else not
+           (for all W of Weights => F.Is_Finite (W) and then W >= F.Zero)
        then
          Bad
            ("weights", "must have one finite nonnegative entry per point")

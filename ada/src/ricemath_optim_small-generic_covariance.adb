@@ -43,7 +43,8 @@ package body Ricemath_Optim_Small.Generic_Covariance is
          return;
       end if;
       declare
-         S2 : constant Real := (Cost + Cost) / F.From_Len (Long_Long_Integer (M - N));
+         S2 : constant Real :=
+           (Cost + Cost) / F.From_Len (Long_Long_Integer (M - N));
          A  : L.Vector (0 .. N * N - 1);
          B  : L.Vector (0 .. N - 1);
          T  : Real;
