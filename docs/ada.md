@@ -240,7 +240,7 @@ x = 2.500000, error = invalid input y: the signal is outside the two plateaus
 **In plain words:** Gives the half-response concentration and its standard uncertainty.
 **Ada call:** `Cal.Curve_Half_Response_U (Cal.Logistic_4, P, Cov)` Units: those of `X`. **Result:** `Pair_Result` with `Value` and `Sd`. **Errors:** `p` or `cov` is not valid. **Example:** `R := Cal.Curve_Half_Response_U (Cal.Logistic_4, P, Cov);`
 ### `Gradient_FD`
-**In plain words:** Finds the slopes of a rule with several inputs, at one point, by central differences. Use it to check slopes that you wrote.
+**In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
 **Ada call:** `Dif.Gradient_FD (Objective'Access, X, G)` Units: objective units per unit of each input. **Result:** the number of evaluations (2 times the length of `X`); `G` holds one slope per input and `X` is put back. **Errors:** `x` is empty or holds a number that is not finite, `g` is too short, or a sampled value is not finite. **Example:** `Dif.Gradient_FD` on `x**2 + y**3` at `[2.0, 1.0]` gives 4 evaluations and `G = [3.99999999996333, 3.00000000008250]`.
 ### `Gradient_Richardson`
 **In plain words:** As `Gradient_FD`, with one Richardson step for a more exact slope. It costs twice as many evaluations.
