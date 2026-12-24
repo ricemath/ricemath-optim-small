@@ -150,6 +150,10 @@ begin
      (Dc.Create
         ("Example equals page", Check_Doc.Example_Matches_Page'Access));
    S.Add_Test
+     (Dc.Create
+        ("Calibration example equals page",
+         Check_Doc.Calibration_Example_Matches_Page'Access));
+   S.Add_Test
      (Dc.Create ("Functions in page", Check_Doc.Functions_In_Page'Access));
    S.Add_Test (Dc.Create ("Alire fields", Check_Doc.Alire_Fields'Access));
    S.Run (AUnit.Options.Default_Options, Result, Outcome);
