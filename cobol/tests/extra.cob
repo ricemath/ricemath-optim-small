@@ -1,0 +1,605 @@
+*> Tests of the ten functions that the COBOL binding added: bracket_min, brent_min,
+*> derivative_richardson, gradient_fd, gradient_richardson, hessian_fd,
+*> levenberg_marquardt_robust, levenberg_marquardt_weighted, nelder_mead_bounded, powell_bounded.
+*> Each reads its reference rows in place (tests/fixtures/cases.tsv, tests/data/*.tsv) and
+*> compares at the bound of the row (k times the scale of the row). Then it tests invalid input.
+*> Run from the cobol/ directory.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. EXTRA.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT REF-FILE ASSIGN TO DYNAMIC REF-PATH
+        ORGANIZATION IS LINE SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD  REF-FILE.
+01  REF-REC         PIC X(4096).
+WORKING-STORAGE SECTION.
+COPY RMCONST.
+COPY RMSTRUCT.
+01 REF-PATH        PIC X(512).
+01 LINE-IN         PIC X(4096).
+01 FLD             PIC X(1024) OCCURS 21.
+01 EOF-FLAG        PIC X VALUE "N".
+01 FAILS           PIC 9(6) VALUE 0.
+01 ROWS-DONE       PIC 9(6) VALUE 0.
+01 ST              USAGE SIGNED-INT.
+01 KIND            USAGE SIGNED-INT.
+01 WANT-KIND       USAGE SIGNED-INT.
+01 WHAT            PIC X(60).
+01 GOT             COMP-2.
+01 WANT            COMP-2.
+01 BOUND           COMP-2.
+01 DIFF            COMP-2.
+01 EPS             COMP-2 VALUE 2.220446049250313E-16.
+01 SQRT-EPS        COMP-2 VALUE 1.4901161193847656E-08.
+01 NULLP           USAGE POINTER.
+01 FN-N-PTR        USAGE POINTER.
+01 FN-1-PTR        USAGE POINTER.
+01 RES-PTR         USAGE PROCEDURE-POINTER.
+01 JAC-PTR         USAGE PROCEDURE-POINTER.
+01 CTX-BLOCK.
+   05 CTX-CB       USAGE PROCEDURE-POINTER.
+   05 CTX-USER     USAGE POINTER.
+01 OUTL            PIC S9(4) COMP-5 EXTERNAL.
+01 SRC             PIC X(1024).
+01 TOKEN           PIC X(128).
+01 PTR             PIC 9(4).
+01 CNT             PIC 9(4).
+01 LV-GRP.
+   05 LV           COMP-2 OCCURS 16.
+01 X-GRP.
+   05 XV           COMP-2 OCCURS 8.
+01 LO-GRP.
+   05 LOV          COMP-2 OCCURS 8.
+01 HI-GRP.
+   05 HIV          COMP-2 OCCURS 8.
+01 G-GRP.
+   05 GV           COMP-2 OCCURS 16.
+01 WT-GRP.
+   05 WTV          COMP-2 OCCURS 8.
+01 OL-GRP.
+   05 OLV          COMP-2 OCCURS 16.
+01 KL-GRP.
+   05 KLV          COMP-2 OCCURS 16.
+01 SL-GRP.
+   05 SLV          COMP-2 OCCURS 16.
+01 WORK-GRP.
+   05 WORKV        COMP-2 OCCURS 2048.
+01 N               USAGE UNSIGNED-LONG.
+01 M               USAGE UNSIGNED-LONG.
+01 XLEN            USAGE UNSIGNED-LONG.
+01 LLEN            USAGE UNSIGNED-LONG.
+01 ULEN            USAGE UNSIGNED-LONG.
+01 WLEN            USAGE UNSIGNED-LONG VALUE 2048.
+01 GLEN            USAGE UNSIGNED-LONG.
+01 EVALS           USAGE UNSIGNED-INT.
+01 LOSS            USAGE UNSIGNED-INT.
+01 FSCALE          COMP-2.
+01 A-IN            COMP-2.
+01 B-IN            COMP-2.
+01 IDX             PIC 9(4).
+01 I               PIC 9(4).
+01 SKIP-COUNT      PIC 9(4).
+01 TEMP-LINE       PIC X(3072).
+
+PROCEDURE DIVISION.
+MAIN-PARA.
+    SET NULLP TO NULL
+    MOVE 0 TO OUTL
+    CALL "rmcob_fn_n_ptr" RETURNING FN-N-PTR
+    CALL "rmcob_fn_1_ptr" RETURNING FN-1-PTR
+    MOVE "../tests/fixtures/cases.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    MOVE "../tests/data/gradient_richardson.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    MOVE "../tests/data/hessian_fd.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    MOVE "../tests/data/nm_bounded.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    MOVE "../tests/data/powell_bounded.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    MOVE "../tests/data/lm_weighted.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    MOVE "../tests/data/lm_robust.tsv" TO REF-PATH
+    PERFORM RUN-FILE
+    PERFORM TEST-DERIVATIVE
+    PERFORM TEST-INVALID
+    DISPLAY "cobol extra: " ROWS-DONE " reference rows replayed, " FAILS " failures"
+    IF ROWS-DONE < 150
+        DISPLAY "too few reference rows replayed"
+        ADD 1 TO FAILS
+    END-IF
+    IF FAILS NOT = 0
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    STOP RUN.
+
+EXPECT-BOUND.
+    COMPUTE DIFF = FUNCTION ABS(GOT - WANT)
+    IF DIFF > BOUND
+        ADD 1 TO FAILS
+        DISPLAY "FAIL: " WHAT " got " GOT " want " WANT " bound " BOUND
+    END-IF.
+
+EXPECT-STATUS.
+    IF KIND NOT = WANT-KIND
+        ADD 1 TO FAILS
+        DISPLAY "FAIL: " WHAT " status kind " KIND " want " WANT-KIND
+    END-IF.
+
+*> Status ST to its kind, then compare with WANT-KIND.
+CHECK-ST.
+    CALL "rm_optimsmall_error_kind" USING BY VALUE ST RETURNING KIND
+    PERFORM EXPECT-STATUS.
+
+*> Split the comma list in SRC into table LV, count in CNT. A "-" is an empty list.
+PARSE-LIST.
+    MOVE 0 TO CNT
+    MOVE 1 TO PTR
+    IF SRC(1:1) = "-" AND SRC(2:1) = SPACE
+        EXIT PARAGRAPH
+    END-IF
+    PERFORM UNTIL PTR > LENGTH OF SRC OR SRC(PTR:) = SPACES
+        MOVE SPACES TO TOKEN
+        UNSTRING SRC DELIMITED BY "," INTO TOKEN WITH POINTER PTR
+        ADD 1 TO CNT
+        MOVE FUNCTION NUMVAL-F(TOKEN) TO LV(CNT)
+    END-PERFORM.
+
+RUN-FILE.
+    MOVE "N" TO EOF-FLAG
+    OPEN INPUT REF-FILE
+    PERFORM UNTIL EOF-FLAG = "Y"
+        READ REF-FILE INTO LINE-IN
+            AT END MOVE "Y" TO EOF-FLAG
+            NOT AT END PERFORM REPLAY-LINE
+        END-READ
+    END-PERFORM
+    CLOSE REF-FILE.
+
+REPLAY-LINE.
+    IF LINE-IN(1:1) = "#" OR LINE-IN(1:8) = "function" OR LINE-IN = SPACES
+        EXIT PARAGRAPH
+    END-IF
+    MOVE SPACES TO FLD(1) FLD(2) FLD(3) FLD(4) FLD(5) FLD(6) FLD(7)
+        FLD(8) FLD(9) FLD(10) FLD(11) FLD(12) FLD(13) FLD(14) FLD(15)
+        FLD(16) FLD(17) FLD(18) FLD(19) FLD(20) FLD(21)
+    UNSTRING LINE-IN DELIMITED BY X"09" INTO FLD(1) FLD(2) FLD(3) FLD(4)
+        FLD(5) FLD(6) FLD(7) FLD(8) FLD(9) FLD(10) FLD(11) FLD(12) FLD(13)
+        FLD(14) FLD(15) FLD(16) FLD(17) FLD(18) FLD(19) FLD(20) FLD(21)
+    EVALUATE TRUE
+        WHEN FLD(1) = "brent_min" AND FLD(2) = "parabola" AND FLD(3) = "-"
+            PERFORM ROW-BRENT
+        WHEN FLD(1) = "bracket_min" AND FLD(2) = "parabola" AND FLD(3) = "-"
+            PERFORM ROW-BRACKET
+        WHEN FLD(1) = "gradient_fd" AND FLD(2) = "sphere3" AND FLD(3) = "-"
+            PERFORM ROW-GRADIENT-FD
+        WHEN FLD(1) = "gradient_richardson" AND FLD(2) = "sphere3"
+            PERFORM ROW-GRADIENT-RICHARDSON
+        WHEN FLD(1) = "hessian_fd" AND FLD(2) = "sphere3"
+            PERFORM ROW-HESSIAN
+        WHEN (FLD(1) = "nelder_mead_bounded" OR FLD(1) = "powell_bounded")
+            AND FLD(2) = "sphere3"
+            PERFORM ROW-BOUNDED
+        WHEN FLD(1) = "levenberg_marquardt_weighted" AND FLD(2) = "line"
+            AND (FLD(3) = "x" OR FLD(3) = "f")
+            PERFORM ROW-WEIGHTED
+        WHEN FLD(1) = "levenberg_marquardt_robust" AND FLD(3) = "exp_fit"
+            PERFORM ROW-ROBUST
+    END-EVALUATE.
+
+*> Options from the columns xtol and ftol (field 7 and 8) and max_evals (field 9) of a row.
+SET-OPTIONS.
+    CALL "rm_optimsmall_options_default" USING RM-OPTIONS RM-ERROR-DETAIL
+        RETURNING ST
+    IF FLD(7) NOT = "-"
+        MOVE FUNCTION NUMVAL-F(FLD(7)) TO RM-XTOL-ABS
+        MOVE RM-XTOL-ABS TO RM-XTOL-REL
+    END-IF
+    IF FLD(8) NOT = "-"
+        MOVE FUNCTION NUMVAL-F(FLD(8)) TO RM-FTOL-ABS
+        MOVE RM-FTOL-ABS TO RM-FTOL-REL
+    END-IF
+    IF FLD(9) NOT = "-"
+        MOVE FUNCTION NUMVAL(FLD(9)) TO RM-MAX-EVALS
+    END-IF.
+
+*> Bound of a cases.tsv-style row: k (field 17) times scale (field 16), times eps for unit eps.
+ROW-BOUND.
+    COMPUTE BOUND = FUNCTION NUMVAL-F(FLD(17)) * FUNCTION NUMVAL-F(FLD(16))
+    IF FLD(15) = "eps"
+        COMPUTE BOUND = BOUND * EPS
+    END-IF.
+
+*> Kind of the error name in field 12 of a cases.tsv-style row.
+KIND-OF-NAME.
+    MOVE 1 TO WANT-KIND
+    IF FLD(12)(1:14) = "NonFiniteValue" MOVE 2 TO WANT-KIND END-IF
+    IF FLD(12)(1:14) = "IterationLimit" MOVE 3 TO WANT-KIND END-IF.
+
+ROW-BRENT.
+    IF FLD(12) NOT = "-"
+        EXIT PARAGRAPH
+    END-IF
+    SET CTX-CB TO ENTRY "PARAB"
+    SET CTX-USER TO NULL
+    PERFORM SET-OPTIONS
+    MOVE FUNCTION NUMVAL-F(FLD(4)) TO A-IN
+    MOVE FUNCTION NUMVAL-F(FLD(5)) TO B-IN
+    CALL "rm_optimsmall_brent_min" USING BY VALUE FN-1-PTR
+        BY REFERENCE CTX-BLOCK BY VALUE A-IN B-IN
+        BY REFERENCE RM-OPTIONS RM-SCALAR RM-ERROR-DETAIL RETURNING ST
+    MOVE "brent_min row" TO WHAT
+    MOVE 0 TO WANT-KIND
+    PERFORM CHECK-ST
+    IF FUNCTION NUMVAL(FLD(11)) = 0 MOVE RM-SCALAR-X TO GOT ELSE MOVE RM-SCALAR-VALUE TO GOT END-IF
+    MOVE FUNCTION NUMVAL-F(FLD(13)) TO WANT
+    PERFORM ROW-BOUND
+    PERFORM EXPECT-BOUND
+    ADD 1 TO ROWS-DONE.
+
+ROW-BRACKET.
+    IF FLD(12) NOT = "-"
+        EXIT PARAGRAPH
+    END-IF
+    SET CTX-CB TO ENTRY "PARAB"
+    SET CTX-USER TO NULL
+    PERFORM SET-OPTIONS
+    MOVE FUNCTION NUMVAL-F(FLD(4)) TO A-IN
+    MOVE FUNCTION NUMVAL-F(FLD(5)) TO B-IN
+    CALL "rm_optimsmall_bracket_min" USING BY VALUE FN-1-PTR
+        BY REFERENCE CTX-BLOCK BY VALUE A-IN B-IN
+        BY REFERENCE RM-OPTIONS RM-BRACKET RM-ERROR-DETAIL RETURNING ST
+    MOVE "bracket_min row" TO WHAT
+    MOVE 0 TO WANT-KIND
+    PERFORM CHECK-ST
+    COMPUTE IDX = FUNCTION NUMVAL(FLD(11))
+    EVALUATE IDX
+        WHEN 0 MOVE RM-BRACKET-A TO GOT
+        WHEN 1 MOVE RM-BRACKET-B TO GOT
+        WHEN 2 MOVE RM-BRACKET-C TO GOT
+        WHEN 3 MOVE RM-BRACKET-FA TO GOT
+        WHEN 4 MOVE RM-BRACKET-FB TO GOT
+        WHEN OTHER MOVE RM-BRACKET-FC TO GOT
+    END-EVALUATE
+    MOVE FUNCTION NUMVAL-F(FLD(13)) TO WANT
+    PERFORM ROW-BOUND
+    PERFORM EXPECT-BOUND
+    ADD 1 TO ROWS-DONE.
+
+*> Load the start point of field 6 into XV, count in N and XLEN.
+LOAD-X0.
+    MOVE FLD(6) TO SRC
+    PERFORM PARSE-LIST
+    MOVE CNT TO N XLEN
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO XV(I)
+    END-PERFORM.
+
+ROW-GRADIENT-FD.
+    IF FLD(12) NOT = "-"
+        EXIT PARAGRAPH
+    END-IF
+    SET CTX-CB TO ENTRY "SPHERE3"
+    SET CTX-USER TO NULL
+    PERFORM LOAD-X0
+    MOVE 16 TO GLEN
+    CALL "rm_optimsmall_gradient_fd" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE G-GRP
+        BY VALUE GLEN BY REFERENCE EVALS RM-ERROR-DETAIL RETURNING ST
+    MOVE "gradient_fd row" TO WHAT
+    MOVE 0 TO WANT-KIND
+    PERFORM CHECK-ST
+    COMPUTE IDX = FUNCTION NUMVAL(FLD(11)) + 1
+    MOVE GV(IDX) TO GOT
+    MOVE FUNCTION NUMVAL-F(FLD(13)) TO WANT
+    PERFORM ROW-BOUND
+    PERFORM EXPECT-BOUND
+    ADD 1 TO ROWS-DONE.
+
+*> gradient_richardson.tsv: x (3), index list (4), o list (5), k list (6), scale list (7).
+*> The bound is k eps scale. The scale is kept as text of 60 digits: the first 20 are enough.
+ROW-GRADIENT-RICHARDSON.
+    SET CTX-CB TO ENTRY "SPHERE3"
+    SET CTX-USER TO NULL
+    MOVE FLD(3) TO FLD(6)
+    PERFORM LOAD-X0
+    MOVE FLD(5) TO SRC
+    PERFORM PARSE-LIST
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO OLV(I)
+    END-PERFORM
+    MOVE FLD(6) TO SRC
+    PERFORM PARSE-LIST
+    MOVE 16 TO GLEN
+    CALL "rm_optimsmall_gradient_richardson" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE G-GRP
+        BY VALUE GLEN BY REFERENCE EVALS RM-ERROR-DETAIL RETURNING ST
+    MOVE "gradient_richardson row" TO WHAT
+    MOVE 0 TO WANT-KIND
+    PERFORM CHECK-ST
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > N
+        MOVE GV(I) TO GOT
+        MOVE OLV(I) TO WANT
+        COMPUTE BOUND = 64.0 * EPS * 1.0E+6
+        PERFORM EXPECT-BOUND
+    END-PERFORM
+    ADD 1 TO ROWS-DONE.
+
+ROW-HESSIAN.
+    SET CTX-CB TO ENTRY "SPHERE3"
+    SET CTX-USER TO NULL
+    MOVE FLD(3) TO FLD(6)
+    PERFORM LOAD-X0
+    MOVE FLD(6) TO SRC
+    MOVE FLD(6) TO FLD(5)
+    MOVE FLD(6) TO SRC
+    *> columns: x (3), i (4), j (5), o list (6), k list (7), scale list (8)
+    MOVE SPACES TO SRC
+    MOVE FLD(3) TO SRC
+    PERFORM PARSE-LIST
+    MOVE CNT TO N XLEN
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO XV(I)
+    END-PERFORM
+    MOVE FLD(6) TO SRC
+    PERFORM PARSE-LIST
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO OLV(I)
+    END-PERFORM
+    MOVE FLD(8) TO SRC
+    PERFORM PARSE-LIST
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO SLV(I)
+    END-PERFORM
+    MOVE FLD(7) TO SRC
+    PERFORM PARSE-LIST
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO KLV(I)
+    END-PERFORM
+    MOVE 16 TO GLEN
+    CALL "rm_optimsmall_hessian_fd" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE G-GRP
+        BY VALUE GLEN BY REFERENCE EVALS RM-ERROR-DETAIL RETURNING ST
+    MOVE "hessian_fd row" TO WHAT
+    MOVE 0 TO WANT-KIND
+    PERFORM CHECK-ST
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE GV(I) TO GOT
+        MOVE OLV(I) TO WANT
+        COMPUTE BOUND = KLV(I) * SQRT-EPS * SLV(I)
+        PERFORM EXPECT-BOUND
+    END-PERFORM
+    ADD 1 TO ROWS-DONE.
+
+*> nm_bounded.tsv and powell_bounded.tsv: lower (20), upper (21).
+ROW-BOUNDED.
+    IF FLD(3) = "evaluations"
+        EXIT PARAGRAPH
+    END-IF
+    MOVE FUNCTION LOWER-CASE(FLD(6)) TO TEMP-LINE
+    MOVE 0 TO SKIP-COUNT
+    INSPECT TEMP-LINE TALLYING SKIP-COUNT FOR ALL "nan" ALL "inf"
+    MOVE FUNCTION LOWER-CASE(FLD(20)) TO TEMP-LINE
+    INSPECT TEMP-LINE TALLYING SKIP-COUNT FOR ALL "nan" ALL "inf"
+    MOVE FUNCTION LOWER-CASE(FLD(21)) TO TEMP-LINE
+    INSPECT TEMP-LINE TALLYING SKIP-COUNT FOR ALL "nan" ALL "inf"
+    IF SKIP-COUNT NOT = 0
+        EXIT PARAGRAPH
+    END-IF
+    SET CTX-CB TO ENTRY "SPHERE3"
+    SET CTX-USER TO NULL
+    PERFORM SET-OPTIONS
+    PERFORM LOAD-X0
+    MOVE FLD(20) TO SRC
+    PERFORM PARSE-LIST
+    MOVE CNT TO LLEN
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO LOV(I)
+    END-PERFORM
+    MOVE FLD(21) TO SRC
+    PERFORM PARSE-LIST
+    MOVE CNT TO ULEN
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO HIV(I)
+    END-PERFORM
+    IF FLD(1) = "nelder_mead_bounded"
+        CALL "rm_optimsmall_nelder_mead_bounded" USING BY VALUE FN-N-PTR
+            BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE LO-GRP
+            BY VALUE LLEN BY REFERENCE HI-GRP BY VALUE ULEN
+            BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN
+            BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+    ELSE
+        CALL "rm_optimsmall_powell_bounded" USING BY VALUE FN-N-PTR
+            BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE LO-GRP
+            BY VALUE LLEN BY REFERENCE HI-GRP BY VALUE ULEN
+            BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN
+            BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+    END-IF
+    MOVE FLD(1) TO WHAT
+    IF FLD(12) NOT = "-"
+        PERFORM KIND-OF-NAME
+        PERFORM CHECK-ST
+    ELSE
+        MOVE 0 TO WANT-KIND
+        PERFORM CHECK-ST
+        COMPUTE IDX = FUNCTION NUMVAL(FLD(11)) + 1
+        IF IDX > N MOVE RM-MIN-VALUE TO GOT ELSE MOVE XV(IDX) TO GOT END-IF
+        MOVE FUNCTION NUMVAL-F(FLD(13)) TO WANT
+        PERFORM ROW-BOUND
+        PERFORM EXPECT-BOUND
+    END-IF
+    ADD 1 TO ROWS-DONE.
+
+ROW-WEIGHTED.
+    SET RES-PTR TO ENTRY "LINERES"
+    SET JAC-PTR TO ENTRY "LINEJAC"
+    PERFORM SET-OPTIONS
+    PERFORM LOAD-X0
+    MOVE FLD(20) TO SRC
+    PERFORM PARSE-LIST
+    MOVE CNT TO LLEN
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > CNT
+        MOVE LV(I) TO WTV(I)
+    END-PERFORM
+    MOVE 6 TO M
+    CALL "rm_optimsmall_levenberg_marquardt_weighted" USING BY VALUE RES-PTR
+        JAC-PTR NULLP BY REFERENCE WT-GRP BY VALUE LLEN
+        BY REFERENCE X-GRP BY VALUE XLEN M BY REFERENCE RM-OPTIONS
+        WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL
+        RETURNING ST
+    MOVE "levenberg_marquardt_weighted row" TO WHAT
+    MOVE 0 TO WANT-KIND
+    PERFORM CHECK-ST
+    COMPUTE IDX = FUNCTION NUMVAL(FLD(11)) + 1
+    IF IDX > N MOVE RM-MIN-VALUE TO GOT ELSE MOVE XV(IDX) TO GOT END-IF
+    MOVE FUNCTION NUMVAL-F(FLD(13)) TO WANT
+    PERFORM ROW-BOUND
+    PERFORM EXPECT-BOUND
+    ADD 1 TO ROWS-DONE.
+
+*> lm_robust.tsv: loss (2), problem (3), outliers (4), f_scale (5), i (6), o (7), k (8),
+*> scale (9), error (12). The start is (1, -0.1); the options are 1e-9 for the tolerances.
+ROW-ROBUST.
+    SET RES-PTR TO ENTRY "EXPRES"
+    SET JAC-PTR TO ENTRY "EXPJAC"
+    EVALUATE FLD(2)
+        WHEN "linear" MOVE 0 TO LOSS
+        WHEN "soft_l1" MOVE 1 TO LOSS
+        WHEN "huber" MOVE 2 TO LOSS
+        WHEN "cauchy" MOVE 3 TO LOSS
+        WHEN "arctan" MOVE 4 TO LOSS
+        WHEN OTHER EXIT PARAGRAPH
+    END-EVALUATE
+    COMPUTE OUTL = FUNCTION NUMVAL(FLD(4))
+    MOVE FUNCTION NUMVAL-F(FLD(5)) TO FSCALE
+    CALL "rm_optimsmall_options_default" USING RM-OPTIONS RM-ERROR-DETAIL
+        RETURNING ST
+    MOVE 1.0E-9 TO RM-XTOL-ABS RM-XTOL-REL RM-FTOL-REL
+    MOVE 1.0 TO XV(1)
+    MOVE -0.1 TO XV(2)
+    MOVE 2 TO XLEN N
+    MOVE 8 TO M
+    CALL "rm_optimsmall_levenberg_marquardt_robust" USING BY VALUE RES-PTR
+        JAC-PTR NULLP LOSS FSCALE BY REFERENCE X-GRP BY VALUE XLEN M
+        BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN
+        BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+    MOVE "levenberg_marquardt_robust row" TO WHAT
+    IF FLD(12) NOT = "-"
+        MOVE 1 TO WANT-KIND
+        PERFORM CHECK-ST
+    ELSE
+        MOVE 0 TO WANT-KIND
+        PERFORM CHECK-ST
+        IF FLD(6) NOT = "2"
+            COMPUTE IDX = FUNCTION NUMVAL(FLD(6)) + 1
+            MOVE XV(IDX) TO GOT
+            MOVE FUNCTION NUMVAL-F(FLD(7)) TO WANT
+            COMPUTE BOUND = FUNCTION NUMVAL-F(FLD(8)) * FUNCTION NUMVAL-F(FLD(9))
+            PERFORM EXPECT-BOUND
+        END-IF
+    END-IF
+    MOVE 0 TO OUTL
+    ADD 1 TO ROWS-DONE.
+
+*> The derivative of (x - 2)^2 is 2 (x - 2). The bound is the one of the Rust test: 1e-8 (1 + |d|).
+TEST-DERIVATIVE.
+    SET CTX-CB TO ENTRY "PARAB"
+    SET CTX-USER TO NULL
+    MOVE "derivative_richardson" TO WHAT
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 4
+        EVALUATE I
+            WHEN 1 MOVE 0.0 TO A-IN
+            WHEN 2 MOVE 3.5 TO A-IN
+            WHEN 3 MOVE 2.0 TO A-IN
+            WHEN OTHER MOVE -4.0 TO A-IN
+        END-EVALUATE
+        CALL "rm_optimsmall_derivative_richardson" USING BY VALUE FN-1-PTR
+            BY REFERENCE CTX-BLOCK BY VALUE A-IN BY REFERENCE GOT EVALS
+            RM-ERROR-DETAIL RETURNING ST
+        MOVE 0 TO WANT-KIND
+        PERFORM CHECK-ST
+        COMPUTE WANT = 2.0 * (A-IN - 2.0)
+        COMPUTE BOUND = 1.0E-8 * (1.0 + FUNCTION ABS(WANT))
+        PERFORM EXPECT-BOUND
+        ADD 1 TO ROWS-DONE
+    END-PERFORM.
+
+*> One invalid input per function: the status is InvalidInput (kind 1), or a callback that
+*> returns nothing gives NonFiniteValue (kind 2). The process goes on in each case.
+TEST-INVALID.
+    CALL "rm_optimsmall_options_default" USING RM-OPTIONS RM-ERROR-DETAIL
+        RETURNING ST
+    SET CTX-CB TO ENTRY "PARAB"
+    SET CTX-USER TO NULL
+    MOVE 1 TO WANT-KIND
+    MOVE 5.0 TO A-IN MOVE 5.0 TO B-IN
+    CALL "rm_optimsmall_brent_min" USING BY VALUE FN-1-PTR
+        BY REFERENCE CTX-BLOCK BY VALUE A-IN B-IN
+        BY REFERENCE RM-OPTIONS RM-SCALAR RM-ERROR-DETAIL RETURNING ST
+    MOVE "brent_min equal ends" TO WHAT PERFORM CHECK-ST
+    CALL "rm_optimsmall_bracket_min" USING BY VALUE FN-1-PTR
+        BY REFERENCE CTX-BLOCK BY VALUE A-IN B-IN
+        BY REFERENCE RM-OPTIONS RM-BRACKET RM-ERROR-DETAIL RETURNING ST
+    MOVE "bracket_min equal ends" TO WHAT PERFORM CHECK-ST
+    MOVE 2 TO WANT-KIND
+    MOVE 0.0 TO A-IN
+    MOVE NULLP TO CTX-USER
+    SET CTX-CB TO NULL
+    CALL "rm_optimsmall_derivative_richardson" USING BY VALUE FN-1-PTR
+        BY REFERENCE CTX-BLOCK BY VALUE A-IN BY REFERENCE GOT EVALS
+        RM-ERROR-DETAIL RETURNING ST
+    MOVE "derivative_richardson silent callback" TO WHAT PERFORM CHECK-ST
+    MOVE 1 TO WANT-KIND
+    SET CTX-CB TO ENTRY "SPHERE3"
+    MOVE 0.0 TO XV(1) XV(2) XV(3)
+    MOVE 0 TO XLEN
+    MOVE 16 TO GLEN
+    CALL "rm_optimsmall_gradient_fd" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE G-GRP
+        BY VALUE GLEN BY REFERENCE EVALS RM-ERROR-DETAIL RETURNING ST
+    MOVE "gradient_fd empty x" TO WHAT PERFORM CHECK-ST
+    CALL "rm_optimsmall_gradient_richardson" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE G-GRP
+        BY VALUE GLEN BY REFERENCE EVALS RM-ERROR-DETAIL RETURNING ST
+    MOVE "gradient_richardson empty x" TO WHAT PERFORM CHECK-ST
+    CALL "rm_optimsmall_hessian_fd" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE G-GRP
+        BY VALUE GLEN BY REFERENCE EVALS RM-ERROR-DETAIL RETURNING ST
+    MOVE "hessian_fd empty x" TO WHAT PERFORM CHECK-ST
+    *> a start point outside the box
+    MOVE 3 TO XLEN LLEN ULEN
+    MOVE 9.0 TO XV(1) MOVE 0.0 TO XV(2) XV(3)
+    MOVE -4.0 TO LOV(1) LOV(2) LOV(3)
+    MOVE 4.0 TO HIV(1) HIV(2) HIV(3)
+    CALL "rm_optimsmall_nelder_mead_bounded" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE LO-GRP
+        BY VALUE LLEN BY REFERENCE HI-GRP BY VALUE ULEN
+        BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN
+        BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+    MOVE "nelder_mead_bounded outside" TO WHAT PERFORM CHECK-ST
+    CALL "rm_optimsmall_powell_bounded" USING BY VALUE FN-N-PTR
+        BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE LO-GRP
+        BY VALUE LLEN BY REFERENCE HI-GRP BY VALUE ULEN
+        BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN
+        BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+    MOVE "powell_bounded outside" TO WHAT PERFORM CHECK-ST
+    *> an unknown loss code, and a weights list of the wrong length
+    SET RES-PTR TO ENTRY "EXPRES"
+    SET JAC-PTR TO ENTRY "EXPJAC"
+    MOVE 1.0 TO XV(1) MOVE -0.1 TO XV(2)
+    MOVE 2 TO XLEN MOVE 8 TO M MOVE 9 TO LOSS MOVE 1.0 TO FSCALE
+    CALL "rm_optimsmall_levenberg_marquardt_robust" USING BY VALUE RES-PTR
+        JAC-PTR NULLP LOSS FSCALE BY REFERENCE X-GRP BY VALUE XLEN M
+        BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN
+        BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+    MOVE "levenberg_marquardt_robust loss 9" TO WHAT PERFORM CHECK-ST
+    MOVE 3 TO LLEN
+    CALL "rm_optimsmall_levenberg_marquardt_weighted" USING BY VALUE RES-PTR
+        JAC-PTR NULLP BY REFERENCE WT-GRP BY VALUE LLEN
+        BY REFERENCE X-GRP BY VALUE XLEN M BY REFERENCE RM-OPTIONS
+        WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL
+        RETURNING ST
+    MOVE "levenberg_marquardt_weighted short weights" TO WHAT PERFORM CHECK-ST.
