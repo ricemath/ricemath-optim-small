@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Calibration curves in the C library, C# and Java: `rm_optimsmall_curve_*` (11 functions, each with an `_f32` form except `curve_work_len`), `OptimSmall.Curve*` in C# and Java. Python, Perl, MATLAB and Octave, R, Fortran, COBOL and Excel follow.
 - Rust: calibration curves in `ricemath_optim_small::calibration`: four- and five-parameter logistic and Michaelis-Menten curves with derivatives, start values, a weighted fit, parameter covariance, the inverse with its uncertainty and the half-response concentration.
 - C library in `capi/`: a static and a shared library with a header file. Each function works with `f64` and `f32` and takes C callbacks. A static library for `no_std` targets is also built.
 - Go package in `go/`, built from a checkout.
