@@ -471,8 +471,9 @@ package body Ricemath_Optim_Small.Generic_Calibration is
                Jw (I * N + K) := G (K) * F.Sqrt (Weights (I));
             end loop;
          end loop;
-         Cv.Covariance
-           (Jw, Pts, N, Cost, Cov, Work (Pts * N .. Work'Last), Result);
+         --  Jw is a local array, so the whole of Work is free for the
+         --  covariance (it needs N N + N entries from index 0).
+         Cv.Covariance (Jw, Pts, N, Cost, Cov, Work, Result);
       end;
    end Curve_Covariance;
    --  Quadratic form max (v^T cov v, 0).

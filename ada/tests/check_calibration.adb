@@ -251,6 +251,10 @@ package body Check_Calibration is
          File : Ada.Text_IO.File_Type;
          Rows : Natural := 0;
       begin
+         if not Strict then
+            Round_Trip;
+            return;
+         end if;
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Data_Path);
          while not Ada.Text_IO.End_Of_File (File) loop
             declare
