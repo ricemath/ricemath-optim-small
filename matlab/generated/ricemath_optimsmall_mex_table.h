@@ -1560,10 +1560,14 @@ static mxArray *rm_slice_curve_value_u(const mxArray **a, int single, int *statu
         float v_x = (float)mxGetScalar(a[3]);
         size_t len_out = 1;
         mxArray *v_out = rm_buffer(len_out, single);
-        size_t len_out_sigma = mxGetNumberOfElements(a[4]);
-        mxArray *v_out_sigma = rm_copy(a[4], single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
         *status = (int)rm_optimsmall_curve_value_u_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_cov), len_cov, v_x, (float *)mxGetData(v_out), (float *)mxGetData(v_out_sigma), d);
-        mxArray *answer = v_out;
+        mxArray *answer = rm_buffer(2, single);
+        ((float *)mxGetData(answer))[0] = ((float *)mxGetData(v_out))[0];
+        ((float *)mxGetData(answer))[1] = ((float *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
         mxDestroyArray(v_p);
         mxDestroyArray(v_cov);
         return answer;
@@ -1577,10 +1581,14 @@ static mxArray *rm_slice_curve_value_u(const mxArray **a, int single, int *statu
         double v_x = mxGetScalar(a[3]);
         size_t len_out = 1;
         mxArray *v_out = rm_buffer(len_out, single);
-        size_t len_out_sigma = mxGetNumberOfElements(a[4]);
-        mxArray *v_out_sigma = rm_copy(a[4], single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
         *status = (int)rm_optimsmall_curve_value_u(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_cov), len_cov, v_x, (double *)mxGetData(v_out), (double *)mxGetData(v_out_sigma), d);
-        mxArray *answer = v_out;
+        mxArray *answer = rm_buffer(2, single);
+        ((double *)mxGetData(answer))[0] = ((double *)mxGetData(v_out))[0];
+        ((double *)mxGetData(answer))[1] = ((double *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
         mxDestroyArray(v_p);
         mxDestroyArray(v_cov);
         return answer;
@@ -1627,10 +1635,14 @@ static mxArray *rm_slice_curve_inverse_u(const mxArray **a, int single, int *sta
         float v_sigma_y = (float)mxGetScalar(a[4]);
         size_t len_out = 1;
         mxArray *v_out = rm_buffer(len_out, single);
-        size_t len_out_sigma = mxGetNumberOfElements(a[5]);
-        mxArray *v_out_sigma = rm_copy(a[5], single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
         *status = (int)rm_optimsmall_curve_inverse_u_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_cov), len_cov, v_y, v_sigma_y, (float *)mxGetData(v_out), (float *)mxGetData(v_out_sigma), d);
-        mxArray *answer = v_out;
+        mxArray *answer = rm_buffer(2, single);
+        ((float *)mxGetData(answer))[0] = ((float *)mxGetData(v_out))[0];
+        ((float *)mxGetData(answer))[1] = ((float *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
         mxDestroyArray(v_p);
         mxDestroyArray(v_cov);
         return answer;
@@ -1645,10 +1657,14 @@ static mxArray *rm_slice_curve_inverse_u(const mxArray **a, int single, int *sta
         double v_sigma_y = mxGetScalar(a[4]);
         size_t len_out = 1;
         mxArray *v_out = rm_buffer(len_out, single);
-        size_t len_out_sigma = mxGetNumberOfElements(a[5]);
-        mxArray *v_out_sigma = rm_copy(a[5], single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
         *status = (int)rm_optimsmall_curve_inverse_u(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_cov), len_cov, v_y, v_sigma_y, (double *)mxGetData(v_out), (double *)mxGetData(v_out_sigma), d);
-        mxArray *answer = v_out;
+        mxArray *answer = rm_buffer(2, single);
+        ((double *)mxGetData(answer))[0] = ((double *)mxGetData(v_out))[0];
+        ((double *)mxGetData(answer))[1] = ((double *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
         mxDestroyArray(v_p);
         mxDestroyArray(v_cov);
         return answer;
@@ -1691,10 +1707,14 @@ static mxArray *rm_slice_curve_half_response_u(const mxArray **a, int single, in
         mxArray *v_cov = rm_copy(a[2], single);
         size_t len_out = 1;
         mxArray *v_out = rm_buffer(len_out, single);
-        size_t len_out_sigma = mxGetNumberOfElements(a[3]);
-        mxArray *v_out_sigma = rm_copy(a[3], single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
         *status = (int)rm_optimsmall_curve_half_response_u_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_cov), len_cov, (float *)mxGetData(v_out), (float *)mxGetData(v_out_sigma), d);
-        mxArray *answer = v_out;
+        mxArray *answer = rm_buffer(2, single);
+        ((float *)mxGetData(answer))[0] = ((float *)mxGetData(v_out))[0];
+        ((float *)mxGetData(answer))[1] = ((float *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
         mxDestroyArray(v_p);
         mxDestroyArray(v_cov);
         return answer;
@@ -1707,10 +1727,14 @@ static mxArray *rm_slice_curve_half_response_u(const mxArray **a, int single, in
         mxArray *v_cov = rm_copy(a[2], single);
         size_t len_out = 1;
         mxArray *v_out = rm_buffer(len_out, single);
-        size_t len_out_sigma = mxGetNumberOfElements(a[3]);
-        mxArray *v_out_sigma = rm_copy(a[3], single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
         *status = (int)rm_optimsmall_curve_half_response_u(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_cov), len_cov, (double *)mxGetData(v_out), (double *)mxGetData(v_out_sigma), d);
-        mxArray *answer = v_out;
+        mxArray *answer = rm_buffer(2, single);
+        ((double *)mxGetData(answer))[0] = ((double *)mxGetData(v_out))[0];
+        ((double *)mxGetData(answer))[1] = ((double *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
         mxDestroyArray(v_p);
         mxDestroyArray(v_cov);
         return answer;
@@ -1774,11 +1798,11 @@ static const rm_entry rm_table[] = {
     {"curve_start", "uppp", NULL, 4, -1},
     {"curve_fit", "uppppo", NULL, 6, -1},
     {"curve_covariance", "upppdp", NULL, 6, -1},
-    {"curve_value_u", "uppdp", NULL, 5, -1},
+    {"curve_value_u", "uppd", NULL, 4, -1},
     {"curve_inverse", "upd", NULL, 3, -1},
-    {"curve_inverse_u", "uppddp", NULL, 6, -1},
+    {"curve_inverse_u", "uppdd", NULL, 5, -1},
     {"curve_half_response", "up", NULL, 2, -1},
-    {"curve_half_response_u", "uppp", NULL, 4, -1},
+    {"curve_half_response_u", "upp", NULL, 3, -1},
     {"curve_work_len", "uz", rm_thunk_curve_work_len, 2, 1},
     {"lm_robust_work_len", "zz", rm_thunk_lm_robust_work_len, 2, 1},
 };

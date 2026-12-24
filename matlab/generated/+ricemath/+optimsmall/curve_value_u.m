@@ -1,13 +1,12 @@
-function [result, err] = curve_value_u(curve, p, cov, x, out_sigma)
+function [result, err] = curve_value_u(curve, p, cov, x)
     % CURVE_VALUE_U  Calls the corresponding core method, preserving its slice mutations on every status.
-    %   RESULT = ricemath.optimsmall.curve_value_u(curve, p, cov, x, out_sigma)
+    %   RESULT = ricemath.optimsmall.curve_value_u(curve, p, cov, x)
     %
     %   Inputs:
     %     curve: real number
     %     p: real number
     %     cov: real number
     %     x: real number
-    %     out_sigma: real number
     %   Outputs:
     %     result: column vector, or result struct including the best x column vector
     %     err: C error detail, or [] on success
@@ -18,8 +17,8 @@ function [result, err] = curve_value_u(curve, p, cov, x, out_sigma)
     %   Copyright (c) 2026 Kevin J. Rice
 
     if nargout < 2
-        result = ricemath_optimsmall_call('curve_value_u', curve, p, cov, x, out_sigma);
+        result = ricemath_optimsmall_call('curve_value_u', curve, p, cov, x);
     else
-        [result, err] = ricemath_optimsmall_call('curve_value_u', curve, p, cov, x, out_sigma);
+        [result, err] = ricemath_optimsmall_call('curve_value_u', curve, p, cov, x);
     end
 end

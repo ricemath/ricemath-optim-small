@@ -1,6 +1,6 @@
-function [result, err] = curve_inverse_u(curve, p, cov, y, sigma_y, out_sigma)
+function [result, err] = curve_inverse_u(curve, p, cov, y, sigma_y)
     % CURVE_INVERSE_U  Calls the corresponding core method, preserving its slice mutations on every status.
-    %   RESULT = ricemath.optimsmall.curve_inverse_u(curve, p, cov, y, sigma_y, out_sigma)
+    %   RESULT = ricemath.optimsmall.curve_inverse_u(curve, p, cov, y, sigma_y)
     %
     %   Inputs:
     %     curve: real number
@@ -8,7 +8,6 @@ function [result, err] = curve_inverse_u(curve, p, cov, y, sigma_y, out_sigma)
     %     cov: real number
     %     y: real number
     %     sigma_y: real number
-    %     out_sigma: real number
     %   Outputs:
     %     result: column vector, or result struct including the best x column vector
     %     err: C error detail, or [] on success
@@ -19,8 +18,8 @@ function [result, err] = curve_inverse_u(curve, p, cov, y, sigma_y, out_sigma)
     %   Copyright (c) 2026 Kevin J. Rice
 
     if nargout < 2
-        result = ricemath_optimsmall_call('curve_inverse_u', curve, p, cov, y, sigma_y, out_sigma);
+        result = ricemath_optimsmall_call('curve_inverse_u', curve, p, cov, y, sigma_y);
     else
-        [result, err] = ricemath_optimsmall_call('curve_inverse_u', curve, p, cov, y, sigma_y, out_sigma);
+        [result, err] = ricemath_optimsmall_call('curve_inverse_u', curve, p, cov, y, sigma_y);
     end
 end
