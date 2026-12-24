@@ -68,8 +68,6 @@ package body Check_Extras is
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
       Calls      : Natural := 0;
       Current    : String (1 .. 10) := "sphere3   ";
-      Failure    : Natural := 0; --  fail at this call number (0: never)
-      Fail_As    : Real := 0.0;
       function Vec (Text : String) return L.Vector;
       function Vec (Text : String) return L.Vector is
          Parts : constant Strings.Vector := Split (Text, ',');
@@ -367,7 +365,7 @@ package body Check_Extras is
          R     : D.Eval_Result;
          S     : L.Status;
          Se    : L.Vector (0 .. 1) := [others => F.NaN];
-         Co    : L.Vector (0 .. 3) := [1.0, 0.0, 0.0, -1.0];
+         Co    : constant L.Vector (0 .. 3) := [1.0, 0.0, 0.0, -1.0];
       begin
          Calls := 0;
          R := D.Gradient_FD (Nan_Fn'Access, X0, G);
@@ -416,7 +414,8 @@ package body Check_Extras is
          Assert
            (not S.Ok
             and then Types.Message (S.Error)
-                     = "invalid input cov: diagonal must be finite and nonnegative"
+                     = "invalid input cov: "
+                       & "diagonal must be finite and nonnegative"
             and then F.Is_Nan (Se (0)),
             "standard_errors negative");
          C.Correlation (Co, 2, Se, S);
