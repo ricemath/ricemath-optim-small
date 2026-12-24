@@ -1,3 +1,4 @@
+import type { CurveName } from "../../wasm/js/optim-small.js";
 import { call, column, dimension, engine, range } from "./engine.ts";
 
 /**
@@ -224,6 +225,11 @@ const FIT_OPTIONS = {
   max_evals: 20000,
 };
 
+// The module checks the name at run time and answers with an error for an unknown one.
+function name(curve: number | string): CurveName {
+  return curve as CurveName;
+}
+
 function list(values: number[][]): number[] {
   return values.flat();
 }
@@ -237,7 +243,7 @@ function list(values: number[][]): number[] {
  * @returns Signal in the signal units of the curve.
  */
 export function curve_value(curve: number | string, p: number[][], x: number): number {
-  return call((): number => engine().f64.curveValue(curve, list(p), x));
+  return call((): number => engine().f64.curveValue(name(curve), list(p), x));
 }
 
 /**
@@ -250,7 +256,7 @@ export function curve_value(curve: number | string, p: number[][], x: number): n
  */
 export function curve_gradient(curve: number | string, p: number[][], x: number): number[][] {
   return call((): number[][] => {
-    const result = engine().f64.curveGradient(curve, list(p), x);
+    const result = engine().f64.curveGradient(name(curve), list(p), x);
     return [[result.value, ...result.gradient]];
   });
 }
@@ -264,7 +270,7 @@ export function curve_gradient(curve: number | string, p: number[][], x: number)
  * @returns Start values for the parameters, as a column.
  */
 export function curve_start(curve: number | string, x: number[][], y: number[][]): number[][] {
-  return call((): number[][] => column(engine().f64.curveStart(curve, list(x), list(y))));
+  return call((): number[][] => column(engine().f64.curveStart(name(curve), list(x), list(y))));
 }
 
 /**
@@ -276,7 +282,7 @@ export function curve_start(curve: number | string, x: number[][], y: number[][]
  */
 export function curve_work_len(curve: number | string, m: number): number | string {
   return call((): number | string =>
-    count(engine().f64.curveWorkLen(curve, workspaceDimension(m))),
+    count(engine().f64.curveWorkLen(name(curve), workspaceDimension(m))),
   );
 }
 
@@ -296,8 +302,15 @@ export function curve_fit(
   weights: number[][],
 ): number[][] {
   return call((): number[][] => {
-    const start = engine().f64.curveStart(curve, list(x), list(y));
-    const fit = engine().f64.curveFit(curve, list(x), list(y), list(weights), FIT_OPTIONS, start);
+    const start = engine().f64.curveStart(name(curve), list(x), list(y));
+    const fit = engine().f64.curveFit(
+      name(curve),
+      list(x),
+      list(y),
+      list(weights),
+      FIT_OPTIONS,
+      start,
+    );
     return [[fit.value, fit.iterations, fit.evaluations, fit.jacobians, fit.stop, ...fit.x]];
   });
 }
@@ -320,7 +333,7 @@ export function curve_covariance(
   p: number[][],
 ): number[][] {
   return call((): number[][] =>
-    column(engine().f64.curveCovariance(curve, list(x), list(weights), cost, list(p))),
+    column(engine().f64.curveCovariance(name(curve), list(x), list(weights), cost, list(p))),
   );
 }
 
@@ -340,7 +353,7 @@ export function curve_value_u(
   x: number,
 ): number[][] {
   return call((): number[][] => {
-    const result = engine().f64.curveValueU(curve, list(p), list(cov), x);
+    const result = engine().f64.curveValueU(name(curve), list(p), list(cov), x);
     return [[result.value, result.sd]];
   });
 }
@@ -354,7 +367,7 @@ export function curve_value_u(
  * @returns Concentration in the units of the curve.
  */
 export function curve_inverse(curve: number | string, p: number[][], y: number): number {
-  return call((): number => engine().f64.curveInverse(curve, list(p), y));
+  return call((): number => engine().f64.curveInverse(name(curve), list(p), y));
 }
 
 /**
@@ -375,7 +388,7 @@ export function curve_inverse_u(
   sigma_y: number,
 ): number[][] {
   return call((): number[][] => {
-    const result = engine().f64.curveInverseU(curve, list(p), list(cov), y, sigma_y);
+    const result = engine().f64.curveInverseU(name(curve), list(p), list(cov), y, sigma_y);
     return [[result.value, result.sd]];
   });
 }
@@ -388,7 +401,7 @@ export function curve_inverse_u(
  * @returns Concentration in the units of the curve.
  */
 export function curve_half_response(curve: number | string, p: number[][]): number {
-  return call((): number => engine().f64.curveHalfResponse(curve, list(p)));
+  return call((): number => engine().f64.curveHalfResponse(name(curve), list(p)));
 }
 
 /**
@@ -405,7 +418,7 @@ export function curve_half_response_u(
   cov: number[][],
 ): number[][] {
   return call((): number[][] => {
-    const result = engine().f64.curveHalfResponseU(curve, list(p), list(cov));
+    const result = engine().f64.curveHalfResponseU(name(curve), list(p), list(cov));
     return [[result.value, result.sd]];
   });
 }

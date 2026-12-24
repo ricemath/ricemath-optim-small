@@ -63,7 +63,7 @@ function close(got: number, want: number, rel: number, floor: number, what: stri
 const peak = (values: number[]): number =>
   values.reduce((a: number, v: number): number => Math.max(a, Math.abs(v)), 0);
 
-await test("Given the reference rows, when the value and inverse functions run, then they match the Rust bounds", (): void => {
+await test("Given the reference rows, when value and gradient run, then they match the Rust bounds", (): void => {
   for (const r of of("value")) {
     const x = r.xs[0] ?? 0;
     close(functions.curve_value(r.curve, col(r.p), x), r.e[0] ?? 0, 1e-13, 1e-14, "value");
@@ -78,6 +78,9 @@ await test("Given the reference rows, when the value and inverse functions run, 
     close(v[0] ?? 0, r.e[0] ?? 0, 1e-13, 1e-14, "value");
     close(v[1] ?? 0, r.e[1] ?? 0, 1e-9, 1e-14, "sd");
   }
+});
+
+await test("Given the reference rows, when inverse and half response run, then they match the Rust bounds", (): void => {
   for (const r of of("inverse")) {
     close(
       functions.curve_inverse(r.curve, col(r.p), r.ys[0] ?? 0),
