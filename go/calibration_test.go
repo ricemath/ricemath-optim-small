@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -34,10 +33,7 @@ func calList(s string) []float64 {
 // calRows reads the shared reference rows of the repository in place.
 func calRows(t *testing.T, kind string) []calRow {
 	t.Helper()
-	data, err := os.ReadFile("../tests/data/calibration_curves.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, "tests/data/calibration_curves.tsv")
 	var rows []calRow
 	for i, line := range strings.Split(string(data), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "kind\t") {
