@@ -90,7 +90,7 @@ ok near( curve_inverse_f32( 0, \@p4, $y32 ), 1.5, 1e-3 ), 'f32 round trip';
 ok dies { curve_value( 9, \@p4, 1.0 ) }, 'Given curve code 9, when called, then it dies';
 
 # Given the example of docs/perl.md, when its values run, then the printed lines match the page.
-{
+sub check_page_example {
     my $y = curve_value( 0, \@p4, 1.5 );
     my @lines = (
         sprintf( 'curve_value: %.6f',         $y ),
@@ -102,5 +102,7 @@ ok dies { curve_value( 9, \@p4, 1.0 ) }, 'Given curve code 9, when called, then 
     close $doc or croak "Cannot close docs/perl.md: $OS_ERROR";
     my ($shown) = $text =~ /Printed\ result:\n\n```output\n(curve_value:.*?)```/xms;
     is $shown, join( "\n", @lines ) . "\n", 'the page shows the printed lines of the example';
+    return;
 }
+check_page_example();
 done_testing;
