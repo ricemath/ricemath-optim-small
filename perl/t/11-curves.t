@@ -5,7 +5,7 @@ use warnings;
 use Test2::V0;
 use English qw(-no_match_vars);
 use FindBin qw($Bin);
-use Carp qw(croak);
+use Carp    qw(croak);
 use lib "$Bin/../lib";
 use Math::RiceMath::OptimSmall qw(
     curve_work_len curve_value curve_gradient curve_start curve_fit curve_covariance
@@ -46,7 +46,7 @@ for my $r ( rows('value') ) {
     my $f = curve_gradient( $curve, $p, $x->[0], \@g );
     $count++;
     $bad++ if !near( curve_value( $curve, $p, $x->[0] ), $e->[0], 1e-13, 1e-14 );
-    $bad++ if !near( $f, $e->[0], 1e-13, 1e-14 );
+    $bad++ if !near( $f,                                 $e->[0], 1e-13, 1e-14 );
 }
 is $count, 24, 'Given the value rows, when counted, then there are 24';
 is $bad,   0,  'Given the value rows, when replayed, then values agree';
@@ -84,7 +84,7 @@ for my $r ( rows('fit_exact') ) {
 }
 is $bad, 0, 'Given exact data, when fitted, then the parameters agree';
 
-my @p4 = ( 0.05, 1.3, 0.9, 3.2 );
+my @p4  = ( 0.05, 1.3, 0.9, 3.2 );
 my $y32 = curve_value_f32( 0, \@p4, 1.5 );
 ok near( curve_inverse_f32( 0, \@p4, $y32 ), 1.5, 1e-3 ), 'f32 round trip';
 ok dies { curve_value( 9, \@p4, 1.0 ) }, 'Given curve code 9, when called, then it dies';
