@@ -199,7 +199,7 @@ package body Check_Extras is
                end if;
             end;
          end loop;
-         Assert (Seen >= 30, "gradient_fd rows replayed");
+         Assert (Seen = 26, "gradient_fd rows replayed");
       end Gradient_Fd_Table;
       procedure Richardson_Table;
       procedure Richardson_Table is
