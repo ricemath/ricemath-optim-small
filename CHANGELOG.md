@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- COBOL: the ten C library functions `bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded` and `powell_bounded` are tested against the reference data (through the adapter `cobol/shim/rmcobol_shim.c`); the gate runs all tests of `cobol/`; new user page `cobol/README.md`.
 - Rust: calibration curves in `ricemath_optim_small::calibration`: four- and five-parameter logistic and Michaelis-Menten curves with derivatives, start values, a weighted fit, parameter covariance, the inverse with its uncertainty and the half-response concentration.
 - Go: the 11 calibration curve functions (`CurveValue`, `CurveFit`, `CurveInverse` and others) for four- and five-parameter logistic and Michaelis-Menten curves.
 - Ada: the 11 calibration curve functions in `Generic_Calibration` (`Curve_Value`, `Curve_Fit`, `Curve_Inverse` and others), with a weighted `Levenberg_Marquardt_Weighted` and `Generic_Covariance`.
