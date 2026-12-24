@@ -49,7 +49,8 @@ def grad(kind: str, p: list, x: object) -> list:
 
 def inverse(kind: str, p: list, y: object, x0: float) -> object:
     """The log concentration of a response by root finding on the curve."""
-    return mp.findroot(lambda lx: curve(kind, p, mp.exp(lx)) - y, mp.log(x0))
+    return mp.findroot(lambda lx: curve(kind, p, mp.exp(lx)) - y, (mp.log(x0) - 40, mp.log(x0) + 40),
+                       solver="illinois", tol=mp.mpf(10) ** (2 - DIGITS), maxsteps=500)
 
 
 def half(kind: str, p: list) -> object:
