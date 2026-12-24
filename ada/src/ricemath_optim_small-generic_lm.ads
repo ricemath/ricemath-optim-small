@@ -37,6 +37,21 @@ package Ricemath_Optim_Small.Generic_Lm with SPARK_Mode => Off is
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
    with Pre => X'First = 0 and then Work'First = 0;
+   --  As Levenberg_Marquardt, with weights (1/s^2) that multiply the
+   --  squared residuals: residuals and Jacobian rows are scaled by
+   --  sqrt (weight). Weights start at index 0. Errors: as above, then
+   --  Invalid_Input (weights).
+   function Levenberg_Marquardt_Weighted
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      Weights  : Vector;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   with
+     Pre =>
+       X'First = 0 and then Work'First = 0 and then Weights'First = 0;
    --  As Levenberg_Marquardt, with forward differences for the Jacobian.
    --  Each Jacobian adds N evaluations. Errors: as above.
    function Levenberg_Marquardt_FD

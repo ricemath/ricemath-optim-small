@@ -171,12 +171,14 @@ package body Ricemath_Optim_Small.Generic_Lm is
    function Solve
      (Residual : Residual_Access;
       Jacobian : Jac_Callback;
+      Weights  : Vector;
       X        : in out Vector;
       M        : Natural;
       Options  : Types.Options_Type) return Fit_Result;
    function Solve
      (Residual : Residual_Access;
       Jacobian : Jac_Callback;
+      Weights  : Vector;
       X        : in out Vector;
       M        : Natural;
       Options  : Types.Options_Type) return Fit_Result
@@ -194,6 +196,9 @@ package body Ricemath_Optim_Small.Generic_Lm is
       procedure Call_R (V : Vector; Out_R : out Vector) is
       begin
          Residual.all (V, Out_R);
+         for K in Weights'Range loop
+            Out_R (K) := Out_R (K) * F.Sqrt (Weights (K));
+         end loop;
       end Call_R;
       --  Jacobian at X for the residual R; adds its evaluations.
       procedure Eval_Jac;
@@ -204,6 +209,11 @@ package body Ricemath_Optim_Small.Generic_Lm is
             Jacobian_FD (Residual, X, R, Jac, Evals, S);
          else
             Jacobian.all (X, Jac);
+            for K in Weights'Range loop
+               for J in 0 .. N - 1 loop
+                  Jac (K * N + J) := Jac (K * N + J) * F.Sqrt (Weights (K));
+               end loop;
+            end loop;
          end if;
          Fit.Evaluations := Fit.Evaluations + Evals;
       end Eval_Jac;
@@ -287,9 +297,11 @@ package body Ricemath_Optim_Small.Generic_Lm is
          end if;
       end loop;
    end Solve;
+   No_Weights : constant Vector (1 .. 0) := [];
    function Run
      (Residual : Residual_Access;
       Jacobian : Jac_Callback;
+      Weights  : Vector;
       X        : in out Vector;
       M        : Natural;
       Options  : Types.Options_Type;
@@ -297,6 +309,7 @@ package body Ricemath_Optim_Small.Generic_Lm is
    function Run
      (Residual : Residual_Access;
       Jacobian : Jac_Callback;
+      Weights  : Vector;
       X        : in out Vector;
       M        : Natural;
       Options  : Types.Options_Type;
@@ -308,7 +321,7 @@ package body Ricemath_Optim_Small.Generic_Lm is
       if not Checked.Ok then
          return Checked;
       end if;
-      return Solve (Residual, Jacobian, X, M, Options);
+      return Solve (Residual, Jacobian, Weights, X, M, Options);
    end Run;
    function Levenberg_Marquardt
      (Residual : Residual_Access;
@@ -317,12 +330,36 @@ package body Ricemath_Optim_Small.Generic_Lm is
       M        : Natural;
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
-   is (Run (Residual, Jac_Callback (Jacobian), X, M, Options, Work));
+   is (Run (Residual, Jac_Callback (Jacobian), No_Weights, X, M, Options, Work));
+   function Levenberg_Marquardt_Weighted
+     (Residual : Residual_Access;
+      Jacobian : Jacobian_Access;
+      Weights  : Vector;
+      X        : in out Vector;
+      M        : Natural;
+      Options  : Types.Options_Type;
+      Work     : Vector) return Fit_Result
+   is
+      Checked : constant Fit_Result :=
+        Check_Inputs (X, M, Options, Work'Length);
+   begin
+      if not Checked.Ok then
+         return Checked;
+      elsif Weights'Length /= M
+        or else not
+          (for all W of Weights => F.Is_Finite (W) and then W >= F.Zero)
+      then
+         return Bad ("weights", "must have m finite nonnegative entries");
+      end if;
+      return
+        Solve
+          (Residual, Jac_Callback (Jacobian), Weights, X, M, Options);
+   end Levenberg_Marquardt_Weighted;
    function Levenberg_Marquardt_FD
      (Residual : Residual_Access;
       X        : in out Vector;
       M        : Natural;
       Options  : Types.Options_Type;
       Work     : Vector) return Fit_Result
-   is (Run (Residual, null, X, M, Options, Work));
+   is (Run (Residual, null, No_Weights, X, M, Options, Work));
 end Ricemath_Optim_Small.Generic_Lm;
