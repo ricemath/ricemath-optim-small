@@ -159,7 +159,7 @@ def rows() -> list:
             out += point_rows(kind, p)
             out += fit_rows(kind, p)
         xs = XS[1:]
-        out.append(["no_curve", kind, "", fmt(xs), fmt([2.5] * len(xs)), "", "", "", ""])
+        out.append(["no_curve", kind, "", fmt(xs), fmt([0.0 if kind == "michaelis_menten" else 2.5] * len(xs)), "", "", "", ""])
     return out
 
 
