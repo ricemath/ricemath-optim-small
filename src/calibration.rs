@@ -119,6 +119,11 @@ struct Eval<T> {
     dfdx: T,
 }
 
+/// True when `a > b`; false when either is NaN.
+fn above<T: Float>(a: T, b: T) -> bool {
+    a > b
+}
+
 fn ln<T: Float>(v: T) -> T {
     T::from_f64(libm::log(v.to_f64()))
 }
@@ -196,10 +201,10 @@ fn check_params<T: Float>(curve: Curve, p: &[T]) -> Result<(), Error<T>> {
     if p.iter().any(|v| !v.is_finite()) {
         return Err(invalid("p", "must be finite"));
     }
-    if curve.is_logistic() && p.get(1).is_none_or(|b| !(b.abs() > T::ZERO)) {
+    if curve.is_logistic() && p.get(1).is_none_or(|b| !above(b.abs(), T::ZERO)) {
         return Err(invalid("p", "the slope factor b must not be 0"));
     }
-    if curve == Curve::Logistic5 && p.get(4).is_none_or(|g| !(*g > T::ZERO)) {
+    if curve == Curve::Logistic5 && p.get(4).is_none_or(|g| !above(*g, T::ZERO)) {
         return Err(invalid("p", "the asymmetry factor g must be above 0"));
     }
     Ok(())
@@ -350,7 +355,7 @@ impl<T: Float> Line<T> {
     /// Slope and intercept, or `None` for fewer than 2 points or equal abscissae.
     fn fit(&self) -> Option<(T, T)> {
         let den = self.n * self.sxx - self.sx * self.sx;
-        if !(self.n >= T::TWO && den > T::ZERO) {
+        if !(above(self.n, T::ONE) && above(den, T::ZERO)) {
             return None;
         }
         let slope = (self.n * self.sxy - self.sx * self.sy) / den;
@@ -385,7 +390,7 @@ fn start_logistic<T: Float>(x: &[T], y: &[T], p: &mut [T]) -> Result<(), Error<T
     let d = y.get(hi).copied().ok_or_else(no_curve)?;
     let span = a - d;
     let scale = a.abs().max(d.abs());
-    if !(span.abs() > T::from_f64(16.0) * T::EPSILON * scale) {
+    if !above(span.abs(), T::from_f64(16.0) * T::EPSILON * scale) {
         return Err(no_curve());
     }
     let mut line = Line::new();
@@ -421,7 +426,7 @@ fn start_mm<T: Float>(x: &[T], y: &[T], p: &mut [T]) -> Result<(), Error<T>> {
         }
         xmean = xmean + xi / T::from_len(x.len());
     }
-    if !(ymax.abs() > T::ZERO) {
+    if !above(ymax.abs(), T::ZERO) {
         return Err(no_curve());
     }
     let (vmax, km) = match line.fit() {
@@ -819,12 +824,12 @@ pub fn curve_inverse_u<T: Float>(
 ) -> Result<(T, T), Error<T>> {
     let x = curve_inverse(curve, p, y)?;
     check_cov(curve, cov)?;
-    if !(sigma_y.is_finite() && sigma_y >= T::ZERO) {
+    if !(sigma_y.is_finite() && sigma_y.abs() >= T::ZERO && !above(T::ZERO, sigma_y)) {
         return Err(invalid("sigma_y", "must be finite and not negative"));
     }
     let mut g = [T::ZERO; MAX_P];
     let e = eval(curve, p, x, &mut g).ok_or_else(|| invalid("p", "not valid"))?;
-    if !(e.dfdx.abs() > T::ZERO && e.dfdx.is_finite()) {
+    if !(above(e.dfdx.abs(), T::ZERO) && e.dfdx.is_finite()) {
         return Err(invalid("y", "the curve is flat at this signal"));
     }
     let mut dxdp = [T::ZERO; MAX_P];
@@ -865,7 +870,7 @@ pub fn curve_inverse_u<T: Float>(
 pub fn curve_half_response<T: Float>(curve: Curve, p: &[T]) -> Result<T, Error<T>> {
     check_params(curve, p)?;
     if let (true, Some(a), Some(d)) = (curve.is_logistic(), p.first(), p.get(3)) {
-        if !((*a - *d).abs() > T::ZERO) {
+        if !above((*a - *d).abs(), T::ZERO) {
             return Err(invalid("p", "the two plateaus must differ"));
         }
     }
