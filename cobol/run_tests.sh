@@ -3,9 +3,9 @@
 # Usage: cobol/run_tests.sh [folder with libricemath_optim_small_capi.a]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-lib=${1:-$here/../target/release}
-out=${RM_COBOL_OUT:-$here/../target/cobol}
-mkdir -p "$out"
+lib=$(cd "${1:-$here/../target/release}" && pwd)
+mkdir -p "${RM_COBOL_OUT:-$here/../target/cobol}"
+out=$(cd "${RM_COBOL_OUT:-$here/../target/cobol}" && pwd)
 cd "$here"
 cobc -x -free -fstatic-call -I copybooks -o "$out/check" tests/check.cob tests/callbacks.cob \
   "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
