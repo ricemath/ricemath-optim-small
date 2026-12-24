@@ -61,14 +61,15 @@ package body Check_Extras is
       package Types is new Ricemath_Optim_Small.Generic_Types (Real);
       package L is new Ricemath_Optim_Small.Generic_Linalg (Real, Types);
       package D is new Ricemath_Optim_Small.Generic_Diff (Real, Types, L);
-      package C is new Ricemath_Optim_Small.Generic_Covariance
-        (Real, Types, L);
-      Suffix  : constant String :=
+      package C is new
+        Ricemath_Optim_Small.Generic_Covariance (Real, Types, L);
+      use type L.Vector;
+      Suffix     : constant String :=
         (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
-      Calls   : Natural := 0;
-      Current : String (1 .. 10) := "sphere3   ";
-      Failure : Natural := 0; --  fail at this call number (0: never)
-      Fail_As : Real := 0.0;
+      Calls      : Natural := 0;
+      Current    : String (1 .. 10) := "sphere3   ";
+      Failure    : Natural := 0; --  fail at this call number (0: never)
+      Fail_As    : Real := 0.0;
       function Vec (Text : String) return L.Vector;
       function Vec (Text : String) return L.Vector is
          Parts : constant Strings.Vector := Split (Text, ',');
@@ -81,16 +82,13 @@ package body Check_Extras is
       end Vec;
       function Sq (V : Real) return Real
       is (V * V);
-      function Problem (X : L.Vector) return Real;
-      function Problem (X : L.Vector) return Real is
+      function Objective (X : L.Vector) return Real;
+      function Objective (X : L.Vector) return Real is
          A : constant Real := X (0);
          B : constant Real := (if X'Length > 1 then X (1) else 0.0);
          S : Real := 0.0;
       begin
          Calls := Calls + 1;
-         if Failure /= 0 and then Calls = Failure then
-            return Fail_As;
-         end if;
          if Current (1 .. 7) = "sphere3" then
             return Sq (A - 1.0) + Sq (B + 2.0) + Sq (X (2) - 0.5);
          elsif Current (1 .. 10) = "rosenbrock" then
@@ -105,7 +103,7 @@ package body Check_Extras is
          end if;
          --  ellipse4
          declare
-            W : constant array (0 .. 3) of Real := [1.0, 10.0, 100.0, 1000.0];
+            W  : constant array (0 .. 3) of Real := [1.0, 10.0, 100.0, 1000.0];
             Tc : constant array (0 .. 3) of Real := [1.0, -1.0, 2.0, 0.5];
          begin
             for I in 0 .. 3 loop
@@ -113,7 +111,7 @@ package body Check_Extras is
             end loop;
             return S;
          end;
-      end Problem;
+      end Objective;
       --  The Richardson table uses the sum of squares for sphere3.
       function Problem_R (X : L.Vector) return Real;
       function Problem_R (X : L.Vector) return Real is
@@ -127,8 +125,17 @@ package body Check_Extras is
             return S;
          end if;
          Calls := Calls - 1;
-         return Problem (X);
+         return Objective (X);
       end Problem_R;
+      Along_Base : L.Vector (0 .. 3);
+      Along_J    : Natural := 0;
+      function Along (V : Real) return Real;
+      function Along (V : Real) return Real is
+         S : L.Vector := Along_Base;
+      begin
+         S (Along_J) := V;
+         return Problem_R (S);
+      end Along;
       procedure Select_Problem (Name : String);
       procedure Select_Problem (Name : String) is
       begin
@@ -147,7 +154,8 @@ package body Check_Extras is
       procedure Close (Got, Want, Bound : Real; What : String);
       procedure Close (Got, Want, Bound : Real; What : String) is
       begin
-         Assert (abs (Got - Want) <= Bound, What & ": got " & Real'Image (Got));
+         Assert
+           (abs (Got - Want) <= Bound, What & ": got " & Real'Image (Got));
       end Close;
       procedure Gradient_Fd_Table;
       procedure Gradient_Fd_Table is
@@ -158,27 +166,34 @@ package body Check_Extras is
          for R of Table loop
             declare
                use Fixture_Tables;
-               Name : constant String := Field (R, Problem);
+               Name : constant String := Field (R, Fixture_Tables.Problem);
             begin
                if Field (R, Func) = "gradient_fd"
                  and then Field (R, Fixture_Tables.Error) = "-"
-                 and then Name in "sphere3" | "rosenbrock" | "beale" | "booth"
-                                   | "ellipse4"
+                 and then Name
+                          in "sphere3"
+                           | "rosenbrock"
+                           | "beale"
+                           | "booth"
+                           | "ellipse4"
                then
                   declare
-                     X    : L.Vector := Vec (Field (R, X0));
-                     G    : L.Vector (0 .. X'Last) := [others => F.NaN];
-                     I    : constant Natural := Natural'Value (Field (R, Index));
-                     U    : constant Real :=
+                     X   : L.Vector := Vec (Field (R, X0));
+                     G   : L.Vector (0 .. X'Last) := [others => F.NaN];
+                     I   : constant Natural :=
+                       Natural'Value (Field (R, Index));
+                     U   : constant Real :=
                        (if Field (R, Unit) = "eps" then F.Epsilon else 1.0);
-                     Res  : D.Eval_Result;
+                     Res : D.Eval_Result;
                   begin
                      Select_Problem (Name);
-                     Res := D.Gradient_FD (Problem'Access, X, G);
-                     Assert (Res.Ok and then Res.Evaluations = Count (2 * X'Length),
-                             "gradient_fd evaluations");
+                     Res := D.Gradient_FD (Objective'Access, X, G);
+                     Assert
+                       (Res.Ok and then Res.Evaluations = Count (2 * X'Length),
+                        "gradient_fd evaluations");
                      Close
-                       (G (I), Real (Number (R, Oracle)),
+                       (G (I),
+                        Real (Number (R, Oracle)),
                         Real (Number (R, K)) * U * Real (Number (R, Scale)),
                         "gradient_fd line" & Natural'Image (R.Line));
                      Seen := Seen + 1;
@@ -209,30 +224,30 @@ package body Check_Extras is
                      Select_Problem (P (2));
                      Calls := 0;
                      Res := D.Gradient_Richardson (Problem_R'Access, X, G);
-                     Assert (Res.Ok and then Res.Evaluations = Count (4 * X'Length)
-                             and then Calls = 4 * X'Length, "richardson count");
-                     for J in Idx'Range loop
+                     Assert
+                       (Res.Ok
+                        and then Res.Evaluations = Count (4 * X'Length)
+                        and then Calls = 4 * X'Length,
+                        "richardson count");
+                     for J in 1 .. Natural (Idx.Length) loop
                         Close
-                          (G (Integer'Value (Idx (J))), O (J - 1),
+                          (G (Integer'Value (Idx (J))),
+                           O (J - 1),
                            Kk (J - 1) * F.Epsilon * Sc (J - 1),
                            "gradient_richardson");
                         --  The scalar form gives the same value.
+                        Along_Base := Vec (P (3));
+                        Along_J := Integer'Value (Idx (J));
                         declare
-                           Jj  : constant Natural := Integer'Value (Idx (J));
-                           Base : constant L.Vector := Vec (P (3));
-                           function Along (V : Real) return Real;
-                           function Along (V : Real) return Real is
-                              S : L.Vector := Base;
-                           begin
-                              S (Jj) := V;
-                              return Problem_R (S);
-                           end Along;
                            Sc_Res : constant D.Derivative_Result :=
-                             D.Derivative_Richardson (Along'Access, Base (Jj));
+                             D.Derivative_Richardson
+                               (Along'Access, Along_Base (Along_J));
                         begin
-                           Assert (Sc_Res.Ok and then Sc_Res.Evaluations = 4
-                                   and then Sc_Res.Value = G (Jj),
-                                   "derivative_richardson equals gradient");
+                           Assert
+                             (Sc_Res.Ok
+                              and then Sc_Res.Evaluations = 4
+                              and then Sc_Res.Value = G (Along_J),
+                              "derivative_richardson equals gradient");
                         end;
                      end loop;
                      Seen := Seen + 1;
@@ -259,12 +274,16 @@ package body Check_Extras is
                   begin
                      Select_Problem (P (2));
                      Calls := 0;
-                     Res := D.Hessian_FD (Problem'Access, X, H);
-                     Assert (Res.Ok and then Natural (Res.Evaluations) = Calls
-                             and then F.Is_Nan (H (N * N)), "hessian count");
+                     Res := D.Hessian_FD (Objective'Access, X, H);
+                     Assert
+                       (Res.Ok
+                        and then Natural (Res.Evaluations) = Calls
+                        and then F.Is_Nan (H (N * N)),
+                        "hessian count");
                      if P (1) = "evaluations" then
-                        Assert (Res.Evaluations = Count (Num (P (6))),
-                                "hessian evaluations");
+                        Assert
+                          (Res.Evaluations = Count (Num (P (6))),
+                           "hessian evaluations");
                      else
                         declare
                            O  : constant L.Vector := Vec (P (6));
@@ -273,9 +292,10 @@ package body Check_Extras is
                         begin
                            for E in 0 .. N * N - 1 loop
                               Close
-                                (H (E), O (E),
+                                (H (E),
+                                 O (E),
                                  Kk (E) * F.Sqrt (F.Epsilon) * Sc (E),
-                                 "hessian_fd " & P (2));
+                                 "hessian_fd " & P.Element (2));
                            end loop;
                         end;
                      end if;
@@ -292,17 +312,18 @@ package body Check_Extras is
       begin
          for Line of Rows ("tests/data/covariance_extras" & Suffix) loop
             declare
-               P  : constant Strings.Vector := Split (Line, ASCII.HT);
+               P        : constant Strings.Vector := Split (Line, ASCII.HT);
                In_Parts : Strings.Vector;
-               St : L.Status;
+               St       : L.Status;
             begin
                if P (1) /= "error" then
                   In_Parts := Split (P (3), ';');
                   declare
-                     O  : constant L.Vector := Vec (P (5));
-                     Kk : constant Real := Real (Num (Split (P (6), ',') (1)));
-                     Sc : constant L.Vector := Vec (P (7));
-                     Nn : constant Natural :=
+                     O     : constant L.Vector := Vec (P (5));
+                     Kk    : constant Real :=
+                       Real (Num (Split (P (6), ',') (1)));
+                     Sc    : constant L.Vector := Vec (P (7));
+                     Nn    : constant Natural :=
                        (if P (1) = "covariance_unscaled"
                         then Natural'Value (In_Parts (2))
                         else Natural'Value (In_Parts (1)));
@@ -310,7 +331,8 @@ package body Check_Extras is
                   begin
                      if P (1) = "covariance_unscaled" then
                         declare
-                           M    : constant Natural := Natural'Value (In_Parts (1));
+                           M    : constant Natural :=
+                             Natural'Value (In_Parts (1));
                            Jac  : constant L.Vector := Vec (In_Parts (3));
                            Work : constant L.Vector (0 .. Nn * Nn + Nn - 1) :=
                              [others => F.NaN];
@@ -325,10 +347,10 @@ package body Check_Extras is
                      Assert (St.Ok, "covariance extras ok");
                      for E in O'Range loop
                         Close
-                          (Out_V (E), O (E),
-                           Kk * F.Epsilon
-                           * Sc (if E <= Sc'Last then E else 0),
-                           P (1) & " " & P (2));
+                          (Out_V (E),
+                           O (E),
+                           Kk * F.Epsilon * Sc (if E <= Sc'Last then E else 0),
+                           P.Element (1) & " " & P.Element (2));
                      end loop;
                      Seen := Seen + 1;
                   end;
@@ -339,50 +361,68 @@ package body Check_Extras is
       end Covariance_Table;
       procedure Invalid_Inputs;
       procedure Invalid_Inputs is
-         X0   : L.Vector := [1.0, 2.0];
-         G    : L.Vector (0 .. 1) := [others => 0.0];
+         X0    : L.Vector := [1.0, 2.0];
+         G     : L.Vector (0 .. 1) := [others => 0.0];
          Empty : L.Vector (1 .. 0);
-         R    : D.Eval_Result;
-         S    : L.Status;
-         Se   : L.Vector (0 .. 1) := [others => F.NaN];
-         Co   : L.Vector (0 .. 3) := [1.0, 0.0, 0.0, -1.0];
+         R     : D.Eval_Result;
+         S     : L.Status;
+         Se    : L.Vector (0 .. 1) := [others => F.NaN];
+         Co    : L.Vector (0 .. 3) := [1.0, 0.0, 0.0, -1.0];
       begin
          Calls := 0;
          R := D.Gradient_FD (Nan_Fn'Access, X0, G);
-         Assert (not R.Ok and then R.Error.Kind = Non_Finite_Value
-                 and then R.Error.NF_Evaluations = 2 and then Calls = 2
-                 and then X0 = [1.0, 2.0], "gradient_fd NaN sample");
+         Assert
+           (not R.Ok
+            and then R.Error.Kind = Non_Finite_Value
+            and then R.Error.NF_Evaluations = 2
+            and then Calls = 2
+            and then X0 = [1.0, 2.0],
+            "gradient_fd NaN sample");
          R := D.Gradient_Richardson (Nan_Fn'Access, X0, G);
-         Assert (not R.Ok and then R.Error.NF_Evaluations = 2,
-                 "gradient_richardson NaN sample");
+         Assert
+           (not R.Ok and then R.Error.NF_Evaluations = 2,
+            "gradient_richardson NaN sample");
          R := D.Hessian_FD (Nan_Fn'Access, X0, G);
-         Assert (not R.Ok and then R.Error.NF_Evaluations = 1,
-                 "hessian_fd NaN start");
-         R := D.Gradient_FD (Problem'Access, X0, G (0 .. 0));
-         Assert (not R.Ok and then Types.Message (R.Error)
-                 = "invalid input g: must hold at least x.len() entries",
-                 "gradient_fd short g");
-         R := D.Hessian_FD (Problem'Access, X0, G (0 .. 2 - 1 - 1));
-         Assert (not R.Ok and then R.Error.Kind = Invalid_Input,
-                 "hessian_fd short hess");
+         Assert
+           (not R.Ok and then R.Error.NF_Evaluations = 1,
+            "hessian_fd NaN start");
+         R := D.Gradient_FD (Objective'Access, X0, G (0 .. 0));
+         Assert
+           (not R.Ok
+            and then Types.Message (R.Error)
+                     = "invalid input g: must hold at least x.len() entries",
+            "gradient_fd short g");
+         R := D.Hessian_FD (Objective'Access, X0, G (0 .. 2 - 1 - 1));
+         Assert
+           (not R.Ok and then R.Error.Kind = Invalid_Input,
+            "hessian_fd short hess");
          X0 := [F.NaN, 1.0];
-         R := D.Gradient_Richardson (Problem'Access, X0, G);
-         Assert (not R.Ok and then R.Error.Kind = Invalid_Input,
-                 "gradient_richardson NaN x");
-         Assert (not D.Derivative_Richardson (Cube'Access, F.Infinity).Ok,
-                 "derivative_richardson infinite x");
-         Assert (D.Derivative_Richardson (Cube'Access, 2.0).Ok,
-                 "derivative_richardson cube");
-         Close (D.Derivative_Richardson (Cube'Access, 2.0).Value, 12.0,
-                (if Real'Machine_Mantissa = 24 then 1.0E-1 else 1.0E-6),
-                "derivative_richardson value");
+         R := D.Gradient_Richardson (Objective'Access, X0, G);
+         Assert
+           (not R.Ok and then R.Error.Kind = Invalid_Input,
+            "gradient_richardson NaN x");
+         Assert
+           (not D.Derivative_Richardson (Cube'Access, F.Infinity).Ok,
+            "derivative_richardson infinite x");
+         Assert
+           (D.Derivative_Richardson (Cube'Access, 2.0).Ok,
+            "derivative_richardson cube");
+         Close
+           (D.Derivative_Richardson (Cube'Access, 2.0).Value,
+            12.0,
+            (if Real'Machine_Mantissa = 24 then 1.0E-1 else 1.0E-6),
+            "derivative_richardson value");
          C.Standard_Errors (Co, 2, Se, S);
-         Assert (not S.Ok and then Types.Message (S.Error)
-                 = "invalid input cov: diagonal must be finite and nonnegative"
-                 and then F.Is_Nan (Se (0)), "standard_errors negative");
+         Assert
+           (not S.Ok
+            and then Types.Message (S.Error)
+                     = "invalid input cov: diagonal must be finite and nonnegative"
+            and then F.Is_Nan (Se (0)),
+            "standard_errors negative");
          C.Correlation (Co, 2, Se, S);
-         Assert (not S.Ok and then S.Error.Kind = Invalid_Input,
-                 "correlation short corr");
+         Assert
+           (not S.Ok and then S.Error.Kind = Invalid_Input,
+            "correlation short corr");
          C.Standard_Errors (Empty, 0, Se, S);
          Assert (not S.Ok, "standard_errors n = 0");
          C.Correlation ([1.0, 0.0, 0.0, 0.0], 2, Se (0 .. 1), S);
