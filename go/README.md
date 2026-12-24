@@ -12,7 +12,7 @@ The library is small. It does not use extra memory by itself, so it also runs on
 
 ## Install
 
-The Go package is not released yet. `go get` does not work yet. Build it from a checkout.
+Install the Go module with `go get ricemath.com/optim-small@v0.1.2`. To build from a checkout instead, use the steps below.
 
 ```sh
 git clone https://github.com/ricemath/ricemath-optim-small.git
@@ -1611,7 +1611,7 @@ The reason for the small differences is that the functions of Go `math` are not 
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the Go package in `go/` is new. You build it from a checkout. It is not yet in the Go module proxy, so `go get` does not work.
+- **Released:** the Go module `ricemath.com/optim-small` v0.1.2 is on the Go module proxy. Install it with `go get ricemath.com/optim-small@v0.1.2`. You can also build the package from a checkout.
 - The version number is the same in the whole repository. The functions are the same as in Rust 0.1.0 and 0.1.1.
 
 ## Help
