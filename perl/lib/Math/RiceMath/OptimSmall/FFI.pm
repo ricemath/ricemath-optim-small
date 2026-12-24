@@ -295,6 +295,7 @@ sub argument {
 sub invoke {
     my ( $row, $single, @values ) = @_;
     my ( $name, $params, $layout, $kind ) = @{$row};
+
     # A result such as Minimum:p returns the named input array next to the record fields.
     my ( $result, $carry ) = split /:/xms, $kind;
     $carry //= 'x';
