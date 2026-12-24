@@ -314,7 +314,7 @@ const installed = {
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
   mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
   java: 'openjdk-22-jdk-headless', javac: 'openjdk-22-jdk-headless', javadoc: 'openjdk-22-jdk-headless',
-  perltidy: 'perltidy', R: 'r-base', gfortran: 'gfortran', fpm: 'fpm==', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
+  perltidy: 'perltidy', R: 'r-base', gfortran: 'gfortran', cobc: 'gnucobol3', fpm: 'fpm==', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
 };
 for (const [tool, marker] of Object.entries(installed)) {
   test(`Given the tool ${tool}, when the setup is read, then it installs ${marker}`, () => {
