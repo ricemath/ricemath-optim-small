@@ -16,3 +16,8 @@ link = ["ricemath_optim_small_capi", "dl", "pthread", "m"]
 name = "check"
 source-dir = "test"
 main = "check.f90"
+
+[[test]]
+name = "curves"
+source-dir = "test"
+main = "curves.f90"
