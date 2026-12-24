@@ -7,6 +7,7 @@ high precision, and the covariance as s^2 (J^T W J)^-1.
 
 Columns: kind, curve, p, xs, ys, weights, cov, extra, expected. Lists are comma separated.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,7 +28,7 @@ XS = [0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 6.0, 12.0, 25.0, 60.0]
 
 
 def curve(kind: str, p: list, x: object) -> object:
-    """The curve from its definition."""
+    """Return the curve from its definition."""
     if kind == "michaelis_menten":
         return p[0] * x / (mp.exp(p[1]) + x)
     u = p[1] * (mp.log(x) - p[2])
@@ -36,25 +37,30 @@ def curve(kind: str, p: list, x: object) -> object:
 
 
 def replaced(p: list, k: int, v: object) -> list:
-    """A copy of p with entry k set to v."""
+    """Return a copy of p with entry k set to v."""
     q = list(p)
     q[k] = v
     return q
 
 
 def grad(kind: str, p: list, x: object) -> list:
-    """Derivatives with respect to each parameter by numerical differentiation."""
+    """Return the derivatives with respect to each parameter, by numerical differentiation."""
     return [mp.diff(lambda v, k=k: curve(kind, replaced(p, k, v), x), p[k]) for k in range(len(p))]
 
 
 def inverse(kind: str, p: list, y: object, x0: float) -> object:
-    """The log concentration of a response by root finding on the curve."""
-    return mp.findroot(lambda lx: curve(kind, p, mp.exp(lx)) - y, (mp.log(x0) - 40, mp.log(x0) + 40),
-                       solver="illinois", tol=mp.mpf(10) ** (2 - DIGITS), maxsteps=500)
+    """Return the log concentration of a response, by root finding on the curve."""
+    return mp.findroot(
+        lambda lx: curve(kind, p, mp.exp(lx)) - y,
+        (mp.log(x0) - 40, mp.log(x0) + 40),
+        solver="illinois",
+        tol=mp.mpf(10) ** (2 - DIGITS),
+        maxsteps=500,
+    )
 
 
 def half(kind: str, p: list) -> object:
-    """The concentration at half response by root finding."""
+    """Return the concentration at half response, by root finding."""
     target = p[0] / 2 if kind == "michaelis_menten" else (p[0] + p[3]) / 2
     return mp.exp(inverse(kind, p, target, 1.0))
 
@@ -65,7 +71,7 @@ def fmt(values: list) -> str:
 
 
 def cov_of(p: list) -> list:
-    """A deterministic positive definite matrix, row-major."""
+    """Return a deterministic positive definite matrix, row-major."""
     s = [mp.mpf("0.02") * (abs(v) + 1) for v in p]
     return [mp.mpf("0.4") ** abs(i - j) * s[i] * s[j] for i in range(len(p)) for j in range(len(p))]
 
@@ -119,7 +125,19 @@ def point_rows(kind: str, p: list) -> list:
         g = grad(kind, p, x)
         f = curve(kind, p, x)
         out.append(["value", kind, fmt(p), fmt([x]), "", "", "", "", fmt([f, *g])])
-        out.append(["value_u", kind, fmt(p), fmt([x]), "", "", fmt(cov), "", fmt([f, mp.sqrt(quad(cov, g))])])
+        out.append(
+            [
+                "value_u",
+                kind,
+                fmt(p),
+                fmt([x]),
+                "",
+                "",
+                fmt(cov),
+                "",
+                fmt([f, mp.sqrt(quad(cov, g))]),
+            ]
+        )
     for x0 in (0.1, 1.0, 8.0):
         y = mp.mpf(float(curve(kind, p, x0)))
         xr = mp.exp(inverse(kind, p, y, x0))
@@ -128,11 +146,15 @@ def point_rows(kind: str, p: list) -> list:
         dxdp = [-v / dfdx for v in grad(kind, p, xr)]
         sd = mp.sqrt(quad(cov, dxdp) + (sig / dfdx) ** 2)
         out.append(["inverse", kind, fmt(p), "", fmt([y]), "", "", "", fmt([xr])])
-        out.append(["inverse_u", kind, fmt(p), "", fmt([y]), "", fmt(cov), fmt([sig]), fmt([xr, sd])])
+        out.append(
+            ["inverse_u", kind, fmt(p), "", fmt([y]), "", fmt(cov), fmt([sig]), fmt([xr, sd])]
+        )
     hx = half(kind, p)
     dh = [mp.diff(lambda v, k=k: half(kind, replaced(p, k, v)), p[k]) for k in range(n)]
     out.append(["half", kind, fmt(p), "", "", "", "", "", fmt([hx])])
-    out.append(["half_u", kind, fmt(p), "", "", "", fmt(cov), "", fmt([hx, mp.sqrt(quad(cov, dh))])])
+    out.append(
+        ["half_u", kind, fmt(p), "", "", "", fmt(cov), "", fmt([hx, mp.sqrt(quad(cov, dh))])]
+    )
     return out
 
 
@@ -143,10 +165,15 @@ def fit_rows(kind: str, p: list) -> list:
     ws = [1.0 + (i % 3) * 0.5 for i in range(len(xs))]
     for noise in (0, 1):
         amp = mp.mpf("0.02") * abs(curve(kind, p, xs[-1]) - curve(kind, p, xs[0]))
-        ys = [float(curve(kind, p, x) + noise * amp * (((i * 5) % 7) - 3) / 3) for i, x in enumerate(xs)]
+        ys = [
+            float(curve(kind, p, x) + noise * amp * (((i * 5) % 7) - 3) / 3)
+            for i, x in enumerate(xs)
+        ]
         expected, c, cv = least_squares(kind, p, xs, ys, ws)
         name = "fit_noise" if noise else "fit_exact"
-        out.append([name, kind, fmt(p), fmt(xs), fmt(ys), fmt(ws), "", "", fmt([*expected, c, *cv])])
+        out.append(
+            [name, kind, fmt(p), fmt(xs), fmt(ys), fmt(ws), "", "", fmt([*expected, c, *cv])]
+        )
     return out
 
 
@@ -159,7 +186,19 @@ def rows() -> list:
             out += point_rows(kind, p)
             out += fit_rows(kind, p)
         xs = XS[1:]
-        out.append(["no_curve", kind, "", fmt(xs), fmt([0.0 if kind == "michaelis_menten" else 2.5] * len(xs)), "", "", "", ""])
+        out.append(
+            [
+                "no_curve",
+                kind,
+                "",
+                fmt(xs),
+                fmt([0.0 if kind == "michaelis_menten" else 2.5] * len(xs)),
+                "",
+                "",
+                "",
+                "",
+            ]
+        )
     return out
 
 
@@ -170,11 +209,17 @@ if __name__ == "__main__":
     mp.mp.dps = DIGITS
     path = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data" / "calibration_curves.tsv"
     with path.open("w", encoding="utf-8", newline="") as stream:
-        stream.write(f"# generator: tools/oracle/gen_calibration_curves.py 1.0; python {sys.version.split()[0]}; "
-                     f"mpmath {mp.__version__}; date {date}; precision {DIGITS} digits\n")
-        stream.write("# value: expected = f, then df/dp. inverse: ys = signal, expected = x.\n"
-                     "# *_u: cov row-major; expected = value, sd. inverse_u: extra = sigma_y.\n"
-                     "# fit_*: expected = p, cost = sum w r^2 / 2, then cov = s^2 (J^T W J)^-1, s^2 = 2 cost/(m-n).\n")
+        stream.write(
+            "# generator: tools/oracle/gen_calibration_curves.py 1.0; "
+            f"python {sys.version.split()[0]}; "
+            f"mpmath {mp.__version__}; date {date}; precision {DIGITS} digits\n"
+        )
+        stream.write(
+            "# value: expected = f, then df/dp. inverse: ys = signal, expected = x.\n"
+            "# *_u: cov row-major; expected = value, sd. inverse_u: extra = sigma_y.\n"
+            "# fit_*: expected = p, cost = sum w r^2 / 2, then cov = s^2 (J^T W J)^-1,\n"
+            "# s^2 = 2 cost/(m-n).\n"
+        )
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["kind", "curve", "p", "xs", "ys", "weights", "cov", "extra", "expected"])
         writer.writerows(rows())

@@ -1,0 +1,36 @@
+name: calibration
+module: calibration
+status: implemented
+row: OPTIM-CALIBRATION-CURVES-RS
+items: [curve_value, curve_gradient, curve_start, curve_work_len, curve_fit, curve_covariance, curve_value_u, curve_inverse, curve_inverse_u, curve_half_response, curve_half_response_u]
+signatures: |
+  pub fn curve_value<T: Float>(curve: Curve, p: &[T], x: T) -> Result<T, Error<T>>
+  pub fn curve_gradient<T: Float>(curve: Curve, p: &[T], x: T, grad: &mut [T]) -> Result<T, Error<T>>
+  pub fn curve_start<T: Float>(curve: Curve, x: &[T], y: &[T], p: &mut [T]) -> Result<(), Error<T>>
+  pub fn curve_work_len(curve: Curve, m: usize) -> usize
+  pub fn curve_fit<T: Float>(curve: Curve, x: &[T], y: &[T], weights: &[T], p: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub fn curve_covariance<T: Float>(curve: Curve, x: &[T], weights: &[T], p: &[T], cost: T, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+  pub fn curve_value_u<T: Float>(curve: Curve, p: &[T], cov: &[T], x: T) -> Result<(T, T), Error<T>>
+  pub fn curve_inverse<T: Float>(curve: Curve, p: &[T], y: T) -> Result<T, Error<T>>
+  pub fn curve_inverse_u<T: Float>(curve: Curve, p: &[T], cov: &[T], y: T, sigma_y: T) -> Result<(T, T), Error<T>>
+  pub fn curve_half_response<T: Float>(curve: Curve, p: &[T]) -> Result<T, Error<T>>
+  pub fn curve_half_response_u<T: Float>(curve: Curve, p: &[T], cov: &[T]) -> Result<(T, T), Error<T>>
+summary: "Four- and five-parameter logistic and Michaelis-Menten calibration curves: value, derivatives, start values, weighted fit, covariance, inverse with uncertainty, half response"
+fixture: ../data/calibration_curves.tsv value
+formula: "4PL f = d + (a - d) / (1 + exp(b (ln x - ln c))); 5PL f = d + (a - d) / (1 + exp(b (ln x - ln c)))^g; MM f = vmax x / (km + x); parameters p = [a, b, ln c, d (, g)] and [vmax, ln km]"
+range_note: "x above 0 (Michaelis-Menten: 0 or more); logistic b not 0; 5PL g above 0; a signal must lie strictly between the plateaus for the inverse; weights finite and nonnegative; at least n points for a fit and start values, more than n for the covariance"
+citations:
+  - source: "Four- and five-parameter logistic curve and Michaelis-Menten rate law, derived from the definition of each function"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 40 digits: values, derivatives by numerical differentiation, inverse and half response by root finding, fits by Gauss-Newton, covariance s^2 (J^T W J)^-1"
+    test: tests/calibration.rs
+  - route: X
+    what: "Round trip of the inverse through the curve, and the response at the half-response concentration, computed with the crate's own curve against the plateaus"
+    test: tests/calibration.rs
+  - route: P
+    what: "One invalid input for each limited argument, data with no curve, f32 smoke test"
+    test: tests/calibration.rs
+types: [f32, f64]
