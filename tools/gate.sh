@@ -38,6 +38,25 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "no tracked scratch, build or binary file (self-test first)"
+scratch_bad() {
+  local f
+  while IFS= read -r f; do
+    case "$f" in
+      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc) printf '%s\n' "$f" ;;
+    esac
+  done
+}
+[ -n "$(printf 'perl/blib/arch/.exists\n' | scratch_bad)" ] || fail "scratch check self-test: a perl/blib file must be flagged"
+[ -z "$(printf 'lib/rice.rs\n' | scratch_bad)" ] || fail "scratch check self-test: a source file must pass"
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  tracked_files=$(git ls-files)
+else
+  tracked_files=$(find . -type f -not -path './.git/*' -not -path './target/*' | sed 's|^\./||')
+fi
+bad_files=$(printf '%s\n' "$tracked_files" | scratch_bad)
+[ -z "$bad_files" ] || fail "tracked scratch, build or binary file (git rm it and ignore it): $bad_files"
+
 step "workflow actions are pinned by full commit hash"
 uses_line='^[[:space:]]*(-[[:space:]]+)?uses:'
 pinned_action='^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*@[[:xdigit:]]{40}[[:space:]]+#[[:space:]]+[^[:space:]].*$'
