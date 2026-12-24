@@ -1335,7 +1335,7 @@ These functions fit and read back assay curves. The first argument is the curve 
 
 Example (the test `perl/t/11-curves.t` checks the printed lines):
 
-```text
+```code
 use Math::RiceMath::OptimSmall qw(curve_value curve_inverse curve_half_response);
 my @p = ( 0.05, 1.3, 0.9, 3.2 );
 my $y = curve_value( 0, \@p, 1.5 );

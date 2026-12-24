@@ -100,7 +100,7 @@ ok dies { curve_value( 9, \@p4, 1.0 ) }, 'Given curve code 9, when called, then 
     open my $doc, q{<}, "$Bin/../../docs/perl.md" or croak "Cannot open docs/perl.md: $OS_ERROR";
     my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$doc> };
     close $doc or croak "Cannot close docs/perl.md: $OS_ERROR";
-    my ($shown) = $text =~ /Printed\ result:\n\n```text\n(curve_value:.*?)```/xms;
+    my ($shown) = $text =~ /Printed\ result:\n\n```output\n(curve_value:.*?)```/xms;
     is $shown, join( "\n", @lines ) . "\n", 'the page shows the printed lines of the example';
 }
 done_testing;
