@@ -1,4 +1,4 @@
-//! Calibration curves against the mpmath reference rows of tools/oracle/gen_calibration_curves.py.
+//! Calibration curves against the mpmath reference rows of `tools/oracle/gen_calibration_curves.py`.
 use ricemath_optim_small::calibration::{
     Curve, curve_covariance, curve_fit, curve_gradient, curve_half_response, curve_half_response_u,
     curve_inverse, curve_inverse_u, curve_start, curve_value, curve_value_u, curve_work_len,
@@ -138,7 +138,7 @@ fn given_parameters_when_half_response_then_matches_mpmath_and_the_curve() {
         let mid = if r.curve == Curve::MichaelisMenten {
             r.p[0] / 2.0
         } else {
-            (r.p[0] + r.p[3]) / 2.0
+            f64::midpoint(r.p[0], r.p[3])
         };
         check(y, mid, 1e-9, 0.0, "response at half", &r);
     }
@@ -283,6 +283,10 @@ fn given_an_invalid_argument_when_called_then_invalid_input_names_it() {
         name_of(curve_gradient(Curve::Logistic4, &l4, 1.0, &mut g)),
         "grad"
     );
+}
+
+#[test]
+fn given_an_invalid_signal_or_covariance_when_called_then_invalid_input_names_it() {
     // y outside the plateaus, on a plateau, not finite.
     let p = [0.0, 1.0, 0.0, 10.0];
     for y in [-1.0, 0.0, 10.0, 11.0] {
