@@ -2,3 +2,4 @@ Start: bfgs bindings largely exist (capi, python, csharp, java, perl). Running g
 Fixed csharp+python README docs (check_pages ok). Next: rerun gate, docs c-api/matlab stale 'Not in this language', then R/fortran/cobol/matlab/xll.
 c-api.md done, committed. Next: R/matlab/fortran/cobol/xll check.
 matlab: generator fixed (grad callback, work len); next build mex + test + docs/matlab.md
+- 2026-12-25T02:50:50Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: CHANGELOG.md, PROVENANCE.md, csharp/README.md, docs/c-api.md, docs/expansion/nnls-and-bounded-least-squares-rs.md, docs/pages/functions.md, docs/worker-notes/demand-a9fdea4ced38481e947982c7fa51af9b.md, matlab/generated/+ricemath/+optimsmall/bfgs.m, matlab/generated/+ricemath/+optimsmall/bfgs_fd.m, matlab/generated/+ricemath/+optimsmall/bfgs_fd_work_len.m, matlab/generated/+ricemath/+optimsmall/bfgs_work_len.m, matlab/generated/+ricemath/+optimsmall/lbfgs.m.
