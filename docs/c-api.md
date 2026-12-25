@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
 You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
 Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
@@ -130,6 +128,12 @@ The index below links to the sections. Each section has the declaration in `Call
 - [`nelder_mead_work_len`](#nelder_mead_work_len)
 - [`powell`](#powell)
 - [`powell_work_len`](#powell_work_len)
+- [`bfgs`](#bfgs)
+- [`bfgs_work_len`](#bfgs_work_len)
+- [`bfgs_fd`](#bfgs_fd)
+- [`bfgs_fd_work_len`](#bfgs_fd_work_len)
+- [`lbfgs`](#lbfgs)
+- [`lbfgs_work_len`](#lbfgs_work_len)
 - [`levenberg_marquardt`](#levenberg_marquardt)
 - [`levenberg_marquardt_fd`](#levenberg_marquardt_fd)
 - [`lm_work_len`](#lm_work_len)
@@ -459,6 +463,218 @@ int main(void) {
 ```
 
 - **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+### `bfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+- **Call:** `int32_t rm_optimsmall_bfgs(rm_optimsmall_fn_grad f, void * ctx, double * x, size_t x_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:** `f` is your rule: it writes the slopes into `g` and returns the value. `x` is the start point; the best point replaces it. `options.gtol` is the largest slope that you accept: the default 0 is not useful, so set it. `work_len` must be at least `bfgs_work_len(n)`.
+- **Result:** `rm_optimsmall_minimum`: the best value, `iterations`, `evaluations`, `jacobians` and the stop reason. The best point is in `x`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, `work` is too short, an option is not valid, or `history` is 0. Correct that argument.
+  - Kind 2 `non_finite_value`: the value or a slope at the start point is not finite.
+  - Kind 3 `iteration_limit`: the search used all its rounds or calls, or the line search failed. `x` holds the best point.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+  - A callback must not unwind or longjmp across the call: the library stops a panic at the border and gives an error status.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double bowl(const double *x, size_t n, double *g, void *ctx) {
+    (void)n;
+    (void)ctx;
+    g[0] = 2 * (x[0] - 1);
+    g[1] = 2 * (x[1] - 3);
+    return (x[0] - 1) * (x[0] - 1) + (x[1] - 3) * (x[1] - 3);
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double x[2] = {0, 0};
+    double work[18];
+    rm_optimsmall_options_default(&options, NULL);
+    options.gtol = 1e-10;
+    int32_t status = rm_optimsmall_bfgs(bowl, NULL, x, 2, &options, work, 18, &r, NULL);
+    printf("%d %.6f %.6f\n", (int)status, x[0], x[1]);
+    return 0;
+}
+```
+
+```text
+0 1.000000 3.000000
+```
+- **Method:** It steps along `-H g` with a line search that keeps the strong Wolfe conditions, and updates `H` after each step.
+- **Single precision:** `rm_optimsmall_bfgs_f32` takes `float`.
+
+### `bfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `size_t rm_optimsmall_bfgs_work_len(size_t n);`
+- **Inputs:** `n`, the number of inputs.
+- **Result:** `size_t`, in elements: see the table of the function.
+- **Errors:** None. The function has no status and no `detail`.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    printf("%zu\n", rm_optimsmall_bfgs_work_len(2));
+    return 0;
+}
+```
+
+```text
+18
+```
+- **Method:** It is n times n, plus 7 n.
+
+### `bfgs_fd`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+- **Call:** `int32_t rm_optimsmall_bfgs_fd(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:** as `bfgs`, but `f` takes only the point (as in `powell`). `work_len` must be at least `bfgs_fd_work_len(n)`. Set `gtol` to about 1e-6, not lower.
+- **Result:** `rm_optimsmall_minimum`: the best value, `iterations`, `evaluations`, `jacobians` and the stop reason. The best point is in `x`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, `work` is too short, an option is not valid, or `history` is 0. Correct that argument.
+  - Kind 2 `non_finite_value`: the value or a slope at the start point is not finite.
+  - Kind 3 `iteration_limit`: the search used all its rounds or calls, or the line search failed. `x` holds the best point.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+  - A callback must not unwind or longjmp across the call: the library stops a panic at the border and gives an error status.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double bowl(const double *x, size_t n, void *ctx) {
+    (void)n;
+    (void)ctx;
+    return (x[0] - 1) * (x[0] - 1) + (x[1] - 3) * (x[1] - 3);
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double x[2] = {0, 0};
+    double work[20];
+    rm_optimsmall_options_default(&options, NULL);
+    options.gtol = 1e-6;
+    int32_t status = rm_optimsmall_bfgs_fd(bowl, NULL, x, 2, &options, work, 20, &r, NULL);
+    printf("%d %.4f %.4f\n", (int)status, x[0], x[1]);
+    return 0;
+}
+```
+
+```text
+0 1.0000 3.0000
+```
+- **Method:** As `bfgs`, with differences for the slopes.
+- **Single precision:** `rm_optimsmall_bfgs_fd_f32` takes `float`.
+
+### `bfgs_fd_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+- **Call:** `size_t rm_optimsmall_bfgs_fd_work_len(size_t n);`
+- **Inputs:** `n`, the number of inputs.
+- **Result:** `size_t`, in elements: see the table of the function.
+- **Errors:** None. The function has no status and no `detail`.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    printf("%zu\n", rm_optimsmall_bfgs_fd_work_len(2));
+    return 0;
+}
+```
+
+```text
+20
+```
+- **Method:** It is n times n, plus 8 n.
+
+### `lbfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+- **Call:** `int32_t rm_optimsmall_lbfgs(rm_optimsmall_fn_grad f, void * ctx, double * x, size_t x_len, size_t history, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);`
+- **Inputs:** `f` is your rule: it writes the slopes into `g` and returns the value. `x` is the start point; the best point replaces it. `options.gtol` is the largest slope that you accept: the default 0 is not useful, so set it. `work_len` must be at least `lbfgs_work_len(n, history)`.
+- `history` is the number of past steps to keep, at least 1.
+- **Result:** `rm_optimsmall_minimum`: the best value, `iterations`, `evaluations`, `jacobians` and the stop reason. The best point is in `x`.
+- **Errors:**
+  - Kind 1 `invalid_input`: `x` is empty or not finite, `work` is too short, an option is not valid, or `history` is 0. Correct that argument.
+  - Kind 2 `non_finite_value`: the value or a slope at the start point is not finite.
+  - Kind 3 `iteration_limit`: the search used all its rounds or calls, or the line search failed. `x` holds the best point.
+  - Kind 5 `null_pointer`: a required pointer is NULL.
+  - A callback must not unwind or longjmp across the call: the library stops a panic at the border and gives an error status.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+static double bowl(const double *x, size_t n, double *g, void *ctx) {
+    (void)n;
+    (void)ctx;
+    g[0] = 2 * (x[0] - 1);
+    g[1] = 2 * (x[1] - 3);
+    return (x[0] - 1) * (x[0] - 1) + (x[1] - 3) * (x[1] - 3);
+}
+
+int main(void) {
+    rm_optimsmall_options options;
+    rm_optimsmall_minimum r;
+    double x[2] = {0, 0};
+    double work[42];
+    rm_optimsmall_options_default(&options, NULL);
+    options.gtol = 1e-10;
+    int32_t status = rm_optimsmall_lbfgs(bowl, NULL, x, 2, 5, &options, work, 42, &r, NULL);
+    printf("%d %.6f %.6f\n", (int)status, x[0], x[1]);
+    return 0;
+}
+```
+
+```text
+0 1.000000 3.000000
+```
+- **Method:** It builds the direction from the last `history` pairs by the two-loop recursion, with the same line search as `bfgs`.
+- **Single precision:** `rm_optimsmall_lbfgs_f32` takes `float`.
+
+### `lbfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `size_t rm_optimsmall_lbfgs_work_len(size_t n, size_t history);`
+- **Inputs:** `n`, the number of inputs, and `history`, the number of past steps.
+- **Result:** `size_t`, in elements: see the table of the function.
+- **Errors:** None. The function has no status and no `detail`.
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    printf("%zu\n", rm_optimsmall_lbfgs_work_len(2, 5));
+    return 0;
+}
+```
+
+```text
+42
+```
+- **Method:** It is 2 times history times n, plus 2 times history, plus 6 n.
 
 ### `levenberg_marquardt`
 
