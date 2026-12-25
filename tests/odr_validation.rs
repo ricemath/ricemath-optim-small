@@ -3,12 +3,12 @@
 //! each case has two independent minima in mpmath (the full sum over beta and all corrections, and
 //! the reduced sum with the corrections of each point found inside), `beta`/`s` and `beta_red`/`s_red`.
 
+use core::fmt::Write as _;
 use ricemath_optim_small::lm::levenberg_marquardt_weighted;
 use ricemath_optim_small::{
     OdrData, OdrOut, Options, lm_work_len, odr_fit, odr_fit_implicit, odr_work_len,
 };
 use std::collections::HashMap;
-use std::fmt::Write as _;
 
 const DATA: &str = include_str!("data/odr.tsv");
 
