@@ -144,8 +144,11 @@ def point_term(pr: Problem, i: int, beta: Vec, d: Vec) -> Num:
 def reduced_explicit(
     pr: Problem, beta0: Vec, free_beta: list[bool]
 ) -> tuple[Vec, Num]:
-    """Return beta and the minimum of the REDUCED sum: for each beta, each point is minimized
-    over its own corrections first (a nested search), then the result over beta only."""
+    """Return beta and the minimum of the REDUCED sum.
+
+    For each beta, each point is minimized over its own corrections first
+    (a nested search), then the result over beta only.
+    """
 
     def obj(beta: Vec) -> Num:
         tot = mp.mpf(0)
@@ -170,9 +173,10 @@ def both_ways(
     b2, s2 = reduced_explicit(pr, beta0, free_beta)
     tol = mp.mpf(10) ** -18
     if abs(s - s2) > tol * abs(s) or any(
-        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2)
+        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2, strict=True)
     ):
-        raise SystemExit(f"the two ways differ: {b} {s} / {b2} {s2}")
+        msg = f"the two ways differ: {b} {s} / {b2} {s2}"
+        raise SystemExit(msg)
     return b, s, d, b2, s2
 
 
@@ -309,9 +313,10 @@ def sine(x: Vec, b: Vec) -> Vec:
 
 
 def shaped_rows(
-    name: str, f: Model, truth: Vec, start: Vec, step: str, n: int
+    name: str, f: Model, truth_start: tuple[Vec, Vec], step: str, n: int
 ) -> Rows:
     """Return the rows of a one-x, one-y problem: data near f(truth), with fixed wobble."""
+    truth, start = truth_start
     x = [mp.mpf(i) * num(step) + num("0.1") for i in range(n)]
     y = [
         f([x[i]], truth)[0] + num("0.03") * (-1) ** i * (1 + mp.mpf(i % 3) / 2)
@@ -344,12 +349,14 @@ def shape_rows() -> Rows:
     return shaped_rows(
         "rational",
         rational,
-        [mp.mpf(1), mp.mpf(2), num("0.5")],
-        [num("0.9"), num("1.8"), num("0.4")],
+        (
+            [mp.mpf(1), mp.mpf(2), num("0.5")],
+            [num("0.9"), num("1.8"), num("0.4")],
+        ),
         "0.3",
         9,
     ) + shaped_rows(
-        "sine", sine, [mp.mpf(2), num("1.5")], [num("1.8"), num("1.45")], "0.35", 8
+        "sine", sine, ([mp.mpf(2), num("1.5")], [num("1.8"), num("1.45")]), "0.35", 8
     )
 
 
@@ -445,9 +452,10 @@ def implicit(
     s2 = reduced(b2)
     tol = mp.mpf(10) ** -18
     if abs(s - s2) > tol * abs(s) or any(
-        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2)
+        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2, strict=True)
     ):
-        raise SystemExit(f"the two ways differ (implicit): {b} {s} / {b2} {s2}")
+        msg = f"the two ways differ (implicit): {b} {s} / {b2} {s2}"
+        raise SystemExit(msg)
     return b, s, b2, s2
 
 
