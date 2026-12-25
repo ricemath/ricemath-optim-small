@@ -8,3 +8,4 @@
 - tests/odr.rs 18 pass; next spec, docs, README, functions.md, CHANGELOG, PLAN, language lines
 - spec, docs, README, functions.md, CHANGELOG, PROVENANCE, language lines done; next: run clippy tests, readme/doc tests, commit
 - generator made ruff clean; fixing doctests, then run focused tests
+- final: focused tests green (odr, check_lints, fn_docs, readme, doc tests, check_pages/specs/fixtures/capi); whole gate not run
