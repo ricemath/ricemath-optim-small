@@ -107,7 +107,7 @@ test_that("the other nnls functions work and bad input is an error", {
   expect_equal(cov[1, 1], 1, tolerance = 1e-12)
   expect_equal(sum(nnls_with_sum_constraint(a, c(0.9, 0.5, 1.2), 1)$x), 1, tolerance = 1e-5)
   expect_true(all(nnls_weighted(a, c(1, 1, 2), c(1, 1, 1))$x >= 0))
-  expect_true(all(bounded_least_squares(a, c(1, 1, 2), c(0, 0), c(0.5, 5))$x <= 0.5 + 1e-12))
+  expect_true(bounded_least_squares(a, c(1, 1, 2), c(0, 0), c(0.5, 5))$x[1] <= 0.5 + 1e-12)
   expect_equal(nnls_work_len(3, 2), 20)
   expect_error(nnls(rbind(c(1, NaN), c(0, 1)), c(1, 1)), "status")
 })
