@@ -7,3 +7,4 @@ t+27min: writing methods md, then run write/check, tests, AGENTS
 t+31min: data+methods done; running --write, check_pages, fn docs; then AGENTS, gate step, tests
 t+37min: tests pass (11), running lint/fmt checks
 t+40min: fixing ruff baseline + check_lints failure
+t+end: all focused checks green; final commit
