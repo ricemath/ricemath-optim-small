@@ -64,6 +64,13 @@ func (p *nnlsProb[T]) bmax() T {
 	return best
 }
 
+func nnlsU32(v int) uint32 {
+	if v < 0 || v > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(v)
+}
+
 func nnlsInvalid(name, reason string) error { return &InvalidInputError{Name: name, Reason: reason} }
 
 func nnlsCheckCommon[T Float](a []T, m, n int, b, x, work []T, workLen int) error {
@@ -130,15 +137,10 @@ func nnlsDual[T Float](p *nnlsProb[T], work []T, l nnlsLay) {
 	}
 }
 
-// nnlsSolveFree solves the least squares problem of the free columns by Householder QR; it reports false for dependent columns.
-func nnlsSolveFree[T Float](p *nnlsProb[T], work []T, l nnlsLay, fixed []T) bool {
+// nnlsAssemble copies the free columns into qa and the reduced right side into qb; it returns the number of free columns.
+func nnlsAssemble[T Float](p *nnlsProb[T], work []T, l nnlsLay, fixed []T) int {
 	m, n := p.m, p.n
-	cols := 0
-	for j := 0; j < n; j++ {
-		if work[l.flag+j] > 0.5 {
-			cols++
-		}
-	}
+	cols := nnlsFreeCount(work, l, n)
 	for i := 0; i < m; i++ {
 		t := p.rhs(i)
 		for j := 0; j < n; j++ {
@@ -156,50 +158,61 @@ func nnlsSolveFree[T Float](p *nnlsProb[T], work []T, l nnlsLay, fixed []T) bool
 	for j := 0; j < n; j++ {
 		work[l.s+j] = 0
 	}
-	if cols == 0 {
-		return true
+	return cols
+}
+
+// nnlsReflect applies the Householder reflection of column k to the other columns and to qb; it reports false for a dependent column.
+func nnlsReflect[T Float](m, n, cols, k int, work []T, l nnlsLay) bool {
+	var full, tail T
+	for i := 0; i < m; i++ {
+		v := work[l.qa+i*cols+k]
+		full += v * v
+		if i >= k {
+			tail += v * v
+		}
 	}
-	eps := epsilon[T]()
-	for k := 0; k < cols; k++ {
-		var full, tail T
-		for i := 0; i < m; i++ {
-			v := work[l.qa+i*cols+k]
-			full += v * v
-			if i >= k {
-				tail += v * v
-			}
-		}
-		norm := sqrt(tail)
-		if norm <= eps*fromLen[T](m+n)*sqrt(full) || norm == 0 {
-			return false
-		}
-		x0 := work[l.qa+k*cols+k]
-		alpha := norm
-		if x0 > 0 {
-			alpha = -norm
-		}
-		vk := x0 - alpha
-		work[l.qa+k*cols+k] = vk
-		utu := tail - x0*x0 + vk*vk
-		for jj := k + 1; jj < cols; jj++ {
-			var d T
-			for i := k; i < m; i++ {
-				d += work[l.qa+i*cols+k] * work[l.qa+i*cols+jj]
-			}
-			f := 2 * d / utu
-			for i := k; i < m; i++ {
-				work[l.qa+i*cols+jj] -= f * work[l.qa+i*cols+k]
-			}
-		}
+	norm := sqrt(tail)
+	if norm <= epsilon[T]()*fromLen[T](m+n)*sqrt(full) || norm == 0 {
+		return false
+	}
+	x0 := work[l.qa+k*cols+k]
+	alpha := norm
+	if x0 > 0 {
+		alpha = -norm
+	}
+	vk := x0 - alpha
+	work[l.qa+k*cols+k] = vk
+	utu := tail - x0*x0 + vk*vk
+	for jj := k + 1; jj < cols; jj++ {
 		var d T
 		for i := k; i < m; i++ {
-			d += work[l.qa+i*cols+k] * work[l.qb+i]
+			d += work[l.qa+i*cols+k] * work[l.qa+i*cols+jj]
 		}
 		f := 2 * d / utu
 		for i := k; i < m; i++ {
-			work[l.qb+i] -= f * work[l.qa+i*cols+k]
+			work[l.qa+i*cols+jj] -= f * work[l.qa+i*cols+k]
 		}
-		work[l.qa+k*cols+k] = alpha
+	}
+	var d T
+	for i := k; i < m; i++ {
+		d += work[l.qa+i*cols+k] * work[l.qb+i]
+	}
+	f := 2 * d / utu
+	for i := k; i < m; i++ {
+		work[l.qb+i] -= f * work[l.qa+i*cols+k]
+	}
+	work[l.qa+k*cols+k] = alpha
+	return true
+}
+
+// nnlsSolveFree solves the least squares problem of the free columns by Householder QR; it reports false for dependent columns.
+func nnlsSolveFree[T Float](p *nnlsProb[T], work []T, l nnlsLay, fixed []T) bool {
+	m, n := p.m, p.n
+	cols := nnlsAssemble(p, work, l, fixed)
+	for k := 0; k < cols; k++ {
+		if !nnlsReflect(m, n, cols, k, work, l) {
+			return false
+		}
 	}
 	for k := cols - 1; k >= 0; k-- {
 		s := work[l.qb+k]
@@ -235,16 +248,54 @@ func nnlsFreeCount[T Float](work []T, l nnlsLay, n int) int {
 	return free
 }
 
+// nnlsInnerFree repeats the free-set solve until all free unknowns are positive.
+func nnlsInnerFree[T Float](p *nnlsProb[T], x, work []T, l nnlsLay) error {
+	n := p.n
+	var zeros [NnlsMaxN]T
+	for {
+		if !nnlsSolveFree(p, work, l, zeros[:]) {
+			return nnlsRankError()
+		}
+		ok := true
+		alpha := T(math.Inf(1))
+		arg := n
+		for j := 0; j < n; j++ {
+			if work[l.flag+j] > 0.5 && work[l.s+j] <= 0 {
+				ok = false
+				xj := x[j]
+				a := xj / (xj - work[l.s+j])
+				if a < alpha {
+					alpha = a
+					arg = j
+				}
+			}
+		}
+		if ok {
+			copy(x[:n], work[l.s:l.s+n])
+			return nil
+		}
+		for j := 0; j < n; j++ {
+			x[j] += alpha * (work[l.s+j] - x[j])
+		}
+		x[arg] = 0
+		for j := 0; j < n; j++ {
+			if work[l.flag+j] > 0.5 && x[j] <= 0 {
+				x[j] = 0
+				work[l.flag+j] = 0
+			}
+		}
+	}
+}
+
 func nnlsCore[T Float](p *nnlsProb[T], x, work []T) (NnlsOutcome[T], error) {
 	m, n := p.m, p.n
 	l := nnlsLayout(m, n)
-	var zeros [NnlsMaxN]T
 	for j := 0; j < n; j++ {
 		x[j] = 0
 		work[l.flag+j] = 0
 	}
 	tol := 10 * epsilon[T]() * p.norm1() * p.bmax()
-	limit := uint32(3 * n)
+	limit := nnlsU32(3 * n)
 	var passes uint32
 	for {
 		rn := nnlsResidual(p, x, work, l)
@@ -265,38 +316,8 @@ func nnlsCore[T Float](p *nnlsProb[T], x, work []T) (NnlsOutcome[T], error) {
 		}
 		passes++
 		work[l.flag+best] = 1
-		for {
-			if !nnlsSolveFree(p, work, l, zeros[:]) {
-				return NnlsOutcome[T]{}, nnlsRankError()
-			}
-			ok := true
-			alpha := T(math.Inf(1))
-			arg := n
-			for j := 0; j < n; j++ {
-				if work[l.flag+j] > 0.5 && work[l.s+j] <= 0 {
-					ok = false
-					xj := x[j]
-					a := xj / (xj - work[l.s+j])
-					if a < alpha {
-						alpha = a
-						arg = j
-					}
-				}
-			}
-			if ok {
-				copy(x[:n], work[l.s:l.s+n])
-				break
-			}
-			for j := 0; j < n; j++ {
-				x[j] += alpha * (work[l.s+j] - x[j])
-			}
-			x[arg] = 0
-			for j := 0; j < n; j++ {
-				if work[l.flag+j] > 0.5 && x[j] <= 0 {
-					x[j] = 0
-					work[l.flag+j] = 0
-				}
-			}
+		if err := nnlsInnerFree(p, x, work, l); err != nil {
+			return NnlsOutcome[T]{}, err
 		}
 	}
 }
@@ -357,12 +378,13 @@ func nnlsBlockStep[T Float](lower, upper, x, work []T, l nnlsLay, n int) (T, int
 		lo, hi := lower[j], upper[j]
 		var ratio T
 		up := false
-		if sj < lo {
+		switch {
+		case sj < lo:
 			ratio = (xj - lo) / (xj - sj)
-		} else if sj > hi {
+		case sj > hi:
 			ratio = (hi - xj) / (sj - xj)
 			up = true
-		} else {
+		default:
 			continue
 		}
 		if ratio < alpha {
@@ -389,6 +411,44 @@ func nnlsReleaseCandidate[T Float](lower, upper, x, work []T, l nnlsLay, n int, 
 	return best
 }
 
+// nnlsBoundedInner repeats the free-set solve and the block step until the step is not blocked.
+func nnlsBoundedInner[T Float](p *nnlsProb[T], lower, upper, x, work []T, l nnlsLay) error {
+	n := p.n
+	var held [NnlsMaxN]T
+	for {
+		for j := 0; j < n; j++ {
+			if work[l.flag+j] > 0.5 {
+				held[j] = 0
+			} else {
+				held[j] = x[j]
+			}
+		}
+		if !nnlsSolveFree(p, work, l, held[:]) {
+			return nnlsRankError()
+		}
+		alpha, arg, atUpper := nnlsBlockStep(lower, upper, x, work, l, n)
+		if arg == n {
+			for j := 0; j < n; j++ {
+				if work[l.flag+j] > 0.5 {
+					x[j] = work[l.s+j]
+				}
+			}
+			return nil
+		}
+		for j := 0; j < n; j++ {
+			if work[l.flag+j] > 0.5 {
+				x[j] += alpha * (work[l.s+j] - x[j])
+			}
+		}
+		if atUpper {
+			x[arg] = upper[arg]
+		} else {
+			x[arg] = lower[arg]
+		}
+		work[l.flag+arg] = 0
+	}
+}
+
 func nnlsBounded[T Float](p *nnlsProb[T], lower, upper, x, work []T) (NnlsOutcome[T], error) {
 	m, n := p.m, p.n
 	l := nnlsLayout(m, n)
@@ -405,9 +465,8 @@ func nnlsBounded[T Float](p *nnlsProb[T], lower, upper, x, work []T) (NnlsOutcom
 	}
 	n1 := p.norm1()
 	tol := 10 * epsilon[T]() * n1 * (p.bmax() + n1*xmax)
-	limit := uint32(3*n + 10)
+	limit := nnlsU32(3*n + 10)
 	var passes uint32
-	var held [NnlsMaxN]T
 	for {
 		rn := nnlsResidual(p, x, work, l)
 		nnlsDual(p, work, l)
@@ -420,43 +479,13 @@ func nnlsBounded[T Float](p *nnlsProb[T], lower, upper, x, work []T) (NnlsOutcom
 		}
 		passes++
 		work[l.flag+best] = 1
-		for {
-			for j := 0; j < n; j++ {
-				if work[l.flag+j] > 0.5 {
-					held[j] = 0
-				} else {
-					held[j] = x[j]
-				}
-			}
-			if !nnlsSolveFree(p, work, l, held[:]) {
-				return NnlsOutcome[T]{}, nnlsRankError()
-			}
-			alpha, arg, atUpper := nnlsBlockStep(lower, upper, x, work, l, n)
-			if arg == n {
-				for j := 0; j < n; j++ {
-					if work[l.flag+j] > 0.5 {
-						x[j] = work[l.s+j]
-					}
-				}
-				break
-			}
-			for j := 0; j < n; j++ {
-				if work[l.flag+j] > 0.5 {
-					x[j] += alpha * (work[l.s+j] - x[j])
-				}
-			}
-			if atUpper {
-				x[arg] = upper[arg]
-			} else {
-				x[arg] = lower[arg]
-			}
-			work[l.flag+arg] = 0
+		if err := nnlsBoundedInner(p, lower, upper, x, work, l); err != nil {
+			return NnlsOutcome[T]{}, err
 		}
 	}
 }
 
-// NnlsCovariance returns in cov (n by n, row-major) the covariance of the free unknowns (x_j > 0) for the fixed free set: s2 (A_P' A_P)^-1 with s2 = residualNorm^2 / (m - p). Rows and columns of unknowns at zero are zero. work holds at least 2*n*n values. It is not valid near a bound. Errors: InvalidInputError (m must be larger than the number of free unknowns) or NotPositiveDefiniteError.
-func NnlsCovariance[T Float](a []T, m, n int, x []T, residualNorm T, cov, work []T) error {
+func nnlsCheckCov[T Float](a []T, m, n int, x []T, residualNorm T, cov, work []T) error {
 	if m < 1 {
 		return nnlsInvalid("m", "m must be at least 1")
 	}
@@ -487,6 +516,14 @@ func NnlsCovariance[T Float](a []T, m, n int, x []T, residualNorm T, cov, work [
 	}
 	if !isFinite(residualNorm) || residualNorm < 0 {
 		return nnlsInvalid("residual_norm", "must be finite and not negative")
+	}
+	return nil
+}
+
+// NnlsCovariance returns in cov (n by n, row-major) the covariance of the free unknowns (x_j > 0) for the fixed free set: s2 (A_P' A_P)^-1 with s2 = residualNorm^2 / (m - p). Rows and columns of unknowns at zero are zero. work holds at least 2*n*n values. It is not valid near a bound. Errors: InvalidInputError (m must be larger than the number of free unknowns) or NotPositiveDefiniteError.
+func NnlsCovariance[T Float](a []T, m, n int, x []T, residualNorm T, cov, work []T) error {
+	if err := nnlsCheckCov(a, m, n, x, residualNorm, cov, work); err != nil {
+		return err
 	}
 	var idx [NnlsMaxN]int
 	p := 0
@@ -543,7 +580,7 @@ func NnlsWithSumConstraint[T Float](a []T, m, n int, b []T, total T, x, work []T
 	}
 	plain := nnlsProb[T]{a: a, b: b, m: m, n: n}
 	n1 := plain.norm1()
-	if !(n1 > 0) {
+	if n1 <= 0 {
 		n1 = 1
 	}
 	w := T(1e6) * n1

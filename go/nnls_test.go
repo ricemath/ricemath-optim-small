@@ -11,8 +11,9 @@ import (
 
 func nnlsNums(t *testing.T, s string) []float64 {
 	t.Helper()
-	var out []float64
-	for _, v := range strings.Split(s, ",") {
+	parts := strings.Split(s, ",")
+	out := make([]float64, 0, len(parts))
+	for _, v := range parts {
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil {
 			t.Fatal(err)
