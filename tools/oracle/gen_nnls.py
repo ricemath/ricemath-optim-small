@@ -10,8 +10,10 @@ Output: tests/data/nnls.tsv. Run: python3 -I tools/oracle/gen_nnls.py
 import itertools
 import math
 import pathlib
-import numpy as np
+from collections.abc import Callable
 from fractions import Fraction
+
+import numpy as np
 
 Mat = list[list[Fraction]]
 Vec = list[Fraction]
@@ -145,6 +147,22 @@ def line(head: tuple[str, str], a: Mat, b: Vec, extra: str, res: Result) -> str:
     )
 
 
+def rankdef_rows(randint: Callable[[int, int], int]) -> list[str]:
+    """Return 5 rows with a duplicated column (rank 1)."""
+    a = [[Fraction(v) for v in r] for r in ([1, 2, 1], [2, 4, 2], [3, 6, 3])]
+    out = []
+    for k in range(5):
+        b = [Fraction(randint(-5, 5)) for _ in range(3)]
+        cells = [
+            ",".join(str(int(v)) for r in a for v in r),
+            ",".join(str(int(v)) for v in b),
+        ]
+        out.append(
+            "\t".join(["rankdef", f"dup{k}", "3", "3", *cells, "-", "-", "-", "-"])
+        )
+    return out
+
+
 def main() -> None:
     """Write tests/data/nnls.tsv."""
     rng = np.random.default_rng(20261225)
@@ -175,34 +193,7 @@ def main() -> None:
         res = exact_nnls(a, b)
         rows.append(line(("nnls", f"case{count}"), a, b, "-", res))
         count += 1
-    for k in range(5):
-        a = [
-            [Fraction(1), Fraction(0), Fraction(1)],
-            [Fraction(2), Fraction(0), Fraction(2)],
-            [Fraction(1), Fraction(1), Fraction(1)],
-        ]
-        b = [Fraction(randint(-5, 5)) for _ in range(3)]
-        a = [
-            [Fraction(1), Fraction(2), Fraction(1)],
-            [Fraction(2), Fraction(4), Fraction(2)],
-            [Fraction(3), Fraction(6), Fraction(3)],
-        ]
-        rows.append(
-            "\t".join(
-                [
-                    "rankdef",
-                    f"dup{k}",
-                    "3",
-                    "3",
-                    ",".join(str(int(v)) for r in a for v in r),
-                    ",".join(str(int(v)) for v in b),
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                ]
-            )
-        )
+    rows.extend(rankdef_rows(randint))
     for n in range(1, 6):
         for k in range(3**n):
             m = n + 3
