@@ -34,7 +34,10 @@ def test_pyo3_manifest() -> None:
     pyo3 = pkg["dependencies"]["pyo3"]
     assert pyo3["version"].startswith("=")
     assert pyo3["version"].count(".") == 2
-    assert sorted(pyo3["features"]) == ["abi3-py311", "extension-module"]
+    assert pyo3["features"] == ["extension-module"]
+    assert pkg["features"]["default"] == ["abi3"]
+    assert pkg["features"]["abi3"] == ["pyo3/abi3-py311"]
+    assert pkg["features"]["free-threaded"] == []
     assert pkg["dependencies"]["ricemath-optim-small"] == {"path": "../.."}
     assert pkg["lints"] == {"workspace": True}
     assert pkg["workspace"]["lints"] == ROOT_TOML["workspace"]["lints"]

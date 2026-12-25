@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes as c
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -31,6 +32,12 @@ def _wheel_path() -> Path:
 
 def _default_path() -> Path:
     return ROOT / "target" / "release" / _library_name()
+
+
+def _module_path() -> Path | None:
+    """Return the file of the pyo3 module, found without importing it."""
+    spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    return Path(spec.origin) if spec is not None and spec.origin else None
 
 
 def _record(name: str, fields: list[tuple[str, type]]) -> type[c.Structure]:
@@ -131,15 +138,18 @@ def argtype(kind: str, *, single: bool) -> object:
 
 
 def load() -> c.CDLL:
-    """Return the C library from `RICEMATH_OPTIM_SMALL_LIB`, the wheel, else the release build."""
+    """Return the C library: env path, wheel, release build, else the pyo3 module file."""
     given = os.environ.get(ENV)
+    module = _module_path()
     if given:
         path = Path(given)
     else:
-        path = next((p for p in (_wheel_path(), _default_path()) if p.is_file()), _default_path())
+        places = (_wheel_path(), _default_path(), module)
+        path = next((p for p in places if p is not None and p.is_file()), _default_path())
     if not path.is_file():
         message = (
-            f"library not found: {ENV}={given!r}; wheel {_wheel_path()}; default {_default_path()}"
+            f"library not found: {ENV}={given!r}; wheel {_wheel_path()}; "
+            f"default {_default_path()}; pyo3 module {module}"
         )
         raise LibraryNotFoundError(message)
     lib = c.CDLL(str(path))

@@ -53,9 +53,9 @@ def test_maturin_config() -> None:
     maturin = data["tool"]["maturin"]
     assert maturin["bindings"] == "pyo3"
     assert maturin["module-name"] == "pyrmathoptimsmall._native_pyo3"
-    assert "pyo3/abi3-py311" in maturin["features"]
+    assert "pyo3/extension-module" in maturin["features"]  # abi3 is the default feature
     cargo = tomllib.loads((ROOT / "python" / "pyo3" / "Cargo.toml").read_text())
-    assert "abi3-py311" in cargo["dependencies"]["pyo3"]["features"]
+    assert cargo["features"]["abi3"] == ["pyo3/abi3-py311"]
 
 
 def test_workflow_builds_without_publish() -> None:

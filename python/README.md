@@ -20,6 +20,14 @@ pip install pyrmathoptimsmall
 - Linux x86_64 and aarch64, macOS x86_64 and arm64 (macOS 11.0 or newer), and Windows AMD64.
 - The package needs no other package.
 
+Which packages exist for which platform:
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (the platforms above) | wheel | on PyPI |
+| Any other platform with Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t on Linux, macOS and Windows | wheel for free-threaded Python | built on a release tag, not on PyPI yet |
+
 Import it in your program:
 
 ```python

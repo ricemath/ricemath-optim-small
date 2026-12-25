@@ -116,7 +116,7 @@ test('Given gate steps, when inspected, then only repository file guards and Exc
   assert.ok(excel, 'Excel gate steps must exist');
   assert.ok(xll, 'XLL gate steps must exist');
   const skips = existing.split('\n').filter((line) => line.includes('SKIPPED'));
-  assert.equal(skips.length, 4);
+  assert.equal(skips.length, 5);
   for (const line of skips) assert.match(line, /no C files|no JavaScript files|WebAssembly module file|maturin is not installed/);
   const excelSkips = excel.split('\n').filter((line) => line.includes('SKIPPED'));
   assert.equal(excelSkips.length, 8);
