@@ -6,11 +6,14 @@ use std::process::Command;
 
 const SRC: &str = "/// Alpha.\npub fn alpha() {}\n\n/// Beta.\npub fn beta() {}\n";
 const WORKS: &str = "[paper1990]\nkind = \"paper\"\nauthors = [\"Doe, J.\"]\ntitle = \"A title\"\nyear = 1990\nchecked = \"no\"\n";
-const METHOD: &str = "# Method\n\n## alpha\n\nAlpha is defined as nothing.\n\n## beta\n\nBeta text.\n";
+const METHOD: &str =
+    "# Method\n\n## alpha\n\nAlpha is defined as nothing.\n\n## beta\n\nBeta text.\n";
 const ALPHA: &str = "[\"alpha\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n";
 
 fn beta(read: &str, extra: &str) -> String {
-    format!("[\"beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#beta\"\nrefs = [{{ work = \"paper1990\", locator = \"{extra}\", read = \"{read}\", role = \"formula\" }}]\n")
+    format!(
+        "[\"beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#beta\"\nrefs = [{{ work = \"paper1990\", locator = \"{extra}\", read = \"{read}\", role = \"formula\" }}]\n"
+    )
 }
 
 /// Make a sample root under the temp folder and return it.
@@ -40,13 +43,19 @@ fn tool(root: &Path, mode: &str) -> (bool, String) {
         .arg(root)
         .output()
         .expect("start python3");
-    (out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
 }
 
 fn fails_with(root: &Path, needle: &str) {
     let (ok, text) = tool(root, "--check");
     assert!(!ok, "check must fail: {text}");
-    assert!(text.contains(needle), "output must contain {needle:?}: {text}");
+    assert!(
+        text.contains(needle),
+        "output must contain {needle:?}: {text}"
+    );
 }
 
 #[test]
@@ -87,14 +96,20 @@ fn given_complete_function_in_gap_list_when_checked_then_fail() {
 
 #[test]
 fn given_name_not_in_src_when_checked_then_fail() {
-    let funcs = format!("{ALPHA}\n{}\n[\"gamma\"]\nkind = \"same-as\"\nof = \"alpha\"\n", beta("direct", "page 3"));
+    let funcs = format!(
+        "{ALPHA}\n{}\n[\"gamma\"]\nkind = \"same-as\"\nof = \"alpha\"\n",
+        beta("direct", "page 3")
+    );
     let root = sample("nosrc", &funcs, "", "");
     fails_with(&root, "gamma: does not exist in src/");
 }
 
 #[test]
 fn given_ref_with_unknown_work_when_checked_then_fail() {
-    let funcs = format!("{ALPHA}\n{}", beta("direct", "page 3").replace("paper1990", "nobody2000"));
+    let funcs = format!(
+        "{ALPHA}\n{}",
+        beta("direct", "page 3").replace("paper1990", "nobody2000")
+    );
     let root = sample("nowork", &funcs, "", "");
     fails_with(&root, "names no work: nobody2000");
 }
@@ -102,7 +117,9 @@ fn given_ref_with_unknown_work_when_checked_then_fail() {
 #[test]
 fn given_via_without_work_or_heading_when_checked_then_fail() {
     let mut f = beta("via", "page 3");
-    f = f.replace("role", "via = \"nobody2000\", role").replace("#beta", "#nothing");
+    f = f
+        .replace("role", "via = \"nobody2000\", role")
+        .replace("#beta", "#nothing");
     let root = sample("via", &format!("{ALPHA}\n{f}"), "", "");
     fails_with(&root, "`via` must be a key");
     fails_with(&root, "method heading missing");

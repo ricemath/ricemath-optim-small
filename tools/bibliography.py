@@ -5,6 +5,7 @@ Run: python3 -I tools/bibliography.py --check   (fails with the name and what to
 Option: --root DIR uses another repository root (the tests use it on small samples).
 Standard library only.
 """
+import itertools
 import re
 import sys
 import tomllib
@@ -34,7 +35,7 @@ def discover(root: Path) -> dict:
         if path.name == "lib.rs":
             continue
         lines = path.read_text().splitlines()
-        pub_types = set(re.findall(r"^pub (?:struct|enum) (\w+)", "\n".join(lines), re.M))
+        pub_types = set(re.findall(r"^pub (?:struct|enum) (\w+)", "\n".join(lines), re.MULTILINE))
         owner = None
         for i, line in enumerate(lines):
             if line.startswith("#[cfg(test)]"):
@@ -65,7 +66,7 @@ def load(root: Path):
     for x in read_lines(root / GAPS):
         name, _, reason = x.partition("\t")
         gaps[name] = reason
-    return works, funcs, gaps, set(x.strip() for x in read_lines(root / FIRST))
+    return works, funcs, gaps, {x.strip() for x in read_lines(root / FIRST)}
 
 
 def headings(root: Path, target: str):
@@ -73,7 +74,7 @@ def headings(root: Path, target: str):
     p = root / path
     if not p.is_file():
         return False
-    return anchor in {slug(h) for h in re.findall(r"^#+\s+(.*)$", p.read_text(), re.M)}
+    return anchor in {slug(h) for h in re.findall(r"^#+\s+(.*)$", p.read_text(), re.MULTILINE)}
 
 
 def complete(name, funcs, root, seen=()):
@@ -130,7 +131,7 @@ def check_data(root, works, funcs, gaps, first, found):
             errs.append(f"{name} ({f}): no entry; add [\"{name}\"] to {BIB}/functions.toml "
                         f"or a line 'name<TAB>reason' to {GAPS}")
     for name, e in funcs.items():
-        base = name[:-3] if name.endswith("::*") else name
+        base = name.removesuffix("::*")
         if not (any(k == name or k.startswith(base + "::") for k in found)):
             errs.append(f"{name}: does not exist in src/; remove it from functions.toml")
         kind = e.get("kind")
@@ -285,7 +286,7 @@ def generate(root, works, funcs, gaps, found):
         lines = fp.read_text().split("\n")
         starts = [i for i, x in enumerate(lines) if re.match(r"#{2,3} ", x)] + [len(lines)]
         res = lines[:starts[0]]
-        for a, b in zip(starts, starts[1:]):
+        for a, b in itertools.pairwise(starts):
             sec = [x for x in lines[a:b] if not x.startswith("**Sources:**")]
             name = lines[a].lstrip("# ").strip("` ")
             if lines[a].startswith("###") and name in funcs:
@@ -293,8 +294,9 @@ def generate(root, works, funcs, gaps, found):
                     sec.pop()
                 e = funcs[name]
                 refs = "; ".join(cite(works[r["work"]]) for r in e.get("refs", []) if r.get("work") in works)
-                sec += ["", f"**Sources:** {refs or e.get('kind')}. Method: `{e.get('method', '')}`. "
-                            f"Status: {status(name, funcs, gaps, root)}.", ""]
+                text = (f"**Sources:** {refs or e.get('kind')}. Method: `{e.get('method', '')}`. "
+                        f"Status: {status(name, funcs, gaps, root)}.")
+                sec += ["", text, ""]
             res += sec
         out[FUNCS] = "\n".join(res)
     rp = root / "README.md"
