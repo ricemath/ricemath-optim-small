@@ -100,9 +100,9 @@ Each name links to its section. Every function has a `_f32` form for single prec
 | [`powell`](#powell) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
 | [`powell_bounded`](#powell_bounded) | Finds the inputs that give the lowest value, when each input must stay between a lower and an upper bound. |
 | [`powell_work_len`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
-| [`bfgs`](#bfgs) | Finds the inputs that give the lowest value of a smooth rule, when your rule also gives its slopes. |
-| [`bfgs_fd`](#bfgs_fd) | Finds the inputs that give the lowest value of a smooth rule, when your rule gives the value only. |
-| [`lbfgs`](#lbfgs) | The same as `bfgs`, for many inputs: it keeps only a short history. |
+| [`bfgs`](#bfgs) | Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes. |
+| [`bfgs_fd`](#bfgs_fd) | Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences. |
+| [`lbfgs`](#lbfgs) | Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory. |
 | [`bfgs_work_len`](#bfgs_work_len) | Tells you how many spare numbers `bfgs` needs. |
 | [`bfgs_fd_work_len`](#bfgs_fd_work_len) | Tells you how many spare numbers `bfgs_fd` needs. |
 | [`lbfgs_work_len`](#lbfgs_work_len) | Tells you how many spare numbers `lbfgs` needs. |
@@ -473,7 +473,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 
 ### `bfgs`
 
-- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when your rule also gives its slopes. Use it for up to a few hundred inputs.
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
 
 - **Call:** `bfgs(f, x, options, work)`. The single precision call is `bfgs_f32`, with the same arguments.
 
@@ -514,7 +514,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 
 ### `bfgs_fd`
 
-- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when your rule gives the value only.
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
 
 - **Call:** `bfgs_fd(f, x, options, work)`. The single precision call is `bfgs_fd_f32`, with the same arguments.
 
@@ -555,7 +555,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 
 ### `lbfgs`
 
-- **In plain words:** The same as `bfgs`, for many inputs: it keeps only a short history of steps.
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
 
 - **Call:** `lbfgs(f, x, history, options, work)`. The single precision call is `lbfgs_f32`, with the same arguments.
 
