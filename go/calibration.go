@@ -36,7 +36,7 @@ func curveInvalid(name, reason string) error {
 	return &InvalidInputError{Name: name, Reason: reason}
 }
 
-func softplus[T Float](u T) (T, T) {
+func softplus[T Float](u T) (lnDen, sigma T) {
 	if u > 0 {
 		q := exp(-u)
 		return u + log1p(q), 1 / (1 + q)
@@ -440,7 +440,7 @@ func CurveInverseU[T Float](c Curve, p, cov []T, y, sigmaY T) (x, sd T, err erro
 	if x, err = CurveInverse(c, p, y); err != nil {
 		return 0, 0, err
 	}
-	if err = checkCurveCov(c, cov); err != nil {
+	if err := checkCurveCov(c, cov); err != nil {
 		return 0, 0, err
 	}
 	if !isFinite(sigmaY) || sigmaY < 0 {
@@ -478,7 +478,7 @@ func CurveHalfResponseU[T Float](c Curve, p, cov []T) (x, sd T, err error) {
 	if x, err = CurveHalfResponse(c, p); err != nil {
 		return 0, 0, err
 	}
-	if err = checkCurveCov(c, cov); err != nil {
+	if err := checkCurveCov(c, cov); err != nil {
 		return 0, 0, err
 	}
 	var h [curveMaxP]T
