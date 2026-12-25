@@ -82,3 +82,47 @@ test_that("input the library rejects gives an R error and the process goes on", 
   expect_error(cholesky_factor("a", 2), "status -1")
   expect_equal(optim_version(), optim_version())
 })
+
+# Given the reference minimizers of tests/data/bfgs.tsv, when bfgs, lbfgs and bfgs_fd run, then
+# each answer is within the tolerance of the Rust test.
+bfgs_quad <- function(x) {
+  n <- length(x)
+  g <- numeric(n)
+  value <- 0
+  for (i in seq_len(n)) {
+    ax <- 0
+    for (j in seq_len(n)) ax <- ax + (if (i == j) 9 + i else 1 / (1 + abs(i - j))) * x[j]
+    b <- (if (i %% 2 == 1) 1 else -1) * i / 3
+    g[i] <- ax - b
+    value <- value + x[i] * (0.5 * ax - b)
+  }
+  attr(value, "gradient") <- g
+  value
+}
+
+test_that("bfgs, lbfgs and bfgs_fd reach the reference minimizers", {
+  data <- Sys.getenv("RICEMATH_BFGS_DATA", file.path("..", "..", "..", "tests", "data", "bfgs.tsv"))
+  skip_if_not(file.exists(data), "tests/data/bfgs.tsv is not here")
+  rows <- read.delim(data, comment.char = "#", stringsAsFactors = FALSE)
+  rows <- rows[rows$problem == "quadratic", ]
+  expect_gt(nrow(rows), 0)
+  o <- optim_options(xtol_abs = 0, xtol_rel = 0, ftol_abs = 0, ftol_rel = 0, gtol = 1e-11)
+  for (k in seq_len(nrow(rows))) {
+    n <- rows$n[k]
+    xs <- as.numeric(strsplit(rows$x[k], ",")[[1]])
+    expect_true(all(abs(bfgs(bfgs_quad, numeric(n), o)$x - xs) < 1e-9))
+    expect_true(all(abs(lbfgs(bfgs_quad, numeric(n), 40, o)$x - xs) < 1e-9))
+    if (n == 5) {
+      fd <- optim_options(xtol_abs = 0, xtol_rel = 0, ftol_abs = 0, ftol_rel = 0, gtol = 1e-6)
+      expect_true(all(abs(bfgs_fd(function(x) as.numeric(bfgs_quad(x)), numeric(5), fd)$x - xs) < 1e-6))
+    }
+  }
+})
+
+test_that("bfgs gives an R error for bad input and for a failing function", {
+  o <- optim_options(gtol = 1e-8)
+  expect_error(bfgs(bfgs_quad, numeric(0), o), "status")
+  expect_error(lbfgs(bfgs_quad, c(1, 2), 0, o), "status")
+  expect_error(bfgs(function(x) stop("no"), c(1, 2), o), "status -2")
+  expect_error(bfgs(function(x) 1, c(1, 2), o), "status -2")
+})
