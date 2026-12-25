@@ -61,7 +61,7 @@ func calRows(t *testing.T, kind string) []calRow {
 	return rows
 }
 
-func calClose(t *testing.T, got, want, rel, floor float64, what string, r calRow) {
+func calClose(t *testing.T, got, want, rel, floor float64, what string, r *calRow) {
 	t.Helper()
 	if math.Abs(got-want) > rel*math.Abs(want)+floor {
 		t.Errorf("%s: %e vs %e in %s %v", what, got, want, r.kind, r.p)
@@ -69,7 +69,9 @@ func calClose(t *testing.T, got, want, rel, floor float64, what string, r calRow
 }
 
 func TestCalibrationValueAndGradient(t *testing.T) {
-	for _, r := range calRows(t, "value") {
+	rows := calRows(t, "value")
+	for ri := range rows {
+		r := &rows[ri]
 		f, err := CurveValue(r.curve, r.p, r.xs[0])
 		if err != nil {
 			t.Fatal(err)
@@ -88,7 +90,9 @@ func TestCalibrationValueAndGradient(t *testing.T) {
 			calClose(t, v, r.e[1+i], 1e-11, 1e-13*scale, "gradient", r)
 		}
 	}
-	for _, r := range calRows(t, "value_u") {
+	rows := calRows(t, "value_u")
+	for ri := range rows {
+		r := &rows[ri]
 		f, sd, err := CurveValueU(r.curve, r.p, r.cov, r.xs[0])
 		if err != nil {
 			t.Fatal(err)
@@ -99,14 +103,18 @@ func TestCalibrationValueAndGradient(t *testing.T) {
 }
 
 func TestCalibrationInverseAndHalf(t *testing.T) {
-	for _, r := range calRows(t, "inverse") {
+	rows := calRows(t, "inverse")
+	for ri := range rows {
+		r := &rows[ri]
 		x, err := CurveInverse(r.curve, r.p, r.ys[0])
 		if err != nil {
 			t.Fatal(err)
 		}
 		calClose(t, x, r.e[0], 1e-9, 0, "inverse", r)
 	}
-	for _, r := range calRows(t, "inverse_u") {
+	rows := calRows(t, "inverse_u")
+	for ri := range rows {
+		r := &rows[ri]
 		x, sd, err := CurveInverseU(r.curve, r.p, r.cov, r.ys[0], r.extra[0])
 		if err != nil {
 			t.Fatal(err)
@@ -114,14 +122,18 @@ func TestCalibrationInverseAndHalf(t *testing.T) {
 		calClose(t, x, r.e[0], 1e-9, 0, "x", r)
 		calClose(t, sd, r.e[1], 1e-7, 0, "sd", r)
 	}
-	for _, r := range calRows(t, "half") {
+	rows := calRows(t, "half")
+	for ri := range rows {
+		r := &rows[ri]
 		x, err := CurveHalfResponse(r.curve, r.p)
 		if err != nil {
 			t.Fatal(err)
 		}
 		calClose(t, x, r.e[0], 1e-10, 0, "half", r)
 	}
-	for _, r := range calRows(t, "half_u") {
+	rows := calRows(t, "half_u")
+	for ri := range rows {
+		r := &rows[ri]
 		x, sd, err := CurveHalfResponseU(r.curve, r.p, r.cov)
 		if err != nil {
 			t.Fatal(err)
@@ -131,7 +143,7 @@ func TestCalibrationInverseAndHalf(t *testing.T) {
 	}
 }
 
-func calFit(t *testing.T, r calRow, tolP, tolCov float64) {
+func calFit(t *testing.T, r *calRow, tolP, tolCov float64) {
 	t.Helper()
 	n, m := len(r.p), len(r.xs)
 	p := make([]float64, n)
@@ -162,17 +174,21 @@ func calFit(t *testing.T, r calRow, tolP, tolCov float64) {
 }
 
 func TestCalibrationFit(t *testing.T) {
-	for _, r := range calRows(t, "fit_exact") {
+	rows := calRows(t, "fit_exact")
+	for ri := range rows {
+		r := &rows[ri]
 		calFit(t, r, 1e-6, 1e-3)
 	}
-	for _, r := range calRows(t, "fit_noise") {
+	rows := calRows(t, "fit_noise")
+	for ri := range rows {
+		r := &rows[ri]
 		calFit(t, r, 1e-5, 1e-3)
 	}
 }
 
 func TestCalibrationInvalidInput(t *testing.T) {
 	p := []float64{0.1, 1.3, 0.7, 4.0}
-	_, err := CurveInverse(Logistic4, p, 5.0)
+	_, err = CurveInverse(Logistic4, p, 5.0)
 	var bad *InvalidInputError
 	if !errors.As(err, &bad) || bad.Name != "y" {
 		t.Fatalf("signal above the plateau: %v", err)
@@ -183,7 +199,9 @@ func TestCalibrationInvalidInput(t *testing.T) {
 	if _, err := CurveValue(Logistic5, []float64{0, 1, 0, 1, -1}, 1); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("g <= 0: %v", err)
 	}
-	for _, r := range calRows(t, "no_curve") {
+	rows := calRows(t, "no_curve")
+	for ri := range rows {
+		r := &rows[ri]
 		pp := make([]float64, r.curve.ParamCount())
 		if err := CurveStart(r.curve, r.xs, r.ys, pp); !errors.As(err, &bad) || bad.Name != "y" {
 			t.Fatalf("no curve: %v", err)
@@ -193,9 +211,15 @@ func TestCalibrationInvalidInput(t *testing.T) {
 
 func ExampleCurveInverse() {
 	p := []float64{0.1, 1.3, 0.7, 4.0}
-	y, _ := CurveValue(Logistic4, p, 2.5)
-	x, _ := CurveInverse(Logistic4, p, y)
-	_, err := CurveInverse(Logistic4, p, 5.0)
+	y, err := CurveValue(Logistic4, p, 2.5)
+	if err != nil {
+		panic(err)
+	}
+	x, err := CurveInverse(Logistic4, p, y)
+	if err != nil {
+		panic(err)
+	}
+	_, err = CurveInverse(Logistic4, p, 5.0)
 	fmt.Printf("x = %.6f, error = %v\n", x, err)
 	// Output:
 	// x = 2.500000, error = invalid input y: the signal is outside the two plateaus
