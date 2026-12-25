@@ -10,7 +10,7 @@ Output: tests/data/nnls.tsv. Run: python3 -I tools/oracle/gen_nnls.py
 import itertools
 import math
 import pathlib
-import random
+import numpy as np
 from fractions import Fraction
 
 Mat = list[list[Fraction]]
@@ -147,32 +147,31 @@ def line(head: tuple[str, str], a: Mat, b: Vec, extra: str, res: Result) -> str:
 
 def main() -> None:
     """Write tests/data/nnls.tsv."""
-    rnd = random.Random(20261225)  # noqa: S311
+    rng = np.random.default_rng(20261225)
+
+    def randint(lo: int, hi: int) -> int:
+        return int(rng.integers(lo, hi + 1))
+
     rows = [
         "# generator tools/oracle/gen_nnls.py; exact fractions",
         "kind\tname\tm\tn\tA\tb\textra\tx\tw\tresidual_norm",
     ]
     count = 0
     while count < 80:
-        n = rnd.randint(2, 8)
-        m = rnd.randint(max(3, n), 12)
-        a = [[Fraction(rnd.randint(-5, 5)) for _ in range(n)] for _ in range(m)]
+        n = randint(2, 8)
+        m = randint(max(3, n), 12)
+        a = [[Fraction(randint(-5, 5)) for _ in range(n)] for _ in range(m)]
         mode = count % 4
         if mode == 1 and n > 1:
             for i in range(m):
-                a[i][1] = a[i][0] + rnd.randint(-1, 1)
+                a[i][1] = a[i][0] + randint(-1, 1)
         if rank(a) < n:
             continue
-        x0 = [Fraction(rnd.randint(0, 4)) for _ in range(n)]
+        x0 = [Fraction(randint(0, 4)) for _ in range(n)]
         cone = [
-            sum(a[i][j] * x0[j] for j in range(n)) + rnd.randint(-2, 2)
-            for i in range(m)
+            sum(a[i][j] * x0[j] for j in range(n)) + randint(-2, 2) for i in range(m)
         ]
-        b = (
-            cone
-            if mode in (0, 1)
-            else [Fraction(rnd.randint(-12, 12)) for _ in range(m)]
-        )
+        b = cone if mode in (0, 1) else [Fraction(randint(-12, 12)) for _ in range(m)]
         res = exact_nnls(a, b)
         rows.append(line(("nnls", f"case{count}"), a, b, "-", res))
         count += 1
@@ -182,7 +181,7 @@ def main() -> None:
             [Fraction(2), Fraction(0), Fraction(2)],
             [Fraction(1), Fraction(1), Fraction(1)],
         ]
-        b = [Fraction(rnd.randint(-5, 5)) for _ in range(3)]
+        b = [Fraction(randint(-5, 5)) for _ in range(3)]
         a = [
             [Fraction(1), Fraction(2), Fraction(1)],
             [Fraction(2), Fraction(4), Fraction(2)],
@@ -208,13 +207,13 @@ def main() -> None:
         for k in range(3**n):
             m = n + 3
             while True:
-                a = [[Fraction(rnd.randint(-4, 4)) for _ in range(n)] for _ in range(m)]
+                a = [[Fraction(randint(-4, 4)) for _ in range(n)] for _ in range(m)]
                 if rank(a) == n:
                     break
-            sc = rnd.choice((1, 4, 12))
-            b = [Fraction(rnd.randint(-sc, sc)) for _ in range(m)]
-            lo = [Fraction(rnd.randint(-3, 0)) for _ in range(n)]
-            hi = [Fraction(rnd.randint(1, 4)) for _ in range(n)]
+            sc = (1, 4, 12)[randint(0, 2)]
+            b = [Fraction(randint(-sc, sc)) for _ in range(m)]
+            lo = [Fraction(randint(-3, 0)) for _ in range(n)]
+            hi = [Fraction(randint(1, 4)) for _ in range(n)]
             res = exact_bounded(a, b, lo, hi)
             extra = ";".join(",".join(str(int(v)) for v in z) for z in (lo, hi))
             rows.append(line(("bounded", f"n{n}k{k}"), a, b, extra, res))
