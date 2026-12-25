@@ -14,4 +14,4 @@ The table is made by the test `tests/odr_validation.rs` from `tests/data/odr.tsv
 | circle | implicit | 8 | 3.00000000e-1, -2.00000000e-1, 1.00000000e0 | 1.00000000e-2, 1.00000000e-2, 7.07106781e-3 | 1.800000000e1 | 1e-12 |
 | ellipse | implicit | 9 | 1.01228869e0, -1.00668009e0, 2.00687040e0, 1.20191558e0 | 1.62784674e-2, 1.26789603e-2, 1.89931283e-2, 1.60954432e-2 | 4.914202679e0 | 1e-10 |
 
-The NIST StRD sets are not in this table yet: the data files are not in the repository.
+The NIST StRD sets Misra1a, Hahn1, MGH09, Thurber and Eckerle4 (x error 0) are in the page `validation-odr-nist.md`.

@@ -621,7 +621,7 @@ The standard deviations are the square roots of the diagonal of `out.cov` (from 
         )
         .unwrap();
     }
-    t + "\nThe NIST StRD sets are not in this table yet: the data files are not in the repository.\n"
+    t + "\nThe NIST StRD sets Misra1a, Hahn1, MGH09, Thurber and Eckerle4 (x error 0) are in the page `validation-odr-nist.md`.\n"
 }
 
 #[test]

@@ -41,7 +41,7 @@ fn parse(text: &str, start_col: usize) -> Nist {
                 n.y.push(v[0]);
                 n.x.push(v[1]);
             }
-        } else if t.starts_with("Data:") && t.contains('y') && t.contains('x') {
+        } else if t.starts_with("Data:") && t.split_whitespace().skip(1).eq(["y", "x"]) {
             in_data = true;
         } else if t.starts_with('b') && t.contains('=') {
             let v = nums(t.split('=').nth(1).unwrap());
@@ -115,10 +115,19 @@ fn eckerle_d(x: &[f64], b: &[f64], g: &mut [f64], xd: &mut [f64]) {
 }
 
 const FILES: [(&str, &str); 5] = [
-    ("Misra1a", include_str!("../docs/sources/nist-strd/Misra1a.dat")),
+    (
+        "Misra1a",
+        include_str!("../docs/sources/nist-strd/Misra1a.dat"),
+    ),
     ("MGH09", include_str!("../docs/sources/nist-strd/MGH09.dat")),
-    ("Thurber", include_str!("../docs/sources/nist-strd/Thurber.dat")),
-    ("Eckerle4", include_str!("../docs/sources/nist-strd/Eckerle4.dat")),
+    (
+        "Thurber",
+        include_str!("../docs/sources/nist-strd/Thurber.dat"),
+    ),
+    (
+        "Eckerle4",
+        include_str!("../docs/sources/nist-strd/Eckerle4.dat"),
+    ),
     ("Hahn1", include_str!("../docs/sources/nist-strd/Hahn1.dat")),
 ];
 
@@ -126,7 +135,10 @@ fn run(name: &str, model: Model, deriv: Deriv, start_col: usize) -> (f64, f64) {
     let text = FILES.iter().find(|f| f.0 == name).unwrap().1;
     let nd = parse(text, start_col);
     let (n, p) = (nd.x.len(), nd.cert.len());
-    assert!(n > 10 && nd.y.len() == n && nd.s.is_finite(), "{name}: parse");
+    assert!(
+        n > 10 && nd.y.len() == n && nd.s.is_finite(),
+        "{name}: parse"
+    );
     let (zero, one) = (vec![0.0; n], vec![1.0; n]);
     let data = OdrData {
         n,
@@ -161,7 +173,10 @@ fn run(name: &str, model: Model, deriv: Deriv, start_col: usize) -> (f64, f64) {
     for i in 0..p {
         worst_sd = worst_sd.max(rel((cov[i * p + i] * r.scale).sqrt(), nd.sd[i]));
     }
-    println!("{name}: iterations {} param/S {worst:e} sd {worst_sd:e}", r.iterations);
+    println!(
+        "{name}: iterations {} param/S {worst:e} sd {worst_sd:e}",
+        r.iterations
+    );
     (worst, worst_sd)
 }
 
@@ -193,4 +208,59 @@ fn given_nist_eckerle4_when_odr_fit_with_sigma_x_zero_then_it_matches_the_certif
 fn given_nist_hahn1_when_odr_fit_with_sigma_x_zero_then_it_matches_the_certified_values() {
     let (a, b) = run("Hahn1", cubic, cubic_d, 1);
     assert!(a < 1e-6 && b < 1e-5, "{a} {b}");
+}
+
+fn bound(d: f64) -> &'static str {
+    ["1e-10", "1e-9", "1e-8", "1e-7", "1e-6", "1e-5"]
+        .into_iter()
+        .zip([1e-10, 1e-9, 1e-8, 1e-7, 1e-6, 1e-5])
+        .find(|(_, v)| d < *v)
+        .map_or("1e-5 or more", |(t, _)| t)
+}
+
+/// The table page `docs/pages/validation-odr-nist.md`; `OPTIM_WRITE_REPORT=1` writes it.
+#[test]
+fn given_the_nist_sets_when_fitted_then_the_table_page_matches() {
+    let rows: [(&str, Model, Deriv, usize); 5] = [
+        ("Misra1a", misra, misra_d, 0),
+        ("MGH09", mgh09, mgh09_d, 1),
+        ("Thurber", cubic, cubic_d, 1),
+        ("Eckerle4", eckerle, eckerle_d, 1),
+        ("Hahn1", cubic, cubic_d, 1),
+    ];
+    let mut t = String::from(
+        "# Validation of the fits against the NIST StRD nonlinear sets\n\n\
+The test `tests/odr_nist.rs` reads the data and the certified values from `docs/sources/nist-strd/*.dat` \
+(no value is typed in the test) and fits each set with `odr_fit`, `sigma_x` 0 and `sigma_y` 1, so the fit is an \
+ordinary least squares fit. The columns give the largest relative difference to the certified parameters and to \
+the certified residual sum of squares, and to the certified standard deviations (the covariance of the fit times `S / dof`). \
+The start is Start 1 for Misra1a and Start 2 for the other sets.\n\n\
+| Set | Points | Parameters | Parameters and S differ by less than | Standard deviations differ by less than |\n\
+|---|---|---|---|---|\n",
+    );
+    for (name, m, d, col) in rows {
+        let text = FILES.iter().find(|f| f.0 == name).unwrap().1;
+        let nd = parse(text, col);
+        let (a, b) = run(name, m, d, col);
+        t += &format!(
+            "| {name} | {} | {} | {} | {} |\n",
+            nd.x.len(),
+            nd.cert.len(),
+            bound(a),
+            bound(b)
+        );
+    }
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/docs/pages/validation-odr-nist.md"
+    );
+    if std::env::var("OPTIM_WRITE_REPORT").is_ok_and(|v| v == "1") {
+        std::fs::write(path, t).unwrap();
+        return;
+    }
+    assert_eq!(
+        t,
+        std::fs::read_to_string(path).unwrap(),
+        "run with OPTIM_WRITE_REPORT=1"
+    );
 }
