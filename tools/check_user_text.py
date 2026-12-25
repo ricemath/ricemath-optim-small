@@ -59,11 +59,11 @@ def markdown_lines(path: pathlib.Path) -> list[tuple[int, str]]:
 
 def spec_lines(path: pathlib.Path) -> list[tuple[int, str]]:
     """Return (line_no, text) for citation fields of a spec file."""
-    out: list[tuple[int, str]] = []
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if CITATION.match(line):
-            out.append((n, line))
-    return out
+    return [
+        (n, line)
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if CITATION.match(line)
+    ]
 
 
 def src_lines(path: pathlib.Path) -> list[tuple[int, str]]:
