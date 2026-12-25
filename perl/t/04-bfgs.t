@@ -2,6 +2,7 @@
 use 5.020;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use FindBin qw($Bin);
 use Math::RiceMath::OptimSmall qw(bfgs bfgs_fd lbfgs bfgs_work_len bfgs_fd_work_len lbfgs_work_len);
@@ -26,7 +27,7 @@ sub quad {
     return $value;
 }
 
-open my $fh, '<', "$Bin/../../tests/data/bfgs.tsv" or die "tests/data/bfgs.tsv: $!";
+open my $fh, '<', "$Bin/../../tests/data/bfgs.tsv" or croak "tests/data/bfgs.tsv: $!";
 my @rows = grep { $_->[1] eq 'quadratic' } map { [ split /\t/xms ] } grep { !/\A\#/xms } <$fh>;
 shift @rows if $rows[0][0] eq 'function';
 close $fh;
@@ -51,7 +52,7 @@ for my $row (@rows) {
 }
 
 # Given an empty x, when bfgs runs, then it throws an error object.
-ok( !eval { bfgs( \&quad, [], undef, [ (0) x 8 ] ); 1 }, 'empty x throws' );
+ok( dies { bfgs( \&quad, [], undef, [ (0) x 8 ] ) }, 'empty x throws' );
 # Given a dying callback, when lbfgs runs, then the callback error comes back unchanged.
 like( dies { lbfgs( sub { die "boom\n" }, [1], 3, undef, [ (0) x lbfgs_work_len( 1, 3 ) ] ) }, qr/boom/xms, 'callback error' );
 
