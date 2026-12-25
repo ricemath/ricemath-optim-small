@@ -40,9 +40,9 @@ static size_t columns(const XLOPER12 *value) {
     return value->xltype == xltypeMulti && value->val.array.rows == 1 ? (size_t)value->val.array.columns : 0;
 }
 static double cell(const XLOPER12 *value, size_t index) {
-    if (index >= columns(value)) { return NAN; }
+    if (index >= columns(value)) { return (double)NAN; }
     const XLOPER12 *item = value->xltype == xltypeMulti ? &value->val.array.lparray[index] : value;
-    return item->xltype == xltypeNum ? item->val.num : NAN;
+    return item->xltype == xltypeNum ? item->val.num : (double)NAN;
 }
 static int near_to(double got, double want, double relative, double floor_value) { return fabs(got - want) <= relative * fabs(want) + floor_value; }
 static int same(const XLOPER12 *value, const double *expected, size_t count) {
@@ -112,7 +112,7 @@ static void bounded_row(char **f) {
     XLOPER12 *answer = procs.bounded(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), fill(2, lower, nl), fill(3, upper, nu));
     check(columns(answer) == n + 1);
     for (size_t j = 0; j < n; ++j) { check(fabs(cell(answer, j) - want[j]) <= 1e-9 * (1.0 + fabs(want[j]))); }
-    check(near_to(cell(answer, n), want_norm, 1e-9, 1e-12 * 1e-9 + 1e-12));
+    check(near_to(cell(answer, n), want_norm, 1e-9, 1e-12));
     size_t length = rm_optimsmall_nnls_work_len(m, n); double norm = 0; uint32_t passes = 0; size_t free_count = 0;
     check(rm_optimsmall_bounded_least_squares(a, na, m, n, b, nb, lower, n, upper, n, values, n, work, length, &norm, &passes, &free_count, NULL) == 0);
     values[n] = norm; check(same(answer, values, n + 1));
@@ -198,6 +198,6 @@ void reference_check(HMODULE module, const char *nnls_path, const char *curves_p
     if (procs.nnls == NULL || procs.weighted == NULL || procs.summed == NULL || procs.bounded == NULL || procs.inverse == NULL ||
         procs.inverse_u == NULL || procs.half == NULL || procs.half_u == NULL || procs.covariance == NULL || procs.fit == NULL) { return; }
     invalid_inputs(); replay_file(nnls_path, 0); replay_file(curves_path, 1);
-    check(nnls_rows == 80 && bounded_rows == 363 && curve_rows == 18 + 18 + 6 + 6 + 6 - 6 + 6);
+    check(nnls_rows == 80 && bounded_rows == 363 && curve_rows == 54);
     printf("XLL reference replay: %u nnls rows, %u bounded rows, %u curve rows\n", nnls_rows, bounded_rows, curve_rows);
 }
