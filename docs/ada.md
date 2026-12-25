@@ -26,12 +26,11 @@ gprbuild -P ricemath-optim-small/ada/ricemath_optim_small.gpr
 
 ## Use
 
-Each function is in a generic package. Instantiate `Generic_Types` first, then the package that you need. The packages are `Generic_Golden`, `Generic_Bracket`, `Generic_Brent`, `Generic_Linalg`, `Generic_Lm`, `Generic_Nelder_Mead` and `Generic_Powell`. Vectors start at index 0. A tolerance or a bound has the units of your input.
+Each function is in a generic package. Instantiate `Generic_Types` first, then the package that you need. The packages are `Generic_Bfgs`, `Generic_Golden`, `Generic_Bracket`, `Generic_Brent`, `Generic_Linalg`, `Generic_Lm`, `Generic_Nelder_Mead` and `Generic_Powell`. Vectors start at index 0. A tolerance or a bound has the units of your input.
 
 The result is a record with the field `Ok`. When `Ok` is true, read `Item`. When `Ok` is false, read `Error` and use `Types.Message (Error)` to get the text. The error kinds are `Invalid_Input`, `Non_Finite_Value`, `Iteration_Limit` and `Not_Positive_Definite`.
 
 Not in this language: covariance, gradient_fd, jacobian_fd.
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
 
 ## Example
 
@@ -282,6 +281,25 @@ Errors: `Invalid_Input` names the input (`m`, `n`, `a`, `b`, `work`, `sigma`, `l
 ### `Levenberg_Marquardt_Robust`
 **In plain words:** Fits a model to your measurements when a few measurements are far off. A loss (`Soft_L1`, `Huber`, `Cauchy` or `Arctan`) gives them less weight. `Linear` is the plain fit.
 **Ada call:** `Lm.Levenberg_Marquardt_Robust (Residual'Access, Jacobian'Access, Huber, F_Scale, X, M, Options, Work)` Units: `F_Scale` has the units of the residuals. **Result:** as `Levenberg_Marquardt`: the robust cost, the passes, the evaluations and Jacobians, and the reason for the stop. **Errors:** as `Levenberg_Marquardt`, or `work` is shorter than `Robust_Work_Len`, or `f_scale` is not finite or not above 0. **Example:** For the data `[1.0, 1.1, 0.9, 9.0]`, one parameter, `Huber` and `F_Scale = 1.0`, the start `0.0` gives `X (0) = 1.33333332783969`. With `F_Scale = 0.0` the error is `invalid input f_scale: must be finite and positive`.
+
+### `Bfgs`
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+**Ada call:** `Bfgs.Bfgs (Objective'Access, X, Options, Work)` Units: those of your input. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds the final value, the iterations, evaluations and Jacobians, and the reason for the stop; `X` holds the best point. **Errors:** `Invalid_Input` for `x`, an option, `history` or `work`; `Non_Finite_Value` for the start; `Iteration_Limit`. **Example:** `Answer := Bfgs.Bfgs (Objective'Access, X, Options, Work);`
+### `Bfgs_Work_Len`
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+**Ada call:** `Bfgs.Bfgs_Work_Len (N)` Units: entries. **Result:** the length of `work`, as `Long_Long_Integer`. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Bfgs.Bfgs_Work_Len (N);`
+### `Bfgs_Fd`
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+**Ada call:** `Bfgs.Bfgs_Fd (Objective'Access, X, Options, Work)` Units: those of your input. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds the final value, the iterations, evaluations and Jacobians, and the reason for the stop; `X` holds the best point. **Errors:** `Invalid_Input` for `x`, an option, `history` or `work`; `Non_Finite_Value` for the start; `Iteration_Limit`. **Example:** `Answer := Bfgs.Bfgs_Fd (Objective'Access, X, Options, Work);`
+### `Bfgs_Fd_Work_Len`
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+**Ada call:** `Bfgs.Bfgs_Fd_Work_Len (N)` Units: entries. **Result:** the length of `work`, as `Long_Long_Integer`. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Bfgs.Bfgs_Fd_Work_Len (N);`
+### `Lbfgs`
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+**Ada call:** `Bfgs.Lbfgs (Objective'Access, X, History, Options, Work)` Units: those of your input. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds the final value, the iterations, evaluations and Jacobians, and the reason for the stop; `X` holds the best point. **Errors:** `Invalid_Input` for `x`, an option, `history` or `work`; `Non_Finite_Value` for the start; `Iteration_Limit`. **Example:** `Answer := Bfgs.Lbfgs (Objective'Access, X, History, Options, Work);`
+### `Lbfgs_Work_Len`
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+**Ada call:** `Bfgs.Lbfgs_Work_Len (N, History)` Units: entries. **Result:** the length of `work`, as `Long_Long_Integer`. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Bfgs.Lbfgs_Work_Len (N, History);`
 
 ## Release notes
 

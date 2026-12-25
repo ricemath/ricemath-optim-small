@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 The package `optimsmall` finds minima of functions and fits nonlinear least-squares models. It is a pure Go port of the Rust crate `ricemath-optim-small`.
 
 This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
@@ -110,6 +108,12 @@ Each name links to its section. The Go names are the Rust names in CamelCase.
 | [`Powell`](#powell) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
 | [`PowellBounded`](#powellbounded) | Finds the inputs that give the lowest value, when each input must stay between a lower and an upper bound. |
 | [`PowellWorkLen`](#powellworklen) | Tells you how many spare numbers `powell` needs. |
+| [`BfgsWorkLen`](#bfgsworklen) | Tells you how many spare numbers `bfgs` needs. |
+| [`BfgsFdWorkLen`](#bfgsfdworklen) | Tells you how many spare numbers `bfgs_fd` needs. |
+| [`LbfgsWorkLen`](#lbfgsworklen) | Tells you how many spare numbers `lbfgs` needs. |
+| [`Bfgs`](#bfgs) | Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. |
+| [`BfgsFd`](#bfgsfd) | The same, when you cannot give the slopes. |
+| [`Lbfgs`](#lbfgs) | The same, for many inputs, with a short memory. |
 | [`LevenbergMarquardt`](#levenbergmarquardt) | Fits a model to your measurements, when you can give the slopes of the model. |
 | [`LevenbergMarquardtFd`](#levenbergmarquardtfd) | Fits a model to your measurements, when you cannot give the slopes of the model. |
 | [`LevenbergMarquardtWeighted`](#levenbergmarquardtweighted) | Fits a model to your measurements, when some measurements are more sure than others. |
@@ -1556,6 +1560,329 @@ Each name links to its section. The Go names are the Rust names in CamelCase.
   ```
 
 - **Method:** It rotates the factor column by column, so it does not factor the whole matrix again.
+
+### `BfgsWorkLen`
+
+- **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+- **Call:**
+
+  ```go
+  func BfgsWorkLen(n int) int
+  ```
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `n` | `int` | count | Number of inputs. | At least 0. |
+
+- **Result:** One `int`: the work length, in numbers.
+
+- **Errors:** None.
+
+- **Example:**
+
+  ```go
+  package main
+
+  import (
+  	"fmt"
+
+  	optimsmall "ricemath.com/optim-small"
+  )
+
+  func main() {
+  	fmt.Println(optimsmall.BfgsWorkLen(2))
+  }
+  ```
+
+  Printed result:
+
+  ```text
+  18
+  ```
+
+- **Method:** It gives n times n plus 7 n.
+
+### `BfgsFdWorkLen`
+
+- **In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+- **Call:**
+
+  ```go
+  func BfgsFdWorkLen(n int) int
+  ```
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `n` | `int` | count | Number of inputs. | At least 0. |
+
+- **Result:** One `int`: the work length, in numbers.
+
+- **Errors:** None.
+
+- **Example:**
+
+  ```go
+  package main
+
+  import (
+  	"fmt"
+
+  	optimsmall "ricemath.com/optim-small"
+  )
+
+  func main() {
+  	fmt.Println(optimsmall.BfgsFdWorkLen(2))
+  }
+  ```
+
+  Printed result:
+
+  ```text
+  20
+  ```
+
+- **Method:** It gives the length for `bfgs` plus n.
+
+### `LbfgsWorkLen`
+
+- **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+- **Call:**
+
+  ```go
+  func LbfgsWorkLen(n, history int) int
+  ```
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `n` | `int` | count | Number of inputs. | At least 0. |
+  | `history` | `int` | count | Number of kept step pairs. | At least 0. |
+
+- **Result:** One `int`: the work length, in numbers.
+
+- **Errors:** None.
+
+- **Example:**
+
+  ```go
+  package main
+
+  import (
+  	"fmt"
+
+  	optimsmall "ricemath.com/optim-small"
+  )
+
+  func main() {
+  	fmt.Println(optimsmall.LbfgsWorkLen(3, 5))
+  }
+  ```
+
+  Printed result:
+
+  ```text
+  58
+  ```
+
+- **Method:** It gives 2 m n plus 2 m plus 6 n for m kept pairs.
+
+### `Bfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+- **Call:**
+
+  ```go
+  func Bfgs[T Float](f func(x, g []T) T, x []T, options *Options[T], work []T) (Minimum[T], error)
+  ```
+
+  `T` is `float64` or `float32`. The `float32` call has the same name: give `float32` values.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `f` | `func(x, g []T) T` | input list to output units | Your rule. It writes the slopes into `g` and gives the value. | Gives a number for each input. |
+  | `x` | `[]T` | input units | The start point. The best point replaces it. | At least 1 number. Each finite. |
+  | `options` | `*Options[T]` | see Number types | Search settings. `nil` selects the defaults. Set `Gtol`: its default is 0. | Each tolerance finite and at least 0. `MaxIter` and `MaxEvals` at least 1. |
+  | `work` | `[]T` | none | Spare numbers. After `Bfgs` the first n times n hold `H`, an estimate of the inverse second-derivative table. | At least the work length of the function. |
+
+- **Result:** `Minimum[T]`: `Value` (the best value), `Iterations`, `Evaluations`, `Jacobians` (the count of slope calls) and `Stop` (`StopGradient` or `StopTolerance`). The best point is in `x`.
+
+- **Errors:**
+  - `*InvalidInputError` (`errors.Is(err, ErrInvalidInput)`): `x` is empty or holds a number that is not finite, an option is not valid, `history` is below 1, or `work` is too short. Correct the input that the message names.
+  - `*NonFiniteValueError` (`errors.Is(err, ErrNonFiniteValue)`): The value or a slope at the start is not finite. Start where the rule is defined.
+  - `*IterationLimitError` (`errors.Is(err, ErrIterationLimit)`): The search reached `MaxIter` or `MaxEvals`, or the line search failed, for example for a rule without a lowest value. The best point is in `x`.
+
+- **Example:**
+
+  ```go
+  package main
+
+  import (
+  	"fmt"
+
+  	optimsmall "ricemath.com/optim-small"
+  )
+
+  func main() {
+  	f := func(x, g []float64) float64 {
+  		g[0], g[1] = 2*(x[0]-1), 2*(x[1]+2)
+  		return (x[0]-1)*(x[0]-1) + (x[1]+2)*(x[1]+2)
+  	}
+  	x := []float64{0, 0}
+  	o := optimsmall.Options[float64]{XtolAbs: 1e-12, XtolRel: 1e-12, FtolAbs: 1e-14, FtolRel: 1e-14, Gtol: 1e-8, MaxIter: 1000, MaxEvals: 10000}
+  	work := make([]float64, optimsmall.BfgsWorkLen(len(x)))
+  	m, err := optimsmall.Bfgs(f, x, &o, work)
+  	if err != nil {
+  		fmt.Println("error:", err)
+  		return
+  	}
+  	fmt.Printf("x = %.3f %.3f, stop = %d\n", x[0], x[1], int(m.Stop))
+  }
+  ```
+
+  Printed result:
+
+  ```text
+  x = 1.000 -2.000, stop = 1
+  ```
+
+- **Method:** It steps along minus `H` times the slope, and picks the step by a line search with the strong Wolfe conditions. After each step it updates `H` from the change of the point and of the slope.
+
+### `BfgsFd`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+- **Call:**
+
+  ```go
+  func BfgsFd[T Float](f func([]T) T, x []T, options *Options[T], work []T) (Minimum[T], error)
+  ```
+
+  `T` is `float64` or `float32`. The `float32` call has the same name: give `float32` values.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `f` | `func([]T) T` | input list to output units | Your rule. It takes the list of inputs and gives one number, the value the value. | Gives a number for each input. |
+  | `x` | `[]T` | input units | The start point. The best point replaces it. | At least 1 number. Each finite. |
+  | `options` | `*Options[T]` | see Number types | Search settings. `nil` selects the defaults. Set `Gtol`: its default is 0. | Each tolerance finite and at least 0. `MaxIter` and `MaxEvals` at least 1. |
+  | `work` | `[]T` | none | Spare numbers. The function uses them for its calculations. | At least the work length of the function. |
+
+- **Result:** `Minimum[T]`: `Value` (the best value), `Iterations`, `Evaluations`, `Jacobians` (the count of slope calls; each costs 2 n + 1 calls of `f`) and `Stop` (`StopGradient` or `StopTolerance`). The best point is in `x`.
+
+- **Errors:**
+  - `*InvalidInputError` (`errors.Is(err, ErrInvalidInput)`): `x` is empty or holds a number that is not finite, an option is not valid, `history` is below 1, or `work` is too short. Correct the input that the message names.
+  - `*NonFiniteValueError` (`errors.Is(err, ErrNonFiniteValue)`): The value or a slope at the start is not finite. Start where the rule is defined.
+  - `*IterationLimitError` (`errors.Is(err, ErrIterationLimit)`): The search reached `MaxIter` or `MaxEvals`, or the line search failed, for example for a rule without a lowest value. The best point is in `x`.
+
+- **Example:**
+
+  ```go
+  package main
+
+  import (
+  	"fmt"
+
+  	optimsmall "ricemath.com/optim-small"
+  )
+
+  func main() {
+  	f := func(x []float64) float64 { return (x[0]-1)*(x[0]-1) + (x[1]+2)*(x[1]+2) }
+  	x := []float64{0, 0}
+  	o := optimsmall.Options[float64]{XtolAbs: 1e-12, XtolRel: 1e-12, FtolAbs: 1e-14, FtolRel: 1e-14, Gtol: 1e-6, MaxIter: 1000, MaxEvals: 10000}
+  	work := make([]float64, optimsmall.BfgsFdWorkLen(len(x)))
+  	m, err := optimsmall.BfgsFd(f, x, &o, work)
+  	if err != nil {
+  		fmt.Println("error:", err)
+  		return
+  	}
+  	fmt.Printf("x = %.3f %.3f, stop = %d\n", x[0], x[1], int(m.Stop))
+  }
+  ```
+
+  Printed result:
+
+  ```text
+  x = 1.000 -2.000, stop = 1
+  ```
+
+- **Method:** As `Bfgs`, with the central-difference slopes of `GradientFd`. Set `Gtol` to about 1e-6, not lower.
+
+### `Lbfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+- **Call:**
+
+  ```go
+  func Lbfgs[T Float](f func(x, g []T) T, x []T, history int, options *Options[T], work []T) (Minimum[T], error)
+  ```
+
+  `T` is `float64` or `float32`. The `float32` call has the same name: give `float32` values.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `f` | `func(x, g []T) T` | input list to output units | Your rule. It writes the slopes into `g` and gives the value. | Gives a number for each input. |
+  | `x` | `[]T` | input units | The start point. The best point replaces it. | At least 1 number. Each finite. |
+  | `history` | `int` | count | How many past steps to keep (5 to 20 is usual). | At least 1. |
+  | `options` | `*Options[T]` | see Number types | Search settings. `nil` selects the defaults. Set `Gtol`: its default is 0. | Each tolerance finite and at least 0. `MaxIter` and `MaxEvals` at least 1. |
+  | `work` | `[]T` | none | Spare numbers. The function uses them for its calculations. | At least the work length of the function. |
+
+- **Result:** `Minimum[T]`: `Value` (the best value), `Iterations`, `Evaluations`, `Jacobians` (the count of slope calls) and `Stop` (`StopGradient` or `StopTolerance`). The best point is in `x`.
+
+- **Errors:**
+  - `*InvalidInputError` (`errors.Is(err, ErrInvalidInput)`): `x` is empty or holds a number that is not finite, an option is not valid, `history` is below 1, or `work` is too short. Correct the input that the message names.
+  - `*NonFiniteValueError` (`errors.Is(err, ErrNonFiniteValue)`): The value or a slope at the start is not finite. Start where the rule is defined.
+  - `*IterationLimitError` (`errors.Is(err, ErrIterationLimit)`): The search reached `MaxIter` or `MaxEvals`, or the line search failed, for example for a rule without a lowest value. The best point is in `x`.
+
+- **Example:**
+
+  ```go
+  package main
+
+  import (
+  	"fmt"
+
+  	optimsmall "ricemath.com/optim-small"
+  )
+
+  func main() {
+  	f := func(x, g []float64) float64 {
+  		g[0], g[1] = 2*(x[0]-1), 2*(x[1]+2)
+  		return (x[0]-1)*(x[0]-1) + (x[1]+2)*(x[1]+2)
+  	}
+  	x := []float64{0, 0}
+  	o := optimsmall.Options[float64]{XtolAbs: 1e-12, XtolRel: 1e-12, FtolAbs: 1e-14, FtolRel: 1e-14, Gtol: 1e-8, MaxIter: 1000, MaxEvals: 10000}
+  	work := make([]float64, optimsmall.LbfgsWorkLen(len(x), 5))
+  	m, err := optimsmall.Lbfgs(f, x, 5, &o, work)
+  	if err != nil {
+  		fmt.Println("error:", err)
+  		return
+  	}
+  	fmt.Printf("x = %.3f %.3f, stop = %d\n", x[0], x[1], int(m.Stop))
+  }
+  ```
+
+  Printed result:
+
+  ```text
+  x = 1.000 -2.000, stop = 1
+  ```
+
+- **Method:** It keeps the last `history` pairs of step and slope change, and forms the step with the two-loop product.
 
 ## Errors
 

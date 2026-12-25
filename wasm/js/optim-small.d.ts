@@ -67,6 +67,12 @@ export interface Functions {
   lmRobustWorkLen(m: number, n: number): Count;
   levenbergMarquardtRobust(residual: Fill, jacobian: Fill, m: number, loss: Loss, fScale: number, options: Options, x: Numbers): Minimum;
   nelderMeadBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
+  bfgs(f: (x: number[], g: Float64Array) => number, options: Options, x: Numbers): Minimum;
+  bfgsFd(f: (x: number[]) => number, options: Options, x: Numbers): Minimum;
+  lbfgs(f: (x: number[], g: Float64Array) => number, history: number, options: Options, x: Numbers): Minimum;
+  bfgsWorkLen(n: number): Count;
+  bfgsFdWorkLen(n: number): Count;
+  lbfgsWorkLen(n: number, history: number): Count;
   powellBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
   curveValue(curve: CurveName, p: Numbers, x: number): number;
   curveGradient(curve: CurveName, p: Numbers, x: number): ValueGradient;

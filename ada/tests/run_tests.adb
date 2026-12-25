@@ -16,6 +16,7 @@ with Check_Linalg;
 with Check_Lm;
 with Check_Nelder_Mead;
 with Check_Powell;
+with Check_Bfgs;
 with Check_Doc;
 with Check_Calibration;
 with Check_Nnls;
@@ -104,6 +105,7 @@ procedure Run_Tests is
    package Lm is new AUnit.Test_Caller (Check_Lm.Fixture);
    package Nm is new AUnit.Test_Caller (Check_Nelder_Mead.Fixture);
    package Pw is new AUnit.Test_Caller (Check_Powell.Fixture);
+   package Bf is new AUnit.Test_Caller (Check_Bfgs.Fixture);
    package Cal is new AUnit.Test_Caller (Check_Calibration.Fixture);
    package Nn is new AUnit.Test_Caller (Check_Nnls.Fixture);
    package Ex is new AUnit.Test_Caller (Check_Extras.Fixture);
@@ -144,6 +146,8 @@ begin
         ("Long nelder_mead", Check_Nelder_Mead.Long_Nelder_Mead'Access));
    S.Add_Test (Pw.Create ("Float powell", Check_Powell.Float_Powell'Access));
    S.Add_Test (Pw.Create ("Long powell", Check_Powell.Long_Powell'Access));
+   S.Add_Test (Bf.Create ("Long bfgs", Check_Bfgs.Long_Bfgs'Access));
+   S.Add_Test (Bf.Create ("Float bfgs", Check_Bfgs.Float_Bfgs'Access));
    S.Add_Test
      (Cal.Create
         ("Long calibration", Check_Calibration.Long_Calibration'Access));

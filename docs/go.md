@@ -63,6 +63,10 @@ Each function is generic over the type set `Float` (`float32` and `float64`). Un
 | `powell_work_len` | `PowellWorkLen` |
 | `powell` | `Powell` |
 | `powell_bounded` | `PowellBounded` |
+| `bfgs_work_len`, `bfgs_fd_work_len`, `lbfgs_work_len` | `BfgsWorkLen`, `BfgsFdWorkLen`, `LbfgsWorkLen` |
+| `bfgs` | `Bfgs` |
+| `bfgs_fd` | `BfgsFd` |
+| `lbfgs` | `Lbfgs` |
 | `Options` | `Options` |
 | `Stop` | `Stop` |
 | `Scalar`, `Bracket`, `Minimum` | `Scalar`, `Bracket`, `Minimum` |
