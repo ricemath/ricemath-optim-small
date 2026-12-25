@@ -283,7 +283,7 @@ package body Check_Bfgs is
          Size := 4;
          declare
             X : B.Vector (0 .. 3) := [others => 0.0];
-            W : B.Vector (0 .. 31);
+            W : B.Vector (0 .. 43);
             Fit : constant B.Fit_Result :=
               B.Bfgs (Grad'Unrestricted_Access, X, Options (1.0E-4), W);
          begin
