@@ -40,6 +40,8 @@ estimate of the inverse Hessian, in the first `n n` values of `work` (row by row
 - No `_u` or `_propagate` version: the crate has none for `powell`, `nelder_mead` or the other minimizers, and
   a first-order rule for the minimizer needs the Hessian, which these methods do not give exactly.
 - No `_f32` named versions: the functions are generic over `f32` and `f64` as the other functions of the crate.
-- Not done here (the next tasks): the C library, the other languages, calculator pages.
+- Languages that have the functions now: the C library (`double` and `f32`), C#, Java, Python (ctypes and pyo3),
+  Perl, MATLAB and Octave, R, Fortran and COBOL (`double` only). The Excel XLL does not offer them: a cell cannot
+  hold a rule (named on `docs/excel-xll.md`). Not done: calculator pages, Go, Ada, WebAssembly, Office.js.
 - Not read: the code of any other library. The equations come from the task text (Wikipedia, "Limited-memory
   BFGS", read 2026-12-24, citation `read: via` in the spec).
