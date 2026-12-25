@@ -1,12 +1,11 @@
-"""BFGS and L-BFGS in Python: the reference minimizers of tests/data/bfgs.tsv and one invalid input."""
+"""BFGS and L-BFGS in Python: reference minimizers of tests/data/bfgs.tsv, one invalid input."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 import pyrmathoptimsmall as p
+import pytest
 
 DATA = Path(__file__).resolve().parents[2] / "tests" / "data" / "bfgs.tsv"
 
@@ -34,6 +33,7 @@ def _options(gtol: float) -> p.Options:
 
 
 def test_given_quadratic_when_bfgs_and_lbfgs_then_reference_minimizer() -> None:
+    """Both methods reach the reference minimizer."""
     for n, xs in _rows():
         x = [0.0] * n
         m = p.bfgs(_quad, x, _options(1e-11), [0.0] * p.bfgs_work_len(n))
@@ -45,6 +45,7 @@ def test_given_quadratic_when_bfgs_and_lbfgs_then_reference_minimizer() -> None:
 
 
 def test_given_no_gradient_when_bfgs_fd_then_reference_minimizer() -> None:
+    """The difference gradient reaches the reference minimizer."""
     n, xs = next(r for r in _rows() if r[0] == 5)
     x = [0.0] * n
     m = p.bfgs_fd(lambda v: _quad(v, [0.0] * n), x, _options(1e-6), [0.0] * p.bfgs_fd_work_len(n))
@@ -53,11 +54,14 @@ def test_given_no_gradient_when_bfgs_fd_then_reference_minimizer() -> None:
 
 
 def test_given_short_work_when_bfgs_then_invalid_input() -> None:
+    """A short work buffer is an invalid input."""
     with pytest.raises(p.InvalidInputError):
         p.bfgs(_quad, [1.0], _options(1e-8), [0.0] * 7)
 
 
 def test_given_callback_error_when_bfgs_then_error_stays_python() -> None:
+    """A Python error in the callback stays a Python error."""
+
     def bad(_x: tuple[float, ...], _g: list[float]) -> float:
         msg = "boom"
         raise RuntimeError(msg)
