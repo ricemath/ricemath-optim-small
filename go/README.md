@@ -1988,3 +1988,5 @@ Each release is a git tag of the form `go/vX.Y.Z`, for example `go/v0.1.2`. The 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
