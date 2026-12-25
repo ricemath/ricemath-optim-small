@@ -313,6 +313,9 @@ step "user pages: function sections, plain words, footer, banned text (standard-
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "every public function shows its sources and method; generated files match (standard-library check)"
+python3 -I tools/bibliography.py --check
+
 step "public functions have Usage, Examples, See also and Result Errors sections"
 python3 -I tools/lint/check_fn_docs.py
 

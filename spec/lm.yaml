@@ -14,12 +14,15 @@ formula: "(J^T J + mu I) dx = -J^T r by Cholesky; gain ratio rho = (F - F(x + dx
 range_note: "x not empty and finite; m >= n; Options::validate; work at least m n + 2 m + 2 n n + 3 n; NonFiniteValue when r(x0) is not finite; IterationLimit at max_iter or max_evals (x holds the best point)"
 citations:
   - source: "Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2"
+    work: levenberg1944
     locator: "missing"
     read: none
   - source: "Marquardt, D. W. (1963), An algorithm for least-squares estimation of nonlinear parameters, Journal of the Society for Industrial and Applied Mathematics 11"
+    work: marquardt1963
     locator: "missing"
     read: none
   - source: "Madsen, K., Nielsen, H. B. and Tingleff, O. (2004), Methods for Non-Linear Least Squares Problems, lecture notes, Technical University of Denmark (the gain-ratio damping rule)"
+    work: madsen2004
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.least_squares (method lm)"

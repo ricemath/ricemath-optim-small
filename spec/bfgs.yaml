@@ -17,6 +17,7 @@ range_note: "x not empty and finite; Options::validate; history at least 1; work
 bound: "|x - x*|_i <= 1e-9 for the quadratic rows with gtol 1e-11 (f64); 1e-5 for Rosenbrock with gtol 1e-8; 1e-6 for bfgs_fd with gtol 1e-6; 1e-4 for f32"
 citations:
   - source: "Wikipedia, article Limited-memory BFGS (BFGS update and the L-BFGS two-loop recursion)"
+    work: wikipedia-lbfgs
     locator: missing
     read: via
     via: "the text that asked for this function, which states the equations; the source was not read"

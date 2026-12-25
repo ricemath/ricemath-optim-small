@@ -12,6 +12,7 @@ formula: "x1 = lo + g (hi - lo), x2 = hi - g (hi - lo), g = (3 - sqrt 5) / 2; ke
 range_note: "a, b finite and different (either order); Options::validate; NonFiniteValue when both first values are not finite; IterationLimit at max_iter or max_evals"
 citations:
   - source: "Kiefer, J. (1953), Sequential minimax search for a maximum, Proceedings of the American Mathematical Society 4"
+    work: kiefer1953
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.minimize_scalar (method bounded)"
