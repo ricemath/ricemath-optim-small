@@ -10,3 +10,4 @@ xll done: 10 UDFs, reference.c, docs; wine harness 0 failures. next cobol
 cobol/tests/nnls.cob written, run_tests.sh step added; compile+run next
 cobol nnls.cob passes. next: tests/language_coverage.rs, docs (cobol README, fortran README, functions.md, CHANGELOG)
 coverage test tests/language_coverage.rs green; next docs: cobol/README, fortran/README, functions.md, CHANGELOG
+docs done; check functions.md XLL curves lines, run cargo fmt/clippy on tests file, final summary

@@ -165,7 +165,7 @@ fn check(label: &str, files: &[(&str, &[&str])], exceptions: &[(&str, &str)]) {
             names.iter().any(|n| n == name),
             "{label}: exception {name} is not in the header"
         );
-        assert!(!reason.is_empty());
+        assert_ne!(*reason, "", "{label}: exception {name} needs a reason");
         assert!(
             !has_name(&text, name),
             "{label}: {name} is there, so remove its exception"
