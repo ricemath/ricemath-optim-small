@@ -1,6 +1,6 @@
 //! A downhill search for three points that bracket a minimum (golden-ratio growth).
 //!
-//! Status: implemented. Validated by `tests/bracket.rs` and `spec/bracket.yaml`.
+//! The specification is in `spec/bracket.yaml` and the tests are in `tests/bracket.rs`.
 //! Design point D9 of `PLAN.md`.
 //!
 //! The method (this operation order; `phi = 1.618033988749895` as an `f64` literal; the

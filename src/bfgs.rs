@@ -1,6 +1,6 @@
 //! Quasi-Newton minimization with a caller gradient: BFGS and L-BFGS.
 //!
-//! Status: implemented. Validated by `tests/bfgs.rs` and `spec/bfgs.yaml`.
+//! The specification is in `spec/bfgs.yaml` and the tests are in `tests/bfgs.rs`.
 //!
 //! Method signatures:
 //!

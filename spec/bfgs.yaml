@@ -19,7 +19,7 @@ citations:
   - source: "Wikipedia, article Limited-memory BFGS (BFGS update and the L-BFGS two-loop recursion)"
     locator: missing
     read: via
-    via: "the text that asked for this function, which states the equations; the article was read on 2026-12-24 by the task author"
+    via: "the text that asked for this function, which states the equations; the source was not read"
   - source: "strong Wolfe conditions with constants 1e-4 and 0.9 (task text; no source text read by the author of the code)"
     locator: missing
     read: none

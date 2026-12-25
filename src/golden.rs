@@ -1,6 +1,6 @@
 //! Golden-section search for a minimum on a closed interval.
 //!
-//! Status: implemented in the seed; validated by `tests/golden.rs` and `spec/golden.yaml`.
+//! The specification is in `spec/golden.yaml` and the tests are in `tests/golden.rs`.
 //!
 //! The method (design point D7 of `PLAN.md`; the generator mirror `tools/oracle/mirror.py`
 //! follows the same steps):

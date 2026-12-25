@@ -19,7 +19,7 @@ citations:
   - source: "Lawson and Hanson, Solving Least Squares Problems (1974), active-set method; steps written from the task text"
     locator: missing
     read: via
-    via: "the text that asked for this function; the book was not read"
+    via: "the text that asked for this function; the source was not read"
   - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the task text"
     locator: missing
     read: via

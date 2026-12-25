@@ -1,6 +1,6 @@
 //! Powell's direction-set method for a minimum without derivatives.
 //!
-//! Status: implemented. Validated by `tests/powell.rs` and `spec/powell.yaml`. It uses
+//! The specification is in `spec/powell.yaml` and the tests are in `tests/powell.rs`. It uses
 //! `crate::bracket::bracket_min` and `crate::brent::brent_min` for its line searches.
 //!
 //! Method signatures (kept exactly; the spec file holds the formula, the input
