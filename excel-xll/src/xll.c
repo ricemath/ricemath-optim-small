@@ -44,6 +44,96 @@ static XLOPER12 *finish(int32_t status, const double *values, size_t count, int 
     result.xltype = xltypeMulti; result.val.array.lparray = output;
     result.val.array.rows = 1; result.val.array.columns = (int32_t)count; return &result;
 }
+static XLOPER12 text(const char *source, XCHAR *storage) {
+    size_t length = strlen(source); if (length > 255) { length = 255; }
+    storage[0] = (XCHAR)length;
+    for (size_t i = 0; i < length; ++i) { storage[i + 1] = (unsigned char)source[i]; }
+    XLOPER12 value = {.val.str = storage, .xltype = xltypeStr}; return value;
+}
+static int whole(double value, double limit) { return value >= 1 && value <= limit && floor(value) == value; }
+static double *buffer(size_t count) { return HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, (count == 0 ? 1 : count) * sizeof(double)); }
+enum Nnls { nnls_plain, nnls_weighted, nnls_summed, nnls_bounded };
+/* Least squares with bounds on the unknowns: one row of n unknowns, then the residual norm. */
+static XLOPER12 *nnls_result(enum Nnls kind, XLOPER12 *a, double rows, double columns, XLOPER12 *b, XLOPER12 *extra, XLOPER12 *upper, double total) {
+    if (!whole(rows, 32767) || !whole(columns, 64)) { return error(xlerrNum); }
+    size_t m = (size_t)rows; size_t n = (size_t)columns;
+    size_t length = rm_optimsmall_nnls_work_len(kind == nnls_summed ? m + 1 : m, n);
+    double *matrix = range(a, m * n); double *rhs = range(b, m); double *second = NULL; double *third = NULL;
+    if (kind == nnls_weighted) { second = range(extra, m); }
+    if (kind == nnls_bounded) { second = range(extra, n); third = range(upper, n); }
+    double *values = buffer(n + 1); double *work = buffer(length);
+    int ready = matrix != NULL && rhs != NULL && values != NULL && work != NULL;
+    if (kind == nnls_weighted || kind == nnls_bounded) { ready = ready && second != NULL; }
+    if (kind == nnls_bounded) { ready = ready && third != NULL; }
+    XLOPER12 *answer = NULL;
+    if (ready) {
+        double norm = 0; uint32_t passes = 0; size_t free_count = 0; int32_t status = 0;
+        switch (kind) {
+            case nnls_plain: status = rm_optimsmall_nnls(matrix, m * n, m, n, rhs, m, values, n, work, length, &norm, &passes, &free_count, NULL); break;
+            case nnls_weighted: status = rm_optimsmall_nnls_weighted(matrix, m * n, m, n, rhs, m, second, m, values, n, work, length, &norm, &passes, &free_count, NULL); break;
+            case nnls_summed: status = rm_optimsmall_nnls_with_sum_constraint(matrix, m * n, m, n, rhs, m, total, values, n, work, length, &norm, &passes, &free_count, NULL); break;
+            case nnls_bounded: status = rm_optimsmall_bounded_least_squares(matrix, m * n, m, n, rhs, m, second, n, third, n, values, n, work, length, &norm, &passes, &free_count, NULL); break;
+        }
+        values[n] = norm; answer = finish(status, values, n + 1, 0);
+    } else { answer = error(xlerrNum); }
+    release(work); release(values); release(third); release(second); release(rhs); release(matrix); return answer;
+}
+static int curve_code(double value) { return value >= 0 && value <= UINT32_MAX && floor(value) == value; }
+static XLOPER12 *finish_uncertain(int32_t status, double value, double deviation) {
+    static _Thread_local XCHAR note[256];
+    if (status != 0) { return finish(status, NULL, 0, 0); }
+    release(output); output = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, 3 * sizeof(*output));
+    if (output == NULL) { return error(xlerrValue); }
+    output[0].xltype = xltypeNum; output[0].val.num = value; output[1].xltype = xltypeNum; output[1].val.num = deviation;
+    output[2] = text("first-order propagation of the parameter covariance", note);
+    result.xltype = xltypeMulti; result.val.array.lparray = output; result.val.array.rows = 1; result.val.array.columns = 3; return &result;
+}
+enum Curve { curve_inverse, curve_inverse_u, curve_half, curve_half_u };
+static XLOPER12 *curve_scalar(enum Curve kind, double curve, XLOPER12 *p, double count, XLOPER12 *cov, double y, double sigma_y) {
+    if (!curve_code(curve) || !whole(count, 32)) { return error(xlerrNum); }
+    size_t n = (size_t)count; uint32_t code = (uint32_t)curve;
+    double *params = range(p, n); double *matrix = kind == curve_inverse_u || kind == curve_half_u ? range(cov, n * n) : NULL;
+    if (params == NULL || ((kind == curve_inverse_u || kind == curve_half_u) && matrix == NULL)) { release(params); release(matrix); return error(xlerrNum); }
+    double value = 0; double deviation = 0; int32_t status = 0;
+    switch (kind) {
+        case curve_inverse: status = rm_optimsmall_curve_inverse(code, params, n, y, &value, NULL); break;
+        case curve_inverse_u: status = rm_optimsmall_curve_inverse_u(code, params, n, matrix, n * n, y, sigma_y, &value, &deviation, NULL); break;
+        case curve_half: status = rm_optimsmall_curve_half_response(code, params, n, &value, NULL); break;
+        case curve_half_u: status = rm_optimsmall_curve_half_response_u(code, params, n, matrix, n * n, &value, &deviation, NULL); break;
+    }
+    XLOPER12 *answer = kind == curve_inverse || kind == curve_half ? finish(status, &value, 1, 1) : finish_uncertain(status, value, deviation);
+    release(matrix); release(params); return answer;
+}
+/* Covariance of fitted parameters (n*n entries in one row), from the points x, the weights and the cost. */
+static XLOPER12 *curve_covariance_result(double curve, XLOPER12 *x, double points, XLOPER12 *weights, XLOPER12 *p, double count, double cost) {
+    if (!curve_code(curve) || !whole(points, 32767) || !whole(count, 32)) { return error(xlerrNum); }
+    size_t m = (size_t)points; size_t n = (size_t)count; uint32_t code = (uint32_t)curve;
+    size_t length = rm_optimsmall_curve_work_len(code, m);
+    double *xs = range(x, m); double *ws = range(weights, m); double *params = range(p, n);
+    double *matrix = buffer(n * n); double *work = buffer(length);
+    XLOPER12 *answer = NULL;
+    if (xs != NULL && ws != NULL && params != NULL && matrix != NULL && work != NULL) {
+        int32_t status = rm_optimsmall_curve_covariance(code, xs, m, ws, m, params, n, cost, matrix, n * n, work, length, NULL);
+        answer = finish(status, matrix, n * n, 0);
+    } else { answer = error(xlerrNum); }
+    release(work); release(matrix); release(params); release(ws); release(xs); return answer;
+}
+/* Curve fit from start values: one row of n fitted parameters, then the cost. */
+static XLOPER12 *curve_fit_result(double curve, XLOPER12 *x, XLOPER12 *y, XLOPER12 *weights, double points, XLOPER12 *start, double count) {
+    if (!curve_code(curve) || !whole(points, 32767) || !whole(count, 32)) { return error(xlerrNum); }
+    size_t m = (size_t)points; size_t n = (size_t)count; uint32_t code = (uint32_t)curve;
+    size_t length = rm_optimsmall_curve_work_len(code, m);
+    double *xs = range(x, m); double *ys = range(y, m); double *ws = range(weights, m); double *params = range(start, n);
+    double *values = buffer(n + 1); double *work = buffer(length);
+    XLOPER12 *answer = NULL;
+    rm_optimsmall_options options; rm_optimsmall_minimum minimum = {0};
+    if (xs != NULL && ys != NULL && ws != NULL && params != NULL && values != NULL && work != NULL && rm_optimsmall_options_default(&options, NULL) == 0) {
+        int32_t status = rm_optimsmall_curve_fit(code, xs, m, ys, m, ws, m, params, n, &options, work, length, &minimum, NULL);
+        memcpy(values, params, n * sizeof(double)); values[n] = minimum.value;
+        answer = finish(status, values, n + 1, 0);
+    } else { answer = error(xlerrNum); }
+    release(work); release(values); release(params); release(ws); release(ys); release(xs); return answer;
+}
 enum Shape { factor, solve, logdet, inverse, errors, correlation };
 static XLOPER12 *calculate(enum Shape shape, XLOPER12 *a, double dimension, XLOPER12 *b) {
     if (!(dimension >= 1 && dimension <= UINT32_MAX) || floor(dimension) != dimension) { return error(xlerrNum); }
@@ -130,17 +220,31 @@ static XLOPER12 *work_length(enum WorkShape shape, double rows, double columns) 
 #define CALL_robust_length work_length(robust_length, m, n)
 #define CALL_simplex_length work_length(simplex_length, 0, n)
 #define CALL_powell_length work_length(powell_length, 0, n)
+#define ARGS_nnls_plain XLOPER12 *a, double m, double n, XLOPER12 *b
+#define ARGS_nnls_weighted_shape XLOPER12 *a, double m, double n, XLOPER12 *b, XLOPER12 *sigma
+#define ARGS_nnls_sum_shape XLOPER12 *a, double m, double n, XLOPER12 *b, double total
+#define ARGS_nnls_bounded_shape XLOPER12 *a, double m, double n, XLOPER12 *b, XLOPER12 *lower, XLOPER12 *upper
+#define ARGS_inverse_shape double curve, XLOPER12 *p, double np, double y
+#define ARGS_inverse_u_shape double curve, XLOPER12 *p, double np, XLOPER12 *cov, double y, double sigma_y
+#define ARGS_half_shape double curve, XLOPER12 *p, double np
+#define ARGS_half_u_shape double curve, XLOPER12 *p, double np, XLOPER12 *cov
+#define ARGS_curve_cov_shape double curve, XLOPER12 *x, double m, XLOPER12 *w, XLOPER12 *p, double np, double cost
+#define ARGS_curve_fit_shape double curve, XLOPER12 *x, XLOPER12 *y, XLOPER12 *w, double m, XLOPER12 *p, double np
+#define CALL_nnls_plain nnls_result(nnls_plain, a, m, n, b, NULL, NULL, 0)
+#define CALL_nnls_weighted_shape nnls_result(nnls_weighted, a, m, n, b, sigma, NULL, 0)
+#define CALL_nnls_sum_shape nnls_result(nnls_summed, a, m, n, b, NULL, NULL, total)
+#define CALL_nnls_bounded_shape nnls_result(nnls_bounded, a, m, n, b, lower, upper, 0)
+#define CALL_inverse_shape curve_scalar(curve_inverse, curve, p, np, NULL, y, 0)
+#define CALL_inverse_u_shape curve_scalar(curve_inverse_u, curve, p, np, cov, y, sigma_y)
+#define CALL_half_shape curve_scalar(curve_half, curve, p, np, NULL, 0, 0)
+#define CALL_half_u_shape curve_scalar(curve_half_u, curve, p, np, cov, 0, 0)
+#define CALL_curve_cov_shape curve_covariance_result(curve, x, m, w, p, np, cost)
+#define CALL_curve_fit_shape curve_fit_result(curve, x, y, w, m, p, np)
 #define UDF(fn, id, shape, help) \
     __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(ARGS_##shape); \
     XLOPER12 *WINAPI xll_##fn(ARGS_##shape) { return CALL_##shape; }
 #include "udf_list.h"
 #undef UDF
-static XLOPER12 text(const char *source, XCHAR *storage) {
-    size_t length = strlen(source); if (length > 255) { length = 255; }
-    storage[0] = (XCHAR)length;
-    for (size_t i = 0; i < length; ++i) { storage[i + 1] = (unsigned char)source[i]; }
-    XLOPER12 value = {.val.str = storage, .xltype = xltypeStr}; return value;
-}
 #define TYPE_factor "QQB$"
 #define TYPE_logdet TYPE_factor
 #define TYPE_solve "QQBQ$"
@@ -167,6 +271,26 @@ static XLOPER12 text(const char *source, XCHAR *storage) {
 #define NAMES_robust_length NAMES_lm_length
 #define NAMES_simplex_length "n"
 #define NAMES_powell_length NAMES_simplex_length
+#define TYPE_nnls_plain "QQBBQ$"
+#define TYPE_nnls_weighted_shape "QQBBQQ$"
+#define TYPE_nnls_sum_shape "QQBBQB$"
+#define TYPE_nnls_bounded_shape "QQBBQQQ$"
+#define TYPE_inverse_shape "QBQBB$"
+#define TYPE_inverse_u_shape "QBQBQBB$"
+#define TYPE_half_shape "QBQB$"
+#define TYPE_half_u_shape "QBQBQ$"
+#define TYPE_curve_cov_shape "QBQBQQBB$"
+#define TYPE_curve_fit_shape "QBQQQBQB$"
+#define NAMES_nnls_plain "a,m,n,b"
+#define NAMES_nnls_weighted_shape "a,m,n,b,sigma"
+#define NAMES_nnls_sum_shape "a,m,n,b,total"
+#define NAMES_nnls_bounded_shape "a,m,n,b,lower,upper"
+#define NAMES_inverse_shape "curve,p,np,y"
+#define NAMES_inverse_u_shape "curve,p,np,cov,y,sigma_y"
+#define NAMES_half_shape "curve,p,np"
+#define NAMES_half_u_shape "curve,p,np,cov"
+#define NAMES_curve_cov_shape "curve,x,m,w,p,np,cost"
+#define NAMES_curve_fit_shape "curve,x,y,w,m,p,np"
 static int registration(XLOPER12 *module, const char *fn, const char *id, const char *type, const char *arguments, const char *help) {
     const char *texts[] = {fn, type, id, arguments, "", "ricemath optimsmall", "", "", help, ""};
     XCHAR storage[10][256]; XLOPER12 values[10]; XLOPER12 registered = {0}; XLOPER12 *args[11]; args[0] = module;
