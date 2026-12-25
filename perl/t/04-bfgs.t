@@ -42,7 +42,7 @@ for my $row (@rows) {
         { gtol => 1e-11, xtol_abs => 0, xtol_rel => 0, ftol_abs => 0, ftol_rel => 0 },
         [ (0) x bfgs_work_len($n) ]
     );
-    is( $m->{stop}, 'gradient', "bfgs stop n=$n" ) if !ref $m->{stop};
+    is( $m->{stop}, 1, "bfgs stop n=$n" );
     lbfgs(
         \&quad, \@y, 40,
         { gtol => 1e-11, xtol_abs => 0, xtol_rel => 0, ftol_abs => 0, ftol_rel => 0 },
