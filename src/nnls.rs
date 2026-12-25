@@ -1,0 +1,574 @@
+//! Linear least squares with non-negative or bounded unknowns (NNLS), and the covariance of the free unknowns.
+//!
+//! Dense matrix `a` (`m` rows, `n` columns, row-major), vector `b` (`m`). The caller gives the work
+//! memory. Limit of this module: `1 <= n <= 64` ([`MAX_N`]) and `m >= 1`.
+//!
+//! ```text
+//! pub fn nnls<T: Float>(a: &[T], m: usize, n: usize, b: &[T], x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+//! pub fn nnls_weighted<T: Float>(a: &[T], m: usize, n: usize, b: &[T], sigma: &[T], x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+//! pub fn bounded_least_squares<T: Float>(a: &[T], m: usize, n: usize, b: &[T], lower: &[T], upper: &[T], x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+//! pub fn nnls_covariance<T: Float>(a: &[T], m: usize, n: usize, x: &[T], residual_norm: T, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+//! pub fn nnls_with_sum_constraint<T: Float>(a: &[T], m: usize, n: usize, b: &[T], total: T, x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+//! ```
+//!
+//! Optimality conditions (Karush-Kuhn-Tucker; derived for the task text, `read: none`): with
+//! `w = A'(b - A x)`: `x_j >= 0`; `w_j <= 0` where `x_j = 0`; `w_j = 0` where `x_j > 0`.
+//! For bounds, with `g = A'(A x - b)`: `g_j >= 0` at a lower bound, `g_j <= 0` at an upper bound,
+//! `g_j = 0` between the bounds. The tests check these conditions, so they do not depend on the method.
+//!
+//! Method of [`nnls`]: the active-set method of Lawson and Hanson (1974, chapter 23). The book was
+//! not read; the steps are written from memory of the task text. Each pass solves an unconstrained
+//! least-squares problem on the free columns by Householder QR (written here from the textbook
+//! definition of a reflection). A rank-deficient free set gives `InvalidInput`.
+//! [`bounded_least_squares`] uses the same idea with three sets (Stark and Parker 1995 was not read).
+//!
+//! Work memory: see [`nnls_work_len`]. After [`nnls`], [`nnls_weighted`], [`bounded_least_squares`]
+//! and [`nnls_with_sum_constraint`] the first `n` elements of `work` hold the dual vector `w`
+//! (`A'(b - A x)`; for the sum constraint, of the augmented problem).
+
+use crate::error::{Error, invalid};
+use crate::float::Float;
+
+/// Largest number of unknowns `n` that this module accepts.
+pub const MAX_N: usize = 64;
+
+/// Result of an NNLS run.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NnlsOutcome<T> {
+    /// Euclidean norm of `b - A x` (of the scaled problem for [`nnls_weighted`]).
+    pub residual_norm: T,
+    /// Number of outer passes (each adds one unknown to the free set).
+    pub iterations: u32,
+    /// Number of unknowns not held at a bound.
+    pub free_count: usize,
+}
+
+fn g<T: Float>(s: &[T], i: usize) -> T {
+    s.get(i).copied().unwrap_or(T::ZERO)
+}
+
+fn st<T: Float>(s: &mut [T], i: usize, v: T) {
+    if let Some(e) = s.get_mut(i) {
+        *e = v;
+    }
+}
+
+/// Number of work elements that the functions of this module need for `m` rows and `n` columns.
+///
+/// Returns `m * n + 2 * m + 4 * n` (saturating).
+///
+/// # Usage
+///
+/// Size the `work` slice with it. The sum-constraint function needs the value for `m + 1` rows.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::nnls::nnls_work_len;
+/// assert_eq!(nnls_work_len(3, 2), 6 + 6 + 8);
+/// ```
+///
+/// # See also
+///
+/// [`nnls`] and [`bounded_least_squares`] take the work slice.
+#[must_use]
+pub const fn nnls_work_len(m: usize, n: usize) -> usize {
+    m.saturating_mul(n)
+        .saturating_add(m.saturating_mul(2))
+        .saturating_add(n.saturating_mul(4))
+}
+
+/// Scaled access to the matrix: element `(i, j)` is `a[i n + j] * 1/sigma_i` when `sigma` is set.
+struct Prob<'a, T> {
+    a: &'a [T],
+    b: &'a [T],
+    sigma: Option<&'a [T]>,
+    m: usize,
+    n: usize,
+}
+
+impl<T: Float> Prob<'_, T> {
+    fn scale(&self, i: usize) -> T {
+        match self.sigma {
+            Some(s) => T::ONE / g(s, i),
+            None => T::ONE,
+        }
+    }
+    fn a(&self, i: usize, j: usize) -> T {
+        g(self.a, i * self.n + j) * self.scale(i)
+    }
+    fn b(&self, i: usize) -> T {
+        g(self.b, i) * self.scale(i)
+    }
+    /// `||A||_1`: largest column sum of absolute values.
+    fn norm1(&self) -> T {
+        let mut best = T::ZERO;
+        for j in 0..self.n {
+            let mut s = T::ZERO;
+            for i in 0..self.m {
+                s = s + self.a(i, j).abs();
+            }
+            best = best.max(s);
+        }
+        best
+    }
+    fn bmax(&self) -> T {
+        (0..self.m).fold(T::ZERO, |acc, i| acc.max(self.b(i).abs()))
+    }
+}
+
+fn check_common<T: Float>(
+    a: &[T],
+    m: usize,
+    n: usize,
+    b: &[T],
+    x: &[T],
+    work: &[T],
+) -> Result<(), Error<T>> {
+    if m < 1 {
+        return Err(invalid("m", "m must be at least 1"));
+    }
+    if n < 1 {
+        return Err(invalid("n", "n must be at least 1"));
+    }
+    if n > MAX_N {
+        return Err(invalid("n", "n must be at most 64"));
+    }
+    if a.len() < m.saturating_mul(n) {
+        return Err(invalid("a", "a must hold m * n elements"));
+    }
+    if b.len() < m {
+        return Err(invalid("b", "b must hold m elements"));
+    }
+    if x.len() < n {
+        return Err(invalid("x", "x must hold n elements"));
+    }
+    if work.len() < nnls_work_len(m, n) {
+        return Err(invalid("work", "work is shorter than nnls_work_len(m, n)"));
+    }
+    if a.iter().take(m * n).any(|v| !v.is_finite()) {
+        return Err(invalid("a", "a must be finite"));
+    }
+    if b.iter().take(m).any(|v| !v.is_finite()) {
+        return Err(invalid("b", "b must be finite"));
+    }
+    Ok(())
+}
+
+/// Layout of `work`: `w` (n), `s` (n), `flag` (n), `x0` (n), `r` (m), `qb` (m), `qa` (m n).
+struct Lay {
+    w: usize,
+    s: usize,
+    flag: usize,
+    aux: usize,
+    r: usize,
+    qb: usize,
+    qa: usize,
+}
+
+fn layout(m: usize, n: usize) -> Lay {
+    Lay {
+        w: 0,
+        s: n,
+        flag: 2 * n,
+        aux: 3 * n,
+        r: 4 * n,
+        qb: 4 * n + m,
+        qa: 4 * n + 2 * m,
+    }
+}
+
+/// Residual `r = b - A x` into `work[l.r..]`; returns its norm.
+fn residual<T: Float>(p: &Prob<'_, T>, x: &[T], work: &mut [T], l: &Lay) -> T {
+    let mut ss = T::ZERO;
+    for i in 0..p.m {
+        let mut s = p.b(i);
+        for j in 0..p.n {
+            s = s - p.a(i, j) * g(x, j);
+        }
+        st(work, l.r + i, s);
+        ss = ss + s * s;
+    }
+    ss.sqrt()
+}
+
+/// `w = A' r` into `work[l.w..]`.
+fn dual<T: Float>(p: &Prob<'_, T>, work: &mut [T], l: &Lay) {
+    for j in 0..p.n {
+        let mut s = T::ZERO;
+        for i in 0..p.m {
+            s = s + p.a(i, j) * g(work, l.r + i);
+        }
+        st(work, l.w + j, s);
+    }
+}
+
+/// Unconstrained least squares on the columns whose `flag` is `ONE`; the result goes to
+/// `work[l.s..]` (zero where not free). `target` is `b` minus the part of fixed unknowns.
+/// Returns `false` for a rank-deficient free set.
+fn solve_free<T: Float>(p: &Prob<'_, T>, work: &mut [T], l: &Lay, fixed: &[T]) -> bool {
+    let (m, n) = (p.m, p.n);
+    let cols: usize = (0..n).filter(|&j| g(work, l.flag + j) > T::HALF).count();
+    for i in 0..m {
+        let mut t = p.b(i);
+        for (j, &f) in fixed.iter().enumerate().take(n) {
+            t = t - p.a(i, j) * f;
+        }
+        st(work, l.qb + i, t);
+        let mut c = 0;
+        for j in 0..n {
+            if g(work, l.flag + j) > T::HALF {
+                st(work, l.qa + i * cols + c, p.a(i, j));
+                c += 1;
+            }
+        }
+    }
+    for j in 0..n {
+        st(work, l.s + j, T::ZERO);
+    }
+    if cols == 0 {
+        return true;
+    }
+    let eps = T::EPSILON;
+    for k in 0..cols {
+        let mut full = T::ZERO;
+        let mut tail = T::ZERO;
+        for i in 0..m {
+            let v = g(work, l.qa + i * cols + k);
+            full = full + v * v;
+            if i >= k {
+                tail = tail + v * v;
+            }
+        }
+        let norm = tail.sqrt();
+        if norm <= eps * T::from_len(m + n) * full.sqrt() || norm == T::ZERO {
+            return false;
+        }
+        let x0 = g(work, l.qa + k * cols + k);
+        let alpha = if x0 > T::ZERO { -norm } else { norm };
+        let vk = x0 - alpha;
+        st(work, l.qa + k * cols + k, vk);
+        let utu = tail - x0 * x0 + vk * vk;
+        for jj in (k + 1)..cols {
+            let mut d = T::ZERO;
+            for i in k..m {
+                d = d + g(work, l.qa + i * cols + k) * g(work, l.qa + i * cols + jj);
+            }
+            let f = T::TWO * d / utu;
+            for i in k..m {
+                let v = g(work, l.qa + i * cols + jj) - f * g(work, l.qa + i * cols + k);
+                st(work, l.qa + i * cols + jj, v);
+            }
+        }
+        let mut d = T::ZERO;
+        for i in k..m {
+            d = d + g(work, l.qa + i * cols + k) * g(work, l.qb + i);
+        }
+        let f = T::TWO * d / utu;
+        for i in k..m {
+            let v = g(work, l.qb + i) - f * g(work, l.qa + i * cols + k);
+            st(work, l.qb + i, v);
+        }
+        st(work, l.qa + k * cols + k, alpha);
+    }
+    // back substitution; the solution of free column c goes to qb[c]
+    for k in (0..cols).rev() {
+        let mut s = g(work, l.qb + k);
+        for jj in (k + 1)..cols {
+            s = s - g(work, l.qa + k * cols + jj) * g(work, l.qb + jj);
+        }
+        st(work, l.qb + k, s / g(work, l.qa + k * cols + k));
+    }
+    let mut c = 0;
+    for j in 0..n {
+        if g(work, l.flag + j) > T::HALF {
+            let v = g(work, l.qb + c);
+            st(work, l.s + j, v);
+            c += 1;
+        }
+    }
+    true
+}
+
+fn rank_error<T: Float>() -> Error<T> {
+    invalid("a", "free columns are rank deficient")
+}
+
+fn no_convergence<T: Float>(iterations: u32) -> Error<T> {
+    Error::IterationLimit {
+        x: T::NAN,
+        value: T::NAN,
+        iterations,
+        evaluations: 0,
+    }
+}
+
+fn nnls_core<T: Float>(
+    p: &Prob<'_, T>,
+    x: &mut [T],
+    work: &mut [T],
+) -> Result<NnlsOutcome<T>, Error<T>> {
+    let (m, n) = (p.m, p.n);
+    let l = layout(m, n);
+    let zeros = [T::ZERO; MAX_N];
+    for j in 0..n {
+        st(x, j, T::ZERO);
+        st(work, l.flag + j, T::ZERO);
+    }
+    let tol = T::from_u32(10) * T::EPSILON * p.norm1() * p.bmax();
+    let limit = u32::try_from(3 * n).unwrap_or(u32::MAX);
+    let mut passes = 0_u32;
+    loop {
+        let rn = residual(p, x, work, &l);
+        dual(p, work, &l);
+        let mut best = n;
+        let mut bw = tol;
+        for j in 0..n {
+            let wj = g(work, l.w + j);
+            if g(work, l.flag + j) < T::HALF && wj > bw {
+                bw = wj;
+                best = j;
+            }
+        }
+        if best == n {
+            let free = (0..n).filter(|&j| g(work, l.flag + j) > T::HALF).count();
+            return Ok(NnlsOutcome {
+                residual_norm: rn,
+                iterations: passes,
+                free_count: free,
+            });
+        }
+        if passes >= limit {
+            return Err(no_convergence(passes));
+        }
+        passes += 1;
+        st(work, l.flag + best, T::ONE);
+        loop {
+            if !solve_free(p, work, &l, &zeros) {
+                return Err(rank_error());
+            }
+            let mut ok = true;
+            let mut alpha = T::INFINITY;
+            let mut arg = n;
+            for j in 0..n {
+                if g(work, l.flag + j) > T::HALF && g(work, l.s + j) <= T::ZERO {
+                    ok = false;
+                    let xj = g(x, j);
+                    let a = xj / (xj - g(work, l.s + j));
+                    if a < alpha {
+                        alpha = a;
+                        arg = j;
+                    }
+                }
+            }
+            if ok {
+                for j in 0..n {
+                    st(x, j, g(work, l.s + j));
+                }
+                break;
+            }
+            for j in 0..n {
+                let v = g(x, j) + alpha * (g(work, l.s + j) - g(x, j));
+                st(x, j, v);
+            }
+            st(x, arg, T::ZERO);
+            for j in 0..n {
+                if g(work, l.flag + j) > T::HALF && g(x, j) <= T::ZERO {
+                    st(x, j, T::ZERO);
+                    st(work, l.flag + j, T::ZERO);
+                }
+            }
+        }
+    }
+}
+
+/// Solves `min ||A x - b||_2` with `x_j >= 0` (active-set method of Lawson and Hanson).
+///
+/// `a` is `m` by `n`, row-major, in the units of `b` per unit of `x`. Limits: `m >= 1`,
+/// `1 <= n <= 64`, finite values. `work` holds at least [`nnls_work_len`]`(m, n)` elements; on return
+/// `work[..n]` is the dual vector `w = A'(b - A x)`. The stop test is `w_j <= tol` for every held
+/// unknown with `tol = 10 eps ||A||_1 ||b||_inf`. The run stops with an error after `3 n` outer passes.
+/// A free set with dependent columns gives `InvalidInput`. Documented accuracy: the optimality
+/// conditions hold within `1e-9` of the scale `||A||_1 ||b||_inf` for `f64` problems of moderate
+/// condition number.
+///
+/// # Usage
+///
+/// Use it for amounts that cannot be negative: shares of components, activities, mixing fractions.
+/// For uncertainties of the free amounts see [`nnls_covariance`].
+///
+/// # Errors
+///
+/// `InvalidInput` for `m < 1`, `n < 1`, `n > 64`, short slices, a value that is not finite, or
+/// dependent free columns; `IterationLimit` when `3 n` passes do not converge.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::nnls::{nnls, nnls_work_len};
+/// let a = [1.0_f64, 0.0, 1.0, 1.0, 1.0, 2.0];
+/// let b = [4.0, 2.0, 1.0];
+/// let mut x = [0.0; 2];
+/// let mut work = [0.0; 20];
+/// assert_eq!(work.len(), nnls_work_len(3, 2));
+/// let out = nnls(&a, 3, 2, &b, &mut x, &mut work)?;
+/// assert!((x[0] - 7.0 / 3.0).abs() < 1e-12 && x[1] == 0.0);
+/// assert!((out.residual_norm - (14.0_f64 / 3.0).sqrt()).abs() < 1e-12);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # How it fits
+///
+/// The base of the other functions of this module. The method is the [active set](https://en.wikipedia.org/wiki/Non-negative_least_squares) method.
+///
+/// # See also
+///
+/// [`nnls_weighted`], [`bounded_least_squares`], [`nnls_covariance`].
+pub fn nnls<T: Float>(
+    a: &[T],
+    m: usize,
+    n: usize,
+    b: &[T],
+    x: &mut [T],
+    work: &mut [T],
+) -> Result<NnlsOutcome<T>, Error<T>> {
+    check_common(a, m, n, b, x, work)?;
+    let p = Prob {
+        a,
+        b,
+        sigma: None,
+        m,
+        n,
+    };
+    nnls_core(&p, x, work)
+}
+
+/// Solves the non-negative problem after scaling row `i` of `A` and `b` by `1/sigma_i`.
+///
+/// `sigma` holds `m` standard deviations in the units of `b`; each must be finite and positive.
+/// The residual norm is the norm of the scaled residual (the square root of chi-square). The dual
+/// vector in `work[..n]` is that of the scaled problem.
+///
+/// # Usage
+///
+/// Use it when each measurement has its own standard deviation.
+///
+/// # Errors
+///
+/// As [`nnls`], and `InvalidInput` (`sigma`) for a short `sigma` or a value not finite or `<= 0`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::nnls::nnls_weighted;
+/// let a = [1.0_f64, 0.0, 0.0, 1.0];
+/// let mut x = [0.0; 2];
+/// let mut work = [0.0; 16];
+/// nnls_weighted(&a, 2, 2, &[2.0, -1.0], &[1.0, 2.0], &mut x, &mut work)?;
+/// assert_eq!(x, [2.0, 0.0]);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # How it fits
+///
+/// Same method as [`nnls`] on the scaled rows.
+///
+/// # See also
+///
+/// [`nnls`].
+pub fn nnls_weighted<T: Float>(
+    a: &[T],
+    m: usize,
+    n: usize,
+    b: &[T],
+    sigma: &[T],
+    x: &mut [T],
+    work: &mut [T],
+) -> Result<NnlsOutcome<T>, Error<T>> {
+    check_common(a, m, n, b, x, work)?;
+    if sigma.len() < m {
+        return Err(invalid("sigma", "sigma must hold m elements"));
+    }
+    if sigma
+        .iter()
+        .take(m)
+        .any(|s| !s.is_finite() || *s <= T::ZERO)
+    {
+        return Err(invalid("sigma", "sigma must be finite and positive"));
+    }
+    let p = Prob {
+        a,
+        b,
+        sigma: Some(sigma),
+        m,
+        n,
+    };
+    nnls_core(&p, x, work)
+}
+
+/// Solves `min ||A x - b||_2` with `lower_j <= x_j <= upper_j` (three-set active-set method).
+///
+/// Infinite bounds are allowed (`-inf` lower, `+inf` upper); `lower_j <= upper_j` is required. The
+/// start is the projection of zero on the bounds. Each pass solves the least-squares problem on the
+/// free unknowns with the held ones fixed, moves along the step until a bound is met, and frees the
+/// held unknown with the largest wrong-signed gradient `g = A'(A x - b)`. The conditions at the
+/// solution: `g_j >= 0` at a lower bound, `g_j <= 0` at an upper bound, `g_j = 0` between. On
+/// return `work[..n]` holds `w = -g`. Stops with `IterationLimit` after `3 n + 10` passes.
+///
+/// # Usage
+///
+/// Use it for unknowns with a known range, such as fractions in `[0, 1]`.
+///
+/// # Errors
+///
+/// As [`nnls`]; `InvalidInput` (`lower`) when `lower_j > upper_j` or a bound is NaN.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_optim_small::nnls::bounded_least_squares;
+/// let a = [1.0_f64, 0.0, 0.0, 1.0];
+/// let mut x = [0.0; 2];
+/// let mut work = [0.0; 16];
+/// bounded_least_squares(&a, 2, 2, &[3.0, -1.0], &[0.0, 0.0], &[2.0, 5.0], &mut x, &mut work)?;
+/// assert_eq!(x, [2.0, 0.0]);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # How it fits
+///
+/// Generalises [`nnls`] (`lower = 0`, `upper = +inf`).
+///
+/// # See also
+///
+/// [`nnls`].
+#[allow(clippy::too_many_arguments, reason = "the signature of the task text")]
+pub fn bounded_least_squares<T: Float>(
+    a: &[T],
+    m: usize,
+    n: usize,
+    b: &[T],
+    lower: &[T],
+    upper: &[T],
+    x: &mut [T],
+    work: &mut [T],
+) -> Result<NnlsOutcome<T>, Error<T>> {
+    check_common(a, m, n, b, x, work)?;
+    if lower.len() < n || upper.len() < n {
+        return Err(invalid("lower", "lower and upper must hold n elements"));
+    }
+    for j in 0..n {
+        let (lo, hi) = (g(lower, j), g(upper, j));
+        if lo.is_nan() || hi.is_nan() || lo > hi {
+            return Err(invalid("lower", "need lower <= upper, no NaN"));
+        }
+    }
+    let p = Prob {
+        a,
+        b,
+        sigma: None,
+        m,
+        n,
+    };
+    bounded_core(&p, lower, upper, x, work)
+}
