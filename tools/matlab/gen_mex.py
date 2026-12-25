@@ -194,7 +194,8 @@ def slice_is_output(t: str, n: str, name: str) -> bool:
     """Tell whether a caller buffer is returned to MATLAB."""
     if t.startswith("const") or n in {"work", "v"}:
         return False
-    return n != "x" or name.startswith(("powell", "nelder", "levenberg", "bfgs", "lbfgs"))
+    kinds = ("powell", "nelder", "levenberg", "bfgs", "lbfgs")
+    return n != "x" or name.startswith(kinds)
 
 
 def slice_param(name: str, param: tuple, ins: dict, structs: dict, typ: str) -> tuple:
@@ -317,7 +318,8 @@ def callbacks() -> list[str]:
                   "        g[i] = NAN;", "    }",
                   "    if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {",
                   "        for (size_t i = 0; i < n; i++) {",
-                  f"            g[i] = {'(float)' if typ == 'float' else ''}rm_get(grad, i);", "        }",
+                  f"            g[i] = {'(float)' if typ == 'float' else ''}rm_get(grad, i);",
+                  "        }",
                   f"        value = ({typ})mxGetScalar(a);", "    }",
                   "    if (grad != NULL) {", "        mxDestroyArray(grad);", "    }",
                   "    return value;", "}"]
