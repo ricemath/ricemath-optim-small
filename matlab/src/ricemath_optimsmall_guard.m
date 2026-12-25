@@ -8,7 +8,7 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
 
     function [value, grad] = Invoke(x, count)
         if nargout > 1
-            [value, grad] = InvokeSlope(x, count);
+            [value, grad] = Slope(x, count);
             return
         end
         value = NaN(count, 1);
@@ -27,7 +27,7 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
         end
     end
 
-    function [value, grad] = InvokeSlope(x, count)
+    function [value, grad] = Slope(x, count)
         value = NaN;
         grad = NaN(count, 1);
         if ~isempty(failure)
