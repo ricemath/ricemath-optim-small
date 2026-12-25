@@ -1,7 +1,7 @@
 //! The Levenberg-Marquardt method for nonlinear least squares, with a caller Jacobian or a
 //! forward-difference Jacobian.
 //!
-//! Row `LEVENBERG-MARQUARDT`; replay and property tests are in `tests/lm.rs`.
+//! Replay and property tests are in `tests/lm.rs`.
 //! Uses `crate::linalg::{cholesky_factor, cholesky_solve}` (row `CHOLESKY-SOLVE`) and
 //! `crate::diff::jacobian_fd` (row `FINITE-DIFFERENCES`).
 //!
