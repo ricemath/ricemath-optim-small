@@ -36,7 +36,7 @@ def _vector(v: Any) -> list[float]:
     return [float(e) for e in (v.tolist() if hasattr(v, "tolist") else v)]
 
 
-def _array(t: type, values: Sequence[float]) -> Any:
+def _array(t: Any, values: Sequence[float]) -> Any:
     return (t * len(values))(*values)
 
 
