@@ -68,7 +68,10 @@ def solve_min(obj, z0, free):
 
 
 def explicit(f, x, y, cinv, beta0, free_beta, m, q):
-    """Full sum over beta and all corrections; cinv[i] is the inverse of the (m+q) covariance."""
+    """Full sum over beta and all corrections; cinv[i] is the inverse of the (m+q) covariance.
+
+    The true x is x + d, so the error of x is -d; the joint error vector is (-d, y - f(x + d)).
+    """
     n = len(x) // m
     p = len(beta0)
 
@@ -78,7 +81,7 @@ def explicit(f, x, y, cinv, beta0, free_beta, m, q):
             d = z[p + i * m:p + (i + 1) * m]
             xt = [x[i * m + a] + d[a] for a in range(m)]
             fv = f(xt, beta)
-            r = d + [y[i * q + b] - fv[b] for b in range(q)]
+            r = [-t for t in d] + [y[i * q + b] - fv[b] for b in range(q)]
             for a in range(m + q):
                 for b in range(m + q):
                     tot += r[a] * cinv[i][a][b] * r[b]
