@@ -3,6 +3,7 @@ with AUnit.Assertions;
 with Fixture_Tables;
 with Ricemath_Optim_Small;
 with Ricemath_Optim_Small.Generic_Bfgs;
+with Ricemath_Optim_Small.Generic_Floats;
 
 package body Check_Bfgs is
    use AUnit.Assertions;
@@ -19,6 +20,7 @@ package body Check_Bfgs is
    package body Checks is
       package Ty is new Ricemath_Optim_Small.Generic_Types (Real);
       package B is new Ricemath_Optim_Small.Generic_Bfgs (Real, Ty);
+      package Fl is new Ricemath_Optim_Small.Generic_Floats (Real);
 
       Rosenbrock : Boolean := False;
       Size       : Natural := 1;
@@ -96,7 +98,7 @@ package body Check_Bfgs is
         (X : B.Vector; G : in out B.Vector; Value : out Real) is
       begin
          G (0) := X (0);
-         Value := Real'Last * 2.0 - Real'Last * 2.0;
+         Value := Fl.NaN;
       end Not_A_Number;
 
       function Options (Gtol : Real) return Ty.Options_Type;
