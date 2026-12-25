@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: `ricemath_optim_small::nnls` with `nnls`, `nnls_weighted`, `bounded_least_squares`, `nnls_covariance`, `nnls_with_sum_constraint` and `nnls_work_len`: least squares with non-negative or bounded unknowns, for `n` up to 64.
 - C library downloads: new archive for Windows on ARM64 and archives for the fixed processor levels x86-64-v3 and x86-64-v4 (Linux and Windows x86-64); the normal archives stay baseline.
 - COBOL: the ten C library functions `bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded` and `powell_bounded` are tested against the reference data (through the adapter `cobol/shim/rmcobol_shim.c`); the gate runs all tests of `cobol/`; new user page `cobol/README.md`.
 - Rust: calibration curves in `ricemath_optim_small::calibration`: four- and five-parameter logistic and Michaelis-Menten curves with derivatives, start values, a weighted fit, parameter covariance, the inverse with its uncertainty and the half-response concentration.
