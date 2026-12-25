@@ -28,7 +28,7 @@ else:
 # Each public name comes from the pyo3 module when it has it, else from the ctypes layer.
 _PUBLIC = {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
 
-from ._nnls import PUBLIC as _NNLS  # noqa: E402
+from ._nnls import PUBLIC as _NNLS
 
 nnls = _NNLS["nnls"]
 nnls_f32 = _NNLS["nnls_f32"]

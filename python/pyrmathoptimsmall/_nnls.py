@@ -16,11 +16,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 
-def _lib(name: str, *, single: bool) -> Any:  # noqa: ANN401
+def _lib(name: str, *, single: bool) -> Any:
     return getattr(_native.LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
 
 
-def _rows(a: Any) -> list[list[float]]:  # noqa: ANN401
+def _rows(a: Any) -> list[list[float]]:
     """Read a 2-D NumPy array or a sequence of rows into a list of lists."""
     rows = a.tolist() if hasattr(a, "tolist") else [list(r) for r in a]
     if any(len(r) != len(rows[0]) for r in rows):
@@ -29,25 +29,25 @@ def _rows(a: Any) -> list[list[float]]:  # noqa: ANN401
     return rows
 
 
-def _vector(v: Any) -> list[float]:  # noqa: ANN401
+def _vector(v: Any) -> list[float]:
     return [float(e) for e in (v.tolist() if hasattr(v, "tolist") else v)]
 
 
-def _array(t: type, values: Sequence[float]) -> Any:  # noqa: ANN401
+def _array(t: type, values: Sequence[float]) -> Any:
     return (t * len(values))(*values)
 
 
-def _like(a: Any, values: list) -> Any:  # noqa: ANN401
+def _like(a: Any, values: list) -> Any:
     """Give a NumPy array back when the input was one, else a list."""
     if hasattr(a, "tolist"):
-        import numpy  # noqa: PLC0415
+        import numpy
 
         return numpy.asarray(values)
     return values
 
 
-def _call(  # noqa: PLR0913
-    name: str, a: Any, b: Any, extra: tuple[list[float], ...], single: bool, tail: tuple = ()  # noqa: ANN401, FBT001
+def _call(
+    name: str, a: Any, b: Any, extra: tuple[list[float], ...], single: bool, tail: tuple = ()
 ) -> tuple[list[float], float]:
     t = c.c_float if single else c.c_double
     rows = _rows(a)
@@ -88,7 +88,7 @@ def _signature(names: list[str]) -> inspect.Signature:
 
 
 def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> Callable:
-    def function(a: Any, b: Any, *extra: Any) -> tuple[Any, float]:  # noqa: ANN401
+    def function(a: Any, b: Any, *extra: Any) -> tuple[Any, float]:
         if len(extra) != extra_count:
             message = f"{name} takes {extra_count + 2} arguments"
             raise TypeError(message)
@@ -104,7 +104,7 @@ def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> 
     return function
 
 
-def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:  # noqa: ANN401
+def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:
     t = c.c_float if single else c.c_double
     rows = _rows(a)
     m, n = len(rows), len(rows[0]) if rows else 0
@@ -143,7 +143,7 @@ for _single in (False, True):
         _f = _make(_name, single=_single, extra_count=_count, total=_total)
         PUBLIC[_f.__name__] = _f
 
-    def _cov(a: Any, x: Any, residual_norm: float, *, _s: bool = _single) -> Any:  # noqa: ANN401
+    def _cov(a: Any, x: Any, residual_norm: float, *, _s: bool = _single) -> Any:
         return _covariance(a, x, residual_norm, single=_s)
 
     _cov.__name__ = _cov.__qualname__ = "nnls_covariance" + ("_f32" if _single else "")
