@@ -49,6 +49,9 @@ COPY RMSTRUCT.
 01 SRC-LO          PIC X(2048).
 01 SRC-HI          PIC X(2048).
 01 TOKEN           PIC X(64).
+01 TOKEN2          PIC X(64).
+01 MANT            PIC X(64).
+01 EXPO            PIC X(64).
 01 TMP-GRP.
    05 TMP          COMP-2 OCCURS 512.
 01 A-GRP.
@@ -132,7 +135,7 @@ EXPECT-NEAR.
     COMPUTE DIFF = FUNCTION ABS(GOT - WANT)
     IF DIFF > TOL * FUNCTION MAX(1.0, FUNCTION ABS(WANT))
         ADD 1 TO FAILS
-        DISPLAY "FAIL: " WHAT " got " GOT " want " WANT
+        DISPLAY "FAIL: " WHAT " got " GOT " want " WANT " " FLD(1)(1:12) " " FLD(9)(1:100)
     END-IF.
 
 EXPECT-OK.
@@ -160,8 +163,16 @@ PARSE-LIST.
         MOVE SPACES TO TOKEN
         UNSTRING SRC DELIMITED BY "," INTO TOKEN WITH POINTER PTR
         ADD 1 TO CNT
-        INSPECT TOKEN CONVERTING "e" TO "E"
-        MOVE FUNCTION NUMVAL-F(TOKEN) TO TMP(CNT)
+        *> keep 30 characters of the mantissa: NUMVAL-F drops the exponent of a longer number
+        MOVE SPACES TO MANT EXPO TOKEN2
+        UNSTRING TOKEN DELIMITED BY "e" OR "E" INTO MANT EXPO
+        IF EXPO = SPACES
+            MOVE MANT(1:30) TO TOKEN2
+        ELSE
+            STRING MANT(1:30) DELIMITED BY SPACE "E" DELIMITED BY SIZE EXPO DELIMITED BY SPACE
+                INTO TOKEN2
+        END-IF
+        MOVE FUNCTION NUMVAL-F(TOKEN2) TO TMP(CNT)
     END-PERFORM.
 
 REPLAY-FILE.
