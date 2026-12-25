@@ -13,6 +13,7 @@ formula: "l_jj = sqrt(a_jj - sum l_jk^2), l_ij = (a_ij - sum l_ik l_jk) / l_jj; 
 range_note: "n >= 1; a (l) at least n n, b at least n values; a pivot that is not greater than 0 gives NotPositiveDefinite"
 citations:
   - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (book; the Cholesky factorization; not on this machine)"
+    work: golub-vanloan
     locator: "missing"
     read: none
   - source: "numpy (BSD-3-Clause), numpy 2.5.5, numpy.linalg.solve"

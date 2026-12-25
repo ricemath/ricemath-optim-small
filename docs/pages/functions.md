@@ -104,6 +104,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 ![A curve with one valley. Three points a, b and c lie on it. The middle point b is the lowest of the three, so the valley floor lies between a and c.](../images/bracket-valley.svg)
 
+**Sources:** algorithm. Method: `docs/methods/bracket.md#bracket_min`. Status: open: textbook bracket search with golden-ratio growth; no source named or read.
+
 ### golden
 
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.
@@ -123,6 +125,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Use it after [bracket_min](#bracket_min) when you only have two guesses. Use [brent_min](#brent_min) instead when the curve is smooth and you want fewer calls. Both give the same kind of result.
 
+**Sources:** Kiefer, J. (1953), Sequential minimax search for a maximum, Proceedings of the American Mathematical Society 4(3), pages 502-506. Method: `docs/methods/golden.md#golden`. Status: open: cited work not read (read: none, locator missing).
+
 ### brent_min
 
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule. Use it when your curve is smooth.
@@ -141,6 +145,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **More detail:** Brent's method for a minimum mixes two kinds of step. When the best points look like a parabola, it jumps to the lowest point of the parabola through three of them ([successive parabolic interpolation](https://en.wikipedia.org/wiki/Successive_parabolic_interpolation)). When that jump is not good, it takes a safe [golden-section](https://en.wikipedia.org/wiki/Golden-section_search) step. A step is never shorter than `t1 = xtol_abs + xtol_rel * |x|`. The search stops when `|x - mid| <= 2 * t1 - (hi - lo) / 2`, where `mid` is the middle of the interval. For a curve with one valley, the lowest point stays inside the interval. A curve with several valleys may give a valley that is not the lowest.
 
 **How it fits:** Use it instead of [golden](#golden) when the curve is smooth. Call [bracket_min](#bracket_min) first when you do not know the limits. [powell](#powell) uses it inside, for each line search.
+
+**Sources:** Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-Hall. Method: `docs/methods/brent.md#brent_min`. Status: open: cited work not read (read: none, locator missing).
 
 ## Finding the lowest point with several inputs, without slopes
 
@@ -166,6 +172,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 ![A triangle with a worst corner W, a best corner B and a second worst corner S. The point c is the centre of B and S. A dashed line from W through c holds the reflection point, the expansion point twice as far, the outside contraction point and the inside contraction point.](../images/simplex-moves.svg)
 
+**Sources:** Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; Lagarias, J. C. et al. (1998), Convergence Properties of the Nelder--Mead Simplex Method in Low Dimensions, SIAM Journal on Optimization 9(1), pages 112-147. Method: `docs/methods/nelder_mead.md#nelder_mead`. Status: open: cited work not read (read: none, locator missing).
+
 ### nelder_mead_work_len
 
 **In plain words:** Tells you how many spare numbers `nelder_mead` needs. Call it before you make the `work` list.
@@ -182,6 +190,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **More detail:** The length is `(n + 1) * n + (n + 1) + 3 * n`. The three parts are the n + 1 corners of the simplex with n numbers each, the n + 1 values, and the centre and two trial points. For n = 2 it gives 6 + 3 + 6 = 15, which is the length that the doc test of [nelder_mead](#nelder_mead) uses. It is a `const fn`, so you can use it to size a fixed array.
 
 **How it fits:** Call it before [nelder_mead](#nelder_mead), with `n` equal to the length of `x`. [powell_work_len](#powell_work_len) and [lm_work_len](#lm_work_len) do the same for the other methods.
+
+**Sources:** definition. Method: `docs/methods/nelder_mead.md#nelder_mead_work_len`. Status: complete.
 
 ### powell
 
@@ -203,6 +213,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Use it instead of [nelder_mead](#nelder_mead) when the rule is smooth. Call [powell_work_len](#powell_work_len) to size `work`. It builds on [bracket_min](#bracket_min) and [brent_min](#brent_min).
 
+**Sources:** Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162. Method: `docs/methods/powell.md#powell`. Status: open: cited work not read (read: none, locator missing).
+
 ### powell_work_len
 
 **In plain words:** Tells you how many spare numbers `powell` needs. Call it before you make the `work` list.
@@ -219,6 +231,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **More detail:** The length is `n * n + 3 * n`. The `n * n` part holds the n directions with n numbers each. The `3 * n` part holds the start point of the iteration, the new direction and a trial point. For n = 2 it gives 4 + 6 = 10. It is a `const fn`.
 
 **How it fits:** Call it before [powell](#powell), with `n` equal to the length of `x`. [nelder_mead_work_len](#nelder_mead_work_len) does the same for [nelder_mead](#nelder_mead).
+
+**Sources:** definition. Method: `docs/methods/powell.md#powell_work_len`. Status: complete.
 
 ### bfgs
 
@@ -242,6 +256,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Call [bfgs_work_len](#bfgs_work_len) to size `work`. Use [bfgs_fd](#bfgs_fd) when you have no slopes and [lbfgs](#lbfgs) for many inputs. [powell](#powell) needs no slopes but more calls.
 
+**Sources:** Wikipedia contributors, Limited-memory BFGS (article); Repository task text, The text that asked for the function (it states the equations; it is not a publication). Method: `docs/methods/bfgs.md#bfgs`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+
 ### bfgs_work_len
 
 **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
@@ -259,6 +275,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Call it before [bfgs](#bfgs). [bfgs_fd_work_len](#bfgs_fd_work_len) adds room for the difference slopes.
 
+**Sources:** definition. Method: `docs/methods/bfgs.md#bfgs_work_len`. Status: complete.
+
 ### bfgs_fd
 
 **In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
@@ -274,6 +292,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **Example:** for `f(x) = (x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)` with `gtol = 1e-6` the answer is `x = (1, 3)` to 5 places.
 
 **How it fits:** Call [bfgs_fd_work_len](#bfgs_fd_work_len) to size `work`. Give the slopes to [bfgs](#bfgs) when you can.
+
+**Sources:** Wikipedia contributors, Limited-memory BFGS (article); Repository task text, The text that asked for the function (it states the equations; it is not a publication). Method: `docs/methods/bfgs.md#bfgs_fd`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 
 ### bfgs_fd_work_len
 
@@ -291,6 +311,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **Example:** for n = 2 the answer is 20.
 
 **How it fits:** Call it before [bfgs_fd](#bfgs_fd).
+
+**Sources:** definition. Method: `docs/methods/bfgs.md#bfgs_fd_work_len`. Status: complete.
 
 ### lbfgs
 
@@ -310,6 +332,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Call [lbfgs_work_len](#lbfgs_work_len) to size `work`. Use [bfgs](#bfgs) for a few inputs.
 
+**Sources:** Wikipedia contributors, Limited-memory BFGS (article); Repository task text, The text that asked for the function (it states the equations; it is not a publication). Method: `docs/methods/bfgs.md#lbfgs`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+
 ### lbfgs_work_len
 
 **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
@@ -327,6 +351,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **Example:** for n = 3 and history 5 the answer is 58.
 
 **How it fits:** Call it before [lbfgs](#lbfgs).
+
+**Sources:** definition. Method: `docs/methods/bfgs.md#lbfgs_work_len`. Status: complete.
 
 ## Fitting a model to measurements
 
@@ -354,6 +380,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 ![Six measured points scatter around a model line. A short vertical segment joins each point to the line. These segments are the residuals. Least squares makes the sum of their squares as small as possible.](../images/least-squares-residuals.svg)
 
+**Sources:** Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes). Method: `docs/methods/lm.md#levenberg_marquardt`. Status: open: cited work not read (read: none, locator missing).
+
 ### levenberg_marquardt_fd
 
 **In plain words:** Fits a model to your measurements, when you cannot give the slopes of the model. The library finds the slopes for you. Use it when slopes are hard to write.
@@ -375,6 +403,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Use it instead of [levenberg_marquardt](#levenberg_marquardt) when slopes are hard to write. Size `work` with [lm_work_len](#lm_work_len). For [covariance](#covariance), find the Jacobian at the fitted values with [jacobian_fd](#jacobian_fd).
 
+**Sources:** Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes). Method: `docs/methods/lm.md#levenberg_marquardt_fd`. Status: open: cited work not read (read: none, locator missing).
+
 ### lm_work_len
 
 **In plain words:** Tells you how many spare numbers the two fitting functions need. Call it before you make the `work` list.
@@ -392,6 +422,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 **More detail:** The length is `m * n + 2 * m + 2 * n * n + 3 * n`. It holds the Jacobian (`m * n`), two lists of residuals (`2 * m`), two small tables of the step (`2 * n * n`) and three lists of model values (`3 * n`). For m = 3 and n = 1 it gives 3 + 6 + 2 + 3 = 14. It is a `const fn`. For very large numbers the result stops at the largest whole number, so a `work` list of that size cannot exist and the fit reports an error.
 
 **How it fits:** Call it before [levenberg_marquardt](#levenberg_marquardt) or [levenberg_marquardt_fd](#levenberg_marquardt_fd), with `m` residuals and `n` model values.
+
+**Sources:** definition. Method: `docs/methods/lm.md#lm_work_len`. Status: complete.
 
 ### covariance
 
@@ -415,6 +447,8 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Call it after [levenberg_marquardt](#levenberg_marquardt) or [levenberg_marquardt_fd](#levenberg_marquardt_fd). Get the Jacobian from your own formulas or from [jacobian_fd](#jacobian_fd). It uses [cholesky_factor](#cholesky_factor) and [cholesky_solve](#cholesky_solve).
 
+**Sources:** derived. Method: `docs/methods/covariance.md#covariance`. Status: complete.
+
 ## More ways to find slopes, fit and search within limits
 
 These seven functions are in the C library and in the COBOL binding (see the [COBOL page](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md)). Each example gives its real output.
@@ -427,6 +461,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 
 **Example:** for `f(x) = (x - 2)^2` at `x = 3.5` the answer is `3.000000` with 4 calls.
 
+**Sources:** derived. Method: `docs/methods/diff.md#derivative_richardson`. Status: complete.
+
 ### gradient_richardson
 
 **In plain words:** Finds the slopes of a rule with several inputs, at one point, with a method that is more exact than `gradient_fd`. Use it when `gradient_fd` is not exact enough.
@@ -434,6 +470,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 **Inputs:** as `gradient_fd`. **Result:** the slopes, in the units of the result per unit of each input. **It fails when:** `x` is empty or not finite, `g` is too short, or a value of `f` is not finite.
 
 **Example:** for `f(x) = x1^2 + x2^2 + x3^2` at `(0.1, -2.3, 4.7)` the answer is `0.200000 -4.600000 9.400000`.
+
+**Sources:** derived. Method: `docs/methods/diff.md#gradient_richardson`. Status: complete.
 
 ### hessian_fd
 
@@ -443,6 +481,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 
 **Example:** for the same `f` at `(1, 1, 1)` the answer is the table `2 0 0 / 0 2 0 / 0 0 2`.
 
+**Sources:** derived. Method: `docs/methods/diff.md#hessian_fd`. Status: complete.
+
 ### levenberg_marquardt_weighted
 
 **In plain words:** Fits a model to measurements when some measurements are more sure than others. Each measurement gets a weight. A high weight makes the fit follow that measurement more.
@@ -450,6 +490,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 **Inputs:** as `levenberg_marquardt`, plus one weight for each measurement (zero or more, finite). **Result:** the fitted values and the cost. **It fails when:** the weights list does not have `m` places (kind 1).
 
 **Example:** fit the line `a + b t` to 6 measurements with the weights `1 2 1 4 2 1`, from the start `(0, 0)`. The answer is `a = 0.9617` and `b = 2.0161`.
+
+**Sources:** Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes). Method: `docs/methods/lm.md#levenberg_marquardt_weighted`. Status: open: cited work not read (read: none, locator missing).
 
 ### levenberg_marquardt_robust
 
@@ -459,6 +501,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 
 **Example:** fit `a exp(b k)` to 8 measurements, two of them wrong by 2, with the Huber loss and `f_scale` 0.1, from `(1, -0.1)`. The answer is `a = 2.0940` and `b = -0.5046`.
 
+**Sources:** Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441. Method: `docs/methods/lm.md#levenberg_marquardt_robust`. Status: open: cited work not read (read: none, locator missing).
+
 ### nelder_mead_bounded
 
 **In plain words:** Finds the lowest point of a rule with several inputs when each input must stay between a lower and an upper limit. It needs no slopes.
@@ -467,6 +511,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 
 **Example:** for `f = (x1 - 1)^2 + (x2 + 2)^2 + (x3 - 0.5)^2` with the limits `-4 -1 -4` and `0.8 4 4`, from `(0, 0, 0)`, the answer is `0.8000 -1.0000 0.5000` with value `1.0400`.
 
+**Sources:** Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313. Method: `docs/methods/nelder_mead.md#nelder_mead_bounded`. Status: open: cited work not read (read: none, locator missing).
+
 ### powell_bounded
 
 **In plain words:** Finds the lowest point of a rule with several inputs when each input must stay between a lower and an upper limit. It needs no slopes. It often needs fewer calls than `nelder_mead_bounded` on smooth rules.
@@ -474,6 +520,8 @@ These seven functions are in the C library and in the COBOL binding (see the [CO
 **Inputs, result and errors:** as `nelder_mead_bounded`.
 
 **Example:** the same rule, limits and start give `0.8000 -1.0000 0.5000` with value `1.0400`.
+
+**Sources:** Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162. Method: `docs/methods/powell.md#powell_bounded`. Status: open: cited work not read (read: none, locator missing).
 
 ## Calibration curves for assays
 
@@ -501,6 +549,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** [curve_gradient](#curve_gradient) gives the slopes; [curve_inverse](#curve_inverse) goes the other way.
 
+**Sources:** definition. Method: `docs/methods/calibration.md#curve_value`. Status: complete.
+
 ### curve_gradient
 
 **In plain words:** Gives the response and its slope with respect to each parameter.
@@ -516,6 +566,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** For `p = [10, 2, 0, 1]` at `x = 1`, the response is `5.5` and the slope with respect to `a` is `0.5`.
 
 **How it fits:** [curve_fit](#curve_fit) uses these slopes as its Jacobian.
+
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_gradient`. Status: complete.
 
 ### curve_start
 
@@ -533,6 +585,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** Call it before [curve_fit](#curve_fit).
 
+**Sources:** algorithm. Method: `docs/methods/calibration.md#curve_start`. Status: open: start values come from line fits with no source named; the method is not yet traced to a work.
+
 ### curve_work_len
 
 **In plain words:** Tells how many spare numbers [curve_fit](#curve_fit) and [curve_covariance](#curve_covariance) need for `m` points.
@@ -548,6 +602,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** `curve_work_len(Curve::Logistic4, 8)` is at least 32.
 
 **How it fits:** Call it before [curve_fit](#curve_fit).
+
+**Sources:** definition. Method: `docs/methods/calibration.md#curve_work_len`. Status: complete.
 
 ### curve_fit
 
@@ -565,6 +621,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** [curve_covariance](#curve_covariance) gives the error bars.
 
+**Sources:** Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441. Method: `docs/methods/calibration.md#curve_fit`. Status: open: weighted Levenberg-Marquardt fit; the cited papers were not read (locator missing).
+
 ### curve_covariance
 
 **In plain words:** Gives the error bars of the fitted parameters.
@@ -580,6 +638,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** After a fit, call `curve_covariance(Curve::Logistic4, &x, &w, &p, fit.value, &mut cov, &mut work)`.
 
 **How it fits:** The matrix feeds [curve_value_u](#curve_value_u), [curve_inverse_u](#curve_inverse_u) and [curve_half_response_u](#curve_half_response_u).
+
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_covariance`. Status: complete.
 
 ### curve_value_u
 
@@ -597,6 +657,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** [curve_value](#curve_value) gives the response alone.
 
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_value_u`. Status: complete.
+
 ### curve_inverse
 
 **In plain words:** Gives the concentration that makes a given reading.
@@ -612,6 +674,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** A reading from [curve_value](#curve_value) at `x = 2.5` gives `2.5` back to 1e-12.
 
 **How it fits:** [curve_inverse_u](#curve_inverse_u) adds the uncertainty.
+
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_inverse`. Status: complete.
 
 ### curve_inverse_u
 
@@ -629,6 +693,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** [curve_half_response_u](#curve_half_response_u) is the case of the middle reading.
 
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_inverse_u`. Status: complete.
+
 ### curve_half_response
 
 **In plain words:** Gives the concentration where the curve is half way between its two plateaus.
@@ -645,6 +711,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** [curve_half_response_u](#curve_half_response_u) adds the uncertainty.
 
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_half_response`. Status: complete.
+
 ### curve_half_response_u
 
 **In plain words:** Gives the half-response concentration and its standard uncertainty.
@@ -660,6 +728,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** For Michaelis-Menten with a variance of `0.01` for `ln km`, the uncertainty is `0.1 * km`.
 
 **How it fits:** Use it with [curve_covariance](#curve_covariance).
+
+**Sources:** derived. Method: `docs/methods/calibration.md#curve_half_response_u`. Status: complete.
 
 ## Finding slopes
 
@@ -684,6 +754,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **In Ada:** the package has the functions `Gradient_FD`, `Gradient_Richardson`, `Derivative_Richardson` and `Hessian_FD` (units: result units per input unit; `Hessian_FD`: per unit of input i times unit of input j). For `x**2 + y**3` at `[2.0, 1.0]`, `Gradient_FD` gives 4 evaluations and slopes `3.99999999996333` and `3.00000000008250`, `Gradient_Richardson` gives 8 evaluations and `4.00000000000000` and `2.99999999999993`, and `Hessian_FD` gives 9 evaluations with `2.0` and `6.0` on the diagonal. An empty or not finite `x`, a short output list or a value that is not finite is an error. The Ada page also has `Covariance_Unscaled`, `Standard_Errors`, `Correlation` and `Levenberg_Marquardt_Robust`, with units, errors and one example each.
 
+**Sources:** derived. Method: `docs/methods/diff.md#gradient_fd`. Status: complete.
+
 ### jacobian_fd
 
 **In plain words:** Finds the table of slopes of a rule that gives several results, at one point. Use it to find slopes for a fit when you cannot write them.
@@ -705,6 +777,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** [levenberg_marquardt_fd](#levenberg_marquardt_fd) calls it in each iteration. Call it yourself to get the Jacobian at the fitted values for [covariance](#covariance). For a rule that gives one number, use [gradient_fd](#gradient_fd).
 
+**Sources:** derived. Method: `docs/methods/diff.md#jacobian_fd`. Status: complete.
+
 ## Solving sets of equations with a symmetric matrix
 
 ### cholesky_factor
@@ -725,6 +799,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 **How it fits:** Call it once for a matrix, then call [cholesky_solve](#cholesky_solve) for each right-hand side. [levenberg_marquardt](#levenberg_marquardt) uses it for each step, and [covariance](#covariance) uses it for `J^T J`.
 
+**Sources:** Golub, G. H. and Van Loan, C. F., Matrix Computations. Method: `docs/methods/linalg.md#cholesky_factor`. Status: complete.
+
 ### cholesky_solve
 
 **In plain words:** Solves a set of equations that has a symmetric matrix, after you have split the matrix. Use it for each new right-hand side.
@@ -743,6 +819,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** The function solves `A x = b` when `A = L * L^T`. It does this in two easy steps. [Forward substitution](https://en.wikipedia.org/wiki/Triangular_matrix#Forward_and_back_substitution) solves `L y = b`. Back substitution then solves `L^T x = y`. The answer replaces the first `n` numbers of `b`. The function does not check the pivots of `l`, so give it a factor from [cholesky_factor](#cholesky_factor) and not the original matrix. If `A` has units A and `b` has units B, then `x` has units B / A.
 
 **How it fits:** Call it after [cholesky_factor](#cholesky_factor), as many times as you have right-hand sides. [levenberg_marquardt](#levenberg_marquardt) uses it for each step, and [covariance](#covariance) uses it for each column.
+
+**Sources:** Golub, G. H. and Van Loan, C. F., Matrix Computations. Method: `docs/methods/linalg.md#cholesky_solve`. Status: complete.
 
 ## Least squares with amounts that cannot be negative
 
@@ -780,6 +858,8 @@ let out = nnls(&a, 3, 2, &[4.0, 2.0, 1.0], &mut x, &mut work)?;
 // x = (7/3, 0), residual_norm = sqrt(14/3)
 ```
 
+**Sources:** Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems. Method: `docs/methods/nnls.md#nnls`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+
 ### nnls_weighted
 
 **In plain words:** Like [nnls](#nnls), when each measurement has its own standard deviation.
@@ -809,6 +889,8 @@ let mut work = [0.0; 16];
 nnls_weighted(&a, 2, 2, &[2.0, -1.0], &[1.0, 2.0], &mut x, &mut work)?;
 // x = (2, 0)
 ```
+
+**Sources:** Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems. Method: `docs/methods/nnls.md#nnls_weighted`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 
 ### bounded_least_squares
 
@@ -840,6 +922,8 @@ bounded_least_squares(&a, 2, 2, &[3.0, -1.0], &[0.0, 0.0], &[2.0, 5.0], &mut x, 
 // x = (2, 0)
 ```
 
+**Sources:** Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; Stark, P. B. and Parker, R. L. (1995), Bounded-variable least squares. Method: `docs/methods/nnls.md#bounded_least_squares`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+
 ### nnls_covariance
 
 **In plain words:** Gives the uncertainty of the amounts that [nnls](#nnls) left above zero. This is the covariance for a fixed free set: an unknown held at zero has no symmetric uncertainty, and near a bound the true spread is cut off. For that case repeat the fit on noisy copies of the data (Monte Carlo).
@@ -868,6 +952,8 @@ let mut work = [0.0; 8];
 nnls_covariance(&a, 3, 2, &[1.0, 0.0], 2.0, &mut cov, &mut work)?;
 // cov[0] = 1, other entries 0
 ```
+
+**Sources:** algorithm. Method: `docs/methods/nnls.md#nnls_covariance`. Status: open: derivation not yet written.
 
 ### nnls_with_sum_constraint
 
@@ -899,6 +985,8 @@ nnls_with_sum_constraint(&a, 2, 2, &[0.6, 0.6], 1.0, &mut x, &mut work)?;
 // x[0] + x[1] is 1 to about 1e-6
 ```
 
+**Sources:** Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems. Method: `docs/methods/nnls.md#nnls_with_sum_constraint`. Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+
 ### nnls_work_len
 
 **In plain words:** Tells how many spare numbers [nnls](#nnls) needs for `m` rows and `n` columns.
@@ -919,6 +1007,8 @@ nnls_with_sum_constraint(&a, 2, 2, &[0.6, 0.6], 1.0, &mut x, &mut work)?;
 use ricemath_optim_small::nnls::nnls_work_len;
 assert_eq!(nnls_work_len(3, 2), 20);
 ```
+
+**Sources:** definition. Method: `docs/methods/nnls.md#nnls_work_len`. Status: complete.
 
 ## Fitting with errors in x and in y
 

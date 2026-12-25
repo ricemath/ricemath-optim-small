@@ -83,6 +83,12 @@ use crate::{Error, Float};
 ///
 /// Call [`cholesky_solve`](fn@crate::cholesky_solve) after it, once for each right-hand side. [`levenberg_marquardt`](fn@crate::levenberg_marquardt) and [`covariance`](fn@crate::covariance) use it inside. The method is the [Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/linalg.md#cholesky_factor`.
+/// - Golub, G. H. and Van Loan, C. F., Matrix Computations; locator: missing; see-also; not read.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`cholesky_solve`] solves using the factor;
@@ -159,6 +165,12 @@ pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> 
 ///
 /// Call it after [`cholesky_factor`](fn@crate::cholesky_factor). [`levenberg_marquardt`](fn@crate::levenberg_marquardt) and [`covariance`](fn@crate::covariance) use it inside. The method is [forward and back substitution](https://en.wikipedia.org/wiki/Triangular_matrix#Forward_and_back_substitution).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/linalg.md#cholesky_solve`.
+/// - Golub, G. H. and Van Loan, C. F., Matrix Computations; locator: missing; see-also; not read.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`cholesky_factor`] produces the required lower factor;
@@ -221,6 +233,12 @@ fn check_matrix<T>(len: usize, n: usize, name: &'static str) -> Result<(), Error
 /// assert_eq!(ricemath_optim_small::linalg::cholesky_logdet(&[1.0_f64], 1)?, 0.0);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+/// # References
+///
+/// - How it works: `docs/methods/linalg.md#cholesky_logdet`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 /// [`cholesky_factor`], [`cholesky_inverse`].
 pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
@@ -247,6 +265,12 @@ pub fn cholesky_logdet<T: Float>(l: &[T], n: usize) -> Result<T, Error<T>> {
 /// ricemath_optim_small::linalg::cholesky_inverse(&[2.0], 1, &mut out)?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+/// # References
+///
+/// - How it works: `docs/methods/linalg.md#cholesky_inverse`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 /// [`cholesky_solve`], [`cholesky_logdet`].
 pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<(), Error<T>> {
@@ -278,6 +302,12 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
 /// ricemath_optim_small::linalg::cholesky_rank1_update(&mut l, 1, &mut [4.0])?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+/// # References
+///
+/// - How it works: `docs/methods/linalg.md#cholesky_rank1_update`.
+/// - Kind: algorithm; the method section states the derivation.
+/// - Status: open: no source named; the hypot recurrence has no derivation in the method section yet.
+///
 /// # See also
 /// [`cholesky_factor`], [`cholesky_inverse`].
 pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Result<(), Error<T>> {

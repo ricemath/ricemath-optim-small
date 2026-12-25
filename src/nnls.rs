@@ -68,6 +68,12 @@ fn st<T: Float>(s: &mut [T], i: usize, v: T) {
 /// assert_eq!(nnls_work_len(3, 2), 6 + 6 + 8);
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/nnls.md#nnls_work_len`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`nnls`] and [`bounded_least_squares`] take the work slice.
@@ -431,6 +437,12 @@ fn nnls_core<T: Float>(
 ///
 /// The base of the other functions of this module. The method is the [active set](https://en.wikipedia.org/wiki/Non-negative_least_squares) method.
 ///
+/// # References
+///
+/// - How it works: `docs/methods/nnls.md#nnls`.
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+///
 /// # See also
 ///
 /// [`nnls_weighted`], [`bounded_least_squares`], [`nnls_covariance`].
@@ -483,6 +495,12 @@ pub fn nnls<T: Float>(
 /// # How it fits
 ///
 /// Same method as [`nnls`] on the scaled rows.
+///
+/// # References
+///
+/// - How it works: `docs/methods/nnls.md#nnls_weighted`.
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 ///
 /// # See also
 ///
@@ -550,6 +568,13 @@ pub fn nnls_weighted<T: Float>(
 /// # How it fits
 ///
 /// Generalises [`nnls`] (`lower = 0`, `upper = +inf`).
+///
+/// # References
+///
+/// - How it works: `docs/methods/nnls.md#bounded_least_squares`.
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Stark, P. B. and Parker, R. L. (1995), Bounded-variable least squares; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 ///
 /// # See also
 ///
@@ -762,6 +787,12 @@ fn bounded_core<T: Float>(
 ///
 /// Like [`covariance`](fn@crate::covariance) for the free columns only.
 ///
+/// # References
+///
+/// - How it works: `docs/methods/nnls.md#nnls_covariance`.
+/// - Kind: algorithm; the method section states the derivation.
+/// - Status: open: derivation not yet written.
+///
 /// # See also
 ///
 /// [`nnls`].
@@ -876,6 +907,12 @@ pub fn nnls_covariance<T: Float>(
 /// # How it fits
 ///
 /// A penalty row on top of [`nnls`].
+///
+/// # References
+///
+/// - How it works: `docs/methods/nnls.md#nnls_with_sum_constraint`.
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 ///
 /// # See also
 ///

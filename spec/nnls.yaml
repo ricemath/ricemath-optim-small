@@ -17,10 +17,12 @@ formula: "active set (Lawson and Hanson, derived from the text that asked for th
 range_note: "m >= 1; 1 <= n <= 64; finite values; sigma > 0; lower <= upper; work at least nnls_work_len(m, n) (m + 1 rows for the sum constraint, 2 n n for the covariance)"
 citations:
   - source: "Lawson and Hanson, Solving Least Squares Problems (1974), active-set method; steps written from the text that asked for this function"
+    work: lawson1974
     locator: missing
     read: via
     via: "the text that asked for this function; the source was not read"
   - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the text that asked for this function"
+    work: stark1995
     locator: missing
     read: via
     via: "the text that asked for this function; the paper was not read"

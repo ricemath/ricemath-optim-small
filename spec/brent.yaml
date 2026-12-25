@@ -12,6 +12,7 @@ formula: "parabolic step p / q through x, w, v when it falls inside the interval
 range_note: "a, b finite and different (either order); Options::validate; NonFiniteValue when the first value is not finite; IterationLimit at max_iter or max_evals"
 citations:
   - source: "Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-Hall (book; not on this machine)"
+    work: brent1973
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.minimize_scalar (method bounded)"

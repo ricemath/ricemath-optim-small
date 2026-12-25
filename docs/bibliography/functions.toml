@@ -1,0 +1,298 @@
+# Register of public functions. Form: docs/bibliography/README.md.
+
+["bfgs_work_len"]
+kind = "definition"
+method = "docs/methods/bfgs.md#bfgs_work_len"
+
+["bfgs_fd_work_len"]
+kind = "definition"
+method = "docs/methods/bfgs.md#bfgs_fd_work_len"
+
+["lbfgs_work_len"]
+kind = "definition"
+method = "docs/methods/bfgs.md#lbfgs_work_len"
+
+["bfgs"]
+kind = "algorithm"
+method = "docs/methods/bfgs.md#bfgs"
+refs = [
+  { work = "wikipedia-lbfgs", locator = "missing", read = "via", via = "ask-text", role = "formula" },
+  { work = "ask-text", locator = "missing", read = "none", role = "constants" },
+]
+
+["bfgs_fd"]
+kind = "algorithm"
+method = "docs/methods/bfgs.md#bfgs_fd"
+refs = [
+  { work = "wikipedia-lbfgs", locator = "missing", read = "via", via = "ask-text", role = "formula" },
+  { work = "ask-text", locator = "missing", read = "none", role = "constants" },
+]
+
+["lbfgs"]
+kind = "algorithm"
+method = "docs/methods/bfgs.md#lbfgs"
+refs = [
+  { work = "wikipedia-lbfgs", locator = "missing", read = "via", via = "ask-text", role = "formula" },
+  { work = "ask-text", locator = "missing", read = "none", role = "constants" },
+]
+
+["bracket_min"]
+kind = "algorithm"
+method = "docs/methods/bracket.md#bracket_min"
+
+["brent_min"]
+kind = "algorithm"
+method = "docs/methods/brent.md#brent_min"
+refs = [
+  { work = "brent1973", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["curve_value"]
+kind = "definition"
+method = "docs/methods/calibration.md#curve_value"
+
+["Curve::param_count"]
+kind = "definition"
+method = "docs/methods/calibration.md#curve-param_count"
+
+["curve_gradient"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_gradient"
+
+["curve_inverse"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_inverse"
+
+["curve_half_response"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_half_response"
+
+["curve_value_u"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_value_u"
+
+["curve_inverse_u"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_inverse_u"
+
+["curve_half_response_u"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_half_response_u"
+
+["curve_covariance"]
+kind = "derived"
+method = "docs/methods/calibration.md#curve_covariance"
+
+["curve_start"]
+kind = "algorithm"
+method = "docs/methods/calibration.md#curve_start"
+
+["curve_fit"]
+kind = "algorithm"
+method = "docs/methods/calibration.md#curve_fit"
+refs = [
+  { work = "levenberg1944", locator = "missing", read = "none", role = "see-also" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "see-also" },
+]
+
+["curve_work_len"]
+kind = "definition"
+method = "docs/methods/calibration.md#curve_work_len"
+
+["covariance"]
+kind = "derived"
+method = "docs/methods/covariance.md#covariance"
+
+["covariance_unscaled"]
+kind = "derived"
+method = "docs/methods/covariance.md#covariance_unscaled"
+
+["standard_errors"]
+kind = "definition"
+method = "docs/methods/covariance.md#standard_errors"
+
+["correlation"]
+kind = "definition"
+method = "docs/methods/covariance.md#correlation"
+
+["gradient_fd"]
+kind = "derived"
+method = "docs/methods/diff.md#gradient_fd"
+
+["jacobian_fd"]
+kind = "derived"
+method = "docs/methods/diff.md#jacobian_fd"
+
+["hessian_fd"]
+kind = "derived"
+method = "docs/methods/diff.md#hessian_fd"
+
+["gradient_richardson"]
+kind = "derived"
+method = "docs/methods/diff.md#gradient_richardson"
+
+["derivative_richardson"]
+kind = "derived"
+method = "docs/methods/diff.md#derivative_richardson"
+
+["golden"]
+kind = "algorithm"
+method = "docs/methods/golden.md#golden"
+refs = [
+  { work = "kiefer1953", locator = "missing", read = "none", role = "formula" },
+]
+
+["cholesky_factor"]
+kind = "derived"
+method = "docs/methods/linalg.md#cholesky_factor"
+refs = [
+  { work = "golub-vanloan", locator = "missing", read = "none", role = "see-also" },
+]
+
+["cholesky_solve"]
+kind = "derived"
+method = "docs/methods/linalg.md#cholesky_solve"
+refs = [
+  { work = "golub-vanloan", locator = "missing", read = "none", role = "see-also" },
+]
+
+["cholesky_logdet"]
+kind = "derived"
+method = "docs/methods/linalg.md#cholesky_logdet"
+
+["cholesky_inverse"]
+kind = "derived"
+method = "docs/methods/linalg.md#cholesky_inverse"
+
+["cholesky_rank1_update"]
+kind = "algorithm"
+method = "docs/methods/linalg.md#cholesky_rank1_update"
+
+["lm_work_len"]
+kind = "definition"
+method = "docs/methods/lm.md#lm_work_len"
+
+["lm_robust_work_len"]
+kind = "definition"
+method = "docs/methods/lm.md#lm_robust_work_len"
+
+["levenberg_marquardt"]
+kind = "algorithm"
+method = "docs/methods/lm.md#levenberg_marquardt"
+refs = [
+  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
+  { work = "madsen2004", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["levenberg_marquardt_fd"]
+kind = "algorithm"
+method = "docs/methods/lm.md#levenberg_marquardt_fd"
+refs = [
+  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
+  { work = "madsen2004", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["levenberg_marquardt_weighted"]
+kind = "algorithm"
+method = "docs/methods/lm.md#levenberg_marquardt_weighted"
+refs = [
+  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
+  { work = "madsen2004", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["levenberg_marquardt_robust"]
+kind = "algorithm"
+method = "docs/methods/lm.md#levenberg_marquardt_robust"
+refs = [
+  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
+]
+
+["nelder_mead_work_len"]
+kind = "definition"
+method = "docs/methods/nelder_mead.md#nelder_mead_work_len"
+
+["nelder_mead"]
+kind = "algorithm"
+method = "docs/methods/nelder_mead.md#nelder_mead"
+refs = [
+  { work = "nelder1965", locator = "missing", read = "none", role = "formula" },
+  { work = "lagarias1998", locator = "missing", read = "none", role = "see-also" },
+]
+
+["nelder_mead_bounded"]
+kind = "algorithm"
+method = "docs/methods/nelder_mead.md#nelder_mead_bounded"
+refs = [
+  { work = "nelder1965", locator = "missing", read = "none", role = "formula" },
+]
+
+["nnls_work_len"]
+kind = "definition"
+method = "docs/methods/nnls.md#nnls_work_len"
+
+["nnls"]
+kind = "algorithm"
+method = "docs/methods/nnls.md#nnls"
+refs = [
+  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+]
+
+["nnls_weighted"]
+kind = "algorithm"
+method = "docs/methods/nnls.md#nnls_weighted"
+refs = [
+  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+]
+
+["nnls_with_sum_constraint"]
+kind = "algorithm"
+method = "docs/methods/nnls.md#nnls_with_sum_constraint"
+refs = [
+  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+]
+
+["bounded_least_squares"]
+kind = "algorithm"
+method = "docs/methods/nnls.md#bounded_least_squares"
+refs = [
+  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+  { work = "stark1995", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+]
+
+["nnls_covariance"]
+kind = "algorithm"
+method = "docs/methods/nnls.md#nnls_covariance"
+
+["Options::x_tolerance"]
+kind = "definition"
+method = "docs/methods/options.md#options-x_tolerance"
+
+["Options::f_tolerance"]
+kind = "definition"
+method = "docs/methods/options.md#options-f_tolerance"
+
+["Options::validate"]
+kind = "definition"
+method = "docs/methods/options.md#options-validate"
+
+["powell_work_len"]
+kind = "definition"
+method = "docs/methods/powell.md#powell_work_len"
+
+["powell"]
+kind = "algorithm"
+method = "docs/methods/powell.md#powell"
+refs = [
+  { work = "powell1964", locator = "missing", read = "none", role = "formula" },
+]
+
+["powell_bounded"]
+kind = "algorithm"
+method = "docs/methods/powell.md#powell_bounded"
+refs = [
+  { work = "powell1964", locator = "missing", read = "none", role = "formula" },
+]

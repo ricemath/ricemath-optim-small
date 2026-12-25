@@ -13,6 +13,7 @@ formula: "line searches (bracket_min, then brent_min) along each direction; the 
 range_note: "x not empty and finite; Options::validate; work at least n n + 3 n; NonFiniteValue when f(x) is not finite; IterationLimit at max_iter or max_evals or a failed line search (x holds the best point)"
 citations:
   - source: "Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7"
+    work: powell1964
     locator: "missing"
     read: none
   - source: "scipy (BSD-3-Clause), scipy 1.18.1, scipy.optimize.minimize (method Powell)"

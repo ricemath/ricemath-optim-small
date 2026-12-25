@@ -1,0 +1,120 @@
+[kiefer1953]
+kind = "paper"
+authors = ["Kiefer, J."]
+title = "Sequential minimax search for a maximum"
+year = 1953
+container = "Proceedings of the American Mathematical Society"
+volume = 4
+issue = 3
+pages = "502-506"
+doi = "10.1090/s0002-9939-1953-0055639-3"
+checked = "Crossref register, 2026-12-25 (publication data only; the work was not read)"
+
+[levenberg1944]
+kind = "paper"
+authors = ["Levenberg, K."]
+title = "A method for the solution of certain non-linear problems in least squares"
+year = 1944
+container = "Quarterly of Applied Mathematics"
+volume = 2
+issue = 2
+pages = "164-168"
+doi = "10.1090/qam/10666"
+checked = "Crossref register, 2026-12-25 (publication data only; the work was not read)"
+
+[marquardt1963]
+kind = "paper"
+authors = ["Marquardt, D. W."]
+title = "An Algorithm for Least-Squares Estimation of Nonlinear Parameters"
+year = 1963
+container = "Journal of the Society for Industrial and Applied Mathematics"
+volume = 11
+issue = 2
+pages = "431-441"
+doi = "10.1137/0111030"
+checked = "Crossref register, 2026-12-25 (publication data only; the work was not read)"
+
+[lagarias1998]
+kind = "paper"
+authors = ["Lagarias, J. C.", "Reeds, J. A.", "Wright, M. H.", "Wright, P. E."]
+title = "Convergence Properties of the Nelder--Mead Simplex Method in Low Dimensions"
+year = 1998
+container = "SIAM Journal on Optimization"
+volume = 9
+issue = 1
+pages = "112-147"
+doi = "10.1137/s1052623496303470"
+checked = "Crossref register, 2026-12-25 (publication data only; the work was not read)"
+
+[nelder1965]
+kind = "paper"
+authors = ["Nelder, J. A.", "Mead, R."]
+title = "A Simplex Method for Function Minimization"
+year = 1965
+container = "The Computer Journal"
+volume = 7
+issue = 4
+pages = "308-313"
+doi = "10.1093/comjnl/7.4.308"
+checked = "Crossref register, 2026-12-25 (publication data only; the work was not read)"
+
+[powell1964]
+kind = "paper"
+authors = ["Powell, M. J. D."]
+title = "An efficient method for finding the minimum of a function of several variables without calculating derivatives"
+year = 1964
+container = "The Computer Journal"
+volume = 7
+issue = 2
+pages = "155-162"
+doi = "10.1093/comjnl/7.2.155"
+checked = "Crossref register, 2026-12-25 (publication data only; the work was not read)"
+
+[brent1973]
+kind = "book"
+authors = ["Brent, R. P."]
+title = "Algorithms for Minimization without Derivatives"
+year = 1973
+publisher = "Prentice-Hall"
+checked = "no"
+
+[madsen2004]
+kind = "report"
+authors = ["Madsen, K.", "Nielsen, H. B.", "Tingleff, O."]
+title = "Methods for Non-Linear Least Squares Problems"
+year = 2004
+publisher = "Technical University of Denmark (lecture notes)"
+checked = "no"
+
+[golub-vanloan]
+kind = "book"
+authors = ["Golub, G. H.", "Van Loan, C. F."]
+title = "Matrix Computations"
+checked = "no"
+
+[lawson1974]
+kind = "book"
+authors = ["Lawson, C. L.", "Hanson, R. J."]
+title = "Solving Least Squares Problems"
+year = 1974
+checked = "no"
+
+[stark1995]
+kind = "paper"
+authors = ["Stark, P. B.", "Parker, R. L."]
+title = "Bounded-variable least squares"
+year = 1995
+checked = "no"
+
+[wikipedia-lbfgs]
+kind = "web"
+authors = ["Wikipedia contributors"]
+title = "Limited-memory BFGS (article)"
+url = "https://en.wikipedia.org/wiki/Limited-memory_BFGS"
+checked = "no"
+
+[ask-text]
+kind = "report"
+authors = ["Repository task text"]
+title = "The text that asked for the function (it states the equations; it is not a publication)"
+checked = "no"

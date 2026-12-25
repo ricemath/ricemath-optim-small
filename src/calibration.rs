@@ -96,6 +96,12 @@ impl Curve {
     /// assert_eq!(Curve::Logistic5.param_count(), 5);
     /// ```
     ///
+    /// # References
+    ///
+    /// - How it works: `docs/methods/calibration.md#curve-param_count`.
+    /// - Kind: definition; the method section states the derivation.
+    /// - Status: complete.
+    ///
     /// # See also
     ///
     /// [`curve_work_len`] sizes the work memory.
@@ -249,6 +255,12 @@ fn check_x<T: Float>(curve: Curve, x: T) -> Result<(), Error<T>> {
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_value`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`curve_gradient`] gives the derivatives; [`curve_inverse`] solves for `x`.
@@ -288,6 +300,12 @@ pub fn curve_value<T: Float>(curve: Curve, p: &[T], x: T) -> Result<T, Error<T>>
 /// assert!((grad[0] - 0.5).abs() < 1e-14);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_gradient`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -477,6 +495,12 @@ fn start_mm<T: Float>(x: &[T], y: &[T], p: &mut [T]) -> Result<(), Error<T>> {
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_start`.
+/// - Kind: algorithm; the method section states the derivation.
+/// - Status: open: start values come from line fits with no source named; the method is not yet traced to a work.
+///
 /// # See also
 ///
 /// [`curve_fit`] refines the start values.
@@ -506,6 +530,12 @@ pub fn curve_start<T: Float>(curve: Curve, x: &[T], y: &[T], p: &mut [T]) -> Res
 /// use ricemath_optim_small::calibration::{curve_work_len, Curve};
 /// assert!(curve_work_len(Curve::Logistic4, 8) >= 8 * 4);
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_work_len`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -566,6 +596,13 @@ fn check_weights<T: Float>(weights: &[T], m: usize) -> Result<(), Error<T>> {
 /// assert!((p[1] - 1.2).abs() < 1e-6);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_fit`.
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; see-also; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; see-also; not read.
+/// - Status: open: weighted Levenberg-Marquardt fit; the cited papers were not read (locator missing).
 ///
 /// # See also
 ///
@@ -633,6 +670,12 @@ pub fn curve_fit<T: Float>(
 /// assert!(cov[0] > 0.0);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_covariance`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -708,6 +751,12 @@ fn quad_form<T: Float>(cov: &[T], n: usize, v: &[T; MAX_P]) -> T {
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_value_u`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`curve_value`] gives the value alone.
@@ -779,6 +828,12 @@ fn normalized<T: Float>(curve: Curve, p: &[T], y: T) -> Result<T, Error<T>> {
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_inverse`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`curve_inverse_u`] adds the uncertainty; [`curve_half_response`] is the case `t = 1/2`.
@@ -814,6 +869,12 @@ pub fn curve_inverse<T: Float>(curve: Curve, p: &[T], y: T) -> Result<T, Error<T
 /// assert!((x - 1.0).abs() < 1e-14 && (sd - 0.2).abs() < 1e-14);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_inverse_u`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -867,6 +928,12 @@ pub fn curve_inverse_u<T: Float>(
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_half_response`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`curve_half_response_u`] adds the uncertainty; [`curve_inverse`] solves for any signal.
@@ -907,6 +974,12 @@ pub fn curve_half_response<T: Float>(curve: Curve, p: &[T]) -> Result<T, Error<T
 /// assert!((sd - 0.1 * km).abs() < 1e-12);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/calibration.md#curve_half_response_u`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///

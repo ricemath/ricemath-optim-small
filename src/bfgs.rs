@@ -499,6 +499,12 @@ fn run<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 ///
 /// Call it before [`bfgs`](fn@crate::bfgs), with `n` equal to the length of `x`.
 ///
+/// # References
+///
+/// - How it works: `docs/methods/bfgs.md#bfgs_work_len`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`bfgs`] uses this workspace; [`bfgs_fd_work_len`] adds the room of the difference gradient.
@@ -526,6 +532,12 @@ pub const fn bfgs_work_len(n: usize) -> usize {
 ///
 /// Call it before [`bfgs_fd`](fn@crate::bfgs_fd).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/bfgs.md#bfgs_fd_work_len`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`bfgs_work_len`] is the size for a caller gradient.
@@ -552,6 +564,12 @@ pub const fn bfgs_fd_work_len(n: usize) -> usize {
 /// # How it fits
 ///
 /// Call it before [`lbfgs`](fn@crate::lbfgs); it grows with `n`, not with `n n`.
+///
+/// # References
+///
+/// - How it works: `docs/methods/bfgs.md#lbfgs_work_len`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -643,6 +661,13 @@ fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 ///
 /// Size `work` with [`bfgs_work_len`](fn@crate::bfgs_work_len). Use [`bfgs_fd`](fn@crate::bfgs_fd) when you have no gradient and [`lbfgs`](fn@crate::lbfgs) for many inputs. [`powell`](fn@crate::powell) needs no gradient but more calls. The method is [BFGS](https://en.wikipedia.org/wiki/Broyden%E2%80%93Fletcher%E2%80%93Goldfarb%E2%80%93Shanno_algorithm).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/bfgs.md#bfgs`.
+/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; formula; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Repository task text, The text that asked for the function (it states the equations; it is not a publication); locator: missing; constants; not read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+///
 /// # See also
 ///
 /// [`bfgs_fd`] differences the gradient; [`lbfgs`] keeps few pairs; [`bfgs_work_len`] gives the workspace size.
@@ -692,6 +717,13 @@ pub fn bfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 /// # How it fits
 ///
 /// Size `work` with [`bfgs_fd_work_len`](fn@crate::bfgs_fd_work_len). Give the gradient to [`bfgs`](fn@crate::bfgs) when you can.
+///
+/// # References
+///
+/// - How it works: `docs/methods/bfgs.md#bfgs_fd`.
+/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; formula; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Repository task text, The text that asked for the function (it states the equations; it is not a publication); locator: missing; constants; not read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 ///
 /// # See also
 ///
@@ -765,6 +797,13 @@ pub fn bfgs_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// # How it fits
 ///
 /// Size `work` with [`lbfgs_work_len`](fn@crate::lbfgs_work_len). [`bfgs`](fn@crate::bfgs) keeps the full matrix. The method is [L-BFGS](https://en.wikipedia.org/wiki/Limited-memory_BFGS).
+///
+/// # References
+///
+/// - How it works: `docs/methods/bfgs.md#lbfgs`.
+/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; formula; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+/// - Repository task text, The text that asked for the function (it states the equations; it is not a publication); locator: missing; constants; not read.
+/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
 ///
 /// # See also
 ///

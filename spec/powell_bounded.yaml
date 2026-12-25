@@ -6,6 +6,7 @@ items: [powell_bounded]
 fixture: ../data/powell_bounded.tsv powell_bounded
 citations:
   - source: "Powell (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives"
+    work: powell1964
     locator: missing
     read: none
 validation:

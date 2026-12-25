@@ -73,6 +73,12 @@ impl<T: Float> Options<T> {
     /// assert_eq!(options.x_tolerance(-2.0), options.xtol_abs * 3.0);
     /// ```
     ///
+    /// # References
+    ///
+    /// - How it works: `docs/methods/options.md#options-x_tolerance`.
+    /// - Kind: definition; the method section states the derivation.
+    /// - Status: complete.
+    ///
     /// # See also
     ///
     /// [`Self::f_tolerance`] computes an objective threshold;
@@ -99,6 +105,12 @@ impl<T: Float> Options<T> {
     /// let options = Options::<f64>::default();
     /// assert_eq!(options.f_tolerance(1.0), 2.0 * f64::EPSILON);
     /// ```
+    ///
+    /// # References
+    ///
+    /// - How it works: `docs/methods/options.md#options-f_tolerance`.
+    /// - Kind: definition; the method section states the derivation.
+    /// - Status: complete.
     ///
     /// # See also
     ///
@@ -136,6 +148,12 @@ impl<T: Float> Options<T> {
     /// assert!(options.max_iter > 0 && options.max_evals > 0);
     /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
     /// ```
+    ///
+    /// # References
+    ///
+    /// - How it works: `docs/methods/options.md#options-validate`.
+    /// - Kind: definition; the method section states the derivation.
+    /// - Status: complete.
     ///
     /// # See also
     ///

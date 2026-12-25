@@ -85,6 +85,12 @@ use crate::{Error, Float};
 ///
 /// Call it after [`levenberg_marquardt`](fn@crate::levenberg_marquardt) or [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd). Get the Jacobian at the fitted values from your own formulas or from [`jacobian_fd`](fn@crate::jacobian_fd). It uses [`cholesky_factor`](fn@crate::cholesky_factor) and [`cholesky_solve`](fn@crate::cholesky_solve). The result is a [covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/covariance.md#covariance`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`levenberg_marquardt`](crate::levenberg_marquardt) fits with a supplied Jacobian;
@@ -137,6 +143,12 @@ pub fn covariance<T: Float>(
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/covariance.md#covariance_unscaled`.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`covariance`] scales the same matrix by `s^2`; [`standard_errors`] and [`correlation`] summarise the result.
@@ -177,6 +189,12 @@ pub fn covariance_unscaled<T: Float>(
 /// assert_eq!(se, [2.0, 3.0]);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/covariance.md#standard_errors`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -228,6 +246,12 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 /// assert_eq!(corr, [1.0, 0.5, 0.5, 1.0]);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/covariance.md#correlation`.
+/// - Kind: definition; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
