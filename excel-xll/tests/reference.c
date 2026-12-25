@@ -120,6 +120,7 @@ static void bounded_row(char **f) {
 }
 static void curve_row(char **f) {
     static double p[64]; static double xs[capacity]; static double ys[capacity]; static double ws[capacity]; static double cov[capacity]; static double extra[8];
+    if (strcmp(f[0], "no_curve") == 0) { return; }
     uint32_t code = strcmp(f[1], "logistic4") == 0 ? 0u : strcmp(f[1], "logistic5") == 0 ? 1u : 2u;
     size_t np = numbers(f[2], p); size_t nx = numbers(f[3], xs); size_t ny = numbers(f[4], ys); size_t nw = numbers(f[5], ws);
     size_t nc = numbers(f[6], cov); size_t ne = numbers(f[7], extra); size_t nr = numbers(f[8], want);

@@ -5,3 +5,4 @@ xll: plan = new UDFs in xll.c + udf_list.h, harness.c extra test reading tests/d
 xll.c + udf_list.h edited; next compile w/ mingw, harness/docs updates
 - 2026-12-25T14:04:05Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-83ab2bb2db8c4887a1c6b8c0b8f58d54.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, fortran/fpm.toml, fortran/src/ricemath_optimsmall.f90, fortran/test/nnls.f90.
 xll harness reference.c compiled; run wine next, then docs/excel-xll.md rows
+xll done: 10 UDFs, reference.c, docs; wine harness 0 failures. next cobol
