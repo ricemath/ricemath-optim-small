@@ -21,3 +21,8 @@ main = "check.f90"
 name = "curves"
 source-dir = "test"
 main = "curves.f90"
+
+[[test]]
+name = "nnls"
+source-dir = "test"
+main = "nnls.f90"

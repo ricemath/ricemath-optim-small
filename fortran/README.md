@@ -359,6 +359,52 @@ Result: The number of items that `work` needs.
 
 Tests: `fortran/test/check.f90` replays the quadratic rows of `tests/data/bfgs.tsv` in place with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table.
 
+### `nnls`
+
+**In plain words:** Finds the amounts that fit your measurements best, when no amount may be below zero. Use it to split a mixture into its parts.
+
+```fortran
+st = rm_nnls(a, a_len, m, n, b, b_len, x, n, work, rm_nnls_work_len(m, n), norm, passes, free_count, detail)
+```
+
+Inputs: `a` is the `m` by `n` matrix, row by row. `b` is the `m` measurements. `work` has `rm_nnls_work_len(m, n)` items.
+
+Result: `x` holds the `n` amounts and `norm` the size of the remaining error. An invalid input (for example `m` = 0) gives the kind `RM_INVALID_INPUT`.
+
+### `nnls_weighted`
+
+**In plain words:** The same as `nnls`, but each row has its own standard deviation (`sigma`, each more than 0).
+
+```fortran
+st = rm_nnls_weighted(a, a_len, m, n, b, b_len, sigma, m, x, n, work, work_len, norm, passes, free_count, detail)
+```
+
+### `nnls_with_sum_constraint`
+
+**In plain words:** The same as `nnls`, but the amounts must add up to `total` (0 or more). `work` has `rm_nnls_work_len(m + 1, n)` items.
+
+```fortran
+st = rm_nnls_with_sum_constraint(a, a_len, m, n, b, b_len, total, x, n, work, work_len, norm, passes, free_count, detail)
+```
+
+### `bounded_least_squares`
+
+**In plain words:** The same as `nnls`, but each amount has a lower and an upper limit. A lower limit above its upper limit gives `RM_INVALID_INPUT`.
+
+```fortran
+st = rm_bounded_least_squares(a, a_len, m, n, b, b_len, lower, n, upper, n, x, n, work, work_len, norm, passes, free_count, detail)
+```
+
+### `nnls_covariance`
+
+**In plain words:** Tells you how sure the amounts of `nnls` are. `work` has `2 * n * n` items.
+
+```fortran
+st = rm_nnls_covariance(a, a_len, m, n, x, n, norm, cov, n * n, work, work_len, detail)
+```
+
+Tests: `fortran/test/nnls.f90` replays the 80 `nnls` rows and the 363 `bounded` rows of `tests/data/nnls.tsv` in place, with the bounds of `tests/nnls.rs`. It checks `nnls_weighted` against the scaled problem, `nnls_with_sum_constraint` against its total, `nnls_covariance` for a positive diagonal, and one invalid input for each function.
+
 ## Release notes
 
 Newest first. Only changes that a Fortran user can see.

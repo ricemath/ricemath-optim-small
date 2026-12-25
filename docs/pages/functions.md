@@ -748,7 +748,7 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 Module `ricemath_optim_small::nnls`. The functions need no allocation. `nnls_work_len(m, n)` gives the size of `work`.
 
-These functions are in Rust, the C library, Python, C#, Java, Perl, R, Go, Ada, JavaScript and WebAssembly. The Excel add-in has them as `NNLS` and the related names. MATLAB and Octave, Fortran, COBOL and the Excel XLL do not have them yet. See each language page.
+These functions are in Rust, the C library, Python, C#, Java, Perl, R, Go, Ada, JavaScript and WebAssembly. The Excel add-in has them as `NNLS` and the related names. Fortran, COBOL and the Excel XLL have `nnls`, `nnls_weighted`, `bounded_least_squares` and `nnls_with_sum_constraint` (the XLL names are `NNLS`, `NNLS_WEIGHTED`, `BOUNDED_LEAST_SQUARES` and `NNLS_WITH_SUM_CONSTRAINT`). Fortran and COBOL also have `nnls_covariance` and `nnls_work_len`; the Excel XLL does not offer `nnls_covariance` or `nnls_work_len`. MATLAB and Octave do not have them yet. See each language page.
 
 ### nnls
 

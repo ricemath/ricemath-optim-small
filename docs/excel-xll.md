@@ -46,6 +46,16 @@ also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, 
 | `OPTIMSMALL.LM_ROBUST_WORK_LEN` | `m`, `n`: residual and parameter counts. Returns robust LM workspace length in double elements. | `rm_optimsmall_lm_robust_work_len` |
 | `OPTIMSMALL.NELDER_MEAD_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_nelder_mead_work_len` |
 | `OPTIMSMALL.POWELL_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_powell_work_len` |
+| `OPTIMSMALL.NNLS` | `a`: `m*n` entries; `m`; `n` (at most 64); `b`: `m` entries. Returns the `n` unknowns (not below 0), then the residual norm. | `rm_optimsmall_nnls` |
+| `OPTIMSMALL.NNLS_WEIGHTED` | As `NNLS`, then `sigma`: `m` standard deviations, one for each row. Returns the `n` unknowns, then the residual norm of the scaled problem. | `rm_optimsmall_nnls_weighted` |
+| `OPTIMSMALL.NNLS_WITH_SUM_CONSTRAINT` | As `NNLS`, then `total`: the sum that the unknowns must have (not below 0). Returns the `n` unknowns, then the residual norm. | `rm_optimsmall_nnls_with_sum_constraint` |
+| `OPTIMSMALL.BOUNDED_LEAST_SQUARES` | As `NNLS`, then `lower` and `upper`: `n` bounds each. Returns the `n` unknowns, then the residual norm. | `rm_optimsmall_bounded_least_squares` |
+| `OPTIMSMALL.CURVE_INVERSE` | `curve`: 0 (4-parameter logistic), 1 (5-parameter logistic) or 2 (Michaelis-Menten); `p`: parameters; `np`: parameter count; `y`: signal. Returns the concentration. | `rm_optimsmall_curve_inverse` |
+| `OPTIMSMALL.CURVE_INVERSE_U` | As `CURVE_INVERSE`, with `cov`: `np*np` covariance of the parameters (after `p`, `np`) and `sigma_y`: standard deviation of `y` (last). Returns value, std_dev and note. | `rm_optimsmall_curve_inverse_u` |
+| `OPTIMSMALL.CURVE_HALF_RESPONSE` | `curve`; `p`; `np`. Returns the concentration at half of the response range. | `rm_optimsmall_curve_half_response` |
+| `OPTIMSMALL.CURVE_HALF_RESPONSE_U` | As `CURVE_HALF_RESPONSE`, then `cov`: `np*np` covariance of the parameters. Returns value, std_dev and note. | `rm_optimsmall_curve_half_response_u` |
+| `OPTIMSMALL.CURVE_COVARIANCE` | `curve`; `x`: `m` concentrations; `m`; `w`: `m` weights; `p`: fitted parameters; `np`; `cost`: cost of the fit. Returns the `np*np` covariance in one row. | `rm_optimsmall_curve_covariance` |
+| `OPTIMSMALL.CURVE_FIT` | `curve`; `x`: `m` concentrations; `y`: `m` signals; `w`: `m` weights; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the cost. | `rm_optimsmall_curve_fit` |
 
 Not offered: `bfgs`, `bfgs_fd`, `lbfgs`, `bfgs_work_len`, `bfgs_fd_work_len` and `lbfgs_work_len`. These functions need a rule that the library calls many times, and a worksheet cell cannot hold a rule. The work-size functions are of use only with the minimizers, so the add-in has none for them.
 
@@ -54,11 +64,11 @@ No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xl
 
 ### Calibration curves
 
-The worksheet has no function for the calibration curves (`curve_value`, `curve_gradient`, `curve_start`,
-`curve_fit`, `curve_covariance`, `curve_value_u`, `curve_inverse`, `curve_inverse_u`, `curve_half_response`,
-`curve_half_response_u`, `curve_work_len`). This add-in lists matrix functions and workspace lengths, and each
-curve call needs a curve code, a parameter list and, for a fit, three data ranges and a workspace. Use the
-[C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them; the COBOL tests also call them.
+The worksheet has `CURVE_FIT`, `CURVE_COVARIANCE`, `CURVE_INVERSE`, `CURVE_INVERSE_U`, `CURVE_HALF_RESPONSE`
+and `CURVE_HALF_RESPONSE_U`. The two forms that end in `_U` take a standard deviation for each input (the
+covariance of the parameters, and `sigma_y`) and return three cells: value, std_dev and note. The note is text.
+The worksheet has no function for `curve_value`, `curve_gradient`, `curve_value_u`, `curve_start` and
+`curve_work_len`: use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them.
 
 ## Errors
 
@@ -124,7 +134,7 @@ The gate uses mingw-w64 gcc for the XLL and harness with:
 It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and `cppcheck --platform=win64
 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. Missing analyzers
 print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>` at
-the affected code. The Wine host checks thirteen registrations, invalid inputs, and bit equality with C and
+the affected code. The Wine host checks 23 registrations, invalid inputs, and bit equality with C and
 native Rust fixtures. Its document check, `excel-xll/tests/docs.c`, requires one table row per id, compares live UDF
 output with the marked block, and prints the first differing line (expected/actual). Missing
 documents/incomplete blocks fail. Run:

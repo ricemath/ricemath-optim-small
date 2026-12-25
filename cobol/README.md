@@ -473,8 +473,118 @@ Result: The size of the `work` table, in numbers. For `n` = 3 and `HIST` 2 it is
 
 Tests: `cobol/tests/bfgs.cob` (with `cobol/tests/callbacks3.cob`) replays the quadratic rows of `tests/data/bfgs.tsv` in place, with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table and a `HIST` of 0.
 
-Not in this language: the 32-bit forms of the added functions (`bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded`, `powell_bounded`): the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only. The calibration curve functions are not in the C library, so they are not in this language.
+Not in this language: the 32-bit forms of the added functions (`bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded`, `powell_bounded`): the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only. 
 Not in this language: the 32-bit forms of `bfgs`, `bfgs_fd` and `lbfgs`: the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only.
+
+### `nnls`
+
+**In plain words:** Finds the amounts that fit your measurements best, when no amount may be below zero. Use it to split a mixture into its parts.
+
+```cobol
+CALL "rm_optimsmall_nnls" USING BY REFERENCE A-GRP BY VALUE ALEN M N BY REFERENCE B-GRP BY VALUE BLEN BY REFERENCE X-GRP BY VALUE N BY REFERENCE W-GRP BY VALUE WLEN BY REFERENCE RESNORM ITERS FREEC RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: `A-GRP` is the `m` by `n` matrix, row by row. `B-GRP` is the `m` measurements. `W-GRP` is the work table; its size is the result of `rm_optimsmall_nnls_work_len(m, n)`.
+
+Result: `X-GRP` holds the `n` amounts. `RESNORM` is the size of the remaining error. `ST` is 0 when all is well. An invalid input (for example `m` = 0) gives the kind 1.
+
+### `nnls_weighted`
+
+**In plain words:** The same as `nnls`, but each row has its own standard deviation. A row with a large standard deviation counts less.
+
+```cobol
+CALL "rm_optimsmall_nnls_weighted" USING BY REFERENCE A-GRP BY VALUE ALEN M N BY REFERENCE B-GRP BY VALUE BLEN BY REFERENCE SIG-GRP BY VALUE M BY REFERENCE X-GRP BY VALUE N BY REFERENCE W-GRP BY VALUE WLEN BY REFERENCE RESNORM ITERS FREEC RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: The inputs of `nnls`, and `SIG-GRP`: `m` standard deviations, each more than 0.
+
+Result: The result of `nnls` for the scaled problem. A standard deviation of 0 or less gives the kind 1.
+
+### `nnls_with_sum_constraint`
+
+**In plain words:** The same as `nnls`, but the amounts must add up to a total that you give. Use it for shares of a whole.
+
+```cobol
+CALL "rm_optimsmall_nnls_with_sum_constraint" USING BY REFERENCE A-GRP BY VALUE ALEN M N BY REFERENCE B-GRP BY VALUE BLEN TOTAL BY REFERENCE X-GRP BY VALUE N BY REFERENCE W-GRP BY VALUE WLEN BY REFERENCE RESNORM ITERS FREEC RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: The inputs of `nnls`, and `TOTAL` (a `COMP-2` number, 0 or more). The work table has the size `rm_optimsmall_nnls_work_len(m + 1, n)`.
+
+Result: The amounts add up to `TOTAL` (to 1e-6). A negative `TOTAL` gives the kind 1.
+
+### `bounded_least_squares`
+
+**In plain words:** The same as `nnls`, but each amount has a lower and an upper limit that you give.
+
+```cobol
+CALL "rm_optimsmall_bounded_least_squares" USING BY REFERENCE A-GRP BY VALUE ALEN M N BY REFERENCE B-GRP BY VALUE BLEN BY REFERENCE LO-GRP BY VALUE N BY REFERENCE HI-GRP BY VALUE N BY REFERENCE X-GRP BY VALUE N BY REFERENCE W-GRP BY VALUE WLEN BY REFERENCE RESNORM ITERS FREEC RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: The inputs of `nnls`, and `LO-GRP` and `HI-GRP`: `n` limits each.
+
+Result: Each amount is between its limits. A lower limit above its upper limit gives the kind 1.
+
+### `nnls_covariance`
+
+**In plain words:** Tells you how sure the amounts of `nnls` are.
+
+```cobol
+CALL "rm_optimsmall_nnls_covariance" USING BY REFERENCE A-GRP BY VALUE ALEN M N BY REFERENCE X-GRP BY VALUE N RESNORM BY REFERENCE COV-GRP BY VALUE CLEN BY REFERENCE W-GRP BY VALUE WLEN BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: `A-GRP`, `X-GRP` and `RESNORM` from `nnls`. `COV-GRP` has `n` times `n` places. The work table has `2 * n * n` places.
+
+Result: The covariance in `COV-GRP`. The test calls it with `m` = 0 only (kind 1).
+
+### `curve_start`
+
+**In plain words:** Gives start values for a curve fit from your measurements.
+
+```cobol
+CALL "rm_optimsmall_curve_start" USING BY VALUE CURVE BY REFERENCE XS-GRP BY VALUE NX BY REFERENCE YS-GRP BY VALUE NY BY REFERENCE P-GRP BY VALUE NP BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: `CURVE` is 0 (four-parameter logistic), 1 (five-parameter logistic) or 2 (Michaelis-Menten). `XS-GRP` and `YS-GRP` are the concentrations and the signals. `NP` is the number of parameters of the curve.
+
+Result: The start values in `P-GRP`. An unknown `CURVE` gives the kind 1.
+
+### `curve_covariance`
+
+**In plain words:** Tells you how sure the fitted curve parameters are.
+
+```cobol
+CALL "rm_optimsmall_curve_covariance" USING BY VALUE CURVE BY REFERENCE XS-GRP BY VALUE NX BY REFERENCE WS-GRP BY VALUE NX BY REFERENCE P-GRP BY VALUE NP COST BY REFERENCE COV-GRP BY VALUE CLEN BY REFERENCE W-GRP BY VALUE WLEN BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: The curve, the points `XS-GRP` with their weights `WS-GRP`, the fitted parameters `P-GRP`, and `COST` of the fit. `WLEN` is the result of `rm_optimsmall_curve_work_len(curve, nx)`.
+
+Result: The `np` by `np` covariance in `COV-GRP`.
+
+### `curve_inverse_u`
+
+**In plain words:** The same as `curve_inverse`, with the standard deviation of the answer.
+
+```cobol
+CALL "rm_optimsmall_curve_inverse_u" USING BY VALUE CURVE BY REFERENCE P-GRP BY VALUE NP BY REFERENCE COV-GRP BY VALUE CLEN Y-VALUE SIGMA-Y BY REFERENCE OUT-VALUE OUT-SD RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: The inputs of `curve_inverse`, the covariance `COV-GRP` of the parameters, and `SIGMA-Y`, the standard deviation of the signal.
+
+Result: The concentration in `OUT-VALUE` and its standard deviation in `OUT-SD`.
+
+### `curve_half_response_u`
+
+**In plain words:** The same as `curve_half_response`, with the standard deviation of the answer.
+
+```cobol
+CALL "rm_optimsmall_curve_half_response_u" USING BY VALUE CURVE BY REFERENCE P-GRP BY VALUE NP BY REFERENCE COV-GRP BY VALUE CLEN BY REFERENCE OUT-VALUE OUT-SD RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: The inputs of `curve_half_response` and the covariance `COV-GRP` of the parameters.
+
+Result: The concentration in `OUT-VALUE` and its standard deviation in `OUT-SD`.
+
+Tests: `cobol/tests/nnls.cob` replays `tests/data/nnls.tsv` (80 `nnls` rows and 363 `bounded_least_squares` rows) with the bounds 1e-10 and 1e-9 of `tests/nnls.rs`, and the rows `inverse_u`, `half_u`, `value`, `fit_exact` and `fit_noise` of `tests/data/calibration_curves.tsv`. It calls each new function with one invalid input. `curve_fit`, `curve_gradient` and `curve_value_u` are also called there.
 
 ## Release notes
 
