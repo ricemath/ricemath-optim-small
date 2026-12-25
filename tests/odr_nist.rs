@@ -245,7 +245,7 @@ The start is Start 1 for Misra1a and Start 2 for the other sets.\n\n\
         let (a, b) = run(name, m, d, col);
         writeln!(
             t,
-            "| {name} | {} | {} | {} | {} |\n",
+            "| {name} | {} | {} | {} | {} |",
             nd.x.len(),
             nd.cert.len(),
             bound(a),

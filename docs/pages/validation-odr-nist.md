@@ -5,12 +5,7 @@ The test `tests/odr_nist.rs` reads the data and the certified values from `docs/
 | Set | Points | Parameters | Parameters and S differ by less than | Standard deviations differ by less than |
 |---|---|---|---|---|
 | Misra1a | 14 | 2 | 1e-10 | 1e-10 |
-
 | MGH09 | 11 | 4 | 1e-7 | 1e-7 |
-
 | Thurber | 37 | 7 | 1e-8 | 1e-7 |
-
 | Eckerle4 | 35 | 3 | 1e-9 | 1e-9 |
-
 | Hahn1 | 236 | 7 | 1e-7 | 1e-7 |
-
