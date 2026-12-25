@@ -1,4 +1,3 @@
-with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Fixture_Tables;
@@ -47,8 +46,10 @@ package body Check_Bfgs is
          end loop;
       end Quad;
 
-      procedure Rosen (X : B.Vector; G : in out B.Vector; Value : out Real);
-      procedure Rosen (X : B.Vector; G : in out B.Vector; Value : out Real) is
+      procedure Rosen
+        (X : B.Vector; G : in out B.Vector; Value : out Real);
+      procedure Rosen
+        (X : B.Vector; G : in out B.Vector; Value : out Real) is
          T : Real;
       begin
          G := [others => 0.0];
@@ -80,12 +81,14 @@ package body Check_Bfgs is
          return V;
       end Value_Only;
 
-      procedure Linear (X : B.Vector; G : in out B.Vector; Value : out Real);
-      procedure Linear (X : B.Vector; G : in out B.Vector; Value : out Real) is
+      procedure Slope_Fn
+        (X : B.Vector; G : in out B.Vector; Value : out Real);
+      procedure Slope_Fn
+        (X : B.Vector; G : in out B.Vector; Value : out Real) is
       begin
          G (0) := 1.0;
          Value := X (0);
-      end Linear;
+      end Slope_Fn;
 
       procedure Not_A_Number
         (X : B.Vector; G : in out B.Vector; Value : out Real);
@@ -146,6 +149,7 @@ package body Check_Bfgs is
       end Start;
 
       --  The rows of the reference file.
+      procedure Replay_File;
       procedure Replay_File is
          File  : Ada.Text_IO.File_Type;
          Rows  : Natural := 0;
@@ -192,7 +196,8 @@ package body Check_Bfgs is
                         V : B.Vector
                           (0 .. Natural (B.Lbfgs_Work_Len (N, Hist)) - 1);
                         Fit : B.Fit_Result :=
-                          B.Bfgs (Grad'Unrestricted_Access, X, Options (Gtol), W);
+                          B.Bfgs
+                            (Grad'Unrestricted_Access, X, Options (Gtol), W);
                      begin
                         Assert (Fit.Ok, "bfgs " & Name);
                         Assert (Fit.Item.Stop = Gradient, "stop " & Name);
@@ -214,11 +219,11 @@ package body Check_Bfgs is
          Assert (Rows >= 20, "rows of the reference file");
       end Replay_File;
 
+      procedure Invalid_Inputs;
       procedure Invalid_Inputs is
          X  : B.Vector (0 .. 0) := [1.0];
          W  : B.Vector (0 .. 7) := [others => 0.0];
          W2 : B.Vector (0 .. 6) := [others => 0.0];
-         Empty : B.Vector (1 .. 0);
          Bad : Ty.Options_Type := Options (0.0);
          Fit : B.Fit_Result;
          use type Ty.Texts.Bounded_String;
@@ -245,27 +250,24 @@ package body Check_Bfgs is
                         Options (0.0), W);
          Assert (not Fit.Ok and then Fit.Error.Kind = Non_Finite_Value
                  and then Fit.Error.NF_Evaluations = 1, "nan start");
-         Fit := B.Bfgs (Linear'Unrestricted_Access, X, Options (0.0), W);
+         Fit := B.Bfgs (Slope_Fn'Unrestricted_Access, X, Options (0.0), W);
          Assert (not Fit.Ok and then Fit.Error.Kind = Iteration_Limit,
                  "no lower limit");
-         pragma Unreferenced (Empty);
       end Invalid_Inputs;
 
+      procedure Fd_Gradient;
       procedure Fd_Gradient is
-         X : B.Vector (0 .. 4) := [others => 0.0];
-         W : B.Vector (0 .. Natural (B.Bfgs_Fd_Work_Len (5)) - 1);
-         Want : B.Vector (0 .. 4);
-         Fit : B.Fit_Result;
+         X    : B.Vector (0 .. 4) := [others => 0.0];
+         Want : B.Vector (0 .. 4) := [others => 0.0];
+         W    : B.Vector (0 .. Natural (B.Bfgs_Fd_Work_Len (5)) - 1);
+         Fit  : B.Fit_Result;
       begin
          Rosenbrock := False;
          Size := 5;
-         Fit := B.Bfgs (Grad'Unrestricted_Access, Want, Options (1.0E-11),
-                        W (0 .. 39));
-         Want := [others => 0.0];
-         Fit := B.Bfgs (Grad'Unrestricted_Access, Want, Options (1.0E-11),
-                        W (0 .. 39));
-         Fit := B.Bfgs_Fd (Value_Only'Unrestricted_Access, X,
-                           Options (1.0E-6), W);
+         Fit := B.Bfgs (Grad'Unrestricted_Access, Want, Options (1.0E-11), W);
+         Assert (Fit.Ok, "reference run");
+         Fit := B.Bfgs_Fd
+           (Value_Only'Unrestricted_Access, X, Options (1.0E-6), W);
          Assert (Fit.Ok, "bfgs_fd");
          Assert (Fit.Item.Evaluations = Fit.Item.Jacobians * 11, "fd count");
          Near (X, Want, 1.0E-4, "bfgs_fd");
