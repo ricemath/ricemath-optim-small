@@ -13,13 +13,12 @@ use ricemath_optim_small::bfgs::{
     bfgs, bfgs_fd, bfgs_fd_work_len, bfgs_work_len, lbfgs, lbfgs_work_len,
 };
 use ricemath_optim_small::calibration::{
-    Curve, curve_covariance, curve_fit, curve_gradient, curve_half_response, curve_inverse,
-    curve_start, curve_value, curve_work_len,
+    Curve, curve_covariance, curve_fit, curve_gradient, curve_half_response, curve_half_response_u,
+    curve_inverse, curve_inverse_u, curve_start, curve_value, curve_value_u, curve_work_len,
 };
 use ricemath_optim_small::diff::{derivative_richardson, gradient_richardson, hessian_fd};
 use ricemath_optim_small::lm::{
-    Loss, levenberg_marquardt_robust, levenberg_marquardt_weighted,
-    lm_robust_work_len, lm_work_len,
+    Loss, levenberg_marquardt_robust, levenberg_marquardt_weighted, lm_robust_work_len, lm_work_len,
 };
 use ricemath_optim_small::nelder_mead::{nelder_mead_bounded, nelder_mead_work_len};
 use ricemath_optim_small::nnls::{bounded_least_squares, nnls, nnls_work_len};
@@ -125,7 +124,14 @@ type BfgsRow = (String, usize, Vec<f64>, f64);
 fn bfgs_rows() -> Vec<BfgsRow> {
     table(include_str!("../data/bfgs.tsv"))
         .into_iter()
-        .map(|c| (c[1].to_string(), c[2].parse().expect("n"), nums(c[3]), c[4].parse().expect("v")))
+        .map(|c| {
+            (
+                c[1].to_string(),
+                c[2].parse().expect("n"),
+                nums(c[3]),
+                c[4].parse().expect("v"),
+            )
+        })
         .collect()
 }
 
@@ -159,13 +165,25 @@ fn bfgs_entries<T: Float>() -> [Entry; 3] {
             (true, true) => (1e-9, 1e-11, 40),
             (true, false) => (1e-5, 1e-8, 10),
         };
-        let f = |v: &[T], g: &mut [T]| if quadratic { quad(n, v, g) } else { rosen(v, g) };
+        let f = |v: &[T], g: &mut [T]| {
+            if quadratic {
+                quad(n, v, g)
+            } else {
+                rosen(v, g)
+            }
+        };
         let mut x = start::<T>(&p, n);
         let mut w = vec![T::ZERO; bfgs_work_len(n)];
         let m = bfgs(f, &mut x, &gopts(gtol), &mut w).expect("bfgs");
         xs_close(&mut b, "bfgs x", &x, &xs, tol);
         if quadratic && is64::<T>() {
-            put(&mut b, "bfgs value", (m.value.to_f64() - value).abs(), 1e-12, 1e-12);
+            put(
+                &mut b,
+                "bfgs value",
+                (m.value.to_f64() - value).abs(),
+                1e-12,
+                1e-12,
+            );
         }
         let mut x = start::<T>(&p, n);
         let mut w = vec![T::ZERO; lbfgs_work_len(n, hist)];
@@ -191,6 +209,8 @@ struct Cal {
     xs: Vec<f64>,
     ys: Vec<f64>,
     weights: Vec<f64>,
+    cov: Vec<f64>,
+    extra: Vec<f64>,
     expected: Vec<f64>,
 }
 
@@ -209,6 +229,8 @@ fn cal_rows(kind: &str) -> Vec<Cal> {
             xs: nums(c[3]),
             ys: nums(c[4]),
             weights: nums(c[5]),
+            cov: nums(c[6]),
+            extra: nums(c[7]),
             expected: nums(c[8]),
         })
         .collect()
@@ -235,7 +257,9 @@ fn fit_rows(value: &mut Report, cov: &mut Report) {
             let mut c = vec![0.0; n * n];
             curve_covariance(r.curve, &r.xs, &r.weights, &p, fit.value, &mut c, &mut work)
                 .expect("curve_covariance");
-            let scale = r.expected[n + 1..].iter().fold(0.0_f64, |s, v| s.max(v.abs()));
+            let scale = r.expected[n + 1..]
+                .iter()
+                .fold(0.0_f64, |s, v| s.max(v.abs()));
             for (a, o) in c.iter().zip(&r.expected[n + 1..]) {
                 put_rel(cov, "covariance", *a, *o, 1e-3, 1e-3 * scale + 1e-14);
             }
@@ -268,6 +292,24 @@ fn calibration_entries() -> Vec<Entry> {
         let x = curve_half_response(r.curve, &r.p).expect("half");
         put_rel(&mut half, "half", x, r.expected[0], 1e-10, 0.0);
     }
+    let (mut value_u, mut inv_u, mut half_u) =
+        (Report::default(), Report::default(), Report::default());
+    for r in cal_rows("value_u") {
+        let (f, sd) = curve_value_u(r.curve, &r.p, &r.cov, r.xs[0]).expect("value_u");
+        put_rel(&mut value_u, "value_u", f, r.expected[0], 1e-13, 1e-14);
+        put_rel(&mut value_u, "value_u sd", sd, r.expected[1], 1e-9, 1e-14);
+    }
+    for r in cal_rows("inverse_u") {
+        let (x, sd) =
+            curve_inverse_u(r.curve, &r.p, &r.cov, r.ys[0], r.extra[0]).expect("inverse_u");
+        put_rel(&mut inv_u, "inverse_u", x, r.expected[0], 1e-9, 0.0);
+        put_rel(&mut inv_u, "inverse_u sd", sd, r.expected[1], 1e-7, 0.0);
+    }
+    for r in cal_rows("half_u") {
+        let (x, sd) = curve_half_response_u(r.curve, &r.p, &r.cov).expect("half_u");
+        put_rel(&mut half_u, "half_u", x, r.expected[0], 1e-10, 0.0);
+        put_rel(&mut half_u, "half_u sd", sd, r.expected[1], 1e-7, 0.0);
+    }
     let (mut fit, mut cov) = (Report::default(), Report::default());
     fit_rows(&mut fit, &mut cov);
     vec![
@@ -275,8 +317,11 @@ fn calibration_entries() -> Vec<Entry> {
         ("curve_fit", fit),
         ("curve_gradient", grad),
         ("curve_half_response", half),
+        ("curve_half_response_u", half_u),
         ("curve_inverse", inv),
+        ("curve_inverse_u", inv_u),
         ("curve_value", value),
+        ("curve_value_u", value_u),
     ]
 }
 
@@ -343,9 +388,18 @@ fn richardson_entries<T: Float>() -> [Entry; 2] {
         let mut got = vec![T::NAN; x.len()];
         gradient_richardson(|v| richardson_problem(f[1], v), &mut x, &mut got).expect("gradient");
         for (j, g) in got.iter().enumerate() {
-            let p = idx.iter().position(|i| (*i - num_of(j)).abs() < 0.5).expect("index");
+            let p = idx
+                .iter()
+                .position(|i| (*i - num_of(j)).abs() < 0.5)
+                .expect("index");
             let bound = k[p] * eps * scale[p];
-            put(&mut grad, "gradient_richardson", (g.to_f64() - o[p]).abs(), bound, eps * scale[p]);
+            put(
+                &mut grad,
+                "gradient_richardson",
+                (g.to_f64() - o[p]).abs(),
+                bound,
+                eps * scale[p],
+            );
             let (d, _) = derivative_richardson(
                 |c| {
                     let mut s = point.clone();
@@ -355,12 +409,21 @@ fn richardson_entries<T: Float>() -> [Entry; 2] {
                 point[j],
             )
             .expect("derivative");
-            put(&mut der, "derivative_richardson", (d.to_f64() - o[p]).abs(), bound, eps * scale[p]);
+            put(
+                &mut der,
+                "derivative_richardson",
+                (d.to_f64() - o[p]).abs(),
+                bound,
+                eps * scale[p],
+            );
             der.x_rows += 1;
             grad.x_rows += 1;
         }
     }
-    [("derivative_richardson", der), ("gradient_richardson", grad)]
+    [
+        ("derivative_richardson", der),
+        ("gradient_richardson", grad),
+    ]
 }
 
 fn hessian_error<T: Float>(name: &str) -> bool {
@@ -414,8 +477,17 @@ fn hessian_entry<T: Float>() -> Entry {
         let cols: Vec<Vec<f64>> = row[3..].iter().map(|c| nums(c)).collect();
         for (entry, got) in h.iter().take(dim * dim).enumerate() {
             let [o, k, scale, cross] = core::array::from_fn(|i| cols[i + 2][entry]);
-            put(&mut rep, "hessian_fd", (got.to_f64() - o).abs(), k * root * scale, root * scale);
-            assert!((cross - o).abs() <= 1e-6 * o.abs().max(1.0), "cross check of the row");
+            put(
+                &mut rep,
+                "hessian_fd",
+                (got.to_f64() - o).abs(),
+                k * root * scale,
+                root * scale,
+            );
+            assert!(
+                (cross - o).abs() <= 1e-6 * o.abs().max(1.0),
+                "cross check of the row"
+            );
             rep.x_rows += 1;
         }
     }
@@ -442,7 +514,11 @@ fn bounded_entry<T: Float>(is_powell: bool) -> Entry {
             options.ftol_abs = T::from_f64(r[7].parse().expect("ftol"));
             options.ftol_rel = options.ftol_abs;
         }
-        let len = if is_powell { powell_work_len(x.len()) } else { nelder_mead_work_len(x.len()) };
+        let len = if is_powell {
+            powell_work_len(x.len())
+        } else {
+            nelder_mead_work_len(x.len())
+        };
         let mut work = vec![T::ZERO; len];
         let mut calls = 0_u32;
         let f = |v: &[T]| {
@@ -465,7 +541,12 @@ fn bounded_entry<T: Float>(is_powell: bool) -> Entry {
         }
         let m = result.expect("bounded fit");
         rep.eval_rows += 1;
-        assert_eq!(m.evaluations, r[18].parse::<u32>().expect("evals"), "{}", r.join(" "));
+        assert_eq!(
+            m.evaluations,
+            r[18].parse::<u32>().expect("evals"),
+            "{}",
+            r.join(" ")
+        );
         let y = match (r[2], is_powell) {
             ("f", _) => m.value.to_f64(),
             ("evaluations", _) => f64::from(m.evaluations),
@@ -475,10 +556,20 @@ fn bounded_entry<T: Float>(is_powell: bool) -> Entry {
         let (oracle, scale, cross) = (number(12), number(15), number(17));
         let bound = scale * number(16);
         put(&mut rep, "bounded", (y - oracle).abs(), bound, scale);
-        assert!((y - cross).abs() <= bound + (cross - oracle).abs(), "cross check");
+        assert!(
+            (y - cross).abs() <= bound + (cross - oracle).abs(),
+            "cross check"
+        );
         rep.x_rows += 1;
     }
-    (if is_powell { "powell_bounded" } else { "nelder_mead_bounded" }, rep)
+    (
+        if is_powell {
+            "powell_bounded"
+        } else {
+            "nelder_mead_bounded"
+        },
+        rep,
+    )
 }
 
 // ---- levenberg_marquardt_robust and levenberg_marquardt_weighted ----
@@ -523,14 +614,29 @@ fn robust_entry<T: Float>() -> Entry {
         rep.rows += 1;
         if c[11] != "-" {
             rep.error_rows += 1;
-            assert!(matches!(result, Err(Error::InvalidInput { name: "f_scale", .. })), "{c:?}");
+            assert!(
+                matches!(
+                    result,
+                    Err(Error::InvalidInput {
+                        name: "f_scale",
+                        ..
+                    })
+                ),
+                "{c:?}"
+            );
             continue;
         }
         let fit = result.expect("robust fit");
         let i: usize = c[5].parse().expect("index");
         let actual = if i == x.len() { fit.value } else { x[i] }.to_f64();
         let (oracle, bscale) = (num(c[6]), num(c[8]));
-        put(&mut rep, "robust", (actual - oracle).abs(), num(c[7]) * bscale, bscale);
+        put(
+            &mut rep,
+            "robust",
+            (actual - oracle).abs(),
+            num(c[7]) * bscale,
+            bscale,
+        );
         let cross = num(c[9]);
         assert!((actual - cross).abs() <= num(c[7]) * bscale + (cross - oracle).abs());
         rep.x_rows += 1;
@@ -597,12 +703,22 @@ fn weighted_entry<T: Float>() -> Entry {
         options.xtol_abs = T::from_f64(c[6].parse().expect("xtol"));
         options.xtol_rel = options.xtol_abs;
         let mut work = vec![T::ZERO; lm_work_len(6, 2)];
-        let result =
-            levenberg_marquardt_weighted(residual, jacobian, &weights, &mut x, 6, &options, &mut work);
+        let result = levenberg_marquardt_weighted(
+            residual, jacobian, &weights, &mut x, 6, &options, &mut work,
+        );
         rep.rows += 1;
         if c[11] != "-" {
             rep.error_rows += 1;
-            assert!(matches!(result, Err(Error::InvalidInput { name: "weights", .. })), "{c:?}");
+            assert!(
+                matches!(
+                    result,
+                    Err(Error::InvalidInput {
+                        name: "weights",
+                        ..
+                    })
+                ),
+                "{c:?}"
+            );
             continue;
         }
         let fit = result.expect("weighted fit");
@@ -614,11 +730,17 @@ fn weighted_entry<T: Float>() -> Entry {
         }
         let index: usize = c[10].parse().expect("index");
         let actual = if index == 2 { fit.value } else { x[index] }.to_f64();
-        let (oracle, scale) = (c[12].parse::<f64>().expect("o"), c[15].parse::<f64>().expect("s"));
+        let (oracle, scale) = (
+            c[12].parse::<f64>().expect("o"),
+            c[15].parse::<f64>().expect("s"),
+        );
         let bound = scale * c[16].parse::<f64>().expect("k");
         put(&mut rep, "weighted", (actual - oracle).abs(), bound, scale);
         let cross: f64 = c[17].parse().expect("cross");
-        assert!((actual - cross).abs() <= bound + (cross - oracle).abs(), "cross check");
+        assert!(
+            (actual - cross).abs() <= bound + (cross - oracle).abs(),
+            "cross check"
+        );
         rep.x_rows += 1;
     }
     ("levenberg_marquardt_weighted", rep)
@@ -629,7 +751,10 @@ fn weighted_entry<T: Float>() -> Entry {
 fn nnls_entries() -> Vec<Entry> {
     let (mut plain, mut boxed) = (Report::default(), Report::default());
     let data = include_str!("../data/nnls.tsv");
-    for line in data.lines().filter(|l| l.starts_with("nnls\t") || l.starts_with("bounded\t")) {
+    for line in data
+        .lines()
+        .filter(|l| l.starts_with("nnls\t") || l.starts_with("bounded\t"))
+    {
         let f: Vec<&str> = line.split('\t').collect();
         let (m, k): (usize, usize) = (f[2].parse().expect("m"), f[3].parse().expect("n"));
         let (a, b, want_x) = (nums(f[4]), nums(f[5]), nums(f[7]));
@@ -646,12 +771,19 @@ fn nnls_entries() -> Vec<Entry> {
                 .map(|j| (0..m).map(|i| a[i * k + j].abs()).sum::<f64>())
                 .fold(0.0, f64::max);
             let sc = col * b.iter().fold(0.0_f64, |s, v| s.max(v.abs())).max(1.0);
-            put_rel(&mut plain, f[1], out.residual_norm, want_r, 1e-10, 1e-13 * sc);
+            put_rel(
+                &mut plain,
+                f[1],
+                out.residual_norm,
+                want_r,
+                1e-10,
+                1e-13 * sc,
+            );
         } else {
             let (lo, hi) = f[6].split_once(';').expect("bounds");
             let (lo, hi) = (nums(lo), nums(hi));
-            let out = bounded_least_squares(&a, m, k, &b, &lo, &hi, &mut x, &mut work)
-                .expect("bounded");
+            let out =
+                bounded_least_squares(&a, m, k, &b, &lo, &hi, &mut x, &mut work).expect("bounded");
             for j in 0..k {
                 put_rel(&mut boxed, f[1], x[j], want_x[j], 1e-9, 1e-9);
             }

@@ -4,3 +4,4 @@ t+12min: reading calibration/diff/nnls tests; writing tests/report_extra/mod.rs 
 - 2026-12-25T15:58:13Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-bd4f65a7226e4ca9af765eefa8f52d48.md.
 t+20min: writing tests/report_extra/mod.rs now (all groups), then wire into validation_report.rs, regenerate, coverage test
 t+27min: report_extra module compiles, report regenerated; next: coverage test + NOT_IN_REPORT
+t+33min: coverage test written and passing; running fmt/clippy/lint checks

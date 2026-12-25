@@ -17,8 +17,11 @@
 {"function":"curve_fit","type":"f64","rows":56,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":8.295e-4}
 {"function":"curve_gradient","type":"f64","rows":88,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":5.463e-5}
 {"function":"curve_half_response","type":"f64","rows":6,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":2.715e-6}
+{"function":"curve_half_response_u","type":"f64","rows":12,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":2.715e-6}
 {"function":"curve_inverse","type":"f64","rows":18,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":7.994e-6}
+{"function":"curve_inverse_u","type":"f64","rows":36,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":7.994e-6}
 {"function":"curve_value","type":"f64","rows":24,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":3.824e-2}
+{"function":"curve_value_u","type":"f64","rows":48,"error_rows":0,"x_rows":0,"eval_rows":0,"worst":3.824e-2}
 {"function":"derivative_richardson","type":"f64","rows":14,"error_rows":0,"x_rows":14,"eval_rows":0,"worst":2.132e-2}
 {"function":"gradient_richardson","type":"f64","rows":21,"error_rows":6,"x_rows":14,"eval_rows":1,"worst":2.132e-2}
 {"function":"hessian_fd","type":"f64","rows":175,"error_rows":7,"x_rows":148,"eval_rows":20,"worst":2.000e2}
