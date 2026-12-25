@@ -92,7 +92,7 @@ func bfgsInterpolate[T Float](lo, hi bfgsNode[T]) T {
 		disc := e1*e1 - d1*d2
 		if disc >= 0 {
 			e2 := sqrt(disc)
-			if !(a2 > a1) {
+			if notGreater(a2, a1) {
 				e2 = -e2
 			}
 			c := a2 - (a2-a1)*(d2+e2-e1)/(d2-d1+2*e2)
@@ -103,7 +103,7 @@ func bfgsInterpolate[T Float](lo, hi bfgsNode[T]) T {
 	}
 	margin := T(0.1) * abs(a2-a1)
 	loA, hiA := a1, a2
-	if !(a1 < a2) {
+	if notLess(a1, a2) {
 		loA, hiA = a2, a1
 	}
 	return fmin(fmax(a, loA+margin), hiA-margin)
@@ -124,7 +124,7 @@ func bfgsWolfe[T Float](f func([]T, []T) T, pr *bfgsProbe[T], a0 T, xn, gn []T, 
 		}
 		calls++
 		node := bfgsProbeAt(f, pr, a, xn, gn, c)
-		if !(node.v <= limit(a)) || (node.v >= lo.v && lo.a > 0) {
+		if notLessEq(node.v, limit(a)) || (node.v >= lo.v && lo.a > 0) {
 			hi = node
 			break
 		}
@@ -145,7 +145,7 @@ func bfgsWolfe[T Float](f func([]T, []T) T, pr *bfgsProbe[T], a0 T, xn, gn []T, 
 		calls++
 		a := bfgsInterpolate(lo, hi)
 		node := bfgsProbeAt(f, pr, a, xn, gn, c)
-		if !(node.v <= limit(a)) || node.v >= lo.v {
+		if notLessEq(node.v, limit(a)) || node.v >= lo.v {
 			hi = node
 		} else {
 			if abs(node.d) <= slope {
@@ -298,6 +298,44 @@ func (m *bfgsMemory[T]) update(s, y []T) {
 
 type bfgsVectors[T Float] struct{ g, gn, p, xn, s, y []T }
 
+type bfgsState[T Float] struct{ g, p, xn, gn []T }
+
+// notGreater, notLess and notLessEq are the negated tests; they are true for a NaN, as !(a > b) is.
+func notGreater[T Float](a, b T) bool { return a <= b || isNaN(a) || isNaN(b) }
+func notLess[T Float](a, b T) bool    { return a >= b || isNaN(a) || isNaN(b) }
+func notLessEq[T Float](a, b T) bool  { return a > b || isNaN(a) || isNaN(b) }
+
+// bfgsDescend picks the direction, restarts with -g when it is not a descent direction, and runs the line search.
+func bfgsDescend[T Float](f func([]T, []T) T, x []T, st bfgsState[T], mem *bfgsMemory[T], fx T, fresh bool, c *bfgsCounts) (T, bool) {
+	g, p, xn, gn := st.g, st.p, st.xn, st.gn
+	mem.direction(g, p)
+	d0 := bfgsDot(g, p)
+	steepest := func() {
+		for i := range p {
+			p[i] = -g[i]
+		}
+		d0 = -bfgsDot(g, g)
+	}
+	if notLessEq(d0, -minPositive[T]()) {
+		mem.reset()
+		fresh = true
+		steepest()
+	}
+	for {
+		a0 := T(1)
+		if fresh {
+			a0 = fmin(1, 1/sqrt(bfgsDot(g, g)))
+		}
+		fnew, found := bfgsWolfe(f, &bfgsProbe[T]{x, p, fx, d0}, a0, xn, gn, c)
+		if found || mem.isIdentity() || c.spent() {
+			return fnew, found
+		}
+		mem.reset()
+		fresh = true
+		steepest()
+	}
+}
+
 func bfgsRun[T Float](f func([]T, []T) T, x []T, o Options[T], mem *bfgsMemory[T], v bfgsVectors[T], cost uint32) (Minimum[T], error) {
 	g, gn, p, xn, s, y := v.g, v.gn, v.p, v.xn, v.s, v.y
 	c := &bfgsCounts{cost: cost, max: o.MaxEvals}
@@ -326,34 +364,7 @@ func bfgsRun[T Float](f func([]T, []T) T, x []T, o Options[T], mem *bfgsMemory[T
 			return Minimum[T]{}, limit(fx, iterations)
 		}
 		iterations++
-		mem.direction(g, p)
-		d0 := bfgsDot(g, p)
-		steepest := func() {
-			for i := range p {
-				p[i] = -g[i]
-			}
-			d0 = -bfgsDot(g, g)
-		}
-		if !(d0 <= -minPositive[T]()) {
-			mem.reset()
-			fresh = true
-			steepest()
-		}
-		var fnew T
-		var found bool
-		for {
-			a0 := T(1)
-			if fresh {
-				a0 = fmin(1, 1/sqrt(bfgsDot(g, g)))
-			}
-			fnew, found = bfgsWolfe(f, &bfgsProbe[T]{x, p, fx, d0}, a0, xn, gn, c)
-			if found || mem.isIdentity() || c.spent() {
-				break
-			}
-			mem.reset()
-			fresh = true
-			steepest()
-		}
+		fnew, found := bfgsDescend(f, x, bfgsState[T]{g, p, xn, gn}, mem, fx, fresh, c)
 		if !found {
 			return Minimum[T]{}, limit(fx, iterations)
 		}
@@ -423,7 +434,7 @@ func BfgsFd[T Float](f func([]T) T, x []T, options *Options[T], work []T) (Minim
 		}
 		return value
 	}
-	return bfgsCore(fg, x, o, work[:BfgsWorkLen(n)], uint32(2*n+1))
+	return bfgsCore(fg, x, o, work[:BfgsWorkLen(n)], uint32(min(2*n+1, math.MaxInt32)))
 }
 
 // Lbfgs minimizes f with limited-memory BFGS that keeps the last history (at least 1) pairs.

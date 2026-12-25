@@ -112,7 +112,7 @@ func TestBfgsReplay(t *testing.T) {
 		gtol := 1e-11
 		hist := 40
 		if r.problem == "rosenbrock" {
-			f, tol, gtol, hist = func(v, g []float64) float64 { return bfgsRosen(v, g) }, 1e-5, 1e-8, 10
+			f, tol, gtol, hist = bfgsRosen, 1e-5, 1e-8, 10
 		}
 		seen++
 		x, y := bfgsStart(r.problem, n), bfgsStart(r.problem, n)
@@ -211,7 +211,7 @@ func TestBfgsLimitKeepsBestPoint(t *testing.T) {
 	x := []float64{-1.2, 1}
 	o := bfgsOpts[float64](1e-12)
 	o.MaxIter = 2
-	_, err := Bfgs(func(v, g []float64) float64 { return bfgsRosen(v, g) }, x, o, make([]float64, BfgsWorkLen(2)))
+	_, err := Bfgs(bfgsRosen, x, o, make([]float64, BfgsWorkLen(2)))
 	var lim *IterationLimitError[float64]
 	if !errors.As(err, &lim) || lim.Iterations != 2 {
 		t.Fatalf("%v", err)
