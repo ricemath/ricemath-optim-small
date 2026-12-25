@@ -1,0 +1,36 @@
+name: bfgs
+summary: "A minimum of a smooth function with a caller gradient (BFGS, L-BFGS) or a difference gradient (BFGS)"
+module: bfgs
+status: implemented
+row: OPTIM-BFGS-AND-L-BFGS-RS
+items: [bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len]
+signatures: |
+  pub fn bfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub fn bfgs_fd<T: Float, F: FnMut(&[T]) -> T>(f: F, x: &mut [T], options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub fn lbfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(f: F, x: &mut [T], history: usize, options: &Options<T>, work: &mut [T]) -> Result<Minimum<T>, Error<T>>
+  pub const fn bfgs_work_len(n: usize) -> usize
+  pub const fn bfgs_fd_work_len(n: usize) -> usize
+  pub const fn lbfgs_work_len(n: usize, history: usize) -> usize
+fixture: ../data/bfgs.tsv bfgs
+formula: "p = -H g; strong Wolfe search (c1 = 1e-4, c2 = 0.9, doubling, cubic interpolation, at most 30 calls); H_new = (I - rho s y^T) H (I - rho y s^T) + rho s s^T, rho = 1/(y^T s), first update after scaling H by (y^T s)/(y^T y); L-BFGS two-loop recursion over the last m pairs"
+range_note: "x not empty and finite; Options::validate; history at least 1; work at least bfgs_work_len(n) (n n + 7 n), bfgs_fd_work_len(n) (n n + 8 n) or lbfgs_work_len(n, m) (2 m n + 2 m + 6 n); NonFiniteValue when the start value or gradient is not finite; IterationLimit at max_iter, max_evals or a failed line search (x holds the best point)"
+bound: "|x - x*|_i <= 1e-9 for the quadratic rows with gtol 1e-11 (f64); 1e-5 for Rosenbrock with gtol 1e-8; 1e-6 for bfgs_fd with gtol 1e-6; 1e-4 for f32"
+citations:
+  - source: "Wikipedia, article Limited-memory BFGS (BFGS update and the L-BFGS two-loop recursion)"
+    locator: missing
+    read: via
+    via: "the task text OPTIM-BFGS-AND-L-BFGS-RS, which states the equations; the article was read on 2026-12-24 by the task author"
+  - source: "strong Wolfe conditions with constants 1e-4 and 0.9 (task text; no source text read by the author of the code)"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 70 digits: the minimizer of the quadratic A x = b by an exact linear solve (tools/oracle/gen_bfgs.py); the Rosenbrock minimizer is all ones"
+    test: tests/bfgs.rs
+  - route: X
+    what: "bfgs and lbfgs with a large history agree on the quadratic rows; bfgs_fd agrees with bfgs within the difference error"
+    test: tests/bfgs.rs
+  - route: P
+    what: "invalid input per argument, a function without a lower limit, the iteration limit and f32"
+    test: tests/bfgs.rs
+types: [f32, f64]

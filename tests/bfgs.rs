@@ -61,6 +61,11 @@ fn rows() -> Vec<(String, usize, Vec<f64>, f64)> {
 fn opts<T: Float>(gtol: f64) -> Options<T> {
     let mut o = Options::default();
     o.gtol = T::from_f64(gtol);
+    // Only the gradient test stops the run, so the error follows `gtol`.
+    o.xtol_abs = T::ZERO;
+    o.xtol_rel = T::ZERO;
+    o.ftol_abs = T::ZERO;
+    o.ftol_rel = T::ZERO;
     o
 }
 
@@ -195,7 +200,7 @@ fn given_invalid_inputs_when_called_then_named_errors() {
     assert_eq!(name(bfgs(f, &mut [1.0], &ok, &mut w[..7]).unwrap_err()), "work");
     assert_eq!(name(bfgs_fd(|v: &[f64]| v[0], &mut [1.0], &ok, &mut w[..7]).unwrap_err()), "work");
     assert_eq!(name(lbfgs(f, &mut [1.0], 0, &ok, &mut w).unwrap_err()), "history");
-    assert_eq!(name(lbfgs(f, &mut [1.0], 2, &ok, &mut w[..11]).unwrap_err()), "work");
+    assert_eq!(name(lbfgs(f, &mut [1.0], 2, &ok, &mut [0.0; 13]).unwrap_err()), "work");
     let nan = |_: &[f64], _: &mut [f64]| f64::NAN;
     assert!(matches!(
         bfgs(nan, &mut [1.0], &ok, &mut w),

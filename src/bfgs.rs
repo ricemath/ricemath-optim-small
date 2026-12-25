@@ -129,6 +129,8 @@ fn wolfe<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
     let c1 = T::from_f64(1e-4);
     let c2 = T::from_f64(0.9);
     let slope = -c2 * pr.d0;
+    // Rounding slack of the value test: a few units in the last place of `f0`.
+    let limit = |a: T| pr.f0 + c1 * a * pr.d0 + T::from_f64(4.0) * T::EPSILON * pr.f0.abs();
     let mut calls = 0_u32;
     let mut a = a0;
     let mut lo: Node<T> = (T::ZERO, pr.f0, pr.d0);
@@ -139,7 +141,7 @@ fn wolfe<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
         calls += 1;
         let node = set_probe(f, pr, a, xn, gn, counts);
         let (_, v, d) = node;
-        if !(v <= pr.f0 + c1 * a * pr.d0) || (v >= lo.1 && lo.0 > T::ZERO) {
+        if !(v <= limit(a)) || (v >= lo.1 && lo.0 > T::ZERO) {
             break (lo, node);
         }
         if d.abs() <= slope {
@@ -159,7 +161,7 @@ fn wolfe<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
         let a = interpolate(lo, hi);
         let node = set_probe(f, pr, a, xn, gn, counts);
         let (_, v, d) = node;
-        if !(v <= pr.f0 + c1 * a * pr.d0) || v >= lo.1 {
+        if !(v <= limit(a)) || v >= lo.1 {
             hi = node;
         } else {
             if d.abs() <= slope {
