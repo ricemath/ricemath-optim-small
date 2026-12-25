@@ -87,11 +87,11 @@ func TestNnlsReplay(t *testing.T) {
 		t.Fatalf("%d rows", len(rows))
 	}
 	for _, f := range rows {
-		m, _ := strconv.Atoi(f[2])
-		n, _ := strconv.Atoi(f[3])
+		m := mustAtoi(t, f[2])
+		n := mustAtoi(t, f[3])
 		a, b := nnlsNums(t, f[4]), nnlsNums(t, f[5])
 		wx, ww := nnlsNums(t, f[7]), nnlsNums(t, f[8])
-		wr, _ := strconv.ParseFloat(f[9], 64)
+		wr := mustFloat(t, f[9])
 		x := make([]float64, n)
 		work := make([]float64, NnlsWorkLen(m, n))
 		out, err := Nnls(a, m, n, b, x, work)
@@ -142,13 +142,13 @@ func TestBoundedLeastSquaresReplay(t *testing.T) {
 		t.Fatalf("%d rows", len(rows))
 	}
 	for _, f := range rows {
-		m, _ := strconv.Atoi(f[2])
-		n, _ := strconv.Atoi(f[3])
+		m := mustAtoi(t, f[2])
+		n := mustAtoi(t, f[3])
 		a, b := nnlsNums(t, f[4]), nnlsNums(t, f[5])
 		lh := strings.Split(f[6], ";")
 		lo, hi := nnlsNums(t, lh[0]), nnlsNums(t, lh[1])
 		wx := nnlsNums(t, f[7])
-		wr, _ := strconv.ParseFloat(f[9], 64)
+		wr := mustFloat(t, f[9])
 		x := make([]float64, n)
 		work := make([]float64, NnlsWorkLen(m, n))
 		out, err := BoundedLeastSquares(a, m, n, b, lo, hi, x, work)
@@ -196,7 +196,10 @@ func TestNnlsSmallCases(t *testing.T) {
 	}
 	sigma := []float64{1, 2, 4}
 	b := []float64{4, 2, 1}
-	o1, _ := NnlsWeighted(a, 3, 2, b, sigma, x, work)
+	o1, err1 := NnlsWeighted(a, 3, 2, b, sigma, x, work)
+	if err1 != nil {
+		t.Fatal(err1)
+	}
 	a2 := make([]float64, 6)
 	b2 := make([]float64, 3)
 	for k := range a2 {
@@ -206,7 +209,10 @@ func TestNnlsSmallCases(t *testing.T) {
 		b2[i] = b[i] / sigma[i]
 	}
 	y := make([]float64, 2)
-	o2, _ := Nnls(a2, 3, 2, b2, y, work)
+	o2, err2 := Nnls(a2, 3, 2, b2, y, work)
+	if err2 != nil {
+		t.Fatal(err2)
+	}
 	if !nnlsClose(x[0], y[0], 1e-13, 0) || !nnlsClose(o1.ResidualNorm, o2.ResidualNorm, 1e-13, 0) {
 		t.Fatalf("weighted %v vs %v", x, y)
 	}
@@ -299,4 +305,22 @@ func ExampleNnls() {
 	fmt.Printf("x = %.4f %.4f, residual = %.4f, error = %v\n", x[0], x[1], out.ResidualNorm, err)
 	// Output:
 	// x = 2.3333 0.0000, residual = 2.1602, error = <nil>
+}
+
+func mustAtoi(t *testing.T, s string) int {
+	t.Helper()
+	v, err := strconv.Atoi(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func mustFloat(t *testing.T, s string) float64 {
+	t.Helper()
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
 }

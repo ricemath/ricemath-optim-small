@@ -23,11 +23,11 @@ func bfgsRows(t *testing.T) []bfgsRow {
 			continue
 		}
 		c := strings.Split(line, "\t")
-		n, _ := strconv.Atoi(c[2])
-		v, _ := strconv.ParseFloat(c[4], 64)
+		n := mustAtoi(t, c[2])
+		v := mustFloat(t, c[4])
 		var x []float64
 		for _, s := range strings.Split(c[3], ",") {
-			f, _ := strconv.ParseFloat(s, 64)
+			f := mustFloat(t, s)
 			x = append(x, f)
 		}
 		rows = append(rows, bfgsRow{c[1], n, x, v})
