@@ -97,10 +97,18 @@ def derivative_richardson_f32(f: Fn1, x: float) -> Derivative: ...
 def gradient_fd(f: FnN, x: Sequence[float], g: list[float]) -> int: ...
 def gradient_fd_f32(f: FnN, x: Sequence[float], g: list[float]) -> int: ...
 def jacobian_fd(
-    f: FnVec, x: Sequence[float], r0: Sequence[float], jac: list[float], work: list[float]
+    f: FnVec,
+    x: Sequence[float],
+    r0: Sequence[float],
+    jac: list[float],
+    work: list[float],
 ) -> int: ...
 def jacobian_fd_f32(
-    f: FnVec, x: Sequence[float], r0: Sequence[float], jac: list[float], work: list[float]
+    f: FnVec,
+    x: Sequence[float],
+    r0: Sequence[float],
+    jac: list[float],
+    work: list[float],
 ) -> int: ...
 def hessian_fd(f: FnN, x: Sequence[float], hess: list[float]) -> int: ...
 def hessian_fd_f32(f: FnN, x: Sequence[float], hess: list[float]) -> int: ...
@@ -153,10 +161,22 @@ def levenberg_marquardt_f32(
     residual: FnVec, jacobian: FnVec, x: _B, m: int, options: Options, work: _B
 ) -> Minimum: ...
 def levenberg_marquardt_weighted(
-    residual: FnVec, jacobian: FnVec, weights: _V, x: _B, m: int, options: Options, work: _B
+    residual: FnVec,
+    jacobian: FnVec,
+    weights: _V,
+    x: _B,
+    m: int,
+    options: Options,
+    work: _B,
 ) -> Minimum: ...
 def levenberg_marquardt_weighted_f32(
-    residual: FnVec, jacobian: FnVec, weights: _V, x: _B, m: int, options: Options, work: _B
+    residual: FnVec,
+    jacobian: FnVec,
+    weights: _V,
+    x: _B,
+    m: int,
+    options: Options,
+    work: _B,
 ) -> Minimum: ...
 def levenberg_marquardt_fd(
     residual: FnVec, x: _B, m: int, options: Options, work: _B
@@ -198,3 +218,35 @@ def powell_bounded(f: FnN, x: _B, lower: _V, upper: _V, options: Options, work: 
 def powell_bounded_f32(
     f: FnN, x: _B, lower: _V, upper: _V, options: Options, work: _B
 ) -> Minimum: ...
+
+class Curve(enum.IntEnum):
+    LOGISTIC4 = 0
+    LOGISTIC5 = 1
+    MICHAELIS_MENTEN = 2
+
+def curve_work_len(curve: int, m: int) -> int: ...
+def curve_value(curve: int, p: _V, x: float, *, single: bool = False) -> float: ...
+def curve_gradient(curve: int, p: _V, x: float, grad: _B, *, single: bool = False) -> float: ...
+def curve_start(curve: int, x: _V, y: _V, p: _B, *, single: bool = False) -> None: ...
+def curve_fit(
+    curve: int,
+    data: tuple[_V, _V, _V],
+    p: _B,
+    options: Options | None = None,
+    *,
+    single: bool = False,
+) -> Minimum: ...
+def curve_covariance(
+    curve: int, data: tuple[_V, _V], p: _V, cost: float, *, single: bool = False
+) -> list[float]: ...
+def curve_value_u(
+    curve: int, p: _V, cov: _V, x: float, *, single: bool = False
+) -> tuple[float, float]: ...
+def curve_inverse(curve: int, p: _V, y: float, *, single: bool = False) -> float: ...
+def curve_inverse_u(
+    curve: int, p: _V, cov: _V, reading: tuple[float, float], *, single: bool = False
+) -> tuple[float, float]: ...
+def curve_half_response(curve: int, p: _V, *, single: bool = False) -> float: ...
+def curve_half_response_u(
+    curve: int, p: _V, cov: _V, *, single: bool = False
+) -> tuple[float, float]: ...

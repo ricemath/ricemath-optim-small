@@ -862,8 +862,251 @@ module ricemath_optimsmall
       integer(c_size_t), value :: n, history
       integer(c_size_t) :: r
     end function
+
+    !> Calibration curves. The curve is 0 (four parameter logistic), 1 (five parameter logistic)
+    !> or 2 (Michaelis-Menten). Each function has an `_f32` form below.
+    function rm_curve_work_len(curve, m) bind(C, name="rm_optimsmall_curve_work_len") result(r)
+      import :: c_int32_t, c_size_t
+      integer(c_int32_t), value :: curve
+      integer(c_size_t), value :: m
+      integer(c_size_t) :: r
+    end function
+    function rm_curve_value(curve, p, p_len, x, out, detail) bind(C, name="rm_optimsmall_curve_value") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_double), value :: x
+      real(c_double), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_gradient(curve, p, p_len, x, grad, grad_len, out, detail) &
+        bind(C, name="rm_optimsmall_curve_gradient") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_double), value :: x
+      real(c_double), intent(inout) :: grad(*)
+      integer(c_size_t), value :: grad_len
+      real(c_double), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_start(curve, x, x_len, y, y_len, p, p_len, detail) &
+        bind(C, name="rm_optimsmall_curve_start") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: x(*), y(*)
+      integer(c_size_t), value :: x_len, y_len
+      real(c_double), intent(inout) :: p(*)
+      integer(c_size_t), value :: p_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_fit(curve, x, x_len, y, y_len, weights, weights_len, p, p_len, options, work, work_len, &
+        out, detail) bind(C, name="rm_optimsmall_curve_fit") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail, rm_options, rm_minimum
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: x(*), y(*), weights(*)
+      integer(c_size_t), value :: x_len, y_len, weights_len
+      real(c_double), intent(inout) :: p(*)
+      integer(c_size_t), value :: p_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_covariance(curve, x, x_len, weights, weights_len, p, p_len, cost, cov, cov_len, &
+        work, work_len, detail) bind(C, name="rm_optimsmall_curve_covariance") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: x(*), weights(*), p(*)
+      integer(c_size_t), value :: x_len, weights_len, p_len
+      real(c_double), value :: cost
+      real(c_double), intent(inout) :: cov(*), work(*)
+      integer(c_size_t), value :: cov_len, work_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_value_u(curve, p, p_len, cov, cov_len, x, out, out_sigma, detail) &
+        bind(C, name="rm_optimsmall_curve_value_u") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*), cov(*)
+      integer(c_size_t), value :: p_len, cov_len
+      real(c_double), value :: x
+      real(c_double), intent(out) :: out, out_sigma
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_inverse(curve, p, p_len, y, out, detail) bind(C, name="rm_optimsmall_curve_inverse") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_double), value :: y
+      real(c_double), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_inverse_u(curve, p, p_len, cov, cov_len, y, sigma_y, out, out_sigma, detail) &
+        bind(C, name="rm_optimsmall_curve_inverse_u") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*), cov(*)
+      integer(c_size_t), value :: p_len, cov_len
+      real(c_double), value :: y, sigma_y
+      real(c_double), intent(out) :: out, out_sigma
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_half_response(curve, p, p_len, out, detail) &
+        bind(C, name="rm_optimsmall_curve_half_response") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_double), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_half_response_u(curve, p, p_len, cov, cov_len, out, out_sigma, detail) &
+        bind(C, name="rm_optimsmall_curve_half_response_u") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_double), intent(in) :: p(*), cov(*)
+      integer(c_size_t), value :: p_len, cov_len
+      real(c_double), intent(out) :: out, out_sigma
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+
+    function rm_curve_value_f32(curve, p, p_len, x, out, detail) bind(C, name="rm_optimsmall_curve_value_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_float), value :: x
+      real(c_float), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_gradient_f32(curve, p, p_len, x, grad, grad_len, out, detail) &
+        bind(C, name="rm_optimsmall_curve_gradient_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_float), value :: x
+      real(c_float), intent(inout) :: grad(*)
+      integer(c_size_t), value :: grad_len
+      real(c_float), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_start_f32(curve, x, x_len, y, y_len, p, p_len, detail) &
+        bind(C, name="rm_optimsmall_curve_start_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: x(*), y(*)
+      integer(c_size_t), value :: x_len, y_len
+      real(c_float), intent(inout) :: p(*)
+      integer(c_size_t), value :: p_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_fit_f32(curve, x, x_len, y, y_len, weights, weights_len, p, p_len, options, work, work_len, &
+        out, detail) bind(C, name="rm_optimsmall_curve_fit_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail, rm_options_f32, rm_minimum_f32
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: x(*), y(*), weights(*)
+      integer(c_size_t), value :: x_len, y_len, weights_len
+      real(c_float), intent(inout) :: p(*)
+      integer(c_size_t), value :: p_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_covariance_f32(curve, x, x_len, weights, weights_len, p, p_len, cost, cov, cov_len, &
+        work, work_len, detail) bind(C, name="rm_optimsmall_curve_covariance_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: x(*), weights(*), p(*)
+      integer(c_size_t), value :: x_len, weights_len, p_len
+      real(c_float), value :: cost
+      real(c_float), intent(inout) :: cov(*), work(*)
+      integer(c_size_t), value :: cov_len, work_len
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_value_u_f32(curve, p, p_len, cov, cov_len, x, out, out_sigma, detail) &
+        bind(C, name="rm_optimsmall_curve_value_u_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*), cov(*)
+      integer(c_size_t), value :: p_len, cov_len
+      real(c_float), value :: x
+      real(c_float), intent(out) :: out, out_sigma
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_inverse_f32(curve, p, p_len, y, out, detail) &
+        bind(C, name="rm_optimsmall_curve_inverse_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_float), value :: y
+      real(c_float), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_inverse_u_f32(curve, p, p_len, cov, cov_len, y, sigma_y, out, out_sigma, detail) &
+        bind(C, name="rm_optimsmall_curve_inverse_u_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*), cov(*)
+      integer(c_size_t), value :: p_len, cov_len
+      real(c_float), value :: y, sigma_y
+      real(c_float), intent(out) :: out, out_sigma
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_half_response_f32(curve, p, p_len, out, detail) &
+        bind(C, name="rm_optimsmall_curve_half_response_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*)
+      integer(c_size_t), value :: p_len
+      real(c_float), intent(out) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_curve_half_response_u_f32(curve, p, p_len, cov, cov_len, out, out_sigma, detail) &
+        bind(C, name="rm_optimsmall_curve_half_response_u_f32") result(r)
+      import :: c_int32_t, c_float, c_size_t, rm_error_detail
+      integer(c_int32_t), value :: curve
+      real(c_float), intent(in) :: p(*), cov(*)
+      integer(c_size_t), value :: p_len, cov_len
+      real(c_float), intent(out) :: out, out_sigma
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
   end interface
 
+  public :: rm_curve_work_len, rm_curve_value, rm_curve_gradient, rm_curve_start, rm_curve_fit
+  public :: rm_curve_covariance, rm_curve_value_u, rm_curve_inverse, rm_curve_inverse_u
+  public :: rm_curve_half_response, rm_curve_half_response_u
+  public :: rm_curve_value_f32, rm_curve_gradient_f32, rm_curve_start_f32, rm_curve_fit_f32
+  public :: rm_curve_covariance_f32, rm_curve_value_u_f32, rm_curve_inverse_f32, rm_curve_inverse_u_f32
+  public :: rm_curve_half_response_f32, rm_curve_half_response_u_f32
   public :: rm_optimsmall_error_kind, rm_options_default, rm_golden, rm_brent_min, rm_bracket_min
   public :: rm_cholesky_factor, rm_cholesky_solve, rm_cholesky_logdet, rm_cholesky_inverse, rm_cholesky_rank1_update
   public :: rm_covariance, rm_covariance_unscaled, rm_standard_errors, rm_correlation

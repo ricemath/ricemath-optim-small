@@ -43,6 +43,17 @@ nelder_mead|f x options work|2 ctx +x #x options +work #work res|Minimum
 nelder_mead_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
 powell|f x options work|2 ctx +x #x options +work #work res|Minimum
 powell_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
+curve_work_len|curve m|curve m|size
+curve_value|curve p x|curve +p #p x val|value
+curve_gradient|curve p x grad|curve +p #p x +grad #grad val|value
+curve_start|curve x y p|curve +x #x +y #y +p #p|none
+curve_fit|curve x y weights p options work|curve +x #x +y #y +weights #weights +p #p options +work #work res|Minimum:p
+curve_covariance|curve x weights p cost cov work|curve +x #x +weights #weights +p #p cost +cov #cov +work #work|none
+curve_value_u|curve p cov x|curve +p #p +cov #cov x val sd|pair
+curve_inverse|curve p y|curve +p #p y val|value
+curve_inverse_u|curve p cov y sigma_y|curve +p #p +cov #cov y sigma_y val sd|pair
+curve_half_response|curve p|curve +p #p val|value
+curve_half_response_u|curve p cov|curve +p #p +cov #cov val sd|pair
 TABLE
 
 for my $row (@table) {
@@ -385,6 +396,98 @@ C<cholesky_rank1_update(l, n, v)>. Updates a Cholesky factor for the matrix plus
 =head2 cholesky_rank1_update_f32
 
 Single precision form of L</cholesky_rank1_update>. Use C<cholesky_rank1_update_f32(l, n, v)>. Inputs, limits, return type and errors are the same. Example: C<< cholesky_rank1_update_f32(\@a, 2, [1,0]); >>.
+
+=head2 Calibration curves
+
+The curve is a number: 0 for the four parameter logistic curve (parameters C<a b ln_c d>: response at zero, slope, natural logarithm of the mid point and response at infinity), 1 for the five parameter logistic curve (the same four and an asymmetry C<g> at the end) and 2 for the Michaelis-Menten curve (C<vmax ln_km>). Every function has an C<_f32> form for single precision. A wrong curve number, a wrong array length or a response outside the curve range raises an error object, as the other functions do.
+
+=head2 curve_work_len
+
+C<curve_work_len(curve, m)>. Returns the work array length that C<curve_fit> and C<curve_covariance> need for C<m> readings. Example: C<< my $n = curve_work_len( 0, 8 ); >>.
+
+=head2 curve_work_len_f32
+
+Single precision form of L</curve_work_len>. Example: C<< my $n = curve_work_len_f32( 0, 8 ); >>.
+
+=head2 curve_value
+
+C<curve_value(curve, p, x)>. Returns the response of the curve at the concentration C<x>. Example: C<< my $y = curve_value( 0, [ 0.05, 1.3, 0.9, 3.2 ], 1.5 ); >>.
+
+=head2 curve_value_f32
+
+Single precision form of L</curve_value>. Example: C<< my $y = curve_value_f32( 0, [ 0.05, 1.3, 0.9, 3.2 ], 1.5 ); >>.
+
+=head2 curve_gradient
+
+C<curve_gradient(curve, p, x, grad)>. Returns the response at C<x> and writes its derivatives with respect to each parameter into C<grad>, which has one place for each parameter. Example: C<< my @g = (0) x 4; my $y = curve_gradient( 0, \@p, 1.5, \@g ); >>.
+
+=head2 curve_gradient_f32
+
+Single precision form of L</curve_gradient>. Example: C<< my $y = curve_gradient_f32( 0, \@p, 1.5, \@g ); >>.
+
+=head2 curve_start
+
+C<curve_start(curve, x, y, p)>. Writes a start guess for the parameters, taken from the readings C<x> and C<y>, into C<p>. Example: C<< curve_start( 0, \@x, \@y, \@p ); >>.
+
+=head2 curve_start_f32
+
+Single precision form of L</curve_start>. Example: C<< curve_start_f32( 0, \@x, \@y, \@p ); >>.
+
+=head2 curve_fit
+
+C<curve_fit(curve, x, y, weights, p, options, work)>. Fits the curve to the readings. C<p> holds the start guess and receives the fit. C<weights> may be an empty array for equal weights. C<options> is C<undef> or a hash as for L</nelder_mead>. C<work> has C<curve_work_len> places. Returns a hash with C<value> (the cost), C<iterations>, C<evaluations>, C<jacobians>, C<stop> and C<p>. Example: C<< my $fit = curve_fit( 0, \@x, \@y, [], \@p, undef, \@work ); >>.
+
+=head2 curve_fit_f32
+
+Single precision form of L</curve_fit>. Example: C<< my $fit = curve_fit_f32( 0, \@x, \@y, [], \@p, undef, \@work ); >>.
+
+=head2 curve_covariance
+
+C<curve_covariance(curve, x, weights, p, cost, cov, work)>. Writes the covariance matrix of the fitted parameters, row by row, into C<cov> (C<k*k> places for C<k> parameters). C<cost> is the C<value> that C<curve_fit> returned. Example: C<< curve_covariance( 0, \@x, [], \@p, $fit->{value}, \@cov, \@work ); >>.
+
+=head2 curve_covariance_f32
+
+Single precision form of L</curve_covariance>. Example: C<< curve_covariance_f32( 0, \@x, [], \@p, $cost, \@cov, \@work ); >>.
+
+=head2 curve_value_u
+
+C<curve_value_u(curve, p, cov, x)>. Returns an array reference with the response at C<x> and its standard uncertainty. Example: C<< my ( $y, $sd ) = @{ curve_value_u( 0, \@p, \@cov, 1.5 ) }; >>.
+
+=head2 curve_value_u_f32
+
+Single precision form of L</curve_value_u>. Example: C<< my ( $y, $sd ) = @{ curve_value_u_f32( 0, \@p, \@cov, 1.5 ) }; >>.
+
+=head2 curve_inverse
+
+C<curve_inverse(curve, p, y)>. Returns the concentration that gives the response C<y>. The response must lie inside the range of the curve. Example: C<< my $x = curve_inverse( 0, \@p, 2.0 ); >>.
+
+=head2 curve_inverse_f32
+
+Single precision form of L</curve_inverse>. Example: C<< my $x = curve_inverse_f32( 0, \@p, 2.0 ); >>.
+
+=head2 curve_inverse_u
+
+C<curve_inverse_u(curve, p, cov, y, sigma_y)>. Returns an array reference with the concentration for the response C<y> and its standard uncertainty, from the fit covariance and the uncertainty C<sigma_y> of the reading. Example: C<< my ( $x, $sd ) = @{ curve_inverse_u( 0, \@p, \@cov, 2.0, 0.05 ) }; >>.
+
+=head2 curve_inverse_u_f32
+
+Single precision form of L</curve_inverse_u>. Example: C<< my ( $x, $sd ) = @{ curve_inverse_u_f32( 0, \@p, \@cov, 2.0, 0.05 ) }; >>.
+
+=head2 curve_half_response
+
+C<curve_half_response(curve, p)>. Returns the concentration at half of the response range (the C<EC50> or C<Km>). Example: C<< my $c = curve_half_response( 0, \@p ); >>.
+
+=head2 curve_half_response_f32
+
+Single precision form of L</curve_half_response>. Example: C<< my $c = curve_half_response_f32( 0, \@p ); >>.
+
+=head2 curve_half_response_u
+
+C<curve_half_response_u(curve, p, cov)>. Returns an array reference with the half response concentration and its standard uncertainty. Example: C<< my ( $c, $sd ) = @{ curve_half_response_u( 0, \@p, \@cov ) }; >>.
+
+=head2 curve_half_response_u_f32
+
+Single precision form of L</curve_half_response_u>. Example: C<< my ( $c, $sd ) = @{ curve_half_response_u_f32( 0, \@p, \@cov ) }; >>.
 
 =head1 ERRORS
 

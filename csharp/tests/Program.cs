@@ -20,6 +20,7 @@ public static class Program
         Run("functions", Functions);
         Run("threads", Threads);
         Run("bfgs", Bfgs);
+        Run("curves", CurveTests.Replay);
         Console.WriteLine(failures == 0 ? "csharp tests ok" : $"csharp tests failed: {failures}");
         return failures == 0 ? 0 : 1;
     }

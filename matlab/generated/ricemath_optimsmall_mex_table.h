@@ -1600,6 +1600,426 @@ static mxArray *rm_slice_powell_bounded(const mxArray **a, int single, int *stat
         return answer;
     }
 }
+static mxArray *rm_slice_curve_value(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        float v_x = (float)mxGetScalar(a[2]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_value_f32(v_curve, (float *)mxGetData(v_p), len_p, v_x, (float *)mxGetData(v_out), d);
+        mxArray *answer = v_out;
+        mxDestroyArray(v_p);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        double v_x = mxGetScalar(a[2]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_value(v_curve, (double *)mxGetData(v_p), len_p, v_x, (double *)mxGetData(v_out), d);
+        mxArray *answer = v_out;
+        mxDestroyArray(v_p);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_gradient(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        float v_x = (float)mxGetScalar(a[2]);
+        size_t len_grad = mxGetNumberOfElements(a[3]);
+        mxArray *v_grad = rm_copy(a[3], single);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_gradient_f32(v_curve, (float *)mxGetData(v_p), len_p, v_x, (float *)mxGetData(v_grad), len_grad, (float *)mxGetData(v_out), d);
+        mxArray *answer = v_grad;
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_p);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        double v_x = mxGetScalar(a[2]);
+        size_t len_grad = mxGetNumberOfElements(a[3]);
+        mxArray *v_grad = rm_copy(a[3], single);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_gradient(v_curve, (double *)mxGetData(v_p), len_p, v_x, (double *)mxGetData(v_grad), len_grad, (double *)mxGetData(v_out), d);
+        mxArray *answer = v_grad;
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_p);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_start(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t len_y = mxGetNumberOfElements(a[2]);
+        mxArray *v_y = rm_copy(a[2], single);
+        size_t len_p = mxGetNumberOfElements(a[3]);
+        mxArray *v_p = rm_copy(a[3], single);
+        *status = (int)rm_optimsmall_curve_start_f32(v_curve, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_y), len_y, (float *)mxGetData(v_p), len_p, d);
+        mxArray *answer = v_p;
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_y);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t len_y = mxGetNumberOfElements(a[2]);
+        mxArray *v_y = rm_copy(a[2], single);
+        size_t len_p = mxGetNumberOfElements(a[3]);
+        mxArray *v_p = rm_copy(a[3], single);
+        *status = (int)rm_optimsmall_curve_start(v_curve, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_y), len_y, (double *)mxGetData(v_p), len_p, d);
+        mxArray *answer = v_p;
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_y);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_fit(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t len_y = mxGetNumberOfElements(a[2]);
+        mxArray *v_y = rm_copy(a[2], single);
+        size_t len_weights = mxGetNumberOfElements(a[3]);
+        mxArray *v_weights = rm_copy(a[3], single);
+        size_t len_p = mxGetNumberOfElements(a[4]);
+        mxArray *v_p = rm_copy(a[4], single);
+        rm_optimsmall_options_f32 options;
+        options.xtol_abs = (float)mxGetScalar(mxGetField(a[5], 0, "xtol_abs"));
+        options.xtol_rel = (float)mxGetScalar(mxGetField(a[5], 0, "xtol_rel"));
+        options.ftol_abs = (float)mxGetScalar(mxGetField(a[5], 0, "ftol_abs"));
+        options.ftol_rel = (float)mxGetScalar(mxGetField(a[5], 0, "ftol_rel"));
+        options.gtol = (float)mxGetScalar(mxGetField(a[5], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_evals"));
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum_f32 result = {0};
+        *status = (int)rm_optimsmall_curve_fit_f32(v_curve, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_y), len_y, (float *)mxGetData(v_weights), len_weights, (float *)mxGetData(v_p), len_p, &options, (float *)mxGetData(v_work), len_work, &result, d);
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number((double)result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        (void)mxAddField(answer, "p");
+        mxSetField(answer, 0, "p", v_p);
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_y);
+        mxDestroyArray(v_weights);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t len_y = mxGetNumberOfElements(a[2]);
+        mxArray *v_y = rm_copy(a[2], single);
+        size_t len_weights = mxGetNumberOfElements(a[3]);
+        mxArray *v_weights = rm_copy(a[3], single);
+        size_t len_p = mxGetNumberOfElements(a[4]);
+        mxArray *v_p = rm_copy(a[4], single);
+        rm_optimsmall_options options;
+        options.xtol_abs = mxGetScalar(mxGetField(a[5], 0, "xtol_abs"));
+        options.xtol_rel = mxGetScalar(mxGetField(a[5], 0, "xtol_rel"));
+        options.ftol_abs = mxGetScalar(mxGetField(a[5], 0, "ftol_abs"));
+        options.ftol_rel = mxGetScalar(mxGetField(a[5], 0, "ftol_rel"));
+        options.gtol = mxGetScalar(mxGetField(a[5], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[5], 0, "max_evals"));
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum result = {0};
+        *status = (int)rm_optimsmall_curve_fit(v_curve, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_y), len_y, (double *)mxGetData(v_weights), len_weights, (double *)mxGetData(v_p), len_p, &options, (double *)mxGetData(v_work), len_work, &result, d);
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number(result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        (void)mxAddField(answer, "p");
+        mxSetField(answer, 0, "p", v_p);
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_y);
+        mxDestroyArray(v_weights);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_covariance(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t len_weights = mxGetNumberOfElements(a[2]);
+        mxArray *v_weights = rm_copy(a[2], single);
+        size_t len_p = mxGetNumberOfElements(a[3]);
+        mxArray *v_p = rm_copy(a[3], single);
+        float v_cost = (float)mxGetScalar(a[4]);
+        size_t len_cov = mxGetNumberOfElements(a[5]);
+        mxArray *v_cov = rm_copy(a[5], single);
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
+        mxArray *v_work = rm_buffer(len_work, single);
+        *status = (int)rm_optimsmall_curve_covariance_f32(v_curve, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_weights), len_weights, (float *)mxGetData(v_p), len_p, v_cost, (float *)mxGetData(v_cov), len_cov, (float *)mxGetData(v_work), len_work, d);
+        mxArray *answer = v_cov;
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_weights);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t len_weights = mxGetNumberOfElements(a[2]);
+        mxArray *v_weights = rm_copy(a[2], single);
+        size_t len_p = mxGetNumberOfElements(a[3]);
+        mxArray *v_p = rm_copy(a[3], single);
+        double v_cost = mxGetScalar(a[4]);
+        size_t len_cov = mxGetNumberOfElements(a[5]);
+        mxArray *v_cov = rm_copy(a[5], single);
+        size_t len_work = rm_optimsmall_curve_work_len(v_curve, len_x);
+        mxArray *v_work = rm_buffer(len_work, single);
+        *status = (int)rm_optimsmall_curve_covariance(v_curve, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_weights), len_weights, (double *)mxGetData(v_p), len_p, v_cost, (double *)mxGetData(v_cov), len_cov, (double *)mxGetData(v_work), len_work, d);
+        mxArray *answer = v_cov;
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_weights);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_value_u(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_cov = mxGetNumberOfElements(a[2]);
+        mxArray *v_cov = rm_copy(a[2], single);
+        float v_x = (float)mxGetScalar(a[3]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
+        *status = (int)rm_optimsmall_curve_value_u_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_cov), len_cov, v_x, (float *)mxGetData(v_out), (float *)mxGetData(v_out_sigma), d);
+        mxArray *answer = rm_buffer(2, single);
+        ((float *)mxGetData(answer))[0] = ((float *)mxGetData(v_out))[0];
+        ((float *)mxGetData(answer))[1] = ((float *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_cov);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_cov = mxGetNumberOfElements(a[2]);
+        mxArray *v_cov = rm_copy(a[2], single);
+        double v_x = mxGetScalar(a[3]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
+        *status = (int)rm_optimsmall_curve_value_u(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_cov), len_cov, v_x, (double *)mxGetData(v_out), (double *)mxGetData(v_out_sigma), d);
+        mxArray *answer = rm_buffer(2, single);
+        ((double *)mxGetData(answer))[0] = ((double *)mxGetData(v_out))[0];
+        ((double *)mxGetData(answer))[1] = ((double *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_cov);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_inverse(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        float v_y = (float)mxGetScalar(a[2]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_inverse_f32(v_curve, (float *)mxGetData(v_p), len_p, v_y, (float *)mxGetData(v_out), d);
+        mxArray *answer = v_out;
+        mxDestroyArray(v_p);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        double v_y = mxGetScalar(a[2]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_inverse(v_curve, (double *)mxGetData(v_p), len_p, v_y, (double *)mxGetData(v_out), d);
+        mxArray *answer = v_out;
+        mxDestroyArray(v_p);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_inverse_u(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_cov = mxGetNumberOfElements(a[2]);
+        mxArray *v_cov = rm_copy(a[2], single);
+        float v_y = (float)mxGetScalar(a[3]);
+        float v_sigma_y = (float)mxGetScalar(a[4]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
+        *status = (int)rm_optimsmall_curve_inverse_u_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_cov), len_cov, v_y, v_sigma_y, (float *)mxGetData(v_out), (float *)mxGetData(v_out_sigma), d);
+        mxArray *answer = rm_buffer(2, single);
+        ((float *)mxGetData(answer))[0] = ((float *)mxGetData(v_out))[0];
+        ((float *)mxGetData(answer))[1] = ((float *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_cov);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_cov = mxGetNumberOfElements(a[2]);
+        mxArray *v_cov = rm_copy(a[2], single);
+        double v_y = mxGetScalar(a[3]);
+        double v_sigma_y = mxGetScalar(a[4]);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
+        *status = (int)rm_optimsmall_curve_inverse_u(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_cov), len_cov, v_y, v_sigma_y, (double *)mxGetData(v_out), (double *)mxGetData(v_out_sigma), d);
+        mxArray *answer = rm_buffer(2, single);
+        ((double *)mxGetData(answer))[0] = ((double *)mxGetData(v_out))[0];
+        ((double *)mxGetData(answer))[1] = ((double *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_cov);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_half_response(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_half_response_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_out), d);
+        mxArray *answer = v_out;
+        mxDestroyArray(v_p);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        *status = (int)rm_optimsmall_curve_half_response(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_out), d);
+        mxArray *answer = v_out;
+        mxDestroyArray(v_p);
+        return answer;
+    }
+}
+static mxArray *rm_slice_curve_half_response_u(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_cov = mxGetNumberOfElements(a[2]);
+        mxArray *v_cov = rm_copy(a[2], single);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
+        *status = (int)rm_optimsmall_curve_half_response_u_f32(v_curve, (float *)mxGetData(v_p), len_p, (float *)mxGetData(v_cov), len_cov, (float *)mxGetData(v_out), (float *)mxGetData(v_out_sigma), d);
+        mxArray *answer = rm_buffer(2, single);
+        ((float *)mxGetData(answer))[0] = ((float *)mxGetData(v_out))[0];
+        ((float *)mxGetData(answer))[1] = ((float *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_cov);
+        return answer;
+    }
+    else {
+        uint32_t v_curve = (uint32_t)mxGetScalar(a[0]);
+        size_t len_p = mxGetNumberOfElements(a[1]);
+        mxArray *v_p = rm_copy(a[1], single);
+        size_t len_cov = mxGetNumberOfElements(a[2]);
+        mxArray *v_cov = rm_copy(a[2], single);
+        size_t len_out = 1;
+        mxArray *v_out = rm_buffer(len_out, single);
+        size_t len_out_sigma = 1;
+        mxArray *v_out_sigma = rm_buffer(len_out_sigma, single);
+        *status = (int)rm_optimsmall_curve_half_response_u(v_curve, (double *)mxGetData(v_p), len_p, (double *)mxGetData(v_cov), len_cov, (double *)mxGetData(v_out), (double *)mxGetData(v_out_sigma), d);
+        mxArray *answer = rm_buffer(2, single);
+        ((double *)mxGetData(answer))[0] = ((double *)mxGetData(v_out))[0];
+        ((double *)mxGetData(answer))[1] = ((double *)mxGetData(v_out_sigma))[0];
+        mxDestroyArray(v_out);
+        mxDestroyArray(v_out_sigma);
+        mxDestroyArray(v_p);
+        mxDestroyArray(v_cov);
+        return answer;
+    }
+}
+static int rm_thunk_curve_work_len(const double *a, int single, rm_value *v,
+                      rm_optimsmall_error_detail *d)
+{
+    (void)a;
+    (void)d;
+    (void)single;
+    v->kind = RM_VAL_NUM;
+    v->num = (double)rm_optimsmall_curve_work_len((uint32_t)a[0], (size_t)a[1]);
+    return 0;
+}
 static int rm_thunk_lm_robust_work_len(const double *a, int single, rm_value *v,
                       rm_optimsmall_error_detail *d)
 {
@@ -1649,9 +2069,20 @@ static const rm_entry rm_table[] = {
     {"levenberg_marquardt_robust", "ccudpzo", NULL, 7, -1},
     {"nelder_mead_bounded", "cpppo", NULL, 5, -1},
     {"powell_bounded", "cpppo", NULL, 5, -1},
+    {"curve_value", "upd", NULL, 3, -1},
+    {"curve_gradient", "updp", NULL, 4, -1},
+    {"curve_start", "uppp", NULL, 4, -1},
+    {"curve_fit", "uppppo", NULL, 6, -1},
+    {"curve_covariance", "upppdp", NULL, 6, -1},
+    {"curve_value_u", "uppd", NULL, 4, -1},
+    {"curve_inverse", "upd", NULL, 3, -1},
+    {"curve_inverse_u", "uppdd", NULL, 5, -1},
+    {"curve_half_response", "up", NULL, 2, -1},
+    {"curve_half_response_u", "upp", NULL, 3, -1},
+    {"curve_work_len", "uz", rm_thunk_curve_work_len, 2, 1},
     {"lm_robust_work_len", "zz", rm_thunk_lm_robust_work_len, 2, 1},
 };
-#define RM_TABLE_LEN 39
+#define RM_TABLE_LEN 50
 static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     int *status, rm_optimsmall_error_detail *d)
 {
@@ -1738,6 +2169,36 @@ static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     }
     if (strcmp(name, "powell_bounded") == 0) {
         return rm_slice_powell_bounded(a, single, status, d);
+    }
+    if (strcmp(name, "curve_value") == 0) {
+        return rm_slice_curve_value(a, single, status, d);
+    }
+    if (strcmp(name, "curve_gradient") == 0) {
+        return rm_slice_curve_gradient(a, single, status, d);
+    }
+    if (strcmp(name, "curve_start") == 0) {
+        return rm_slice_curve_start(a, single, status, d);
+    }
+    if (strcmp(name, "curve_fit") == 0) {
+        return rm_slice_curve_fit(a, single, status, d);
+    }
+    if (strcmp(name, "curve_covariance") == 0) {
+        return rm_slice_curve_covariance(a, single, status, d);
+    }
+    if (strcmp(name, "curve_value_u") == 0) {
+        return rm_slice_curve_value_u(a, single, status, d);
+    }
+    if (strcmp(name, "curve_inverse") == 0) {
+        return rm_slice_curve_inverse(a, single, status, d);
+    }
+    if (strcmp(name, "curve_inverse_u") == 0) {
+        return rm_slice_curve_inverse_u(a, single, status, d);
+    }
+    if (strcmp(name, "curve_half_response") == 0) {
+        return rm_slice_curve_half_response(a, single, status, d);
+    }
+    if (strcmp(name, "curve_half_response_u") == 0) {
+        return rm_slice_curve_half_response_u(a, single, status, d);
     }
     return NULL;
 }

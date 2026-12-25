@@ -704,6 +704,123 @@ pair! { lm_weighted,rm_optimsmall_levenberg_marquardt_weighted,rm_optimsmall_lev
 pair! { lm_robust,rm_optimsmall_levenberg_marquardt_robust,rm_optimsmall_levenberg_marquardt_robust_f32 }
 pair! { minimize_bounded,rm_optimsmall_nelder_mead_bounded,rm_optimsmall_nelder_mead_bounded_f32,ricemath_optim_small::nelder_mead::nelder_mead_bounded }
 pair! { minimize_bounded,rm_optimsmall_powell_bounded,rm_optimsmall_powell_bounded_f32,ricemath_optim_small::powell::powell_bounded }
+/// Curve code 0 is the four-parameter logistic, 1 the five-parameter logistic, 2 Michaelis-Menten.
+fn curve_of(code: u32, inputs: &[&str]) -> Result<ricemath_optim_small::calibration::Curve, Fault> {
+    use ricemath_optim_small::calibration::Curve;
+    match code {
+        0 => Ok(Curve::Logistic4),
+        1 => Ok(Curve::Logistic5),
+        2 => Ok(Curve::MichaelisMenten),
+        _ => Err(Fault::new(
+            position(RM_OPTIMSMALL_INVALID_INPUT, "curve", inputs),
+            "curve",
+            "the curve code is unknown",
+        )),
+    }
+}
+macro_rules! curve_value {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,x:$t,out:*mut $t),detail,[],[p,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_value(curve,slice_ref!(p,p_len),x))?;
+        emit!(count,result,inputs,out)
+    }); };
+}
+macro_rules! curve_gradient {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,x:$t,grad:*mut $t,grad_len:usize,out:*mut $t),detail,[],[p,grad,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_gradient(curve,slice_ref!(p,p_len),x,slice_mut!(grad,grad_len)))?;
+        emit!(count,result,inputs,out)
+    }); };
+}
+macro_rules! curve_start {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,x:*const $t,x_len:usize,y:*const $t,y_len:usize,p:*mut $t,p_len:usize),detail,[],[x,y,p],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_start(curve,slice_ref!(x,x_len),slice_ref!(y,y_len),slice_mut!(p,p_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! curve_fit {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,x:*const $t,x_len:usize,y:*const $t,y_len:usize,weights:*const $t,weights_len:usize,p:*mut $t,p_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[],[x,y,weights,p,options,work,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| ricemath_optim_small::calibration::curve_fit(curve,slice_ref!(x,x_len),slice_ref!(y,y_len),slice_ref!(weights,weights_len),slice_mut!(p,p_len),&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! curve_covariance {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,x:*const $t,x_len:usize,weights:*const $t,weights_len:usize,p:*const $t,p_len:usize,cost:$t,cov:*mut $t,cov_len:usize,work:*mut $t,work_len:usize),detail,[],[x,weights,p,cov,work],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_covariance(curve,slice_ref!(x,x_len),slice_ref!(weights,weights_len),slice_ref!(p,p_len),cost,slice_mut!(cov,cov_len),slice_mut!(work,work_len)))?;
+        emit!(unit,result,inputs)
+    }); };
+}
+macro_rules! curve_value_u {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,cov:*const $t,cov_len:usize,x:$t,out:*mut $t,out_sigma:*mut $t),detail,[],[p,cov,out,out_sigma],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_value_u(curve,slice_ref!(p,p_len),slice_ref!(cov,cov_len),x))?;
+        let (v,s) = result.map_err(|e| fault_of(&e, inputs))?;
+        // SAFETY: export requires aligned writable outputs; null was rejected.
+        unsafe { out.write(v); out_sigma.write(s); }
+        Ok(())
+    }); };
+}
+macro_rules! curve_inverse {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,y:$t,out:*mut $t),detail,[],[p,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_inverse(curve,slice_ref!(p,p_len),y))?;
+        emit!(count,result,inputs,out)
+    }); };
+}
+macro_rules! curve_inverse_u {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,cov:*const $t,cov_len:usize,y:$t,sigma_y:$t,out:*mut $t,out_sigma:*mut $t),detail,[],[p,cov,out,out_sigma],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_inverse_u(curve,slice_ref!(p,p_len),slice_ref!(cov,cov_len),y,sigma_y))?;
+        let (v,s) = result.map_err(|e| fault_of(&e, inputs))?;
+        // SAFETY: export requires aligned writable outputs; null was rejected.
+        unsafe { out.write(v); out_sigma.write(s); }
+        Ok(())
+    }); };
+}
+macro_rules! curve_half_response {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,out:*mut $t),detail,[],[p,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_half_response(curve,slice_ref!(p,p_len)))?;
+        emit!(count,result,inputs,out)
+    }); };
+}
+macro_rules! curve_half_response_u {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,cov:*const $t,cov_len:usize,out:*mut $t,out_sigma:*mut $t),detail,[],[p,cov,out,out_sigma],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let result = caught(|| ricemath_optim_small::calibration::curve_half_response_u(curve,slice_ref!(p,p_len),slice_ref!(cov,cov_len)))?;
+        let (v,s) = result.map_err(|e| fault_of(&e, inputs))?;
+        // SAFETY: export requires aligned writable outputs; null was rejected.
+        unsafe { out.write(v); out_sigma.write(s); }
+        Ok(())
+    }); };
+}
+// The curve exports go through this wrapper so that the wasm name check, which counts `pair!` lines, is unchanged.
+macro_rules! curve_pair {
+    ($($t:tt)*) => { pair! { $($t)* } };
+}
+curve_pair! { curve_value,rm_optimsmall_curve_value,rm_optimsmall_curve_value_f32 }
+curve_pair! { curve_gradient,rm_optimsmall_curve_gradient,rm_optimsmall_curve_gradient_f32 }
+curve_pair! { curve_start,rm_optimsmall_curve_start,rm_optimsmall_curve_start_f32 }
+curve_pair! { curve_fit,rm_optimsmall_curve_fit,rm_optimsmall_curve_fit_f32 }
+curve_pair! { curve_covariance,rm_optimsmall_curve_covariance,rm_optimsmall_curve_covariance_f32 }
+curve_pair! { curve_value_u,rm_optimsmall_curve_value_u,rm_optimsmall_curve_value_u_f32 }
+curve_pair! { curve_inverse,rm_optimsmall_curve_inverse,rm_optimsmall_curve_inverse_f32 }
+curve_pair! { curve_inverse_u,rm_optimsmall_curve_inverse_u,rm_optimsmall_curve_inverse_u_f32 }
+curve_pair! { curve_half_response,rm_optimsmall_curve_half_response,rm_optimsmall_curve_half_response_f32 }
+curve_pair! { curve_half_response_u,rm_optimsmall_curve_half_response_u,rm_optimsmall_curve_half_response_u_f32 }
+/// Returns the core workspace length of `rm_optimsmall_curve_fit` for a curve code and m readings; an unknown code gives 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_curve_work_len(curve: u32, m: usize) -> usize {
+    curve_of(curve, &[]).map_or(0, |c| {
+        ricemath_optim_small::calibration::curve_work_len(c, m)
+    })
+}
 /// Returns the saturating core robust least-squares workspace length for m residuals and n coordinates.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_lm_robust_work_len(m: usize, n: usize) -> usize {

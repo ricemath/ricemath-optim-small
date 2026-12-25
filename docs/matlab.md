@@ -51,6 +51,15 @@ d = ricemath.optimsmall.gradient_fd(@(x) sum(x .* x), [1; 2]);
 fprintf('gradient_fd = %.12g %.12g\n', d);
 [r, err] = ricemath.optimsmall.cholesky_factor(-1, 1);
 fprintf('error: empty = %d, kind = %s\n', isempty(r), err.kind_name);
+p = [2; 1.5; log(10); 0.1];
+v = ricemath.optimsmall.curve_value(0, p, 10);
+fprintf('curve_value = %.12g\n', v);
+x = ricemath.optimsmall.curve_inverse(0, p, 1.05);
+fprintf('curve_inverse = %.12g\n', x);
+h = ricemath.optimsmall.curve_half_response(0, p);
+fprintf('curve_half_response = %.12g\n', h);
+[r, err] = ricemath.optimsmall.curve_value(9, p, 10);
+fprintf('curve error: empty = %d, kind = %s\n', isempty(r), err.kind_name);
 ```
 
 <!-- expected output of matlab/examples/example.m -->
@@ -60,6 +69,10 @@ cholesky_factor = 2 2 1 1.41421356237
 cholesky_solve = -0.5 2
 gradient_fd = 1.99999999998 3.99999999996
 error: empty = 1, kind = not_positive_definite
+curve_value = 1.05
+curve_inverse = 10
+curve_half_response = 10
+curve error: empty = 1, kind = invalid_input
 ```
 
 To catch an error, use the one-output form. It raises an error with an identifier:
@@ -921,6 +934,162 @@ None.
   - none.
 - **Example:** `s = ricemath.optimsmall.version()` with the arguments above. See Quick start for a full program.
 - **Method:** Reads the version of the C library.
+
+### `curve_value`
+
+**In plain words:** Finds the response of a calibration curve at one concentration. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `v = ricemath.optimsmall.curve_value(curve, p, x)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters [a, b, ln c, d] (4PL), [a, b, ln c, d, g] (5PL) or [vmax, ln km]; x concentration, above 0. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** One real number: the response.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** a call and its printed result (checked by `matlab/tests/test_docs.m`):
+
+```matlab
+v = ricemath.optimsmall.curve_value(0, p, 10);
+```
+
+```text
+curve_value = 1.05
+```
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_gradient`
+
+**In plain words:** Finds the slopes of the response with respect to each parameter, at one concentration. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `g = ricemath.optimsmall.curve_gradient(curve, p, x, grad)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters; x concentration; grad a vector with one slot for each parameter. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A column vector of slopes, one for each parameter.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `g = ricemath.optimsmall.curve_gradient(curve, p, x, grad)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_start`
+
+**In plain words:** Makes a start guess for a fit from your data. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `p = ricemath.optimsmall.curve_start(curve, x, y, p)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; x concentrations; y responses; p a vector with one slot for each parameter. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A column vector: the start parameters.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `p = ricemath.optimsmall.curve_start(curve, x, y, p)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_fit`
+
+**In plain words:** Fits a calibration curve to your data with weights, starting from `p`. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `r = ricemath.optimsmall.curve_fit(curve, x, y, weights, p, options)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; x concentrations; y responses; weights (1 / s^2); p start parameters; options from `options_default`. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A struct with the fitted parameters `x`, the cost and the counts.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `r = ricemath.optimsmall.curve_fit(curve, x, y, weights, p, options)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_covariance`
+
+**In plain words:** Finds the covariance of the fitted parameters. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `c = ricemath.optimsmall.curve_covariance(curve, x, weights, p, cost, cov)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; x concentrations; weights; p fitted parameters; cost of the fit; cov a vector with n*n slots. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A column vector of n*n numbers in row order. There must be more points than parameters.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `c = ricemath.optimsmall.curve_covariance(curve, x, weights, p, cost, cov)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_value_u`
+
+**In plain words:** Finds the response and its uncertainty at one concentration. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `r = ricemath.optimsmall.curve_value_u(curve, p, cov, x)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters; cov covariance from `curve_covariance`; x concentration. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A column vector: the response and its standard uncertainty.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `r = ricemath.optimsmall.curve_value_u(curve, p, cov, x)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_inverse`
+
+**In plain words:** Finds the concentration that gives a measured signal. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `x = ricemath.optimsmall.curve_inverse(curve, p, y)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters; y signal, inside the plateaus. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** One real number: the concentration.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** a call and its printed result (checked by `matlab/tests/test_docs.m`):
+
+```matlab
+x = ricemath.optimsmall.curve_inverse(0, p, 1.05);
+```
+
+```text
+curve_inverse = 10
+```
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_inverse_u`
+
+**In plain words:** Finds the concentration for a signal and its uncertainty. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `r = ricemath.optimsmall.curve_inverse_u(curve, p, cov, y, sigma_y)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters; cov covariance; y signal; sigma_y standard uncertainty of the signal. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A column vector: the concentration and its standard uncertainty.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `r = ricemath.optimsmall.curve_inverse_u(curve, p, cov, y, sigma_y)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_half_response`
+
+**In plain words:** Finds the concentration at the half response. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `h = ricemath.optimsmall.curve_half_response(curve, p)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** One real number: the concentration.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** a call and its printed result (checked by `matlab/tests/test_docs.m`):
+
+```matlab
+h = ricemath.optimsmall.curve_half_response(0, p);
+```
+
+```text
+curve_half_response = 10
+```
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_half_response_u`
+
+**In plain words:** Finds the concentration at the half response and its uncertainty. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `r = ricemath.optimsmall.curve_half_response_u(curve, p, cov)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; p parameters; cov covariance. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** A column vector: the concentration and its standard uncertainty.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `r = ricemath.optimsmall.curve_half_response_u(curve, p, cov)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
+
+### `curve_work_len`
+
+**In plain words:** Tells how many work numbers a fit of `m` points needs. It is for 4-parameter and 5-parameter logistic curves and the Michaelis-Menten curve.
+
+- **Call:** `n = ricemath.optimsmall.curve_work_len(curve, m)`. The curve code is 0, 1 or 2.
+- **Inputs:** curve code; m number of points. The code 0 is the 4-parameter logistic, 1 the 5-parameter logistic, 2 Michaelis-Menten. Parameters hold ln c, not c.
+- **Result:** One real number: the count.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a curve code above 2, or a signal outside the plateaus). Correct the argument.
+- **Example:** `n = ricemath.optimsmall.curve_work_len(curve, m)` with the arguments above.
+- **Method:** Closed forms for the curve; the fit is a weighted Levenberg-Marquardt search.
 
 ## Errors
 

@@ -87,3 +87,11 @@ These are test bounds, not the smallest bounds that hold. The `f32` test checks 
 - Prediction intervals of a new reading and the uncertainty at a plateau: the first-order rule is poor there.
 - The `PLAN.md` "Later" list has no item of these curves, so no line was removed.
 - No fitted constant was written from memory; every reference value comes from the generator.
+
+## Languages that have the functions now
+
+- C (`capi/`): all 11 functions, `f64` and `f32`, as `rm_optimsmall_curve_*`; the curve is a `uint32_t` code (0, 1, 2).
+- C# (`csharp/`): `OptimSmall.Curve*` with the `Curve` enum; Java (`java/`): `OptimSmall.curve*` with the codes `LOGISTIC4`, `LOGISTIC5` and `MICHAELIS_MENTEN`.
+- Python (`python/`, the ctypes module `curve_*` with `Curve`; the pyo3 module does not have them), Perl (`Math::RiceMath::OptimSmall`), MATLAB and Octave (`+ricemath/+optimsmall/curve_*`), R (`r/`), Fortran (`fortran/`).
+- COBOL (`cobol/`): the C exports are called in `cobol/tests/check.cob` (`TEST-CURVES`: value, inverse, half response, one invalid curve code); the folder has no user page.
+- Not offered: Excel XLL (no worksheet form; named with the reason in `docs/excel-xll.md`), and the pyo3 module.
