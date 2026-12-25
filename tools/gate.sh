@@ -123,7 +123,11 @@ def problems(text):
         found.append("job publish is missing")
     else:
         body = "\n".join(jobs["publish"])
-        build = [name for name in jobs if name != "publish"]
+        # A job whose artifacts are all named extra-* is not a build job of the PyPI upload.
+        build = [
+            name for name in jobs
+            if name != "publish" and "name: extra-" not in "\n".join(jobs[name])
+        ]
         needs = set()
         for line in jobs["publish"]:
             match = re.match(r"^    needs:\s*(.*)$", line)
@@ -651,6 +655,47 @@ if command -v maturin >/dev/null 2>&1; then
   J="$J" bash tools/python/wheel_step.sh || fail "Python wheel step failed"
 else
   echo "SKIPPED: maturin is not installed"
+fi
+
+step "Python: keep.rs lists every exported C function (self-test first)"
+python3 -I tools/gen_keep.py --check
+keep_copy=$(mktemp)
+sed '0,/AtomicPtr::new(/{//d}' python/pyo3/src/keep.rs > "$keep_copy"
+if python3 -I tools/gen_keep.py --check "$keep_copy" >/dev/null 2>&1; then
+  fail "gen_keep self-test: a missing C function was not found"
+fi
+rm -f "$keep_copy"
+step "Python: free-threaded feature of python/pyo3 checks with the normal Python"
+cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --no-default-features --features free-threaded
+if command -v maturin >/dev/null 2>&1; then
+  step "Python: source package holds the Rust sources and no built library, installs with no C library"
+  rm -rf target/sdist-out
+  mkdir -p target/sdist-out
+  (cd python && maturin sdist --out ../target/sdist-out)
+  python3 -I - target/sdist-out <<'PY_SDIST'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("pyrmathoptimsmall-*.tar.gz"))
+if len(archives) != 1:
+    raise SystemExit("expected one source package, found " + str(len(archives)))
+with tarfile.open(archives[0]) as tar:
+    names = [n.split("/", 1)[1] for n in tar.getnames() if "/" in n]
+need = ["Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
+        "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
+        "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE"]
+missing = [n for n in need if n not in names]
+binary = [n for n in names if n.endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if missing or binary:
+    raise SystemExit(f"source package: missing {missing}, built files {binary}")
+print("source package:", archives[0].name, "has the sources, the lock files, both licences, no built file")
+PY_SDIST
+  mkdir -p target/python
+  cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
+  bash tools/python/sdist_install_check.sh target/sdist-out target/python/fixture_results.tsv || fail "source package install check failed"
+else
+  echo "SKIPPED: maturin is not installed; source package check"
 fi
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)

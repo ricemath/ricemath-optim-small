@@ -14,7 +14,14 @@ crate-type = ["cdylib"]
 # pyo3 is pinned to one exact version (owner decision 2026-12-07: Python route 1).
 [dependencies]
 ricemath-optim-small = { path = "../.." }
-pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
+pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+# The C functions of capi/ go into the module file (src/keep.rs), so a source package needs no built C library.
+ricemath-optim-small-capi = { path = "../../capi" }
+
+[features]
+default = ["abi3"]
+abi3 = ["pyo3/abi3-py311"]
+free-threaded = []
 
 [lints]
 workspace = true

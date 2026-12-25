@@ -104,6 +104,7 @@ version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-optim-small",
+ "ricemath-optim-small-capi",
 ]
 
 [[package]]
@@ -120,6 +121,13 @@ name = "ricemath-optim-small"
 version = "0.1.2"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "ricemath-optim-small-capi"
+version = "0.1.2"
+dependencies = [
+ "ricemath-optim-small",
 ]
 
 [[package]]

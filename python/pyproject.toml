@@ -7,7 +7,7 @@ name = "pyrmathoptimsmall"
 version = "0.1.2"
 description = "Find the lowest point of a function and fit models to measured data. Small, with no other package needed."
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+# license-files is not set: maturin finds LICENSE-MIT and LICENSE-APACHE by itself, and a second entry would collide with the root crate files in the source package.
 requires-python = ">=3.11"
 keywords = ["optimization", "minimization", "least-squares", "curve-fitting", "nelder-mead", "powell", "levenberg-marquardt", "brent", "derivatives", "cholesky", "covariance", "rust"]
 readme = "README.md"
@@ -52,7 +52,7 @@ module-name = "pyrmathoptimsmall._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathoptimsmall"]
-features = ["pyo3/abi3-py311", "pyo3/extension-module"]
+features = ["pyo3/extension-module"]
 locked = true
 strip = true
 include = [{ path = "pyrmathoptimsmall/_lib/*", format = "wheel" }]
