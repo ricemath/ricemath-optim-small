@@ -36,7 +36,6 @@ def _call(name: str, *args: object, single: bool) -> None:
         _native.LIB, "rm_optimsmall_curve_" + name + ("_f32" if single else "")
     )
     detail = _native.Detail()
-    function.restype = c.c_int32
     t = c.c_float if single else c.c_double
     # A bare Python number has the curve precision; every other argument is a ctypes object.
     typed = [t(a) if isinstance(a, (int, float)) else a for a in args]
@@ -64,9 +63,8 @@ def _one(
 
 def curve_work_len(curve: int, m: int) -> int:
     """Return the work length of `curve_fit` and `curve_covariance` for `m` readings."""
-    function = _native.LIB.rm_optimsmall_curve_work_len
-    function.argtypes = [c.c_uint32, c.c_size_t]
-    function.restype = c.c_size_t
+    prototype = c.CFUNCTYPE(c.c_size_t, c.c_uint32, c.c_size_t)
+    function = prototype(("rm_optimsmall_curve_work_len", _native.LIB))
     return int(function(int(curve), m))
 
 
