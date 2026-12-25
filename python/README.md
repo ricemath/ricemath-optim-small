@@ -1548,7 +1548,7 @@ print(optim.nnls_work_len(3, 2))
 Output:
 
 ```text
-17
+20
 ```
 
 - **Method:** It is a sum of products.
