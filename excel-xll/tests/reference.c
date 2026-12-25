@@ -1,0 +1,203 @@
+/* Replays tests/data/nnls.tsv and tests/data/calibration_curves.tsv through the exported cell adapters. */
+#include <stddef.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include "xll_abi.h"
+#include "ricemath_optimsmall.h"
+#include "docs.h"
+enum { capacity = 2048, slots = 8, fields = 10, line_size = 65536 };
+typedef XLOPER12 *(WINAPI *Nnls)(XLOPER12 *, double, double, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Weighted)(XLOPER12 *, double, double, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Summed)(XLOPER12 *, double, double, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Bounded)(XLOPER12 *, double, double, XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Inverse)(double, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *InverseU)(double, XLOPER12 *, double, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *Half)(double, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *HalfU)(double, XLOPER12 *, double, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Covariance)(double, XLOPER12 *, double, XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *Fit)(double, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, XLOPER12 *, double);
+static XLOPER12 pool[slots][capacity];
+static XLOPER12 handles[slots];
+static struct Procs { Nnls nnls; Weighted weighted; Summed summed; Bounded bounded; Inverse inverse; InverseU inverse_u; Half half;
+    HalfU half_u; Covariance covariance; Fit fit; } procs;
+static unsigned nnls_rows; static unsigned bounded_rows; static unsigned curve_rows;
+
+static XLOPER12 *fill(size_t slot, const double *values, size_t count) {
+    if (count > capacity) { check(0); count = capacity; }
+    for (size_t i = 0; i < count; ++i) { pool[slot][i].xltype = xltypeNum; pool[slot][i].val.num = values[i]; }
+    handles[slot].xltype = xltypeMulti; handles[slot].val.array.lparray = pool[slot];
+    handles[slot].val.array.rows = 1; handles[slot].val.array.columns = (int32_t)count; return &handles[slot];
+}
+static int is_error(const XLOPER12 *value) { return value != NULL && value->xltype == xltypeErr && value->val.err == xlerrNum; }
+static size_t columns(const XLOPER12 *value) {
+    if (value == NULL) { return 0; }
+    if (value->xltype == xltypeNum) { return 1; }
+    return value->xltype == xltypeMulti && value->val.array.rows == 1 ? (size_t)value->val.array.columns : 0;
+}
+static double cell(const XLOPER12 *value, size_t index) {
+    if (index >= columns(value)) { return NAN; }
+    const XLOPER12 *item = value->xltype == xltypeMulti ? &value->val.array.lparray[index] : value;
+    return item->xltype == xltypeNum ? item->val.num : NAN;
+}
+static int near_to(double got, double want, double relative, double floor_value) { return fabs(got - want) <= relative * fabs(want) + floor_value; }
+static int same(const XLOPER12 *value, const double *expected, size_t count) {
+    if (columns(value) != count) { return 0; }
+    for (size_t i = 0; i < count; ++i) { if (memcmp(&(double){cell(value, i)}, &expected[i], sizeof(double)) != 0) { return 0; } }
+    return 1;
+}
+static size_t numbers(const char *text, double *out) {
+    size_t count = 0; const char *at = text;
+    if (text[0] == '\0' || strcmp(text, "-") == 0) { return 0; }
+    while (count < capacity) {
+        char *end = NULL; out[count++] = strtod(at, &end);
+        if (end == at) { check(0); break; }
+        if (*end != ',') { break; }
+        at = end + 1;
+    }
+    return count;
+}
+static size_t split(char *line, char **parts) {
+    size_t count = 0; char *at = line; line[strcspn(line, "\r\n")] = '\0';
+    while (count < fields) {
+        parts[count++] = at; char *tab = strchr(at, '\t');
+        if (tab == NULL) { break; }
+        *tab = '\0'; at = tab + 1;
+    }
+    return count;
+}
+static double a[capacity]; static double b[capacity]; static double want[capacity]; static double lower[capacity];
+static double upper[capacity]; static double sigma[capacity]; static double values[capacity]; static double work[capacity * 4];
+static char line[line_size];
+
+static void nnls_row(char **f) {
+    size_t m = strtoul(f[2], NULL, 10); size_t n = strtoul(f[3], NULL, 10);
+    size_t na = numbers(f[4], a); size_t nb = numbers(f[5], b); size_t nx = numbers(f[7], want);
+    double want_norm = strtod(f[9], NULL);
+    if (m * n > capacity || n > 64 || nx != n || na != m * n || nb != m) { check(0); return; }
+    XLOPER12 *answer = procs.nnls(fill(0, a, na), (double)m, (double)n, fill(1, b, nb));
+    double scale = 0; double largest = 1; double rhs = 1;
+    for (size_t j = 0; j < n; ++j) {
+        double sum = 0; for (size_t i = 0; i < m; ++i) { sum += fabs(a[i * n + j]); }
+        scale = fmax(scale, sum); largest = fmax(largest, fabs(want[j]));
+    }
+    for (size_t i = 0; i < m; ++i) { rhs = fmax(rhs, fabs(b[i])); }
+    scale *= rhs;
+    check(columns(answer) == n + 1);
+    for (size_t j = 0; j < n; ++j) { check(fabs(cell(answer, j) - want[j]) <= 1e-10 * (fabs(want[j]) + 1e-10 * largest)); }
+    check(fabs(cell(answer, n) - want_norm) <= 1e-10 * want_norm + 1e-13 * scale);
+    size_t length = rm_optimsmall_nnls_work_len(m, n); double norm = 0; uint32_t passes = 0; size_t free_count = 0;
+    for (size_t i = 0; i < m; ++i) { sigma[i] = 1.0 + (double)(i % 3); }
+    check(rm_optimsmall_nnls_weighted(a, na, m, n, b, nb, sigma, m, values, n, work, length, &norm, &passes, &free_count, NULL) == 0);
+    values[n] = norm;
+    check(same(procs.weighted(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), fill(2, sigma, m)), values, n + 1));
+    length = rm_optimsmall_nnls_work_len(m + 1, n);
+    check(rm_optimsmall_nnls_with_sum_constraint(a, na, m, n, b, nb, 2.0, values, n, work, length, &norm, &passes, &free_count, NULL) == 0);
+    values[n] = norm; double total = 0; for (size_t j = 0; j < n; ++j) { total += values[j]; }
+    check(fabs(total - 2.0) < 1e-6);
+    check(same(procs.summed(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), 2.0), values, n + 1));
+    ++nnls_rows;
+}
+static void bounded_row(char **f) {
+    size_t m = strtoul(f[2], NULL, 10); size_t n = strtoul(f[3], NULL, 10);
+    size_t na = numbers(f[4], a); size_t nb = numbers(f[5], b); size_t nx = numbers(f[7], want);
+    char *semicolon = strchr(f[6], ';'); double want_norm = strtod(f[9], NULL);
+    if (semicolon == NULL || m * n > capacity || n > 64 || nx != n || na != m * n || nb != m) { check(0); return; }
+    *semicolon = '\0'; size_t nl = numbers(f[6], lower); size_t nu = numbers(semicolon + 1, upper);
+    check(nl == n && nu == n);
+    XLOPER12 *answer = procs.bounded(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), fill(2, lower, nl), fill(3, upper, nu));
+    check(columns(answer) == n + 1);
+    for (size_t j = 0; j < n; ++j) { check(fabs(cell(answer, j) - want[j]) <= 1e-9 * (1.0 + fabs(want[j]))); }
+    check(near_to(cell(answer, n), want_norm, 1e-9, 1e-12 * 1e-9 + 1e-12));
+    size_t length = rm_optimsmall_nnls_work_len(m, n); double norm = 0; uint32_t passes = 0; size_t free_count = 0;
+    check(rm_optimsmall_bounded_least_squares(a, na, m, n, b, nb, lower, n, upper, n, values, n, work, length, &norm, &passes, &free_count, NULL) == 0);
+    values[n] = norm; check(same(answer, values, n + 1));
+    ++bounded_rows;
+}
+static void curve_row(char **f) {
+    static double p[64]; static double xs[capacity]; static double ys[capacity]; static double ws[capacity]; static double cov[capacity]; static double extra[8];
+    uint32_t code = strcmp(f[1], "logistic4") == 0 ? 0u : strcmp(f[1], "logistic5") == 0 ? 1u : 2u;
+    size_t np = numbers(f[2], p); size_t nx = numbers(f[3], xs); size_t ny = numbers(f[4], ys); size_t nw = numbers(f[5], ws);
+    size_t nc = numbers(f[6], cov); size_t ne = numbers(f[7], extra); size_t nr = numbers(f[8], want);
+    if (np > 32 || nr == 0) { check(0); return; }
+    double c = (double)code; XLOPER12 *answer = NULL;
+    if (strcmp(f[0], "inverse") == 0 && ny > 0) {
+        answer = procs.inverse(c, fill(0, p, np), (double)np, ys[0]); check(near_to(cell(answer, 0), want[0], 1e-9, 0));
+    } else if (strcmp(f[0], "inverse_u") == 0 && ny > 0 && ne > 0) {
+        answer = procs.inverse_u(c, fill(0, p, np), (double)np, fill(1, cov, nc), ys[0], extra[0]);
+        check(columns(answer) == 3 && near_to(cell(answer, 0), want[0], 1e-9, 0) && near_to(cell(answer, 1), want[1], 1e-7, 0));
+        check(answer->xltype == xltypeMulti && answer->val.array.lparray[2].xltype == xltypeStr);
+    } else if (strcmp(f[0], "half") == 0) {
+        answer = procs.half(c, fill(0, p, np), (double)np); check(near_to(cell(answer, 0), want[0], 1e-10, 0));
+    } else if (strcmp(f[0], "half_u") == 0) {
+        answer = procs.half_u(c, fill(0, p, np), (double)np, fill(1, cov, nc));
+        check(columns(answer) == 3 && near_to(cell(answer, 0), want[0], 1e-10, 0) && near_to(cell(answer, 1), want[1], 1e-7, 0));
+    } else if (strcmp(f[0], "fit_exact") == 0) {
+        static double start[64]; rm_optimsmall_options options; rm_optimsmall_minimum minimum = {0};
+        memset(start, 0, sizeof(start));
+        check(rm_optimsmall_curve_start(code, xs, nx, ys, ny, start, np, NULL) == 0);
+        answer = procs.fit(c, fill(0, xs, nx), fill(1, ys, ny), fill(2, ws, nw), (double)nx, fill(3, start, np), (double)np);
+        check(columns(answer) == np + 1);
+        for (size_t j = 0; j < np && j < nr; ++j) { check(near_to(cell(answer, j), want[j], 1e-6, 1e-6)); }
+        for (size_t j = 0; j < np; ++j) { start[j] = cell(answer, j); }
+        double cost = cell(answer, np); size_t length = rm_optimsmall_curve_work_len(code, nx);
+        if (length > capacity * 4) { check(0); return; }
+        (void)rm_optimsmall_options_default(&options, NULL); (void)minimum;
+        int32_t status = rm_optimsmall_curve_covariance(code, xs, nx, ws, nw, start, np, cost, values, np * np, work, length, NULL);
+        XLOPER12 *covariance = procs.covariance(c, fill(0, xs, nx), (double)nx, fill(1, ws, nw), fill(2, start, np), (double)np, cost);
+        check(status == 0 ? same(covariance, values, np * np) : is_error(covariance));
+    } else { return; }
+    ++curve_rows;
+}
+static void replay_file(const char *path, int curves) {
+    FILE *file = fopen(path, "r");
+    if (file == NULL) { printf("Missing reference data %s\n", path); check(0); return; }
+    while (fgets(line, line_size, file) != NULL) {
+        char *f[fields];
+        if (line[0] == '#' || line[0] == '\n' || line[0] == '\r') { continue; }
+        size_t count = split(line, f);
+        if (count < 9 || strcmp(f[0], "kind") == 0) { continue; }
+        if (curves != 0) { curve_row(f); }
+        else if (count == 10 && strcmp(f[0], "nnls") == 0) { nnls_row(f); }
+        else if (count == 10 && strcmp(f[0], "bounded") == 0) { bounded_row(f); }
+    }
+    check(ferror(file) == 0); check(fclose(file) == 0);
+}
+static void invalid_inputs(void) {
+    static const double one[] = {1, 0, 0, 1}; static const double rhs[] = {1, 1}; static const double bad[] = {-1, 1};
+    static const double low[] = {2, 0}; static const double high[] = {1, 1}; static const double curve_p[] = {0.05, 1.3, 0.9, 3.2};
+    XLOPER12 *a_range = fill(0, one, 4); XLOPER12 *b_range = fill(1, rhs, 2);
+    check(is_error(procs.nnls(a_range, 0, 2, b_range)));
+    check(is_error(procs.weighted(a_range, 2, 2, b_range, fill(2, bad, 2))));
+    check(is_error(procs.summed(a_range, 2, 2, b_range, -1)));
+    check(is_error(procs.bounded(a_range, 2, 2, b_range, fill(2, low, 2), fill(3, high, 2))));
+    check(is_error(procs.inverse(9, fill(4, curve_p, 4), 4, 1.0)));
+    check(is_error(procs.half(9, fill(4, curve_p, 4), 4)));
+    check(is_error(procs.inverse_u(9, fill(4, curve_p, 4), 4, fill(5, one, 4), 1.0, 0.1)));
+    check(is_error(procs.half_u(9, fill(4, curve_p, 4), 4, fill(5, one, 4))));
+    check(is_error(procs.covariance(9, fill(0, one, 2), 2, fill(1, rhs, 2), fill(2, curve_p, 4), 4, 1.0)));
+    check(is_error(procs.fit(9, fill(0, one, 2), fill(1, rhs, 2), fill(2, rhs, 2), 2, fill(3, curve_p, 4), 4)));
+}
+static void bind(HMODULE module) {
+    static const char *const exports[] = {"xll_nnls", "xll_nnls_weighted", "xll_nnls_with_sum_constraint", "xll_bounded_least_squares",
+        "xll_curve_inverse", "xll_curve_inverse_u", "xll_curve_half_response", "xll_curve_half_response_u", "xll_curve_covariance", "xll_curve_fit"};
+    FARPROC found[10];
+    for (size_t i = 0; i < 10; ++i) { found[i] = GetProcAddress(module, exports[i]); if (found[i] == NULL) { printf("Missing UDF %s\n", exports[i]); check(0); } }
+    memcpy((void *)&procs.nnls, (const void *)&found[0], sizeof(FARPROC)); memcpy((void *)&procs.weighted, (const void *)&found[1], sizeof(FARPROC));
+    memcpy((void *)&procs.summed, (const void *)&found[2], sizeof(FARPROC)); memcpy((void *)&procs.bounded, (const void *)&found[3], sizeof(FARPROC));
+    memcpy((void *)&procs.inverse, (const void *)&found[4], sizeof(FARPROC)); memcpy((void *)&procs.inverse_u, (const void *)&found[5], sizeof(FARPROC));
+    memcpy((void *)&procs.half, (const void *)&found[6], sizeof(FARPROC)); memcpy((void *)&procs.half_u, (const void *)&found[7], sizeof(FARPROC));
+    memcpy((void *)&procs.covariance, (const void *)&found[8], sizeof(FARPROC)); memcpy((void *)&procs.fit, (const void *)&found[9], sizeof(FARPROC));
+}
+void reference_check(HMODULE module, const char *nnls_path, const char *curves_path) {
+    bind(module);
+    if (procs.nnls == NULL || procs.weighted == NULL || procs.summed == NULL || procs.bounded == NULL || procs.inverse == NULL ||
+        procs.inverse_u == NULL || procs.half == NULL || procs.half_u == NULL || procs.covariance == NULL || procs.fit == NULL) { return; }
+    invalid_inputs(); replay_file(nnls_path, 0); replay_file(curves_path, 1);
+    check(nnls_rows == 80 && bounded_rows == 363 && curve_rows == 18 + 18 + 6 + 6 + 6 - 6 + 6);
+    printf("XLL reference replay: %u nnls rows, %u bounded rows, %u curve rows\n", nnls_rows, bounded_rows, curve_rows);
+}
