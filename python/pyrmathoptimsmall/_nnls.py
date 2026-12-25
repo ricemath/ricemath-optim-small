@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import ctypes as c
+import inspect
 from typing import TYPE_CHECKING, Any
 
 from . import _native
@@ -72,6 +73,20 @@ def _call(  # noqa: PLR0913
     return list(x), r.value
 
 
+_NAMES = {
+    "nnls": ["a", "b"],
+    "nnls_weighted": ["a", "b", "sigma"],
+    "bounded_least_squares": ["a", "b", "lower", "upper"],
+    "nnls_with_sum_constraint": ["a", "b", "total"],
+}
+
+
+def _signature(names: list[str]) -> inspect.Signature:
+    return inspect.Signature(
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
+    )
+
+
 def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> Callable:
     def function(a: Any, b: Any, *extra: Any) -> tuple[Any, float]:  # noqa: ANN401
         if len(extra) != extra_count:
@@ -85,6 +100,7 @@ def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> 
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
     function.__doc__ = f"Call `rm_optimsmall_{function.__name__}`; returns `(x, residual_norm)`."
+    function.__dict__["__signature__"] = _signature(_NAMES[name])
     return function
 
 
@@ -115,6 +131,7 @@ def nnls_work_len(m: int, n: int) -> int:
     return int(function(m, n))
 
 
+nnls_work_len.__dict__["__signature__"] = _signature(["m", "n"])
 PUBLIC: dict[str, Callable] = {"nnls_work_len": nnls_work_len}
 for _single in (False, True):
     for _name, _count, _total in (
@@ -131,4 +148,5 @@ for _single in (False, True):
 
     _cov.__name__ = _cov.__qualname__ = "nnls_covariance" + ("_f32" if _single else "")
     _cov.__doc__ = f"Call `rm_optimsmall_{_cov.__name__}`; returns the n by n covariance."
+    _cov.__dict__["__signature__"] = _signature(["a", "x", "residual_norm"])
     PUBLIC[_cov.__name__] = _cov
