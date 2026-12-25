@@ -56,6 +56,44 @@ static void rm_cb_jac_f32(const float *x, size_t n, float *out, size_t count, vo
         out[i] = (float)values[i];
     }
 }
+static double rm_cb_grad(const double *x, size_t n, double *g, void *ctx)
+{
+    mxArray *grad = NULL;
+    const mxArray *a = rm_callback_vg(ctx, x, n, &grad);
+    double value = NAN;
+    for (size_t i = 0; i < n; i++) {
+        g[i] = NAN;
+    }
+    if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {
+        for (size_t i = 0; i < n; i++) {
+            g[i] = (double)rm_get(grad, i);
+        }
+        value = (double)mxGetScalar(a);
+    }
+    if (grad != NULL) {
+        mxDestroyArray(grad);
+    }
+    return value;
+}
+static float rm_cb_grad_f32(const float *x, size_t n, float *g, void *ctx)
+{
+    mxArray *grad = NULL;
+    const mxArray *a = rm_callback_vg(ctx, x, n, &grad);
+    float value = NAN;
+    for (size_t i = 0; i < n; i++) {
+        g[i] = NAN;
+    }
+    if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {
+        for (size_t i = 0; i < n; i++) {
+            g[i] = (float)rm_get(grad, i);
+        }
+        value = (float)mxGetScalar(a);
+    }
+    if (grad != NULL) {
+        mxDestroyArray(grad);
+    }
+    return value;
+}
 static int rm_thunk_error_kind(const double *a, int single, rm_value *v,
                       rm_optimsmall_error_detail *d)
 {
@@ -617,7 +655,7 @@ static mxArray *rm_slice_bfgs(const mxArray **a, int single, int *status,
         options.gtol = (float)mxGetScalar(mxGetField(a[2], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_bfgs_work_len(len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum_f32 result = {0};
         *status = (int)rm_optimsmall_bfgs_f32(rm_cb_grad_f32, &ctx, (float *)mxGetData(v_x), len_x, &options, (float *)mxGetData(v_work), len_work, &result, d);
@@ -647,7 +685,7 @@ static mxArray *rm_slice_bfgs(const mxArray **a, int single, int *status,
         options.gtol = mxGetScalar(mxGetField(a[2], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_bfgs_work_len(len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum result = {0};
         *status = (int)rm_optimsmall_bfgs(rm_cb_grad, &ctx, (double *)mxGetData(v_x), len_x, &options, (double *)mxGetData(v_work), len_work, &result, d);
@@ -681,7 +719,7 @@ static mxArray *rm_slice_bfgs_fd(const mxArray **a, int single, int *status,
         options.gtol = (float)mxGetScalar(mxGetField(a[2], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_bfgs_fd_work_len(len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum_f32 result = {0};
         *status = (int)rm_optimsmall_bfgs_fd_f32(rm_cb_n_f32, &ctx, (float *)mxGetData(v_x), len_x, &options, (float *)mxGetData(v_work), len_work, &result, d);
@@ -711,7 +749,7 @@ static mxArray *rm_slice_bfgs_fd(const mxArray **a, int single, int *status,
         options.gtol = mxGetScalar(mxGetField(a[2], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_bfgs_fd_work_len(len_x);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum result = {0};
         *status = (int)rm_optimsmall_bfgs_fd(rm_cb_n, &ctx, (double *)mxGetData(v_x), len_x, &options, (double *)mxGetData(v_work), len_work, &result, d);
@@ -746,7 +784,7 @@ static mxArray *rm_slice_lbfgs(const mxArray **a, int single, int *status,
         options.gtol = (float)mxGetScalar(mxGetField(a[3], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_lbfgs_work_len(len_x, v_history);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum_f32 result = {0};
         *status = (int)rm_optimsmall_lbfgs_f32(rm_cb_grad_f32, &ctx, (float *)mxGetData(v_x), len_x, v_history, &options, (float *)mxGetData(v_work), len_work, &result, d);
@@ -777,7 +815,7 @@ static mxArray *rm_slice_lbfgs(const mxArray **a, int single, int *status,
         options.gtol = mxGetScalar(mxGetField(a[3], 0, "gtol"));
         options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_iter"));
         options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_evals"));
-        size_t len_work = v_n * v_n + v_n;
+        size_t len_work = rm_optimsmall_lbfgs_work_len(len_x, v_history);
         mxArray *v_work = rm_buffer(len_work, single);
         rm_optimsmall_minimum result = {0};
         *status = (int)rm_optimsmall_lbfgs(rm_cb_grad, &ctx, (double *)mxGetData(v_x), len_x, v_history, &options, (double *)mxGetData(v_work), len_work, &result, d);

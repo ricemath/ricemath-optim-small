@@ -118,8 +118,9 @@ def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
         m = "len_r0" if "r0" in ins else "v_m"
         work = (f"{PREFIX}lm_robust_work_len(v_m, len_x)" if "robust" in name else
                 f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
+                f"{PREFIX}lbfgs_work_len(len_x, v_history)" if name == "lbfgs" else
                 f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
-                name.startswith(("powell", "nelder")) else
+                name.startswith(("powell", "nelder", "bfgs")) else
                 m if name == "jacobian_fd" else "v_n * v_n + v_n")
         length = {"g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
                   "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
@@ -240,6 +241,18 @@ def callbacks() -> list[str]:
                 lines += [f"    {typ} value = {'(float)' if suffix else ''}mxGetScalar(a);"]
             lines += [] if vector else ["    return value;"]
             lines += ["}"]
+    for suffix, typ in (("", "double"), ("_f32", "float")):
+        lines += [f"static {typ} rm_cb_grad{suffix}(const {typ} *x, size_t n, {typ} *g, void *ctx)",
+                  "{", "    mxArray *grad = NULL;",
+                  "    const mxArray *a = rm_callback_vg(ctx, x, n, &grad);",
+                  f"    {typ} value = NAN;", "    for (size_t i = 0; i < n; i++) {",
+                  "        g[i] = NAN;", "    }",
+                  "    if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {",
+                  "        for (size_t i = 0; i < n; i++) {",
+                  f"            g[i] = ({typ})rm_get(grad, i);", "        }",
+                  f"        value = ({typ})mxGetScalar(a);", "    }",
+                  "    if (grad != NULL) {", "        mxDestroyArray(grad);", "    }",
+                  "    return value;", "}"]
     return lines
 
 

@@ -98,6 +98,32 @@ static const mxArray *rm_callback(void *data, int slot, const void *x, size_t n,
     }
     return ctx->answer;
 }
+static double rm_get(const mxArray *a, size_t i)
+{
+    return mxIsSingle(a) != 0 ? (double)((const float *)mxGetData(a))[i]
+                              : ((const double *)mxGetData(a))[i];
+}
+static const mxArray *rm_callback_vg(void *data, const void *x, size_t n, mxArray **grad)
+{
+    rm_context *ctx = (rm_context *)data;
+    /* The context owns the value until the next callback or call cleanup; the caller frees grad. */
+    if (ctx->answer != NULL) {
+        mxDestroyArray(ctx->answer);
+        ctx->answer = NULL;
+    }
+    mxArray *arg = rm_buffer(n, ctx->single);
+    size_t width = ctx->single != 0 ? sizeof(float) : sizeof(double);
+    (void)memcpy(mxGetData(arg), x, n * width);
+    mxArray *rhs[2] = {mxDuplicateArray(ctx->handles[0]), arg};
+    mxArray *lhs[2] = {NULL, NULL};
+    (void)mexCallMATLAB(2, lhs, 2, rhs, "feval");
+    for (int i = 0; i < 2; i++) {
+        mxDestroyArray(rhs[i]);
+    }
+    ctx->answer = lhs[0];
+    *grad = lhs[1];
+    return ctx->answer;
+}
 #include "ricemath_optimsmall_mex_table.h"
 static int rm_bad(const char *name, const char *what)
 {
