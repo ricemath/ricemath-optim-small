@@ -4,3 +4,4 @@ t+12min: design: derived/definition/same-as complete; algorithm funcs stay gaps 
 t+17min: writing tools/bibliography.py now
 t+22min: tool written, writing data
 t+27min: writing methods md, then run write/check, tests, AGENTS
+t+31min: data+methods done; running --write, check_pages, fn docs; then AGENTS, gate step, tests

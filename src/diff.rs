@@ -83,6 +83,12 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///
+/// # References
+///
+/// - How it works: `docs/methods/diff.md#gradient_richardson`.
+/// - Kind: derived; the method section states the derivation or definition.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`gradient_fd`] uses one central-difference step without extrapolation.
@@ -155,6 +161,12 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// assert!((d - 4.0).abs() < 1e-8);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/diff.md#derivative_richardson`.
+/// - Kind: derived; the method section states the derivation or definition.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -230,6 +242,12 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 /// # How it fits
 ///
 /// Use [`jacobian_fd`](fn@crate::jacobian_fd) for a function that gives a list of residuals. To fit residuals, call [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd), which finds slopes by itself. The method is a central [finite difference](https://en.wikipedia.org/wiki/Finite_difference).
+///
+/// # References
+///
+/// - How it works: `docs/methods/diff.md#gradient_fd`.
+/// - Kind: derived; the method section states the derivation or definition.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -311,6 +329,12 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 ///
 /// [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd) calls it in each iteration. Call it yourself to get the Jacobian at the fitted values for [`covariance`](fn@crate::covariance). Use [`gradient_fd`](fn@crate::gradient_fd) for a function that gives one number. The method is a forward [finite difference](https://en.wikipedia.org/wiki/Finite_difference).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/diff.md#jacobian_fd`.
+/// - Kind: derived; the method section states the derivation or definition.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`gradient_fd`] uses central differences for a scalar objective;
@@ -385,6 +409,12 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// hessian_fd(|v| v[0] * v[0], &mut [1.0_f64], &mut [0.0])?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/diff.md#hessian_fd`.
+/// - Kind: derived; the method section states the derivation or definition.
+/// - Status: complete.
 ///
 /// # See also
 ///

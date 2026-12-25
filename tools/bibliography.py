@@ -217,25 +217,27 @@ def doc_block(name, e, works, funcs, gaps, root):
 
 
 def patch_rust(lines, idx, block):
+    pad = lines[idx][: len(lines[idx]) - len(lines[idx].lstrip())]
+    block = [pad + x for x in block]
     j = idx
     while j > 0 and lines[j - 1].lstrip().startswith("#["):
         j -= 1
     k = j
-    while k > 0 and lines[k - 1].startswith("///"):
+    while k > 0 and lines[k - 1].lstrip().startswith("///"):
         k -= 1
     if k == j:
         return lines
     doc = lines[k:j]
     s = next((i for i, x in enumerate(doc) if x.strip() == "/// # References"), None)
     if s is not None:
-        e = next((i for i in range(s + 1, len(doc)) if doc[i].startswith("/// # ")), len(doc))
-        new = doc[:s] + block + (["///"] if e < len(doc) else []) + doc[e:]
+        e = next((i for i in range(s + 1, len(doc)) if doc[i].lstrip().startswith("/// # ")), len(doc))
+        new = doc[:s] + block + ([pad + "///"] if e < len(doc) else []) + doc[e:]
     else:
         e = next((i for i, x in enumerate(doc) if x.strip() == "/// # See also"), None)
         if e is None:
-            new = doc + ["///"] + block
+            new = doc + [pad + "///"] + block
         else:
-            new = doc[:e] + block + ["///"] + doc[e:]
+            new = doc[:e] + block + [pad + "///"] + doc[e:]
     return lines[:k] + new + lines[j:]
 
 
@@ -299,9 +301,14 @@ def generate(root, works, funcs, gaps, found):
     if rp.exists():
         line = (f"**Sources:** {done} of {total} public functions have a complete source and method; "
                 f"the others are listed with a reason. See [the register](docs/pages/bibliography.md).")
-        rl = [x for x in rp.read_text().split("\n") if not x.startswith("**Sources:**")]
-        i = next((k for k, x in enumerate(rl) if x.startswith("**Languages:**")), 0)
-        out["README.md"] = "\n".join(rl[:i + 1] + ["", line] + rl[i + 1:])
+        rl = rp.read_text().split("\n")
+        k = next((n for n, x in enumerate(rl) if x.startswith("**Sources:**")), None)
+        if k is not None:
+            rl[k] = line
+        else:
+            i = next((n for n, x in enumerate(rl) if x.startswith("**Languages:**")), 0)
+            rl[i + 1:i + 1] = ["", line]
+        out["README.md"] = "\n".join(rl)
     return out
 
 

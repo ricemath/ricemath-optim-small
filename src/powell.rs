@@ -71,6 +71,12 @@ use crate::outcome::{Minimum, Stop, value};
 ///
 /// Call it before [`powell`](fn@crate::powell), with `n` equal to the length of `x`. [`nelder_mead_work_len`](fn@crate::nelder_mead_work_len) does the same for [`nelder_mead`](fn@crate::nelder_mead).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/powell.md#powell_work_len`.
+/// - Kind: definition; the method section states the derivation or definition.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`powell`] uses this workspace for directions and line searches.
@@ -128,6 +134,12 @@ pub const fn powell_work_len(n: usize) -> usize {
 ///
 /// Size `work` with [`powell_work_len`](fn@crate::powell_work_len). Use [`nelder_mead`](fn@crate::nelder_mead) instead for a rough function. Each line search calls [`bracket_min`](fn@crate::bracket_min) and [`brent_min`](fn@crate::brent_min). The method is [Powell's method](https://en.wikipedia.org/wiki/Powell%27s_method).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/powell.md#powell`.
+/// - Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162; locator: missing; formula; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
+///
 /// # See also
 ///
 /// [`nelder_mead`](fn@crate::nelder_mead) uses a simplex;
@@ -162,6 +174,12 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 ///     &Options::default(), &mut [0.0; 4]).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-6);
 /// ```
+/// # References
+///
+/// - How it works: `docs/methods/powell.md#powell_bounded`.
+/// - Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162; locator: missing; formula; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
+///
 /// # See also
 /// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
 pub fn powell_bounded<T: Float, F: FnMut(&[T]) -> T>(

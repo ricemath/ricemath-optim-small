@@ -76,6 +76,12 @@ use crate::outcome::{Minimum, Stop, value};
 ///
 /// Call it before [`nelder_mead`](fn@crate::nelder_mead), with `n` equal to the length of `x`. [`powell_work_len`](fn@crate::powell_work_len) and [`lm_work_len`](fn@crate::lm_work_len) do the same for the other methods.
 ///
+/// # References
+///
+/// - How it works: `docs/methods/nelder_mead.md#nelder_mead_work_len`.
+/// - Kind: definition; the method section states the derivation or definition.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`nelder_mead`] and [`nelder_mead_bounded`] use the same workspace layout.
@@ -130,6 +136,13 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 ///
 /// Size `work` with [`nelder_mead_work_len`](fn@crate::nelder_mead_work_len). Use [`powell`](fn@crate::powell) instead for a smooth function. For a fit to measurements, use [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd). The method is the [Nelder-Mead method](https://en.wikipedia.org/wiki/Nelder%E2%80%93Mead_method).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/nelder_mead.md#nelder_mead`.
+/// - Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; locator: missing; formula; not read.
+/// - Lagarias, J. C. et al. (1998), Convergence Properties of the Nelder--Mead Simplex Method in Low Dimensions, SIAM Journal on Optimization 9(1), pages 112-147; locator: missing; see-also; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
+///
 /// # See also
 ///
 /// [`powell`](fn@crate::powell) uses direction-set line searches;
@@ -168,6 +181,12 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 ///     &[0.5], &[1.0], &Options::default(), &mut [0.0; 7])?;
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/nelder_mead.md#nelder_mead_bounded`.
+/// - Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; locator: missing; formula; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
 ///
 /// # See also
 ///

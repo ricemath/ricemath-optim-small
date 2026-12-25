@@ -81,6 +81,12 @@ const PHI: f64 = 1.618_033_988_749_895;
 ///
 /// Call it before [`golden`](fn@crate::golden) or [`brent_min`](fn@crate::brent_min) and give them the outer points `a` and `c` as limits. [`powell`](fn@crate::powell) calls it for each line search. The growth steps use the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio).
 ///
+/// # References
+///
+/// - How it works: `docs/methods/bracket.md#bracket_min`.
+/// - Kind: algorithm; the method section states the derivation or definition.
+/// - Status: open: textbook bracket search with golden-ratio growth; no source named or read.
+///
 /// # See also
 ///
 /// [`brent_min`](crate::brent_min) refines a bounded minimum;

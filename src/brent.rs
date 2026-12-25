@@ -188,6 +188,12 @@ impl<T: Float> Search<T> {
 ///
 /// Call [`bracket_min`](fn@crate::bracket_min) first when you do not know the limits. Use [`golden`](fn@crate::golden) for a search with golden-section steps alone. [`powell`](fn@crate::powell) calls this function for each line search. The method mixes [successive parabolic interpolation](https://en.wikipedia.org/wiki/Successive_parabolic_interpolation) with [golden-section search](https://en.wikipedia.org/wiki/Golden-section_search) steps.
 ///
+/// # References
+///
+/// - How it works: `docs/methods/brent.md#brent_min`.
+/// - Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-Hall; locator: missing; algorithm; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
+///
 /// # See also
 ///
 /// [`golden`](fn@crate::golden) uses golden-section steps alone;

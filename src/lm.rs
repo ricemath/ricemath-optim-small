@@ -79,6 +79,12 @@ use crate::{Error, Float, Minimum, Options, Stop};
 ///
 /// Call it before [`levenberg_marquardt`](fn@crate::levenberg_marquardt) or [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd), with `m` residuals and `n` model values.
 ///
+/// # References
+///
+/// - How it works: `docs/methods/lm.md#lm_work_len`.
+/// - Kind: definition; the method section states the derivation or definition.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`levenberg_marquardt`], [`levenberg_marquardt_fd`] and [`levenberg_marquardt_weighted`].
@@ -128,6 +134,14 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// # How it fits
 ///
 /// Use [`levenberg_marquardt_fd`](fn@crate::levenberg_marquardt_fd) when you cannot write the Jacobian. Size `work` with [`lm_work_len`](fn@crate::lm_work_len). After the fit, call [`covariance`](fn@crate::covariance) to get error bars. Each step uses [`cholesky_factor`](fn@crate::cholesky_factor) and [`cholesky_solve`](fn@crate::cholesky_solve). The method is the [Levenberg-Marquardt algorithm](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm) for [non-linear least squares](https://en.wikipedia.org/wiki/Non-linear_least_squares).
+///
+/// # References
+///
+/// - How it works: `docs/methods/lm.md#levenberg_marquardt`.
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
+/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; algorithm; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
 ///
 /// # See also
 ///
@@ -181,6 +195,14 @@ where
 /// assert!((x[0] - 2.0).abs() < 1e-7);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
+///
+/// # References
+///
+/// - How it works: `docs/methods/lm.md#levenberg_marquardt_weighted`.
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
+/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; algorithm; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
 ///
 /// # See also
 ///
@@ -261,6 +283,14 @@ where
 /// # How it fits
 ///
 /// Use [`levenberg_marquardt`](fn@crate::levenberg_marquardt) when you can write the Jacobian. Size `work` with [`lm_work_len`](fn@crate::lm_work_len). The slopes come from [`jacobian_fd`](fn@crate::jacobian_fd). For [`covariance`](fn@crate::covariance), find the Jacobian at the fitted values with [`jacobian_fd`](fn@crate::jacobian_fd). The method is the [Levenberg-Marquardt algorithm](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm).
+///
+/// # References
+///
+/// - How it works: `docs/methods/lm.md#levenberg_marquardt_fd`.
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
+/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; algorithm; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
 ///
 /// # See also
 ///
@@ -463,6 +493,12 @@ pub enum Loss {
 /// ```
 /// assert_eq!(ricemath_optim_small::lm::lm_robust_work_len(8, 2), 64);
 /// ```
+/// # References
+///
+/// - How it works: `docs/methods/lm.md#lm_robust_work_len`.
+/// - Kind: definition; the method section states the derivation or definition.
+/// - Status: complete.
+///
 /// # See also
 /// [`lm_work_len`].
 #[must_use]
@@ -514,6 +550,13 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 ///     &mut x, 1, &Options::default(), &mut w).unwrap();
 /// assert!(fit.value < 1e-12);
 /// ```
+/// # References
+///
+/// - How it works: `docs/methods/lm.md#levenberg_marquardt_robust`.
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
+/// - Status: open: cited work not read (read: none, locator missing).
+///
 /// # See also
 /// [`Loss`], [`levenberg_marquardt_weighted`].
 pub fn levenberg_marquardt_robust<T, R, J>(
