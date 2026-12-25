@@ -46,7 +46,8 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
    is record
       Grad                 : Grad_Ref;
       Fd                   : Fd_Ref;
-      G, Gn, P, Xn, S, Y   : Vector (0 .. Last);
+      X, G, Gn, P, Xn      : Vector (0 .. Last);
+      S, Y, Gtmp           : Vector (0 .. Last);
       Scratch              : Vector (0 .. Last);
       H                    : Vector (0 .. Cells);
       Hy                   : Vector (0 .. Last);
@@ -91,16 +92,15 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
       S.Grads := Add (S.Grads, 1);
    end Tick;
 
-   --  The central-difference gradient of the fd version, in Scratch.
-   procedure Difference (S : in out State; V : Vector; Ok : out Boolean);
-   procedure Difference (S : in out State; V : Vector; Ok : out Boolean) is
-      H0         : constant Real := F.Cbrt (F.Epsilon);
-      Xj, H      : Real;
-      Xp, Xm     : Real;
-      Fp, Fm     : Real;
+   --  The central-difference gradient of the fd version, in Gtmp.
+   procedure Difference (S : in out State; Ok : out Boolean);
+   procedure Difference (S : in out State; Ok : out Boolean) is
+      H0     : constant Real := F.Cbrt (F.Epsilon);
+      Xj, H  : Real;
+      Xp, Xm : Real;
+      Fp, Fm : Real;
    begin
       Ok := True;
-      S.Scratch := V;
       for J in 0 .. S.Last loop
          Xj := S.Scratch (J);
          H := H0 * F.Absolute (Xj);
@@ -118,27 +118,184 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
             Ok := False;
             return;
          end if;
-         S.Gn (J) := (Fp - Fm) / (Xp - Xm);
+         S.Gtmp (J) := (Fp - Fm) / (Xp - Xm);
       end loop;
    end Difference;
 
-   --  Value and gradient at V; the gradient goes to Gr.
-   procedure Eval (S : in out State; V : Vector; Gr : in out Vector;
-                   Value : out Real);
-   procedure Eval (S : in out State; V : Vector; Gr : in out Vector;
-                   Value : out Real)
-   is
+   --  Value and gradient at the trial point (Trial) or at X.
+   procedure Eval (S : in out State; Trial : Boolean; Value : out Real);
+   procedure Eval (S : in out State; Trial : Boolean; Value : out Real) is
       Ok : Boolean;
    begin
       if S.Fd = null then
-         S.Grad (V, Gr, Value);
+         if Trial then
+            S.Grad (S.Xn, S.Gn, Value);
+         else
+            S.Grad (S.X, S.G, Value);
+         end if;
          return;
       end if;
-      Value := S.Fd (V);
-      Difference (S, V, Ok);
-      if Ok then
-         Gr := S.Gn;
-      else
+      S.Scratch := (if Trial then S.Xn else S.X);
+      Value := S.Fd (S.Scratch);
+      Difference (S, Ok);
+      if not Ok then
          Value := F.NaN;
+      elsif Trial then
+         S.Gn := S.Gtmp;
+      else
+         S.G := S.Gtmp;
       end if;
    end Eval;
+
+   procedure Probe
+     (S : in out State; A : Real; Node_Out : out Node);
+   procedure Probe (S : in out State; A : Real; Node_Out : out Node) is
+      V, D : Real;
+   begin
+      for J in 0 .. S.Last loop
+         S.Xn (J) := S.X (J) + A * S.P (J);
+      end loop;
+      Tick (S);
+      Eval (S, True, V);
+      D := Dot (S.Gn, 0, S.P, S.N);
+      if F.Is_Finite (V) and then F.Is_Finite (D) and then Finite (S.Gn)
+      then
+         Node_Out := (A => A, V => V, D => D);
+      else
+         Node_Out := (A => A, V => F.Infinity, D => F.NaN);
+      end if;
+   end Probe;
+
+   function Interpolate (Lo, Hi : Node) return Real;
+   function Interpolate (Lo, Hi : Node) return Real is
+      A    : Real := Lo.A + F.Half * (Hi.A - Lo.A);
+      E1   : Real;
+      E2   : Real;
+      Disc : Real;
+      C    : Real;
+      Margin : constant Real := 0.1 * F.Absolute (Hi.A - Lo.A);
+      Low  : constant Real := (if Lo.A < Hi.A then Lo.A else Hi.A);
+      High : constant Real := (if Lo.A < Hi.A then Hi.A else Lo.A);
+   begin
+      if F.Is_Finite (Hi.V) and then F.Is_Finite (Hi.D) then
+         E1 := Lo.D + Hi.D - 3.0 * (Lo.V - Hi.V) / (Lo.A - Hi.A);
+         Disc := E1 * E1 - Lo.D * Hi.D;
+         if Disc >= F.Zero then
+            E2 := (if Hi.A > Lo.A then F.Sqrt (Disc) else -F.Sqrt (Disc));
+            C :=
+              Hi.A - (Hi.A - Lo.A) * (Hi.D + E2 - E1)
+                / (Hi.D - Lo.D + F.Two * E2);
+            if F.Is_Finite (C) then
+               A := C;
+            end if;
+         end if;
+      end if;
+      return F.Min (F.Max (A, Low + Margin), High - Margin);
+   end Interpolate;
+
+   --  Strong Wolfe line search from X along P; Found is false when no
+   --  point fits. Xn and Gn hold the accepted point.
+   procedure Wolfe
+     (S : in out State; F0, D0, A0 : Real; Found : out Boolean;
+      Fnew : out Real);
+   procedure Wolfe
+     (S : in out State; F0, D0, A0 : Real; Found : out Boolean;
+      Fnew : out Real)
+   is
+      C1    : constant Real := 1.0E-4;
+      Slope : constant Real := -0.9 * D0;
+      Calls : Natural := 0;
+      A     : Real := A0;
+      Lo    : Node := (A => F.Zero, V => F0, D => D0);
+      Hi    : Node := Lo;
+      Nd    : Node;
+      Bracketed : Boolean := False;
+
+      function Limit (T : Real) return Real
+      is (F0 + C1 * T * D0 + 4.0 * F.Epsilon * F.Absolute (F0));
+   begin
+      Found := False;
+      Fnew := F.NaN;
+      while not Bracketed loop
+         if Calls >= Line_Calls or else Spent (S) then
+            return;
+         end if;
+         Calls := Calls + 1;
+         Probe (S, A, Nd);
+         if not (Nd.V <= Limit (A))
+           or else (Nd.V >= Lo.V and then Lo.A > F.Zero)
+         then
+            Hi := Nd;
+            Bracketed := True;
+         elsif F.Absolute (Nd.D) <= Slope then
+            Found := True;
+            Fnew := Nd.V;
+            return;
+         elsif Nd.D >= F.Zero then
+            Hi := Lo;
+            Lo := Nd;
+            Bracketed := True;
+         else
+            Lo := Nd;
+            A := A * F.Two;
+         end if;
+      end loop;
+      loop
+         if Calls >= Line_Calls or else Spent (S) then
+            return;
+         end if;
+         Calls := Calls + 1;
+         A := Interpolate (Lo, Hi);
+         Probe (S, A, Nd);
+         if not (Nd.V <= Limit (A)) or else Nd.V >= Lo.V then
+            Hi := Nd;
+         else
+            if F.Absolute (Nd.D) <= Slope then
+               Found := True;
+               Fnew := Nd.V;
+               return;
+            end if;
+            if Nd.D * (Hi.A - Lo.A) >= F.Zero then
+               Hi := Lo;
+            end if;
+            Lo := Nd;
+         end if;
+      end loop;
+   end Wolfe;
+
+   function Slot (S : State; K : Natural) return Natural
+   is ((S.Newest + S.M - K) mod S.M);
+
+   --  The two-loop product of L-BFGS: P holds g on entry, H g on return.
+   procedure Two_Loop (S : in out State);
+   procedure Two_Loop (S : in out State) is
+      I     : Natural;
+      Gamma : Real;
+      Beta  : Real;
+   begin
+      if S.Count = 0 then
+         return;
+      end if;
+      for K in 0 .. S.Count - 1 loop
+         I := Slot (S, K);
+         S.Alpha (I) := S.Rho (I) * Dot (S.Ps, I * S.N, S.P, S.N);
+         for J in 0 .. S.Last loop
+            S.P (J) := S.P (J) - S.Alpha (I) * S.Py (I * S.N + J);
+         end loop;
+      end loop;
+      I := Slot (S, 0);
+      Gamma :=
+        Dot (S.Ps, I * S.N, S.Y, 0) * 0.0
+        + Dot (S.Ps, I * S.N, S.Py (I * S.N .. I * S.N + S.Last), S.N)
+          / Dot (S.Py, I * S.N, S.Py (I * S.N .. I * S.N + S.Last), S.N);
+      for J in 0 .. S.Last loop
+         S.P (J) := S.P (J) * Gamma;
+      end loop;
+      for K in reverse 0 .. S.Count - 1 loop
+         I := Slot (S, K);
+         Beta := S.Rho (I) * Dot (S.Py, I * S.N, S.P, S.N);
+         for J in 0 .. S.Last loop
+            S.P (J) := S.P (J) + S.Ps (I * S.N + J) * (S.Alpha (I) - Beta);
+         end loop;
+      end loop;
+   end Two_Loop;
