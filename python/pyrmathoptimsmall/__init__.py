@@ -28,6 +28,19 @@ else:
 # Each public name comes from the pyo3 module when it has it, else from the ctypes layer.
 _PUBLIC = {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
 
+from ._nnls import PUBLIC as _NNLS  # noqa: E402
+
+nnls = _NNLS["nnls"]
+nnls_f32 = _NNLS["nnls_f32"]
+nnls_weighted = _NNLS["nnls_weighted"]
+nnls_weighted_f32 = _NNLS["nnls_weighted_f32"]
+bounded_least_squares = _NNLS["bounded_least_squares"]
+bounded_least_squares_f32 = _NNLS["bounded_least_squares_f32"]
+nnls_covariance = _NNLS["nnls_covariance"]
+nnls_covariance_f32 = _NNLS["nnls_covariance_f32"]
+nnls_with_sum_constraint = _NNLS["nnls_with_sum_constraint"]
+nnls_with_sum_constraint_f32 = _NNLS["nnls_with_sum_constraint_f32"]
+nnls_work_len = _NNLS["nnls_work_len"]
 bracket_min = _PUBLIC["bracket_min"]
 bracket_min_f32 = _PUBLIC["bracket_min_f32"]
 brent_min = _PUBLIC["brent_min"]
@@ -107,6 +120,17 @@ __all__ = [
     "Stop",
     "UnknownError",
     "__version__",
+    "nnls",
+    "nnls_f32",
+    "nnls_weighted",
+    "nnls_weighted_f32",
+    "bounded_least_squares",
+    "bounded_least_squares_f32",
+    "nnls_covariance",
+    "nnls_covariance_f32",
+    "nnls_with_sum_constraint",
+    "nnls_with_sum_constraint_f32",
+    "nnls_work_len",
     "bracket_min",
     "bracket_min_f32",
     "brent_min",
