@@ -120,7 +120,7 @@ def _func_errs(files: dict, fset: dict, ref: dict) -> list[str]:
 def check(files: dict, lib: str) -> list[str]:
     """files: path -> text. Returns a list of 'path: fault' strings."""
     fset = {norm(f, ()): f for f in crate_functions(lib)}
-    full = dict(fset)
+    full = fset.copy()
     if FUNCS in files:  # functions used by path (calibration, nnls) are not re-exported
         for name in plain_words(files[FUNCS]):
             full.setdefault(norm(name, ()), name)
