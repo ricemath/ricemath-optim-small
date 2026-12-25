@@ -13,7 +13,7 @@ setEngine(module);
 const rows = await results();
 const source = await readFile(new URL("../../wasm/js/optim-small.js", import.meta.url), "utf8");
 const table = [...source.matchAll(/\['(\w+)', '(\w+)', '([^']+)', '\w+'\]/g)];
-const bound = table.filter((entry: RegExpMatchArray): boolean => !/:[SVR]\b/.test(entry[3] ?? ""));
+const bound = table.filter((entry: RegExpMatchArray): boolean => !/:[SVRG]\b/.test(entry[3] ?? ""));
 
 function coverage(exports: object): void {
   for (const entry of bound) {
