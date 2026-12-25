@@ -442,8 +442,10 @@ func Lbfgs[T Float](f func(x, g []T) T, x []T, history int, options *Options[T],
 		return Minimum[T]{}, &InvalidInputError{Name: "work", Reason: "must hold at least LbfgsWorkLen(n, history) values"}
 	}
 	hn := history * n
-	mem := &bfgsMemory[T]{ps: work[:hn], py: work[hn : 2*hn], rho: work[2*hn : 2*hn+history],
-		alpha: work[2*hn+history : 2*hn+2*history], n: n, m: history, newest: history - 1}
+	mem := &bfgsMemory[T]{
+		ps: work[:hn], py: work[hn : 2*hn], rho: work[2*hn : 2*hn+history],
+		alpha: work[2*hn+history : 2*hn+2*history], n: n, m: history, newest: history - 1,
+	}
 	w := work[2*hn+2*history:]
 	v := bfgsVectors[T]{w[:n], w[n : 2*n], w[2*n : 3*n], w[3*n : 4*n], w[4*n : 5*n], w[5*n : 6*n]}
 	return bfgsRun(f, x, o, mem, v, 1)
