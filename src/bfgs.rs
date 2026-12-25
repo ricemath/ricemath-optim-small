@@ -630,7 +630,8 @@ fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 ///     g[1] = 2.0 * (v[1] - 3.0);
 ///     (v[0] - 1.0).powi(2) + (v[1] - 3.0).powi(2)
 /// };
-/// let opts = Options { gtol: 1e-10, ..Options::default() };
+/// let mut opts = Options::default();
+/// opts.gtol = 1e-10;
 /// bfgs(f, &mut x, &opts, &mut work).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-8 && (x[1] - 3.0).abs() < 1e-8);
 /// ```
@@ -679,7 +680,8 @@ pub fn bfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 /// let mut work = [0.0_f64; 20];
 /// assert_eq!(work.len(), bfgs_fd_work_len(2));
 /// let f = |v: &[f64]| (v[0] - 1.0).powi(2) + (v[1] - 3.0).powi(2);
-/// let opts = Options { gtol: 1e-6, ..Options::default() };
+/// let mut opts = Options::default();
+/// opts.gtol = 1e-6;
 /// bfgs_fd(f, &mut x, &opts, &mut work).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-5 && (x[1] - 3.0).abs() < 1e-5);
 /// ```
@@ -751,7 +753,8 @@ pub fn bfgs_fd<T: Float, F: FnMut(&[T]) -> T>(
 ///     g[1] = 2.0 * (v[1] - 3.0);
 ///     (v[0] - 1.0).powi(2) + (v[1] - 3.0).powi(2)
 /// };
-/// let opts = Options { gtol: 1e-10, ..Options::default() };
+/// let mut opts = Options::default();
+/// opts.gtol = 1e-10;
 /// lbfgs(f, &mut x, 5, &opts, &mut work).unwrap();
 /// assert!((x[0] - 1.0).abs() < 1e-8 && (x[1] - 3.0).abs() < 1e-8);
 /// ```
