@@ -31,7 +31,6 @@ Each function is in a generic package. Instantiate `Generic_Types` first, then t
 The result is a record with the field `Ok`. When `Ok` is true, read `Item`. When `Ok` is false, read `Error` and use `Types.Message (Error)` to get the text. The error kinds are `Invalid_Input`, `Non_Finite_Value`, `Iteration_Limit` and `Not_Positive_Definite`.
 
 Not in this language: covariance, gradient_fd, jacobian_fd.
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
 
 ## Example
 
