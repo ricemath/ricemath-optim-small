@@ -244,12 +244,11 @@ def york_rows() -> Rows:
     rows += emit(
         "york_fixed", fixed="1,0", start=start, beta=b, s=[s], beta_red=br, s_red=[sr]
     )
-    bstart = [mp.mpf(5), num("-0.3")]
-    b, s, _, br, sr = both_ways(pr, bstart, [True, False])
+    b, s, _, br, sr = both_ways(pr, start, [True, False])
     rows += emit(
         "york_bound",
         upper="1e30,-0.5",
-        start=bstart,
+        start=[mp.mpf(5), num("-0.3")],
         beta=b,
         s=[s],
         beta_red=br,
