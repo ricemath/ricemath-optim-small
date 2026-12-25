@@ -1,3 +1,0 @@
-Remove the task name from user text in the odr spec and module header
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
