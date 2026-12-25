@@ -112,6 +112,12 @@ The table lists every function. Each name links to its section.
 | [`nelder_mead_work_len`](#nelder_mead_work_len) | Tells you how many spare numbers `nelder_mead` needs. |
 | [`powell`](#powell) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
 | [`powell_work_len`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
+| [`bfgs`](#bfgs) | Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. |
+| [`bfgs_work_len`](#bfgs_work_len) | Tells you how many spare numbers `bfgs` needs. |
+| [`bfgs_fd`](#bfgs_fd) | Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. |
+| [`bfgs_fd_work_len`](#bfgs_fd_work_len) | Tells you how many spare numbers `bfgs_fd` needs. |
+| [`lbfgs`](#lbfgs) | Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. |
+| [`lbfgs_work_len`](#lbfgs_work_len) | Tells you how many spare numbers `lbfgs` needs. |
 | [`levenberg_marquardt`](#levenberg_marquardt) | Fits a model to your measurements, when you can give the slopes of the model. |
 | [`levenberg_marquardt_fd`](#levenberg_marquardt_fd) | Fits a model to your measurements, when you cannot give the slopes of the model. |
 | [`lm_work_len`](#lm_work_len) | Tells you how many spare numbers the two fitting functions need. |
@@ -504,6 +510,112 @@ work length for 3 parameters = 18
 ```
 
 - **Method:** The formula `n² + 3n`.
+
+### `bfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+- **Call:**
+
+```rust
+pub fn bfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
+    f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+```
+
+- **Inputs:** `f(x, g)` writes the slopes into `g` and gives the value; `x` is the start point (not empty, finite) and takes the best point; `options` (set `gtol`); `work` of at least `bfgs_work_len(x.len())` numbers. After the call the first n times n numbers of `work` hold `H`, an estimate of the inverse second-derivative table. It is only an estimate.
+- **Result:** `Minimum<T>`; `evaluations` and `jacobians` both count the calls of `f`.
+- **Errors:** `InvalidInput` (named argument), `NonFiniteValue` at the start, `IterationLimit` at a limit or when the line search fails, for example for a rule with no lowest value.
+- **Example:** for `(x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)` with `gtol = 1e-10` the answer is `x = (1, 3)`.
+- **Method:** BFGS update of the inverse Hessian and a strong Wolfe line search.
+
+### `bfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+- **Call:**
+
+```rust
+pub const fn bfgs_work_len(n: usize) -> usize
+```
+
+- **Result:** n times n plus 7 times n. For n = 2 it is 18.
+- **Inputs:** `n`, the number of inputs (and for `lbfgs_work_len` `history`, the number of kept steps), both counts of type `usize`.
+- **Errors:** None. The function cannot fail; a huge value can overflow.
+- **Example:** n = 2 gives 18.
+- **Method:** It adds the sizes of the lists: n times n plus 7 times n.
+
+### `bfgs_fd`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+- **Call:**
+
+```rust
+pub fn bfgs_fd<T: Float, F: FnMut(&[T]) -> T>(
+    f: F,
+    x: &mut [T],
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+```
+
+- **Inputs:** as `bfgs`, but `f` takes only the point; `work` of at least `bfgs_fd_work_len(x.len())` numbers.
+- **Result:** as `bfgs`; one slope costs 2 n + 1 calls of `f`.
+- **Errors:** as `bfgs`.
+- **Example:** for `(x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)` with `gtol = 1e-6` the answer is `x = (1, 3)` to 5 places.
+- **Method:** as `bfgs`, with the central-difference slopes of `gradient_fd`.
+
+### `bfgs_fd_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+- **Call:**
+
+```rust
+pub const fn bfgs_fd_work_len(n: usize) -> usize
+```
+
+- **Result:** n times n plus 8 times n. For n = 2 it is 20.
+- **Inputs:** `n`, the number of inputs (and for `lbfgs_work_len` `history`, the number of kept steps), both counts of type `usize`.
+- **Errors:** None. The function cannot fail; a huge value can overflow.
+- **Example:** n = 2 gives 20.
+- **Method:** It adds the sizes of the lists: n times n plus 8 times n.
+
+### `lbfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+- **Call:**
+
+```rust
+pub fn lbfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
+    f: F,
+    x: &mut [T],
+    history: usize,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<Minimum<T>, Error<T>>
+```
+
+- **Inputs:** as `bfgs`, plus `history` (at least 1); `work` of at least `lbfgs_work_len(x.len(), history)` numbers.
+- **Result:** as `bfgs`, without `H`.
+- **Errors:** as `bfgs`, and `InvalidInput` with name `history` for 0.
+- **Example:** for `(x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)`, `history` 5 and `gtol = 1e-10` the answer is `x = (1, 3)`.
+- **Method:** L-BFGS two-loop recursion over the last `history` pairs and the line search of `bfgs`.
+
+### `lbfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+- **Call:**
+
+```rust
+pub const fn lbfgs_work_len(n: usize, history: usize) -> usize
+```
+
+- **Result:** 2 times history times n, plus 2 times history, plus 6 times n. For n = 3 and history 5 it is 58.
+- **Inputs:** `n`, the number of inputs (and for `lbfgs_work_len` `history`, the number of kept steps), both counts of type `usize`.
+- **Errors:** None. The function cannot fail; a huge value can overflow.
+- **Example:** n = 3 and history 5 give 58.
+- **Method:** It adds the sizes of the lists: 2 times history times n, plus 2 times history, plus 6 times n.
 
 ### `levenberg_marquardt`
 
