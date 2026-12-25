@@ -497,6 +497,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  #!/usr/bin/perl
   my $g = sub { my ( $x, $gr ) = @_; $gr->[0] = 2 * ( $x->[0] - 1 ); $gr->[1] = 2 * ( $x->[1] + 2 ); return ( $x->[0] - 1 )**2 + ( $x->[1] + 2 )**2 };
   my @x    = ( 0, 0 );
   my @work = (0) x bfgs_work_len(2);
@@ -538,6 +539,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  #!/usr/bin/perl
   my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
   my @x    = ( 0, 0 );
   my @work = (0) x bfgs_fd_work_len(2);
@@ -580,6 +582,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  #!/usr/bin/perl
   my $g = sub { my ( $x, $gr ) = @_; $gr->[0] = 2 * ( $x->[0] - 1 ); $gr->[1] = 2 * ( $x->[1] + 2 ); return ( $x->[0] - 1 )**2 + ( $x->[1] + 2 )**2 };
   my @x    = ( 0, 0 );
   my @work = (0) x lbfgs_work_len( 2, 5 );
@@ -615,6 +618,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  #!/usr/bin/perl
   print "work length = ", bfgs_work_len(2), "\n";
   ```
 
@@ -646,6 +650,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  #!/usr/bin/perl
   print "work length = ", bfgs_fd_work_len(2), "\n";
   ```
 
@@ -678,6 +683,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  #!/usr/bin/perl
   print "work length = ", lbfgs_work_len( 2, 5 ), "\n";
   ```
 
