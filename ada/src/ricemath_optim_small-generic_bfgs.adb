@@ -42,7 +42,7 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
    --  History N - 1 and Hist_Last = History - 1 (discriminants stand alone
    --  in a constraint).
    type State
-     (N, Last, Cells, Pairs, Hist_Last : Integer; Limited : Boolean)
+     (N, Last, Cells, Pairs, Hist_Last : Integer; Is_Lim : Boolean)
    is record
       Grad                 : Grad_Ref;
       Fd                   : Fd_Ref;
@@ -54,7 +54,7 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
       Ps, Py               : Vector (0 .. Pairs);
       Rho, Alpha           : Vector (0 .. Hist_Last);
       Updates              : Natural;
-      Count, Newest, M     : Natural;
+      Filled, Newest, M    : Natural;
       Evals, Grads, Cost   : Count;
       Max_Evals            : Count;
    end record;
@@ -273,10 +273,10 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
       Gamma : Real;
       Beta  : Real;
    begin
-      if S.Count = 0 then
+      if S.Filled = 0 then
          return;
       end if;
-      for K in 0 .. S.Count - 1 loop
+      for K in 0 .. S.Filled - 1 loop
          I := Slot (S, K);
          S.Alpha (I) := S.Rho (I) * Dot (S.Ps, I * S.N, S.P, S.N);
          for J in 0 .. S.Last loop
@@ -285,13 +285,12 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
       end loop;
       I := Slot (S, 0);
       Gamma :=
-        Dot (S.Ps, I * S.N, S.Y, 0) * 0.0
-        + Dot (S.Ps, I * S.N, S.Py (I * S.N .. I * S.N + S.Last), S.N)
+        Dot (S.Ps, I * S.N, S.Py (I * S.N .. I * S.N + S.Last), S.N)
           / Dot (S.Py, I * S.N, S.Py (I * S.N .. I * S.N + S.Last), S.N);
       for J in 0 .. S.Last loop
          S.P (J) := S.P (J) * Gamma;
       end loop;
-      for K in reverse 0 .. S.Count - 1 loop
+      for K in reverse 0 .. S.Filled - 1 loop
          I := Slot (S, K);
          Beta := S.Rho (I) * Dot (S.Py, I * S.N, S.P, S.N);
          for J in 0 .. S.Last loop
@@ -299,3 +298,309 @@ package body Ricemath_Optim_Small.Generic_Bfgs is
          end loop;
       end loop;
    end Two_Loop;
+
+   procedure Reset (S : in out State);
+   procedure Reset (S : in out State) is
+   begin
+      if S.Is_Lim then
+         S.Filled := 0;
+         return;
+      end if;
+      for I in 0 .. S.Last loop
+         for J in 0 .. S.Last loop
+            S.H (I * S.N + J) := (if I = J then F.One else F.Zero);
+         end loop;
+      end loop;
+      S.Updates := 0;
+   end Reset;
+
+   function Is_Identity (S : State) return Boolean
+   is (if S.Is_Lim then S.Filled = 0 else S.Updates = 0);
+
+   --  P = -H g.
+   procedure Direction (S : in out State);
+   procedure Direction (S : in out State) is
+   begin
+      S.P := S.G;
+      if S.Is_Lim then
+         Two_Loop (S);
+         for J in 0 .. S.Last loop
+            S.P (J) := -S.P (J);
+         end loop;
+      else
+         for I in 0 .. S.Last loop
+            S.Gtmp (I) := -Dot (S.H, I * S.N, S.G, S.N);
+         end loop;
+         S.P := S.Gtmp;
+      end if;
+   end Direction;
+
+   procedure Push (S : in out State; Rho : Real);
+   procedure Push (S : in out State; Rho : Real) is
+      I : Natural;
+   begin
+      S.Newest := (S.Newest + 1) mod S.M;
+      I := S.Newest;
+      for J in 0 .. S.Last loop
+         S.Ps (I * S.N + J) := S.S (J);
+         S.Py (I * S.N + J) := S.Y (J);
+      end loop;
+      S.Rho (I) := Rho;
+      S.Filled := Natural'Min (S.Filled + 1, S.M);
+   end Push;
+
+   procedure Full_Update (S : in out State; Sy, Rho : Real);
+   procedure Full_Update (S : in out State; Sy, Rho : Real) is
+      Gamma : Real;
+      C     : Real;
+   begin
+      if S.Updates = 0 then
+         Gamma := Sy / Dot (S.Y, 0, S.Y, S.N);
+         for K in S.H'Range loop
+            S.H (K) := S.H (K) * Gamma;
+         end loop;
+      end if;
+      for I in 0 .. S.Last loop
+         S.Hy (I) := Dot (S.H, I * S.N, S.Y, S.N);
+      end loop;
+      C := Rho * Rho * Dot (S.Y, 0, S.Hy, S.N) + Rho;
+      for I in 0 .. S.Last loop
+         for J in 0 .. S.Last loop
+            S.H (I * S.N + J) :=
+              S.H (I * S.N + J)
+              - Rho * (S.S (I) * S.Hy (J) + S.Hy (I) * S.S (J))
+              + C * S.S (I) * S.S (J);
+         end loop;
+      end loop;
+      S.Updates := S.Updates + 1;
+   end Full_Update;
+
+   procedure Update (S : in out State);
+   procedure Update (S : in out State) is
+      Sy : constant Real := Dot (S.S, 0, S.Y, S.N);
+   begin
+      if Sy <= F.Epsilon * F.Sqrt (Dot (S.Y, 0, S.Y, S.N))
+                 * F.Sqrt (Dot (S.S, 0, S.S, S.N))
+        or else F.Is_Nan (Sy)
+      then
+         return;
+      end if;
+      if S.Is_Lim then
+         Push (S, F.One / Sy);
+      else
+         Full_Update (S, Sy, F.One / Sy);
+      end if;
+   end Update;
+
+   function Limit (S : State; Fx : Real; Iters : Count) return Fit_Result
+   is (Ok    => False,
+       Error =>
+         (Kind           => Iteration_Limit,
+          X              => (if S.N > 0 then S.X (0) else F.NaN),
+          Value          => Fx,
+          IL_Iterations  => Iters,
+          IL_Evaluations => S.Evals));
+
+   function Done (S : State; Fx : Real; Iters : Count; Why : Stop_Kind)
+     return Fit_Result
+   is (Ok   => True,
+       Item =>
+         (Value       => Fx,
+          Iterations  => Iters,
+          Evaluations => S.Evals,
+          Jacobians   => S.Grads,
+          Stop        => Why));
+
+   --  One line search with restarts; Found is false on failure.
+   procedure Search_Step
+     (S : in out State; Fx : Real; Fresh : in out Boolean;
+      Found : out Boolean; Fnew : out Real);
+   procedure Search_Step
+     (S : in out State; Fx : Real; Fresh : in out Boolean;
+      Found : out Boolean; Fnew : out Real)
+   is
+      D0 : Real := Dot (S.G, 0, S.P, S.N);
+      A0 : Real;
+
+      procedure Steepest;
+      procedure Steepest is
+      begin
+         for J in 0 .. S.Last loop
+            S.P (J) := -S.G (J);
+         end loop;
+         D0 := -Dot (S.G, 0, S.G, S.N);
+      end Steepest;
+   begin
+      if not (D0 <= -F.Min_Positive) then
+         Reset (S);
+         Fresh := True;
+         Steepest;
+      end if;
+      loop
+         A0 :=
+           (if Fresh
+            then F.Min (F.One, F.One / F.Sqrt (Dot (S.G, 0, S.G, S.N)))
+            else F.One);
+         Wolfe (S, Fx, D0, A0, Found, Fnew);
+         exit when Found or else Is_Identity (S) or else Spent (S);
+         Reset (S);
+         Fresh := True;
+         Steepest;
+      end loop;
+   end Search_Step;
+
+   function Run (S : in out State; Options : Types.Options_Type)
+     return Fit_Result;
+   function Run (S : in out State; Options : Types.Options_Type)
+     return Fit_Result
+   is
+      Fx, Fnew       : Real;
+      Iters          : Count := 0;
+      Fresh          : Boolean := True;
+      Found          : Boolean;
+      Small_F, Small_X : Boolean;
+   begin
+      Tick (S);
+      Eval (S, False, Fx);
+      if not F.Is_Finite (Fx) or else not Finite (S.G) then
+         return
+           (Ok    => False,
+            Error => (Kind => Non_Finite_Value, NF_Evaluations => S.Evals));
+      end if;
+      loop
+         if Norm_Inf (S.G) <= Options.Gtol then
+            return Done (S, Fx, Iters, Gradient);
+         end if;
+         if Iters >= Options.Max_Iter or else Spent (S) then
+            return Limit (S, Fx, Iters);
+         end if;
+         Iters := Iters + 1;
+         Direction (S);
+         Search_Step (S, Fx, Fresh, Found, Fnew);
+         if not Found then
+            return Limit (S, Fx, Iters - 1);
+         end if;
+         for J in 0 .. S.Last loop
+            S.S (J) := S.Xn (J) - S.X (J);
+            S.Y (J) := S.Gn (J) - S.G (J);
+         end loop;
+         Update (S);
+         Fresh := False;
+         Small_F := F.Absolute (Fx - Fnew)
+           <= Options.Ftol_Abs + Options.Ftol_Rel * F.Absolute (Fnew);
+         Small_X := Norm_Inf (S.S)
+           <= Options.Xtol_Abs + Options.Xtol_Rel * Norm_Inf (S.Xn);
+         S.X := S.Xn;
+         S.G := S.Gn;
+         Fx := Fnew;
+         if Norm_Inf (S.G) <= Options.Gtol then
+            return Done (S, Fx, Iters, Gradient);
+         end if;
+         if Small_F and then Small_X then
+            return Done (S, Fx, Iters, Tolerance);
+         end if;
+      end loop;
+   end Run;
+
+   --  The checks and the run for the three public functions.
+   function Core
+     (Grad    : Grad_Ref;
+      Fd      : Fd_Ref;
+      X       : in out Vector;
+      History : Natural;
+      Full    : Boolean;
+      Options : Types.Options_Type;
+      Work    : in out Vector) return Fit_Result;
+   function Core
+     (Grad    : Grad_Ref;
+      Fd      : Fd_Ref;
+      X       : in out Vector;
+      History : Natural;
+      Full    : Boolean;
+      Options : Types.Options_Type;
+      Work    : in out Vector) return Fit_Result
+   is
+      N     : constant Natural := X'Length;
+      Valid : constant Types.Result := O.Validate (Options);
+      Need  : constant Long_Long_Integer :=
+        (if not Full then Lbfgs_Work_Len (N, History)
+         elsif Fd /= null then Bfgs_Fd_Work_Len (N)
+         else Bfgs_Work_Len (N));
+   begin
+      if N = 0 or else not Finite (X) then
+         return Bad ("x", "must not be empty and must be finite");
+      end if;
+      if not Valid.Ok then
+         return (Ok => False, Error => Valid.Error);
+      end if;
+      if not Full and then History = 0 then
+         return Bad ("history", "must be at least 1");
+      end if;
+      if Long_Long_Integer (Work'Length) < Need then
+         return Bad ("work", "must hold the work length of the function");
+      end if;
+      declare
+         Cells : constant Integer := (if Full then N * N - 1 else -1);
+         Hist  : constant Integer := (if Full then 0 else History);
+         Mem   : State
+           (N => N, Last => N - 1, Cells => Cells, Pairs => Hist * N - 1,
+            Hist_Last => Hist - 1, Is_Lim => not Full);
+         Result : Fit_Result;
+      begin
+         Mem.Grad := Grad;
+         Mem.Fd := Fd;
+         Mem.X := X;
+         Mem.G := [others => F.Zero];
+         Mem.Gn := [others => F.Zero];
+         Mem.P := [others => F.Zero];
+         Mem.Xn := X;
+         Mem.S := [others => F.Zero];
+         Mem.Y := [others => F.Zero];
+         Mem.Gtmp := [others => F.Zero];
+         Mem.Scratch := X;
+         Mem.Hy := [others => F.Zero];
+         Mem.H := [others => F.Zero];
+         Mem.Ps := [others => F.Zero];
+         Mem.Py := [others => F.Zero];
+         Mem.Rho := [others => F.Zero];
+         Mem.Alpha := [others => F.Zero];
+         Mem.Updates := 0;
+         Mem.Filled := 0;
+         Mem.M := Natural'Max (Hist, 1);
+         Mem.Newest := Mem.M - 1;
+         Mem.Evals := 0;
+         Mem.Grads := 0;
+         Mem.Cost := (if Fd /= null then Count (2 * N + 1) else 1);
+         Mem.Max_Evals := Options.Max_Evals;
+         Reset (Mem);
+         Result := Run (Mem, Options);
+         X := Mem.X;
+         for K in 0 .. Cells loop
+            Work (Work'First + K) := Mem.H (K);
+         end loop;
+         return Result;
+      end;
+   end Core;
+
+   function Bfgs
+     (Objective : Gradient_Access;
+      X         : in out Vector;
+      Options   : Types.Options_Type;
+      Work      : in out Vector) return Fit_Result
+   is (Core (Grad_Ref (Objective), null, X, 0, True, Options, Work));
+
+   function Bfgs_Fd
+     (Objective : Objective_Access;
+      X         : in out Vector;
+      Options   : Types.Options_Type;
+      Work      : in out Vector) return Fit_Result
+   is (Core (null, Fd_Ref (Objective), X, 0, True, Options, Work));
+
+   function Lbfgs
+     (Objective : Gradient_Access;
+      X         : in out Vector;
+      History   : Natural;
+      Options   : Types.Options_Type;
+      Work      : in out Vector) return Fit_Result
+   is (Core (Grad_Ref (Objective), null, X, History, False, Options, Work));
+end Ricemath_Optim_Small.Generic_Bfgs;
