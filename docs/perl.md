@@ -507,7 +507,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
   Printed result:
 
   ```text
-x = 1.000 -2.000, stop = 1
+  x = 1.000 -2.000, stop = 1
   ```
 
 - **Method:** It builds an estimate of the inverse of the second slopes from the steps and the slope changes. It then steps along a line search that keeps the Wolfe conditions.
@@ -548,7 +548,7 @@ x = 1.000 -2.000, stop = 1
   Printed result:
 
   ```text
-x = 1.000 -2.000, stop = 1
+  x = 1.000 -2.000, stop = 1
   ```
 
 - **Method:** It is `bfgs` with slopes from central differences. `evaluations` is `jacobians` times 2 n + 1.
@@ -590,7 +590,7 @@ x = 1.000 -2.000, stop = 1
   Printed result:
 
   ```text
-x = 1.000 -2.000, stop = 1
+  x = 1.000 -2.000, stop = 1
   ```
 
 - **Method:** It keeps the last `history` pairs of steps and slope changes, and builds the search direction from them with the two-loop recursion.
@@ -621,7 +621,7 @@ x = 1.000 -2.000, stop = 1
   Printed result:
 
   ```text
-work length = 18
+  work length = 18
   ```
 
 - **Method:** It is n n + 7 n.
@@ -652,7 +652,7 @@ work length = 18
   Printed result:
 
   ```text
-work length = 20
+  work length = 20
   ```
 
 - **Method:** It is n n + 8 n.
@@ -684,7 +684,7 @@ work length = 20
   Printed result:
 
   ```text
-work length = 42
+  work length = 42
   ```
 
 - **Method:** It is 2 m n + 2 m + 6 n, with m the history.
