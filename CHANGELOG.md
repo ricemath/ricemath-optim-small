@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Calibration curves in the C library, C# and Java: `rm_optimsmall_curve_*` (11 functions, each with an `_f32` form except `curve_work_len`), `OptimSmall.Curve*` in C# and Java. Also in Python (ctypes), Perl, MATLAB and Octave, R and Fortran. The Excel add-in has no worksheet form of them.
 - Rust: quasi-Newton minimization with a caller gradient in `ricemath_optim_small::bfgs`: `bfgs`, `bfgs_fd` (difference gradient) and `lbfgs`, with a strong Wolfe line search and the work-size functions `bfgs_work_len`, `bfgs_fd_work_len` and `lbfgs_work_len`.
 - Rust: `ricemath_optim_small::nnls` with `nnls`, `nnls_weighted`, `bounded_least_squares`, `nnls_covariance`, `nnls_with_sum_constraint` and `nnls_work_len`: least squares with non-negative or bounded unknowns, for `n` up to 64.
 - C library downloads: new archive for Windows on ARM64 and archives for the fixed processor levels x86-64-v3 and x86-64-v4 (Linux and Windows x86-64); the normal archives stay baseline.

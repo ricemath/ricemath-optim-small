@@ -94,6 +94,7 @@ MAIN-PARA.
     PERFORM TEST-MISC
     PERFORM TEST-ERRORS
     PERFORM TEST-FIT
+    PERFORM TEST-CURVES
     PERFORM TEST-F32
     DISPLAY "cobol: " REPLAYED " fixture rows replayed, " FAILS " failures"
     IF REPLAYED < 20
@@ -304,6 +305,35 @@ TEST-ERRORS.
     CALL "rm_optimsmall_error_kind" USING BY VALUE ST RETURNING KIND
     MOVE "cholesky_factor indefinite" TO WHAT
     MOVE 4 TO WANT-KIND PERFORM EXPECT-STATUS.
+
+TEST-CURVES.
+    *> Logistic4 p = [a, b, ln c, d] = [0.5, 1.5, 0, 3.5]: at x = c = 1 the response is (a + d) / 2
+    MOVE 0.5 TO A(1) MOVE 1.5 TO A(2) MOVE 0.0 TO A(3) MOVE 3.5 TO A(4)
+    MOVE 4 TO ALEN MOVE 1.0 TO WANT
+    CALL "rm_optimsmall_curve_value" USING BY VALUE 0 BY REFERENCE A-GRP
+        BY VALUE ALEN WANT BY REFERENCE GOT BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+    CALL "rm_optimsmall_error_kind" USING BY VALUE ST RETURNING KIND
+    MOVE "curve_value" TO WHAT MOVE 0 TO WANT-KIND PERFORM EXPECT-STATUS
+    MOVE 2.0 TO WANT MOVE 1.0E-12 TO TOL PERFORM EXPECT-NEAR
+    *> the inverse of that response is the concentration 1
+    MOVE 2.0 TO WANT
+    CALL "rm_optimsmall_curve_inverse" USING BY VALUE 0 BY REFERENCE A-GRP
+        BY VALUE ALEN WANT BY REFERENCE GOT BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+    CALL "rm_optimsmall_error_kind" USING BY VALUE ST RETURNING KIND
+    MOVE "curve_inverse" TO WHAT MOVE 0 TO WANT-KIND PERFORM EXPECT-STATUS
+    MOVE 1.0 TO WANT MOVE 1.0E-9 TO TOL PERFORM EXPECT-NEAR
+    *> the half response of a four parameter curve is (a + d) / 2
+    CALL "rm_optimsmall_curve_half_response" USING BY VALUE 0 BY REFERENCE A-GRP
+        BY VALUE ALEN BY REFERENCE GOT BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+    CALL "rm_optimsmall_error_kind" USING BY VALUE ST RETURNING KIND
+    MOVE "curve_half_response" TO WHAT MOVE 0 TO WANT-KIND PERFORM EXPECT-STATUS
+    MOVE 1.0 TO WANT MOVE 1.0E-10 TO TOL PERFORM EXPECT-NEAR
+    *> an unknown curve code is an invalid input
+    MOVE 1.0 TO WANT
+    CALL "rm_optimsmall_curve_value" USING BY VALUE 9 BY REFERENCE A-GRP
+        BY VALUE ALEN WANT BY REFERENCE GOT BY REFERENCE RM-ERROR-DETAIL RETURNING ST
+    CALL "rm_optimsmall_error_kind" USING BY VALUE ST RETURNING KIND
+    MOVE "curve_value bad curve" TO WHAT MOVE 1 TO WANT-KIND PERFORM EXPECT-STATUS.
 
 TEST-FIT.
     *> least squares on rosen_ls from (-1.2, 1): the answer is (1, 1)

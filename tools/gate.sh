@@ -481,7 +481,7 @@ mkdir -p target/java/main target/java/test target/java/doc
 javac --release 22 -Xlint:all -Werror -d target/java/main $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp target/java/main -d target/java/test $(find java/src/test/java -name '*.java' | sort)
 step "Java: tests (plain programs with a main)"
-for t in CoverageTest ReplayTest ErrorTest ThreadsTest; do
+for t in CoverageTest ReplayTest ErrorTest ThreadsTest CurveTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.optim-small.lib="$PWD/target/release/libricemath_optim_small_capi.so" \
     -cp target/java/main:target/java/test "com.ricemath.optimsmall.$t"
 done
@@ -507,7 +507,7 @@ jar --create --file target/java/optim-small.jar -C target/java/main . -C target/
 mkdir -p target/java/tmp
 (
   unset RICEMATH_OPTIM_SMALL_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
-  for t in CoverageTest ReplayTest ErrorTest ThreadsTest; do
+  for t in CoverageTest ReplayTest ErrorTest ThreadsTest CurveTest; do
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
       -cp target/java/optim-small.jar:target/java/test "com.ricemath.optimsmall.$t"
   done
@@ -541,7 +541,7 @@ step "C#: NuGet package for this platform, then the replay against that package 
     *) fail "no NuGet runtime id for this platform" ;;
   esac
   stage="$PWD/target/nuget-stage"
-  rm -rf "$stage" target/nuget target/csharp/PackageTests
+  rm -rf "$stage" target/nuget target/nuget-packages target/csharp/PackageTests
   mkdir -p "$stage/runtimes/$rid/native" target/nuget
   cp "target/release/$lib" "$stage/runtimes/$rid/native/"
   dotnet pack csharp/src/RiceMath.OptimSmall.csproj -c Release --configfile csharp/nuget.config -p:NativeStage="$stage" -o target/nuget --nologo -v q

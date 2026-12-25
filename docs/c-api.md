@@ -855,6 +855,15 @@ int main(void) {
 - **Method:** It solves with the triangle forward, and then with its mirror backward.
 - **Single precision:** `rm_optimsmall_cholesky_solve_f32` takes `float`.
 
+### Calibration curves
+
+**In plain words:** Fit a calibration curve to readings of an assay, and read back the concentration that a signal came from. The curve code `curve` is 0 for the four-parameter logistic, 1 for the five-parameter logistic and 2 for the Michaelis-Menten curve. The parameters are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`. Each function also has an `_f32` form that takes `float`.
+
+- **Calls:** `rm_optimsmall_curve_value`, `rm_optimsmall_curve_gradient`, `rm_optimsmall_curve_start`, `rm_optimsmall_curve_fit`, `rm_optimsmall_curve_covariance`, `rm_optimsmall_curve_value_u`, `rm_optimsmall_curve_inverse`, `rm_optimsmall_curve_inverse_u`, `rm_optimsmall_curve_half_response`, `rm_optimsmall_curve_half_response_u` and `rm_optimsmall_curve_work_len`. The exact arguments are in `capi/include/ricemath_optimsmall.h`.
+- **Plain call first:** call `rm_optimsmall_curve_start` for start values, then `rm_optimsmall_curve_fit` with a work buffer of `rm_optimsmall_curve_work_len(curve, m)` values, then `rm_optimsmall_curve_inverse` for the concentration of a signal. The fit and the inverse need no callback.
+- **Result:** The value functions write the number to `out`. The `_u` functions write the number to `out` and its standard uncertainty to `out_sigma`. `rm_optimsmall_curve_fit` writes the cost and counts to `out`.
+- **Errors:** An unknown `curve` code gives status `1 + 256` (invalid input, position 0, field `curve`). A signal on or outside a plateau gives invalid input for `y`. A wrong length gives invalid input for the argument. `rm_optimsmall_curve_work_len` returns 0 for an unknown code.
+
 ## Errors
 
 Success is 0. The kind is the low byte of the status: `rm_optimsmall_error_kind(status)`. An error that belongs to an argument has the status `kind + 256 * (position + 1)`. The `position` is the zero-based position of the C argument, with `ctx` and length arguments counted. An error with no argument is just the kind. Pass the full status to `rm_optimsmall_error_kind_name`. It returns the name below, or `unknown`.

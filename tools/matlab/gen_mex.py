@@ -103,7 +103,8 @@ def thunk(fn: tuple, structs: dict) -> list[str]:
 def inputs(fn: tuple) -> list[tuple[str, str]]:
     """Return the public inputs, omitting C lengths, context and caller buffers."""
     return [(t, n) for t, n in fn[2] if n not in
-            {"ctx", "detail", "work", "out", "out_evaluations", "g", "hess", "se", "corr"}
+            {"ctx", "detail", "work", "out", "out_sigma", "out_evaluations", "g", "hess", "se",
+             "corr"}
             and not n.endswith("_len") and not (n == "cov" and fn[0].startswith("covariance"))
             and not (n == "jac" and fn[0] == "jacobian_fd")]
 
@@ -120,10 +121,11 @@ def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
                 f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
                 f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
                 name.startswith(("powell", "nelder")) else
+                f"{PREFIX}curve_work_len(v_curve, len_x)" if name.startswith("curve_") else
                 m if name == "jacobian_fd" else "v_n * v_n + v_n")
         length = {"g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
                   "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
-                  "out": "v_n * v_n" if name == "cholesky_inverse" else "1",
+                  "out": "v_n * v_n" if name == "cholesky_inverse" else "1", "out_sigma": "1",
                   "work": work}[n]
         init = f"rm_buffer(len_{n}, single)"
     return length, init
@@ -213,8 +215,17 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
             for n in outputs:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
+        elif "out_sigma" in outputs:
+            typ = "float" if suffix else "double"
+            cast = f"(({typ} *)mxGetData("
+            lines += ["        mxArray *answer = rm_buffer(2, single);",
+                      f"        {cast}answer))[0] = {cast}v_out))[0];",
+                      f"        {cast}answer))[1] = {cast}v_out_sigma))[0];",
+                      "        mxDestroyArray(v_out);", "        mxDestroyArray(v_out_sigma);"]
+            outputs = ["out", "out_sigma"]
         else:
             lines += [f"        mxArray *answer = v_{outputs[0]};"]
+            lines += [f"        mxDestroyArray(v_{n});" for n in outputs[1:]]
         lines += [f"        mxDestroyArray(v_{n});" for n in arrays if n not in outputs]
         lines += ["        return answer;", "    }"]
     return [*lines, "}"]

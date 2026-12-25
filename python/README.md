@@ -79,6 +79,7 @@ Click a name to read its section.
 - **Uncertainty of a fit:** [`covariance`](#covariance), [`covariance_unscaled`](#covariance_unscaled), [`standard_errors`](#standard_errors), [`correlation`](#correlation)
 - **Slopes:** [`gradient_fd`](#gradient_fd), [`gradient_richardson`](#gradient_richardson), [`derivative_richardson`](#derivative_richardson), [`hessian_fd`](#hessian_fd), [`jacobian_fd`](#jacobian_fd)
 - **Matrices with Cholesky factors:** [`cholesky_factor`](#cholesky_factor), [`cholesky_solve`](#cholesky_solve), [`cholesky_inverse`](#cholesky_inverse), [`cholesky_logdet`](#cholesky_logdet), [`cholesky_rank1_update`](#cholesky_rank1_update)
+- **Calibration curves:** [`curve_work_len`](#curve_work_len), [`curve_value`](#curve_value), [`curve_gradient`](#curve_gradient), [`curve_start`](#curve_start), [`curve_fit`](#curve_fit), [`curve_covariance`](#curve_covariance), [`curve_value_u`](#curve_value_u), [`curve_inverse`](#curve_inverse), [`curve_inverse_u`](#curve_inverse_u), [`curve_half_response`](#curve_half_response), [`curve_half_response_u`](#curve_half_response_u)
 
 ## Settings
 
@@ -1341,6 +1342,447 @@ Output:
 ```
 
 - **Method:** It uses a sequence of plane rotations on the factor.
+
+### `curve_work_len`
+
+- **In plain words:** Gives the length of the work list that `curve_fit` and `curve_covariance` need. Use it before a fit, to make the work list.
+- **Call:** `def curve_work_len(curve: int, m: int) -> int`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve: 0, 1 or 2. | A code of `Curve`. |
+  | `m` | int | count | The number of readings. | At least 1. |
+
+- **Result:** `int`. The number of numbers in the work list.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `curve` is not a code of `Curve`. To correct it: use `Curve.LOGISTIC4`, `Curve.LOGISTIC5` or `Curve.MICHAELIS_MENTEN`.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+print(optim.curve_work_len(C, 12))
+```
+
+Output:
+
+```text
+116
+```
+
+- **Method:** It adds the room for the fit and for the covariance, and takes the larger.
+
+### `curve_value`
+
+- **In plain words:** Gives the response of a calibration curve at a concentration. Use it to draw a curve, or to predict a reading.
+- **Call:** `def curve_value(curve: int, p: Sequence[float], x: float, *, single: bool = False) -> float`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The parameters of the curve: `[a, b, ln c, d]`, `[a, b, ln c, d, g]` or `[vmax, ln km]`. | The length that the curve needs. |
+  | `x` | float | concentration | The concentration. | Greater than 0. |
+
+- **Result:** `float`. The response, in the unit of the readings.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `curve` is unknown, `p` has the wrong length, or `x` is not positive. To correct it: check the arguments.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+print(f"{optim.curve_value(C, P, 1.5):.6f}")
+```
+
+Output:
+
+```text
+2.124621
+```
+
+- **Method:** It computes the formula of the curve with logarithms and exponentials.
+
+### `curve_gradient`
+
+- **In plain words:** Gives the response and its slopes for each parameter. Use it to fit a curve with your own routine.
+- **Call:** `def curve_gradient(curve: int, p: Sequence[float], x: float, grad: list[float], *, single: bool = False) -> float`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The parameters. | The length that the curve needs. |
+  | `x` | float | concentration | The concentration. | Greater than 0. |
+  | `grad` | list of float | curve units | Receives the slopes. | As long as `p`. |
+
+- **Result:** `float`. The response. The slopes are written into `grad`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `curve` is unknown, or a list has the wrong length. To correct it: use lists of the right length.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+g = [0.0] * 4
+print(f"{optim.curve_gradient(C, P, 1.5, g):.6f}")
+print(f"{g[3]:.6f}")
+```
+
+Output:
+
+```text
+2.124621
+0.658610
+```
+
+- **Method:** It writes the exact derivatives of the formula.
+
+### `curve_start`
+
+- **In plain words:** Makes a start guess of the parameters from your data. Use it before `curve_fit`.
+- **Call:** `def curve_start(curve: int, x: Sequence[float], y: Sequence[float], p: list[float], *, single: bool = False) -> None`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `x` | sequence of float | concentration | The concentrations. | Greater than 0. |
+  | `y` | sequence of float | response | The readings. | As long as `x`; the end plateaus differ. |
+  | `p` | list of float | curve units | Receives the guess. | The length that the curve needs. |
+
+- **Result:** `None`. The guess is written into `p`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): the data has no curve, for example equal end plateaus. To correct it: check `y`.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+
+xs = [0.05 * 2.0**k for k in range(12)]
+ys = [optim.curve_value(C, P, x) for x in xs]
+ws = [1.0] * 12
+p = [0.0] * 4
+optim.curve_start(C, xs, ys, p)
+print(len(p))
+```
+
+Output:
+
+```text
+4
+```
+
+- **Method:** It takes the plateaus and the middle of the data.
+
+### `curve_fit`
+
+- **In plain words:** Fits a curve to readings with weights. Use it to find the parameters of a calibration.
+- **Call:** `def curve_fit(curve: int, data: tuple[Sequence[float], Sequence[float], Sequence[float]], p: list[float], options: Options | None = None, *, single: bool = False) -> Minimum`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `data` | tuple of three sequences | see below | The tuple `(x, y, weights)`. Use weights of `1 / s^2`. | Same length; more readings than parameters. |
+  | `p` | list of float | curve units | The start guess; receives the fit. | The length that the curve needs. |
+  | `options` | `Options` or None | none | Settings from `options_default`. | Optional. |
+
+- **Result:** `Minimum`. The cost (`value`), the stop reason and the counts. The fit is written into `p`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): a list has the wrong length. `IterationLimitError`: the fit did not end. To correct it: give a better start guess.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+
+xs = [0.05 * 2.0**k for k in range(12)]
+ys = [optim.curve_value(C, P, x) for x in xs]
+ws = [1.0] * 12
+p = [0.0] * 4
+optim.curve_start(C, xs, ys, p)
+m = optim.curve_fit(C, (xs, ys, ws), p)
+print(f"{p[1]:.4f}")
+print(m.value < 1e-12)
+```
+
+Output:
+
+```text
+1.3000
+True
+```
+
+- **Method:** It runs a weighted Levenberg-Marquardt fit.
+
+### `curve_covariance`
+
+- **In plain words:** Gives the covariance matrix of the fitted parameters. Use it after `curve_fit`, to get the uncertainty.
+- **Call:** `def curve_covariance(curve: int, data: tuple[Sequence[float], Sequence[float]], p: Sequence[float], cost: float, *, single: bool = False) -> list[float]`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `data` | tuple of two sequences | see below | The tuple `(x, weights)`. | More readings than parameters. |
+  | `p` | sequence of float | curve units | The fitted parameters. | The length that the curve needs. |
+  | `cost` | float | weighted squared residuals | The cost of the fit. | At least 0. |
+
+- **Result:** `list[float]`. The matrix, row by row.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): there are not more readings than parameters, or a list has the wrong length. To correct it: add readings.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+
+xs = [0.05 * 2.0**k for k in range(12)]
+ys = [optim.curve_value(C, P, x) for x in xs]
+ws = [1.0] * 12
+xs2 = xs + xs
+ys2 = ys + [y + 0.01 for y in ys]
+ws2 = ws + ws
+p = list(P)
+cov = optim.curve_covariance(C, (xs2, ws2), p, 0.0012)
+print(len(cov))
+```
+
+Output:
+
+```text
+16
+```
+
+- **Method:** It inverts the normal equations and scales them with the cost.
+
+### `curve_value_u`
+
+- **In plain words:** Gives the response at a concentration, and its standard uncertainty. Use it to show a curve with a band.
+- **Call:** `def curve_value_u(curve: int, p: Sequence[float], cov: Sequence[float], x: float, *, single: bool = False) -> tuple[float, float]`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The fitted parameters. | The length that the curve needs. |
+  | `cov` | sequence of float | curve units squared | The covariance, row by row. | As long as `p` squared. |
+  | `x` | float | concentration | The concentration. | Greater than 0. |
+
+- **Result:** `tuple[float, float]`. The response and its standard uncertainty.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): an argument is wrong. To correct it: check the lengths.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+cov = [0.0] * 16
+cov[0] = 1e-4
+r, u = optim.curve_value_u(C, P, cov, 1.5)
+print(f"{r:.6f} {u:.6f}")
+```
+
+Output:
+
+```text
+2.124621 0.003414
+```
+
+- **Method:** It uses the first-order rule with the slopes of `curve_gradient`.
+
+### `curve_inverse`
+
+- **In plain words:** Gives the concentration for a reading. Use it to read a sample from the curve.
+- **Call:** `def curve_inverse(curve: int, p: Sequence[float], y: float, *, single: bool = False) -> float`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The parameters. | The length that the curve needs. |
+  | `y` | float | response | The reading. | Between the plateaus. |
+
+- **Result:** `float`. The concentration.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `y` is on or outside a plateau. To correct it: use a reading between the plateaus.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+y = optim.curve_value(C, P, 1.5)
+print(f"{optim.curve_inverse(C, P, y):.6f}")
+```
+
+Output:
+
+```text
+1.500000
+```
+
+- **Method:** It solves the formula for `x`.
+
+### `curve_inverse_u`
+
+- **In plain words:** Gives the concentration for a reading, and its standard uncertainty. Use it to report a sample with its error.
+- **Call:** `def curve_inverse_u(curve: int, p: Sequence[float], cov: Sequence[float], reading: tuple[float, float], *, single: bool = False) -> tuple[float, float]`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The fitted parameters. | The length that the curve needs. |
+  | `cov` | sequence of float | curve units squared | The covariance, row by row. | As long as `p` squared. |
+  | `reading` | tuple of two floats | response | The tuple `(y, sigma_y)`. | `y` between the plateaus; `sigma_y` at least 0. |
+
+- **Result:** `tuple[float, float]`. The concentration and its standard uncertainty.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `y` is on or outside a plateau. To correct it: use a reading between the plateaus.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+cov = [0.0] * 16
+y = optim.curve_value(C, P, 1.5)
+x, u = optim.curve_inverse_u(C, P, cov, (y, 0.01))
+print(f"{x:.6f}")
+print(u > 0.0)
+```
+
+Output:
+
+```text
+1.500000
+True
+```
+
+- **Method:** It combines the error of the reading with the error of the parameters.
+
+### `curve_half_response`
+
+- **In plain words:** Gives the concentration at half the response. Use it to report an EC50 or an IC50.
+- **Call:** `def curve_half_response(curve: int, p: Sequence[float], *, single: bool = False) -> float`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The parameters. | The length that the curve needs. |
+
+- **Result:** `float`. The concentration at half response.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `curve` is unknown or `p` has the wrong length. To correct it: check the arguments.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+print(f"{optim.curve_half_response(C, P):.6f}")
+```
+
+Output:
+
+```text
+0.904837
+```
+
+- **Method:** For `Logistic4` it is `c`. For `Logistic5` it is moved by the shape `g`.
+
+### `curve_half_response_u`
+
+- **In plain words:** Gives the concentration at half the response, and its standard uncertainty. Use it to report an EC50 with its error.
+- **Call:** `def curve_half_response_u(curve: int, p: Sequence[float], cov: Sequence[float], *, single: bool = False) -> tuple[float, float]`
+  The keyword `single=True` uses 32-bit numbers. The default is 64-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `curve` | int (`Curve`) | code | The curve. | A code of `Curve`. |
+  | `p` | sequence of float | curve units | The fitted parameters. | The length that the curve needs. |
+  | `cov` | sequence of float | curve units squared | The covariance, row by row. | As long as `p` squared. |
+
+- **Result:** `tuple[float, float]`. The concentration and its standard uncertainty.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): an argument is wrong. To correct it: check the lengths.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+P = [0.05, 1.3, -0.1, 3.2]
+C = optim.Curve.LOGISTIC4
+cov = [0.0] * 16
+cov[8] = 1e-4
+h, u = optim.curve_half_response_u(C, P, cov)
+print(f"{h:.6f}")
+print(u > 0.0)
+```
+
+Output:
+
+```text
+0.904837
+False
+```
+
+- **Method:** It uses the first-order rule.
 
 ## Errors
 

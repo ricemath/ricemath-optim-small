@@ -1317,6 +1317,43 @@ The Perl module calls the same compiled library as the C interface. The numbers 
 
 The test `perl/t/10-replay.t` replays stored Rust result rows through the module, for double and for single precision. It compares the status, the field and, for successful calls, every result bit. All rows agree. For 14 rows that end at an iteration limit, the test compares the status and the field only. So the largest difference for a successful result is 0 bits.
 
+## Calibration curves
+
+These functions fit and read back assay curves. The first argument is the curve number: 0 for the four parameter logistic curve, 1 for the five parameter logistic curve and 2 for the Michaelis-Menten curve. The parameters `p` are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`. Every function has an `_f32` form for single precision. The plain call comes first: `curve_value(curve, p, x)` gives the response at the concentration `x`, and `curve_inverse(curve, p, y)` gives the concentration for the response `y`. A wrong curve number, a wrong list length or a response outside the curve raises an `InvalidInput` error object. These functions take no callback.
+
+| Function | What it does |
+| --- | --- |
+| `curve_value`, `curve_value_f32` | Gives the response at a concentration `x`. |
+| `curve_value_u`, `curve_value_u_f32` | Gives the response and its standard uncertainty, from the fit covariance. |
+| `curve_gradient`, `curve_gradient_f32` | Gives the response and writes its slopes for each parameter into `grad`. |
+| `curve_start`, `curve_start_f32` | Writes a start guess for the parameters from the readings. |
+| `curve_fit`, `curve_fit_f32` | Fits the curve to the readings and writes the fit into `p`. |
+| `curve_covariance`, `curve_covariance_f32` | Writes the covariance of the fitted parameters, row by row. |
+| `curve_inverse`, `curve_inverse_f32` | Gives the concentration for a response. |
+| `curve_inverse_u`, `curve_inverse_u_f32` | Gives the concentration and its standard uncertainty. |
+| `curve_half_response`, `curve_half_response_f32` | Gives the concentration at half the response. |
+| `curve_half_response_u`, `curve_half_response_u_f32` | Gives the half response concentration and its standard uncertainty. |
+| `curve_work_len`, `curve_work_len_f32` | Gives the length of the `work` list that `curve_fit` and `curve_covariance` need. |
+
+Example (the test `perl/t/11-curves.t` checks the printed lines):
+
+```code
+use Math::RiceMath::OptimSmall qw(curve_value curve_inverse curve_half_response);
+my @p = ( 0.05, 1.3, 0.9, 3.2 );
+my $y = curve_value( 0, \@p, 1.5 );
+printf "curve_value: %.6f\n", $y;
+printf "curve_inverse: %.6f\n", curve_inverse( 0, \@p, $y );
+printf "curve_half_response: %.6f\n", curve_half_response( 0, \@p );
+```
+
+Printed result:
+
+```output
+curve_value: 1.135466
+curve_inverse: 1.500000
+curve_half_response: 2.459603
+```
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
