@@ -227,6 +227,7 @@ sub callback {
     return $native->closure(
         sub {
             my ( $ptr, $n, $out, $len ) = @_;
+            $len = $n if $token eq '4';
             my $r      = [ ( 0 + 'NaN' ) x ( $len // 0 ) ];
             my $answer = 0 + 'NaN';
             if ( !$state->{failed} ) {
@@ -235,7 +236,7 @@ sub callback {
                         = $token eq '1'
                         ? $ptr
                         : $native->cast( 'opaque', "$t\[$n\]", $ptr );
-                    $answer = $token eq '3' ? $function->( $input, $r ) : $function->($input);
+                    $answer = $token =~ /\A[34]\z/xms ? $function->( $input, $r ) : $function->($input);
                     @{$r} = map { defined $r->[$_] ? 0 + $r->[$_] : 0 + 'NaN' }
                         0 .. ( $len // 0 ) - 1;
                     $answer = 0 + $answer if $token ne '3';
@@ -243,7 +244,7 @@ sub callback {
                 };
                 if ( !$ok ) { $state->{exception} = $EVAL_ERROR; $state->{failed} = 1; }
             }
-            if ( $token eq '3' ) {
+            if ( $token =~ /\A[34]\z/xms ) {
                 $r = [ ( 0 + 'NaN' ) x $len ] if $state->{failed};
                 my $bytes = pack $pack, @{$r};
                 memcpy( $out, scalar_to_pointer($bytes), length $bytes );
@@ -256,12 +257,13 @@ sub callback {
 sub argument {
     my ( $token, $state ) = @_;
     my ( $values, $single, $detail, $t, $native ) = @{$state}{qw(values single detail t native)};
-    if ( $token =~ /\A([123])(?::([a-z]+))?\z/xms ) {
+    if ( $token =~ /\A([1234])(?::([a-z]+))?\z/xms ) {
         my ( $kind, $key ) = ( $1, $2 // 'f' );
         my %signature = (
             1 => "($t,opaque)->$t",
             2 => "(opaque,size_t,opaque)->$t",
-            3 => '(opaque,size_t,opaque,size_t,opaque)->void'
+            3 => '(opaque,size_t,opaque,size_t,opaque)->void',
+            4 => "(opaque,size_t,opaque,opaque)->$t"
         );
         return ( $signature{$kind}, callback( $kind, $values->{$key}, $state ) );
     }
@@ -287,7 +289,7 @@ sub argument {
     return ( 'uint32*', \$state->{evals} ) if $token eq 'evals';
     return ( 'opaque',  undef )            if $token eq 'ctx';
     return ( 'uint32',  $values->{loss} )  if $token eq 'loss';
-    return ( $token =~ /\A[mn]\z/xms ? 'size_t' : $t, $values->{$token} );
+    return ( $token =~ /\A(?:[mn]|history)\z/xms ? 'size_t' : $t, $values->{$token} );
 }
 
 sub invoke {
