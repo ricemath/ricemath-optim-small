@@ -465,7 +465,6 @@ contains
     type(rm_options) :: o
     type(rm_minimum) :: mn
     real(c_double) :: x(32), want(32), wk(4096)
-    real(c_double) :: tol
     integer(c_int32_t) :: st
     call get_environment_variable('RM_BFGS_DATA', path, status=stat)
     if (stat /= 0) path = '../tests/data/bfgs.tsv'
@@ -493,6 +492,7 @@ contains
       write (key, '(a,i0)') 'quadratic n=', n
       x = 0.0_c_double
       st = rm_bfgs(c_funloc(quad_grad), c_null_ptr, x, int(n, c_size_t), o, wk, rm_bfgs_work_len(int(n, c_size_t)), mn, d)
+      if (st /= RM_OK .or. maxval(abs(x(1:n) - want(1:n))) >= 1.0e-9_c_double) print *, n, st, maxval(abs(x(1:n) - want(1:n))), mn%stop, mn%iterations
       call expect(st == RM_OK .and. maxval(abs(x(1:n) - want(1:n))) < 1.0e-9_c_double, 'bfgs '//trim(key))
       x = 0.0_c_double
       st = rm_lbfgs(c_funloc(quad_grad), c_null_ptr, x, int(n, c_size_t), 40_c_size_t, o, wk, &
@@ -524,7 +524,7 @@ contains
     type(rm_options_f32) :: o
     type(rm_minimum_f32) :: mn
     real(c_float) :: x(4), y(4), wk(512)
-    real(c_double) :: xd(4), wd(512), g(4)
+    real(c_double) :: xd(4), wd(512)
     type(rm_options) :: od
     type(rm_minimum) :: md
     integer(c_int32_t) :: st
@@ -545,7 +545,6 @@ contains
     st = rm_lbfgs_f32(c_funloc(quad_grad_f32), c_null_ptr, y, 4_c_size_t, 10_c_size_t, o, wk, &
       rm_lbfgs_work_len(4_c_size_t, 10_c_size_t), mn, d)
     call expect(st == RM_OK .and. maxval(abs(real(y, c_double) - xd)) < 1.0e-4_c_double, 'lbfgs_f32')
-    g = 0.0_c_double
   end subroutine test_bfgs_single
 
   function near(got, want, tol) result(ok)
