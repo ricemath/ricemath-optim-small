@@ -67,10 +67,8 @@ fn options(gtol: f64) -> RmOptimsmallOptions<f64> {
         max_evals: 0,
     };
     // SAFETY: o is writable; detail may be null.
-    assert_eq!(
-        unsafe { rm_optimsmall_options_default(&raw mut o, core::ptr::null_mut()) },
-        0
-    );
+    let s = unsafe { rm_optimsmall_options_default(&raw mut o, core::ptr::null_mut()) };
+    assert_eq!(s, 0);
     o.xtol_abs = 0.0;
     o.xtol_rel = 0.0;
     o.ftol_abs = 0.0;
