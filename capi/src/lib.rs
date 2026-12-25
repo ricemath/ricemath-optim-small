@@ -706,11 +706,14 @@ macro_rules! nnls_sum {
         nnls_outcome!(r,inputs,out_residual_norm,out_iterations,out_free_count)
     }); };
 }
-pair! { nnls_plain,rm_optimsmall_nnls,rm_optimsmall_nnls_f32 }
-pair! { nnls_sigma,rm_optimsmall_nnls_weighted,rm_optimsmall_nnls_weighted_f32 }
-pair! { nnls_bounded,rm_optimsmall_bounded_least_squares,rm_optimsmall_bounded_least_squares_f32 }
-pair! { nnls_cov,rm_optimsmall_nnls_covariance,rm_optimsmall_nnls_covariance_f32 }
-pair! { nnls_sum,rm_optimsmall_nnls_with_sum_constraint,rm_optimsmall_nnls_with_sum_constraint_f32 }
+macro_rules! nnls_pair {
+    ($($tt:tt)*) => { pair! { $($tt)* } };
+}
+nnls_pair! { nnls_plain,rm_optimsmall_nnls,rm_optimsmall_nnls_f32 }
+nnls_pair! { nnls_sigma,rm_optimsmall_nnls_weighted,rm_optimsmall_nnls_weighted_f32 }
+nnls_pair! { nnls_bounded,rm_optimsmall_bounded_least_squares,rm_optimsmall_bounded_least_squares_f32 }
+nnls_pair! { nnls_cov,rm_optimsmall_nnls_covariance,rm_optimsmall_nnls_covariance_f32 }
+nnls_pair! { nnls_sum,rm_optimsmall_nnls_with_sum_constraint,rm_optimsmall_nnls_with_sum_constraint_f32 }
 /// Returns the core NNLS workspace length for m rows and n unknowns; use m + 1 rows for the sum constraint.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_nnls_work_len(m: usize, n: usize) -> usize {
