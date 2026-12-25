@@ -196,11 +196,12 @@ def slice_is_output(t: str, n: str, name: str) -> bool:
     return n != "x" or name.startswith(("powell", "nelder", "levenberg"))
 
 
-def slice_param(name: str, t: str, n: str, ins: dict, structs: dict, typ: str) -> tuple:
+def slice_param(name: str, param: tuple, ins: dict, structs: dict, typ: str) -> tuple:
     """Return setup lines, C argument, and kind ('array', 'scalar') for one parameter."""
+    t, n = param
     base = base_of(t)
     if "_fn" in t:
-        return (*slice_callback(t, n, ins, typ == "float" and "_f32" or ""), "scalar")
+        return (*slice_callback(t, n, ins, ("_f32" if typ == "float" else "")), "scalar")
     if n in SLICE_COUNTERS or n == "out_residual_norm":
         return (*slice_scalar_param(t, n, ins, typ), "scalar")
     if base in structs and n == "out":
@@ -224,7 +225,7 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
         if n in fixed:
             args.append(fixed[n])
             continue
-        setup, arg, kind = slice_param(name, t, n, ins, structs, typ)
+        setup, arg, kind = slice_param(name, (t, n), ins, structs, typ)
         lines += setup
         args.append(arg)
         if kind == "array":
@@ -266,8 +267,10 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
                       "        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);",
                       '        mxSetField(answer, 0, "x", v_x);',
                       '        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);',
-                      '        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));',
-                      '        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));']
+                      ('        mxSetField(answer, 0, "iterations", '
+                       'rm_number((double)iterations, 0));'),
+                      ('        mxSetField(answer, 0, "free_count", '
+                       'rm_number((double)free_count, 0));')]
             outputs = ["x"]
         elif "out_sigma" in outputs:
             typ = "float" if suffix else "double"
