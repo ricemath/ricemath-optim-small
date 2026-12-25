@@ -104,8 +104,24 @@ module ricemath_optimsmall
       integer(c_size_t), value :: out_len
       type(c_ptr), value :: ctx
     end subroutine rm_fn_vec_f32
+    function rm_fn_grad(x, n, g, ctx) bind(C) result(r)
+      import :: c_double, c_ptr, c_size_t
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(inout) :: g(*)
+      type(c_ptr), value :: ctx
+      real(c_double) :: r
+    end function rm_fn_grad
+    function rm_fn_grad_f32(x, n, g, ctx) bind(C) result(r)
+      import :: c_float, c_ptr, c_size_t
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: n
+      real(c_float), intent(inout) :: g(*)
+      type(c_ptr), value :: ctx
+      real(c_float) :: r
+    end function rm_fn_grad_f32
   end interface
-  public :: rm_fn1, rm_fn_n, rm_fn_vec, rm_fn1_f32, rm_fn_n_f32, rm_fn_vec_f32
+  public :: rm_fn1, rm_fn_n, rm_fn_vec, rm_fn1_f32, rm_fn_n_f32, rm_fn_vec_f32, rm_fn_grad, rm_fn_grad_f32
 
   interface
     function rm_optimsmall_error_kind(code) bind(C, name="rm_optimsmall_error_kind") result(r)
@@ -747,6 +763,105 @@ module ricemath_optimsmall
       integer(c_size_t), value :: m, n
       integer(c_size_t) :: r
     end function
+    function rm_bfgs(f, ctx, x, x_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_bfgs") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_double, c_size_t, rm_options, rm_minimum, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_bfgs_fd(f, ctx, x, x_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_bfgs_fd") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_double, c_size_t, rm_options, rm_minimum, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_lbfgs(f, ctx, x, x_len, history, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_lbfgs") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_double, c_size_t, rm_options, rm_minimum, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_double), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len, history
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_bfgs_f32(f, ctx, x, x_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_bfgs_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_bfgs_fd_f32(f, ctx, x, x_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_bfgs_fd_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_lbfgs_f32(f, ctx, x, x_len, history, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_lbfgs_f32") result(r)
+      import :: c_int32_t, c_funptr, c_ptr, c_float, c_size_t, rm_options_f32, rm_minimum_f32, rm_error_detail
+      type(c_funptr), value :: f
+      type(c_ptr), value :: ctx
+      real(c_float), intent(inout) :: x(*)
+      integer(c_size_t), value :: x_len, history
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_minimum_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_bfgs_work_len(n) bind(C, name="rm_optimsmall_bfgs_work_len") result(r)
+      import :: c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t) :: r
+    end function
+    function rm_bfgs_fd_work_len(n) bind(C, name="rm_optimsmall_bfgs_fd_work_len") result(r)
+      import :: c_size_t
+      integer(c_size_t), value :: n
+      integer(c_size_t) :: r
+    end function
+    function rm_lbfgs_work_len(n, history) bind(C, name="rm_optimsmall_lbfgs_work_len") result(r)
+      import :: c_size_t
+      integer(c_size_t), value :: n, history
+      integer(c_size_t) :: r
+    end function
 
     !> Calibration curves. The curve is 0 (four parameter logistic), 1 (five parameter logistic)
     !> or 2 (Michaelis-Menten). Each function has an `_f32` form below.
@@ -1000,6 +1115,8 @@ module ricemath_optimsmall
   public :: rm_levenberg_marquardt, rm_levenberg_marquardt_fd, rm_levenberg_marquardt_weighted
   public :: rm_levenberg_marquardt_robust
   public :: rm_nelder_mead_work_len, rm_powell_work_len, rm_lm_work_len, rm_lm_robust_work_len
+  public :: rm_bfgs, rm_bfgs_fd, rm_lbfgs, rm_bfgs_f32, rm_bfgs_fd_f32, rm_lbfgs_f32
+  public :: rm_bfgs_work_len, rm_bfgs_fd_work_len, rm_lbfgs_work_len
   public :: rm_options_default_f32, rm_golden_f32, rm_brent_min_f32, rm_bracket_min_f32
   public :: rm_cholesky_factor_f32, rm_cholesky_solve_f32, rm_cholesky_logdet_f32, rm_cholesky_inverse_f32
   public :: rm_cholesky_rank1_update_f32, rm_covariance_f32, rm_covariance_unscaled_f32, rm_standard_errors_f32

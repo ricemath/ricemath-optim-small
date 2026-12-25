@@ -116,6 +116,42 @@ Inputs: The same inputs as `nelder_mead`. Also `powell_bounded(f, x, lower, uppe
 
 Result: The same list as `nelder_mead`.
 
+### `bfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+```r
+bfgs(f, x, options = NULL)
+```
+
+Inputs: `f` takes the point and returns the value with the slopes in its attribute `gradient`, for example `structure(sum(x^2), gradient = 2 * x)`. `x` is the start point. Set `gtol` in `options` (see `optim_options`): the default is 0.
+
+Result: The same list as `nelder_mead`: `x`, `value`, `iterations`, `evaluations`, `jacobians` and `stop`. An invalid input or a failing `f` gives an R error that starts with `status`.
+
+### `bfgs_fd`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+```r
+bfgs_fd(f, x, options = NULL)
+```
+
+Inputs: as `bfgs`, but `f` returns the value only. Set `gtol` to about 1e-6.
+
+Result: The same list as `nelder_mead`: `x`, `value`, `iterations`, `evaluations`, `jacobians` and `stop`. An invalid input or a failing `f` gives an R error that starts with `status`.
+
+### `lbfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+```r
+lbfgs(f, x, history, options = NULL)
+```
+
+Inputs: as `bfgs`, plus `history`: how many past steps to keep (at least 1).
+
+Result: The same list as `nelder_mead`: `x`, `value`, `iterations`, `evaluations`, `jacobians` and `stop`. An invalid input or a failing `f` gives an R error that starts with `status`.
+
 ### `levenberg_marquardt`
 
 **In plain words:** Fits a model to your measurements, when you can give the slopes of the model. Use it to find the model values that match your data best.
@@ -201,7 +237,7 @@ Inputs: `l` is the factor from `cholesky_factor`. `b` is the right side of the e
 Result: The solution as a vector.
 
 Not in this language: lm_work_len, nelder_mead_work_len, powell_work_len (the package finds the work size by itself), and the 32-bit versions.
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
+Not in this language: bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the package finds the work size by itself).
 
 ## Release notes
 

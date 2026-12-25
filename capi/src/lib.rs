@@ -379,6 +379,9 @@ pub type RmOptimsmallFnN<T> =
 pub type RmOptimsmallFnVec<T> = Option<
     unsafe extern "C" fn(x: *const T, n: usize, out: *mut T, out_len: usize, ctx: *mut c_void),
 >;
+/// Fills the gradient `g` (`n` values) at x and returns the value. The callback must not unwind.
+pub type RmOptimsmallFnGrad<T> =
+    Option<unsafe extern "C" fn(x: *const T, n: usize, g: *mut T, ctx: *mut c_void) -> T>;
 fn caught<T: Float, R>(
     invoke: impl FnOnce() -> Result<R, Error<T>>,
 ) -> Result<Result<R, Error<T>>, Fault> {
@@ -419,6 +422,12 @@ macro_rules! callback_vec {
     ($f:ident,$ctx:ident) => { |x:&[_],out:&mut [_]| {
         // SAFETY: callback is valid by the export contract; core supplies disjoint live slices for this call.
         unsafe { $f(x.as_ptr(),x.len(),out.as_mut_ptr(),out.len(),$ctx) }
+    } };
+}
+macro_rules! callback_grad {
+    ($f:ident,$ctx:ident) => { |x:&[_],g:&mut [_]| {
+        // SAFETY: callback is valid by the export contract; core supplies live slices of equal length for this call.
+        unsafe { $f(x.as_ptr(),x.len(),g.as_mut_ptr(),$ctx) }
     } };
 }
 macro_rules! emit {
@@ -506,6 +515,24 @@ macro_rules! minimize {
         emit!(minimum,result,inputs,out)
     }); };
 }
+macro_rules! bfgs {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnGrad<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[f],[x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| ricemath_optim_small::bfgs(callback_grad!(f,ctx),slice_mut!(x,x_len),&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
+macro_rules! lbfgs {
+    ($name:ident,$t:ty) => { slice_export!($name,(f:RmOptimsmallFnGrad<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,history:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[f],[x,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let result = caught(|| ricemath_optim_small::lbfgs(callback_grad!(f,ctx),slice_mut!(x,x_len),history,&options,slice_mut!(work,work_len)))?;
+        emit!(minimum,result,inputs,out)
+    }); };
+}
 macro_rules! lm {
     ($name:ident,$t:ty) => { slice_export!($name,(residual:RmOptimsmallFnVec<$t>,jacobian:RmOptimsmallFnVec<$t>,ctx:*mut c_void,x:*mut $t,x_len:usize,m:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallMinimum<$t>),detail,[residual,jacobian],[x,options,work,out],inputs,{
         // SAFETY: options is readable and aligned by the export contract; null was rejected.
@@ -534,6 +561,9 @@ pair! { gradient,rm_optimsmall_gradient_fd,rm_optimsmall_gradient_fd_f32 }
 pair! { jacobian,rm_optimsmall_jacobian_fd,rm_optimsmall_jacobian_fd_f32 }
 pair! { minimize,rm_optimsmall_nelder_mead,rm_optimsmall_nelder_mead_f32,ricemath_optim_small::nelder_mead }
 pair! { minimize,rm_optimsmall_powell,rm_optimsmall_powell_f32,ricemath_optim_small::powell }
+pair! { bfgs,rm_optimsmall_bfgs,rm_optimsmall_bfgs_f32 }
+pair! { minimize,rm_optimsmall_bfgs_fd,rm_optimsmall_bfgs_fd_f32,ricemath_optim_small::bfgs_fd }
+pair! { lbfgs,rm_optimsmall_lbfgs,rm_optimsmall_lbfgs_f32 }
 pair! { lm,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_f32 }
 pair! { lm_fd,rm_optimsmall_levenberg_marquardt_fd,rm_optimsmall_levenberg_marquardt_fd_f32 }
 /// Returns the core simplex workspace length for n coordinates.
@@ -545,6 +575,21 @@ pub extern "C" fn rm_optimsmall_nelder_mead_work_len(n: usize) -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_powell_work_len(n: usize) -> usize {
     ricemath_optim_small::powell_work_len(n)
+}
+/// Returns the core BFGS workspace length for n coordinates.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_bfgs_work_len(n: usize) -> usize {
+    ricemath_optim_small::bfgs_work_len(n)
+}
+/// Returns the core finite-difference BFGS workspace length for n coordinates.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_bfgs_fd_work_len(n: usize) -> usize {
+    ricemath_optim_small::bfgs_fd_work_len(n)
+}
+/// Returns the core L-BFGS workspace length for n coordinates and history count.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_lbfgs_work_len(n: usize, history: usize) -> usize {
+    ricemath_optim_small::lbfgs_work_len(n, history)
 }
 /// Returns the saturating core least-squares workspace length for m residuals and n coordinates.
 #[unsafe(no_mangle)]

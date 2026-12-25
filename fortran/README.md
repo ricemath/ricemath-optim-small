@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
 You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
 Engineers, scientists and programmers use it when they must tune a design or fit a model to measurements.
@@ -287,9 +285,87 @@ Inputs: `l` is the factor from `rm_cholesky_factor`. `b` is the right side.
 
 Result: `b` is replaced by the solution.
 
+### `bfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+```fortran
+status = rm_bfgs(c_funloc(f), ctx, x, n, options, work, work_len, out, detail)
+```
+
+Inputs: `x` is the start point. Your rule `f(x, n, g, ctx)` writes the `n` slopes into `g` and returns the value. Set `gtol` in `options`: the default is 0. `work` is scratch space of size `rm_bfgs_work_len(n)`. The 32-bit form is `rm_bfgs_f32`.
+
+Result: `x` holds the best point. `out` (`rm_minimum`): `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The status is not 0 for a bad input, a `work` that is too short, or a value that is not finite. An error in your rule cannot cross the call.
+
+### `bfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+```fortran
+size = rm_bfgs_work_len(n)
+```
+
+Inputs: `n` is the number of inputs.
+
+Result: The number of items that `work` needs.
+
+### `bfgs_fd`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+```fortran
+status = rm_bfgs_fd(c_funloc(f), ctx, x, n, options, work, work_len, out, detail)
+```
+
+Inputs: As `rm_bfgs`, but your rule `f(x, n, g, ctx)` only returns the value. The library finds the slopes. `work` is of size `rm_bfgs_fd_work_len(n)`. The 32-bit form is `rm_bfgs_fd_f32`.
+
+Result: `x` holds the best point. `out` (`rm_minimum`): `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The status is not 0 for a bad input, a `work` that is too short, or a value that is not finite. An error in your rule cannot cross the call. `evaluations` is `jacobians` times (2 n + 1).
+
+### `bfgs_fd_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+```fortran
+size = rm_bfgs_fd_work_len(n)
+```
+
+Inputs: `n` is the number of inputs.
+
+Result: The number of items that `work` needs.
+
+### `lbfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+```fortran
+status = rm_lbfgs(c_funloc(f), ctx, x, n, history, options, work, work_len, out, detail)
+```
+
+Inputs: As `rm_bfgs`, plus `history`: how many past steps to keep, at least 1 (5 to 20 is usual). `work` is of size `rm_lbfgs_work_len(n, history)`. The 32-bit form is `rm_lbfgs_f32`.
+
+Result: `x` holds the best point. `out` (`rm_minimum`): `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The status is not 0 for a bad input, a `work` that is too short, or a value that is not finite. An error in your rule cannot cross the call. A `history` of 0 gives an invalid input status.
+
+### `lbfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+```fortran
+size = rm_lbfgs_work_len(n, history)
+```
+
+Inputs: `n` is the number of inputs. `history` is the number of past steps.
+
+Result: The number of items that `work` needs.
+
+Tests: `fortran/test/check.f90` replays the quadratic rows of `tests/data/bfgs.tsv` in place with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table.
+
 ## Release notes
 
 Newest first. Only changes that a Fortran user can see.
+
+### Unreleased
+
+- The functions `bfgs`, `bfgs_fd`, `lbfgs` and their work length functions, in 64-bit and 32-bit forms.
 
 ### 0.1.1 (2026-12-17)
 

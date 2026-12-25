@@ -83,7 +83,7 @@ def _structs(t: type) -> dict[str, type[c.Structure]]:
 
 STRUCTS = {False: _structs(c.c_double), True: _structs(c.c_float)}
 
-# C argument kinds: callbacks f1 fn fv, ctx, t (a float), p (float array), n (size_t),
+# C argument kinds: callbacks f1 fn fg fv, ctx, t (a float), p (float array), n (size_t),
 # u32 (output count), options, scalar, bracket, minimum (pointers to the result structs).
 PROTOTYPES = {
     "options_default": "options",
@@ -113,6 +113,9 @@ FIXED = {
     "rm_optimsmall_version": ("", c.c_char_p),
     "rm_optimsmall_nelder_mead_work_len": ("n", c.c_size_t),
     "rm_optimsmall_powell_work_len": ("n", c.c_size_t),
+    "rm_optimsmall_bfgs_work_len": ("n", c.c_size_t),
+    "rm_optimsmall_bfgs_fd_work_len": ("n", c.c_size_t),
+    "rm_optimsmall_lbfgs_work_len": ("nn", c.c_size_t),
     "rm_optimsmall_lm_work_len": ("nn", c.c_size_t),
 }
 
@@ -128,6 +131,7 @@ def argtype(kind: str, *, single: bool) -> object:
         "i": c.c_int32,
         "f1": c.CFUNCTYPE(t, t, c.c_void_p),
         "fn": c.CFUNCTYPE(t, c.POINTER(t), c.c_size_t, c.c_void_p),
+        "fg": c.CFUNCTYPE(t, c.POINTER(t), c.c_size_t, c.POINTER(t), c.c_void_p),
         "fv": c.CFUNCTYPE(None, c.POINTER(t), c.c_size_t, c.POINTER(t), c.c_size_t, c.c_void_p),
     }
     return fixed.get(kind) or c.POINTER(STRUCTS[single][kind])

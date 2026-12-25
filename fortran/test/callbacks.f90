@@ -124,6 +124,76 @@ contains
     out(1:6) = [1.0_c_float, 0.0_c_float, 0.0_c_float, 1.0_c_float, 1.0_c_float, 1.0_c_float]
   end subroutine line_jac_f32
 
+  !> The reference quadratic of tests/data/bfgs.tsv: A(i,i) = 10 + i - 1, A(i,j) = 1 / (1 + |i - j|), b(i) = (-1)^(i-1) i / 3.
+  function quad_grad(x, n, g, ctx) bind(C) result(r)
+    real(c_double), intent(in) :: x(*)
+    integer(c_size_t), value :: n
+    real(c_double), intent(inout) :: g(*)
+    type(c_ptr), value :: ctx
+    real(c_double) :: r
+    integer :: i, j
+    real(c_double) :: ax, b
+    r = 0.0_c_double
+    do i = 1, int(n)
+      ax = 0.0_c_double
+      do j = 1, int(n)
+        if (i == j) then
+          ax = ax + (9.0_c_double + real(i, c_double)) * x(j)
+        else
+          ax = ax + x(j) / (1.0_c_double + real(abs(i - j), c_double))
+        end if
+      end do
+      b = real(i, c_double) / 3.0_c_double
+      if (mod(i, 2) == 0) b = -b
+      g(i) = ax - b
+      r = r + x(i) * (0.5_c_double * ax - b)
+    end do
+  end function quad_grad
+
+  function quad_value(x, n, ctx) bind(C) result(r)
+    real(c_double), intent(in) :: x(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    real(c_double) :: r
+    real(c_double) :: g(32)
+    r = quad_grad(x, n, g, ctx)
+  end function quad_value
+
+  !> The reference quadratic of tests/data/bfgs.tsv: A(i,i) = 10 + i - 1, A(i,j) = 1 / (1 + |i - j|), b(i) = (-1)^(i-1) i / 3.
+  function quad_grad_f32(x, n, g, ctx) bind(C) result(r)
+    real(c_float), intent(in) :: x(*)
+    integer(c_size_t), value :: n
+    real(c_float), intent(inout) :: g(*)
+    type(c_ptr), value :: ctx
+    real(c_float) :: r
+    integer :: i, j
+    real(c_float) :: ax, b
+    r = 0.0_c_float
+    do i = 1, int(n)
+      ax = 0.0_c_float
+      do j = 1, int(n)
+        if (i == j) then
+          ax = ax + (9.0_c_float + real(i, c_float)) * x(j)
+        else
+          ax = ax + x(j) / (1.0_c_float + real(abs(i - j), c_float))
+        end if
+      end do
+      b = real(i, c_float) / 3.0_c_float
+      if (mod(i, 2) == 0) b = -b
+      g(i) = ax - b
+      r = r + x(i) * (0.5_c_float * ax - b)
+    end do
+  end function quad_grad_f32
+
+  function quad_value_f32(x, n, ctx) bind(C) result(r)
+    real(c_float), intent(in) :: x(*)
+    integer(c_size_t), value :: n
+    type(c_ptr), value :: ctx
+    real(c_float) :: r
+    real(c_float) :: g(32)
+    r = quad_grad_f32(x, n, g, ctx)
+  end function quad_value_f32
+
   function ieee_nan() result(v)
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     real(c_double) :: v

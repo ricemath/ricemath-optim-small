@@ -29,6 +29,12 @@ lm_work_len|m n|m n|size
 lm_robust_work_len|m n|m n|size
 nelder_mead_work_len|n|n|size
 powell_work_len|n|n|size
+bfgs_work_len|n|n|size
+bfgs_fd_work_len|n|n|size
+lbfgs_work_len|n history|n history|size
+bfgs|f x options work|4 ctx +x #x options +work #work res|Minimum
+bfgs_fd|f x options work|2 ctx +x #x options +work #work res|Minimum
+lbfgs|f x history options work|4 ctx +x #x history options +work #work res|Minimum
 levenberg_marquardt|residual jacobian x m options work|3:residual 3:jacobian ctx +x #x m options +work #work res|Minimum
 levenberg_marquardt_weighted|residual jacobian weights x m options work|3:residual 3:jacobian ctx +weights #weights +x #x m options +work #work res|Minimum
 levenberg_marquardt_fd|residual x m options work|3:residual ctx +x #x m options +work #work res|Minimum
@@ -164,6 +170,54 @@ C<nelder_mead_work_len(n)>. Returns the work element count for L</nelder_mead> a
 =head2 nelder_mead_work_len_f32
 
 Single precision form of L</nelder_mead_work_len>. Use C<nelder_mead_work_len_f32(n)>. Inputs, limits, return type and errors are the same. Example: C<< my $length = nelder_mead_work_len_f32(2); >>.
+
+=head2 bfgs
+
+C<bfgs(f, x, options, work)>. Minimizes a smooth objective with the BFGS method. The callback takes the point and an array reference for the gradient, fills the gradient and returns the value. Set C<gtol> in C<options>: the default is 0. Work needs C<bfgs_work_len(n)> elements. Returns a minimum hash. Throws C<InvalidInput> for an empty or non-finite C<x>, a short work array or bad options. Example: C<< my $v = bfgs(sub { $_[1][0] = 2 * $_[0][0]; $_[0][0]**2 }, \@x, { gtol => 1e-10 }, \@work); >>.
+
+=head2 bfgs_f32
+
+Single precision form of L</bfgs>. Inputs, limits, return type and errors are the same.
+
+=head2 bfgs_work_len
+
+C<bfgs_work_len(n)>. Returns the work element count for L</bfgs>. No numerical error is thrown.
+
+=head2 bfgs_work_len_f32
+
+Single precision form of L</bfgs_work_len>.
+
+=head2 bfgs_fd
+
+C<bfgs_fd(f, x, options, work)>. Minimizes a smooth objective with the BFGS method and a gradient from differences. The callback takes the point and returns the value. Work needs C<bfgs_fd_work_len(n)> elements. Returns a minimum hash. Throws C<InvalidInput> for an empty or non-finite C<x>, a short work array or bad options. Example: C<< my $v = bfgs_fd(sub { $_[0][0]**2 }, \@x, { gtol => 1e-6 }, \@work); >>.
+
+=head2 bfgs_fd_f32
+
+Single precision form of L</bfgs_fd>. Inputs, limits, return type and errors are the same.
+
+=head2 bfgs_fd_work_len
+
+C<bfgs_fd_work_len(n)>. Returns the work element count for L</bfgs_fd>. No numerical error is thrown.
+
+=head2 bfgs_fd_work_len_f32
+
+Single precision form of L</bfgs_fd_work_len>.
+
+=head2 lbfgs
+
+C<lbfgs(f, x, history, options, work)>. Minimizes a smooth objective with limited-memory BFGS and C<history> stored pairs. The callback is as for L</bfgs>. Work needs C<lbfgs_work_len(n, history)> elements. Returns a minimum hash. Throws C<InvalidInput> for bad input, a zero history or a short work array. Example: C<< my $v = lbfgs($f, \@x, 10, { gtol => 1e-10 }, \@work); >>.
+
+=head2 lbfgs_f32
+
+Single precision form of L</lbfgs>. Inputs, limits, return type and errors are the same.
+
+=head2 lbfgs_work_len
+
+C<lbfgs_work_len(n, history)>. Returns the work element count for L</lbfgs>. No numerical error is thrown.
+
+=head2 lbfgs_work_len_f32
+
+Single precision form of L</lbfgs_work_len>.
 
 =head2 powell
 

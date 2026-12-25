@@ -108,6 +108,13 @@ _TABLE = {
         "minimum",
     ),
 }
+_TABLE["bfgs"] = ("f x options work", "cb ctx @x #x $options @work #work res", "minimum")
+_TABLE["bfgs_fd"] = _TABLE["nelder_mead"]
+_TABLE["lbfgs"] = (
+    "f x history options work",
+    "cb ctx @x #x $history $options @work #work res",
+    "minimum",
+)
 _TABLE["powell"] = _TABLE["nelder_mead"]
 _TABLE["powell_bounded"] = _TABLE["nelder_mead_bounded"]
 # Part 2 C prototypes that the loader table lacks; the loss code is a C uint32, passed as "i".
@@ -119,6 +126,9 @@ _native.PROTOTYPES.update(
         "levenberg_marquardt_weighted": "fv fv ctx p n p n n options p n minimum",
         "levenberg_marquardt_robust": "fv fv ctx i t p n n options p n minimum",
         "nelder_mead_bounded": "fn ctx p n p n p n options p n minimum",
+        "bfgs": "fg ctx p n options p n minimum",
+        "bfgs_fd": "fn ctx p n options p n minimum",
+        "lbfgs": "fg ctx p n n options p n minimum",
         "powell_bounded": "fn ctx p n p n p n options p n minimum",
     }
 )
@@ -164,8 +174,22 @@ def _callback(
         for i, value in enumerate(values if not state else [math.nan] * size):
             out[i] = value
 
+    def gradient(x: Sequence[float], n: int, g: MutableSequence[float], _ctx: object) -> float:
+        values = [math.nan] * n
+        result = [math.nan]
+
+        def call() -> float | None:
+            value = function(tuple(x[:n]), values)
+            result[0] = 0.0 if value is None else value
+            return value
+
+        value = _guarded(state, call)
+        for i, v in enumerate(values if not state else [math.nan] * n):
+            g[i] = v
+        return value
+
     factory: Any = _native.argtype(kind, single=single)
-    return factory({"f1": one, "fn": many, "fv": vector}[kind])
+    return factory({"f1": one, "fn": many, "fg": gradient, "fv": vector}[kind])
 
 
 def _options(options: object, *, single: bool) -> c.Structure:
@@ -248,6 +272,9 @@ def _result(result: str, outputs: dict[str, Any]) -> object:
 _WORK_LEN = {
     "nelder_mead_work_len": "n",
     "powell_work_len": "n",
+    "bfgs_work_len": "n",
+    "bfgs_fd_work_len": "n",
+    "lbfgs_work_len": "n history",
     "lm_work_len": "m n",
     "lm_robust_work_len": "m n",
 }

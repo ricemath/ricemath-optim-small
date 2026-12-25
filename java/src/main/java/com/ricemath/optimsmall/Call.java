@@ -155,6 +155,15 @@ final class Call implements AutoCloseable {
             FunctionDescriptor.of(num(), ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
     }
 
+    MemorySegment stubGrad(OptimSmall.FnGrad f) {
+        Class<?> t = f32 ? float.class : double.class;
+        return stub(f32 ? "upGf" : "upG",
+            MethodType.methodType(t, OptimSmall.FnGrad.class, MemorySegment.class, long.class, MemorySegment.class,
+                MemorySegment.class), f,
+            FunctionDescriptor.of(num(), ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS,
+                ValueLayout.ADDRESS));
+    }
+
     MemorySegment stubVec(OptimSmall.FnVec f) {
         return stub("upV", MethodType.methodType(void.class, OptimSmall.FnVec.class, MemorySegment.class,
             long.class, MemorySegment.class, long.class, MemorySegment.class), f,
@@ -196,6 +205,28 @@ final class Call implements AutoCloseable {
 
     float upNf(OptimSmall.FnN f, MemorySegment x, long n, MemorySegment ctx) {
         return (float) upN(f, x, n, ctx);
+    }
+
+    double upG(OptimSmall.FnGrad f, MemorySegment x, long n, MemorySegment g, MemorySegment ctx) {
+        if (pending != null) {
+            return Double.NaN;
+        }
+        try {
+            double[] o = new double[(int) n];
+            double v = f.apply(arg(x, n), o);
+            MemorySegment target = g.reinterpret(n * size());
+            for (int i = 0; i < o.length; i++) {
+                put(target, i, o[i]);
+            }
+            return v;
+        } catch (Throwable t) {
+            pending = t;
+            return Double.NaN;
+        }
+    }
+
+    float upGf(OptimSmall.FnGrad f, MemorySegment x, long n, MemorySegment g, MemorySegment ctx) {
+        return (float) upG(f, x, n, g, ctx);
     }
 
     void upV(OptimSmall.FnVec f, MemorySegment x, long n, MemorySegment out, long len, MemorySegment ctx) {

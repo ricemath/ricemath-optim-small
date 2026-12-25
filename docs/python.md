@@ -104,6 +104,9 @@ precisions call the same unsuffixed C function.
 | `powell`, `powell_f32` | `rm_optimsmall_powell`, `rm_optimsmall_powell_f32` | Minimum; best x |
 | `nelder_mead_bounded`, `nelder_mead_bounded_f32` | `rm_optimsmall_nelder_mead_bounded`, `rm_optimsmall_nelder_mead_bounded_f32` | Minimum; best x within lower and upper bounds |
 | `powell_bounded`, `powell_bounded_f32` | `rm_optimsmall_powell_bounded`, `rm_optimsmall_powell_bounded_f32` | Minimum; best x within lower and upper bounds |
+| `bfgs`, `bfgs_f32` | `rm_optimsmall_bfgs`, `rm_optimsmall_bfgs_f32` | Minimum; best x |
+| `bfgs_fd`, `bfgs_fd_f32` | `rm_optimsmall_bfgs_fd`, `rm_optimsmall_bfgs_fd_f32` | Minimum; best x |
+| `lbfgs`, `lbfgs_f32` | `rm_optimsmall_lbfgs`, `rm_optimsmall_lbfgs_f32` | Minimum; best x |
 | `levenberg_marquardt`, `levenberg_marquardt_f32` | `rm_optimsmall_levenberg_marquardt`, `rm_optimsmall_levenberg_marquardt_f32` | Minimum; best x; caller Jacobian |
 | `levenberg_marquardt_fd`, `levenberg_marquardt_fd_f32` | `rm_optimsmall_levenberg_marquardt_fd`, `rm_optimsmall_levenberg_marquardt_fd_f32` | Minimum; best x; forward-difference Jacobian |
 | `levenberg_marquardt_weighted`, `levenberg_marquardt_weighted_f32` | `rm_optimsmall_levenberg_marquardt_weighted`, `rm_optimsmall_levenberg_marquardt_weighted_f32` | Minimum; best x; weighted residuals |
@@ -126,6 +129,9 @@ precisions call the same unsuffixed C function.
 | `lm_robust_work_len`, `lm_robust_work_len_f32` | `rm_optimsmall_lm_robust_work_len` | int workspace element count |
 | `nelder_mead_work_len`, `nelder_mead_work_len_f32` | `rm_optimsmall_nelder_mead_work_len` | int workspace element count |
 | `powell_work_len`, `powell_work_len_f32` | `rm_optimsmall_powell_work_len` | int workspace element count |
+| `bfgs_work_len`, `bfgs_work_len_f32` | `rm_optimsmall_bfgs_work_len` | int workspace element count |
+| `bfgs_fd_work_len`, `bfgs_fd_work_len_f32` | `rm_optimsmall_bfgs_fd_work_len` | int workspace element count |
+| `lbfgs_work_len`, `lbfgs_work_len_f32` | `rm_optimsmall_lbfgs_work_len` | int workspace element count |
 | `nnls`, `nnls_f32` | `rm_optimsmall_nnls`, `rm_optimsmall_nnls_f32` | x and residual norm; a is a list of rows or a NumPy 2-D array; as scipy.optimize.nnls |
 | `nnls_weighted`, `nnls_weighted_f32` | `rm_optimsmall_nnls_weighted`, `rm_optimsmall_nnls_weighted_f32` | x and residual norm; rows divided by sigma |
 | `bounded_least_squares`, `bounded_least_squares_f32` | `rm_optimsmall_bounded_least_squares`, `rm_optimsmall_bounded_least_squares_f32` | x and residual norm; lower and upper bounds |

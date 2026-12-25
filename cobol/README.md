@@ -399,8 +399,82 @@ Result: `b` is replaced by the solution.
 
 Also in the library, and tested in `cobol/tests/check.cob`: `cholesky_logdet`, `cholesky_inverse`, `cholesky_rank1_update`, `covariance_unscaled`, `standard_errors` and `correlation`. Each has the same form as `cholesky_solve`, with a table in and a table or a number out.
 
+### `bfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+```cobol
+CALL "rm_optimsmall_bfgs" USING BY VALUE GRAD-PTR BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: `GRAD-PTR`: the pointer that `CALL "rmcob_fn_grad_ptr" RETURNING GRAD-PTR` gives. `CTX-BLOCK`: as for `nelder_mead`. Your program has the arguments `x`, `n`, `out`, `out-len` and `ctx` of the other rules. It writes the `n` slopes to `out(1)` to `out(n)` and the value to `out(n + 1)`. `x`: the start point, replaced by the answer. `RM-OPTIONS`: the settings. Set `RM-GTOL` (the default is 0): the run stops when the largest slope is at most `RM-GTOL`. `work`: a table of `bfgs_work_len(n)` numbers or more; its first `n` times `n` places hold an estimate of the inverse of the second-derivative matrix.
+
+Result: `ST` is 0 when the run is good. `RM-MINIMUM` holds the value, the count of calls and the stop reason. An error in your program cannot cross the call: a rule that writes no value gives NaN, and the library answers with the status `non-finite value`. A `work` table that is too short gives `invalid input`.
+
+### `bfgs_fd`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+```cobol
+CALL "rm_optimsmall_bfgs_fd" USING BY VALUE FN-N-PTR BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: as `bfgs`, but your rule goes through the adapter `rmcob_fn_n_ptr` and writes only the value to `out(1)`. `work`: `bfgs_fd_work_len(n)` numbers or more.
+
+Result: as `bfgs`. The count of value calls is `RM-MIN-JACOBIANS` times (2 n + 1).
+
+### `lbfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+```cobol
+CALL "rm_optimsmall_lbfgs" USING BY VALUE GRAD-PTR BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN HIST BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
+```
+
+Inputs: as `bfgs`, plus `HIST` (`UNSIGNED-LONG`, by value): how many past steps to keep, at least 1 (5 to 20 is usual). `work`: `lbfgs_work_len(n, HIST)` numbers or more.
+
+Result: as `bfgs`. A `HIST` of 0 gives `invalid input`.
+
+### `bfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+```cobol
+CALL "rm_optimsmall_bfgs_work_len" USING BY VALUE N RETURNING SZ
+```
+
+Inputs: `n`: the number of inputs.
+
+Result: The size of the `work` table, in numbers. For `n` = 3 it is 30.
+
+### `bfgs_fd_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+```cobol
+CALL "rm_optimsmall_bfgs_fd_work_len" USING BY VALUE N RETURNING SZ
+```
+
+Inputs: `n`: the number of inputs.
+
+Result: The size of the `work` table, in numbers. For `n` = 3 it is 33.
+
+### `lbfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+```cobol
+CALL "rm_optimsmall_lbfgs_work_len" USING BY VALUE N HIST RETURNING SZ
+```
+
+Inputs: `n`: the number of inputs. `HIST`: how many past steps `lbfgs` keeps.
+
+Result: The size of the `work` table, in numbers. For `n` = 3 and `HIST` 2 it is 34.
+
+Tests: `cobol/tests/bfgs.cob` (with `cobol/tests/callbacks3.cob`) replays the quadratic rows of `tests/data/bfgs.tsv` in place, with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table and a `HIST` of 0.
+
 Not in this language: the 32-bit forms of the added functions (`bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded`, `powell_bounded`): the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only. The calibration curve functions are not in the C library, so they are not in this language.
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
+Not in this language: the 32-bit forms of `bfgs`, `bfgs_fd` and `lbfgs`: the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only.
 
 ## Release notes
 

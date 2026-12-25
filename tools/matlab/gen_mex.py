@@ -121,8 +121,9 @@ def slice_work(name: str) -> str:
     """Return the C expression for the scratch length of a function."""
     return (f"{PREFIX}lm_robust_work_len(v_m, len_x)" if "robust" in name else
             f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
+            f"{PREFIX}lbfgs_work_len(len_x, v_history)" if name == "lbfgs" else
             f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
-            name.startswith(("powell", "nelder")) else
+            name.startswith(("powell", "nelder", "bfgs")) else
             f"{PREFIX}curve_work_len(v_curve, len_x)" if name.startswith("curve_") else
             f"{PREFIX}nnls_work_len(v_m + 1, v_n)" if name == "nnls_with_sum_constraint" else
             f"{PREFIX}nnls_work_len(v_m, v_n)" if name in NNLS_FIT else
@@ -193,7 +194,8 @@ def slice_is_output(t: str, n: str, name: str) -> bool:
     """Tell whether a caller buffer is returned to MATLAB."""
     if t.startswith("const") or n in {"work", "v"}:
         return False
-    return n != "x" or name.startswith(("powell", "nelder", "levenberg"))
+    kinds = ("powell", "nelder", "levenberg", "bfgs", "lbfgs")
+    return n != "x" or name.startswith(kinds)
 
 
 def slice_param(name: str, param: tuple, ins: dict, structs: dict, typ: str) -> tuple:
@@ -308,6 +310,19 @@ def callbacks() -> list[str]:
                 lines += [f"    {typ} value = {'(float)' if suffix else ''}mxGetScalar(a);"]
             lines += [] if vector else ["    return value;"]
             lines += ["}"]
+    for suffix, typ in (("", "double"), ("_f32", "float")):
+        lines += [f"static {typ} rm_cb_grad{suffix}(const {typ} *x, size_t n, {typ} *g, void *ctx)",
+                  "{", "    mxArray *grad = NULL;",
+                  "    const mxArray *a = rm_callback_vg(ctx, x, n, &grad);",
+                  f"    {typ} value = NAN;", "    for (size_t i = 0; i < n; i++) {",
+                  "        g[i] = NAN;", "    }",
+                  "    if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {",
+                  "        for (size_t i = 0; i < n; i++) {",
+                  f"            g[i] = {'(float)' if typ == 'float' else ''}rm_get(grad, i);",
+                  "        }",
+                  f"        value = ({typ})mxGetScalar(a);", "    }",
+                  "    if (grad != NULL) {", "        mxDestroyArray(grad);", "    }",
+                  "    return value;", "}"]
     return lines
 
 

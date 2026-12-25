@@ -485,7 +485,7 @@ mkdir -p target/java/main target/java/test target/java/doc
 javac --release 22 -Xlint:all -Werror -d target/java/main $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp target/java/main -d target/java/test $(find java/src/test/java -name '*.java' | sort)
 step "Java: tests (plain programs with a main)"
-for t in CoverageTest ReplayTest ErrorTest ThreadsTest NnlsTest CurveTest; do
+for t in CoverageTest ReplayTest ErrorTest ThreadsTest BfgsTest NnlsTest CurveTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.optim-small.lib="$PWD/target/release/libricemath_optim_small_capi.so" \
     -cp target/java/main:target/java/test "com.ricemath.optimsmall.$t"
 done

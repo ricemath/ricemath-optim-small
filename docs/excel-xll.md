@@ -47,6 +47,8 @@ also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, 
 | `OPTIMSMALL.NELDER_MEAD_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_nelder_mead_work_len` |
 | `OPTIMSMALL.POWELL_WORK_LEN` | `n`: variable count. Returns workspace length in double elements. | `rm_optimsmall_powell_work_len` |
 
+Not offered: `bfgs`, `bfgs_fd`, `lbfgs`, `bfgs_work_len`, `bfgs_fd_work_len` and `lbfgs_work_len`. These functions need a rule that the library calls many times, and a worksheet cell cannot hold a rule. The work-size functions are of use only with the minimizers, so the add-in has none for them.
+
 No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`, `xltypeMulti =
 64`, `xltypeInt = 2048`; errors: `xlerrValue = 15`, `xlerrNum = 36` (not cell inputs).
 

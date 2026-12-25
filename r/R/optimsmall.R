@@ -83,6 +83,31 @@ powell_bounded <- function(f, x, lower, upper, options = NULL) {
   .Call(C_simplex, 1L, f, x, as.numeric(lower), as.numeric(upper), opts(options), environment())
 }
 
+#' Minimum of a smooth function with BFGS and L-BFGS
+#'
+#' Set `gtol` in `options` (see [optim_options()]): the default 0 is not useful.
+#'
+#' @param f For `bfgs` and `lbfgs`: a function of the point that returns the value, with the
+#'   slopes in the attribute `gradient`. For `bfgs_fd`: a function that returns the value only.
+#' @param x The start point.
+#' @param history The number of past steps that `lbfgs` keeps (at least 1).
+#' @param options A vector from [optim_options()], or NULL for the defaults.
+#' @return A list: x, value, iterations, evaluations, jacobians, stop.
+#' @name smooth_min
+NULL
+
+#' @rdname smooth_min
+#' @export
+bfgs <- function(f, x, options = NULL) .Call(C_bfgs, 0L, f, x, 0, opts(options), environment())
+
+#' @rdname smooth_min
+#' @export
+bfgs_fd <- function(f, x, options = NULL) .Call(C_bfgs, 1L, f, x, 0, opts(options), environment())
+
+#' @rdname smooth_min
+#' @export
+lbfgs <- function(f, x, history, options = NULL) .Call(C_bfgs, 2L, f, x, history, opts(options), environment())
+
 #' Least squares fit by Levenberg and Marquardt
 #'
 #' @param residual A function of the parameter vector that returns the m residuals.

@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
 You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
 Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
@@ -82,7 +80,7 @@ Click a name to read its section.
 
 - **Settings:** [`options_default`](#options_default)
 - **One input: find the lowest point of a curve:** [`bracket_min`](#bracket_min), [`golden`](#golden), [`brent_min`](#brent_min)
-- **Several inputs, without slopes:** [`nelder_mead`](#nelder_mead), [`nelder_mead_bounded`](#nelder_mead_bounded), [`nelder_mead_work_len`](#nelder_mead_work_len), [`powell`](#powell), [`powell_bounded`](#powell_bounded), [`powell_work_len`](#powell_work_len)
+- **Several inputs, without slopes:** [`nelder_mead`](#nelder_mead), [`nelder_mead_bounded`](#nelder_mead_bounded), [`nelder_mead_work_len`](#nelder_mead_work_len), [`powell`](#powell), [`powell_bounded`](#powell_bounded), [`powell_work_len`](#powell_work_len), [`bfgs`](#bfgs), [`bfgs_work_len`](#bfgs_work_len), [`bfgs_fd`](#bfgs_fd), [`bfgs_fd_work_len`](#bfgs_fd_work_len), [`lbfgs`](#lbfgs), [`lbfgs_work_len`](#lbfgs_work_len)
 - **Fit a model to measurements:** [`levenberg_marquardt`](#levenberg_marquardt), [`levenberg_marquardt_fd`](#levenberg_marquardt_fd), [`levenberg_marquardt_weighted`](#levenberg_marquardt_weighted), [`levenberg_marquardt_robust`](#levenberg_marquardt_robust), [`lm_work_len`](#lm_work_len), [`lm_robust_work_len`](#lm_robust_work_len)
 - **Uncertainty of a fit:** [`covariance`](#covariance), [`covariance_unscaled`](#covariance_unscaled), [`standard_errors`](#standard_errors), [`correlation`](#correlation)
 - **Slopes:** [`gradient_fd`](#gradient_fd), [`gradient_richardson`](#gradient_richardson), [`derivative_richardson`](#derivative_richardson), [`hessian_fd`](#hessian_fd), [`jacobian_fd`](#jacobian_fd)
@@ -504,6 +502,224 @@ Output:
 ```
 
 - **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+### `bfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+- **Call:** `def bfgs(f: Callable[[tuple[float, ...], list[float]], float], x: list[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `bfgs_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:** `f` (your function; for `bfgs` and `lbfgs` it is `f(x, g)`: write the slopes into the list `g` and return the value), `x` (the start point; the best point replaces it), `options` (set `gtol`: the default is 0) and `work` (at least `bfgs_work_len(...)` numbers).
+- **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
+- **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p, g):
+    g[0] = 2.0 * (p[0] - 1.0)
+    g[1] = 2.0 * (p[1] + 2.0)
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+options = optim.options_default()
+options = optim.Options(0.0, 0.0, 0.0, 0.0, 1e-9, options.max_iter, options.max_evals)
+x = [0.0, 0.0]
+work = [0.0] * optim.bfgs_work_len(2)
+r = optim.bfgs(f, x, options, work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It keeps an estimate of the inverse of the second-slope table and updates it after each step. A line search that meets the strong Wolfe conditions sets the step length.
+
+### `bfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+- **Call:** `def bfgs_work_len(n: int) -> int`
+  The `_f32` form is `bfgs_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: n times n, plus 7 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+print(optim.bfgs_work_len(2))
+```
+
+Output:
+
+```text
+18
+```
+
+- **Method:** n times n, plus 7 times n: the table, the slopes, the direction and trial points.
+
+### `bfgs_fd`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+- **Call:** `def bfgs_fd(f: Callable[[tuple[float, ...]], float], x: list[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `bfgs_fd_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:** `f` (your function; for `bfgs` and `lbfgs` it is `f(x, g)`: write the slopes into the list `g` and return the value), `x` (the start point; the best point replaces it), `options` (set `gtol`: the default is 0) and `work` (at least `bfgs_fd_work_len(...)` numbers).
+- **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
+- **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p):
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+options = optim.options_default()
+options = optim.Options(0.0, 0.0, 0.0, 0.0, 1e-9, options.max_iter, options.max_evals)
+x = [0.0, 0.0]
+work = [0.0] * optim.bfgs_fd_work_len(2)
+r = optim.bfgs_fd(f, x, options, work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It is `bfgs` with slopes from central differences. Each slope costs 2 times n calls of `f`.
+
+### `bfgs_fd_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+- **Call:** `def bfgs_fd_work_len(n: int) -> int`
+  The `_f32` form is `bfgs_fd_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: n times n, plus 8 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+print(optim.bfgs_fd_work_len(2))
+```
+
+Output:
+
+```text
+20
+```
+
+- **Method:** n times n, plus 8 times n: the same as `bfgs`, with one more list for the difference step.
+
+### `lbfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+- **Call:** `def lbfgs(f: Callable[[tuple[float, ...], list[float]], float], x: list[float], history: int, options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `lbfgs_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:** `f` (your function; for `bfgs` and `lbfgs` it is `f(x, g)`: write the slopes into the list `g` and return the value), `x` (the start point; the best point replaces it), `history` (past steps to keep, at least 1), `options` (set `gtol`: the default is 0) and `work` (at least `lbfgs_work_len(...)` numbers).
+- **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
+- **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p, g):
+    g[0] = 2.0 * (p[0] - 1.0)
+    g[1] = 2.0 * (p[1] + 2.0)
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+options = optim.options_default()
+options = optim.Options(0.0, 0.0, 0.0, 0.0, 1e-9, options.max_iter, options.max_evals)
+x = [0.0, 0.0]
+work = [0.0] * optim.lbfgs_work_len(2, 5)
+r = optim.lbfgs(f, x, 5, options, work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It is `bfgs` that keeps only the last `history` steps and rebuilds the direction from them. It needs memory in the order of `history` times n.
+
+### `lbfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+- **Call:** `def lbfgs_work_len(n: int, history: int) -> int`
+  The `_f32` form is `lbfgs_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+  | `history` | int | count | The past steps that `lbfgs` keeps. | A whole number, at least 1. |
+
+- **Result:** `int`. The length of the `work` list: 2 times history times n, plus 2 times history, plus 6 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+print(optim.lbfgs_work_len(2, 5))
+```
+
+Output:
+
+```text
+42
+```
+
+- **Method:** 2 times history times n, plus 2 times history, plus 6 times n.
 
 ## Fit a model to measurements
 

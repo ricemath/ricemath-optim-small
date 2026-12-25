@@ -120,6 +120,29 @@ static double cb_fn_n(const double *x, size_t n, void *ctx) {
   return r;
 }
 
+/* The R function gives the value and, in its attribute "gradient", the n slopes. */
+static double cb_grad(const double *x, size_t n, double *g, void *ctx) {
+  ctx_t *c = (ctx_t *)ctx;
+  int err = 0;
+  double value = NAN;
+  for (size_t i = 0; i < n; i++) g[i] = NAN;
+  SEXP a = PROTECT(real_vec(x, n));
+  SEXP call = PROTECT(Rf_lang2(c->f, a));
+  SEXP res = PROTECT(R_tryEvalSilent(call, c->rho, &err));
+  SEXP gr = err ? R_NilValue : Rf_getAttrib(res, Rf_install("gradient"));
+  if (!err && Rf_isNumeric(res) && XLENGTH(res) == 1 && Rf_isNumeric(gr) && (size_t)XLENGTH(gr) == n) {
+    SEXP rv = PROTECT(Rf_coerceVector(res, REALSXP));
+    SEXP rg = PROTECT(Rf_coerceVector(gr, REALSXP));
+    value = REAL(rv)[0];
+    if (n) memcpy(g, REAL(rg), n * sizeof(double));
+    UNPROTECT(2);
+  } else {
+    c->failed = 1;
+  }
+  UNPROTECT(3);
+  return value;
+}
+
 static void cb_residual(const double *x, size_t n, double *out, size_t out_len, void *ctx) {
   ctx_t *c = (ctx_t *)ctx;
   SEXP a = PROTECT(real_vec(x, n));
@@ -227,6 +250,26 @@ SEXP C_simplex(SEXP which, SEXP f, SEXP x0, SEXP lower, SEXP upper, SEXP opts, S
     st = powell ? rm_optimsmall_powell_bounded(cb_fn_n, &c, x, n, lo, nl, hi, nu, &o, work, wl, &out, &d)
                 : rm_optimsmall_nelder_mead_bounded(cb_fn_n, &c, x, n, lo, nl, hi, nu, &o, work, wl, &out, &d);
   }
+  check_ctx(&c, st, &d);
+  return minimum_result(&out, x, n);
+}
+
+/* which: 0 BFGS, 1 BFGS with differences, 2 L-BFGS (history). */
+SEXP C_bfgs(SEXP which, SEXP f, SEXP x0, SEXP history, SEXP opts, SEXP rho) {
+  ctx_t c = make_ctx(f, R_NilValue, rho);
+  rm_optimsmall_options o = get_options(opts);
+  size_t n = 0;
+  double *x = copy_real(x0, &n);
+  int w = Rf_asInteger(which);
+  size_t h = w == 2 ? as_size(history) : 0;
+  size_t wl = w == 0 ? rm_optimsmall_bfgs_work_len(n)
+              : w == 1 ? rm_optimsmall_bfgs_fd_work_len(n) : rm_optimsmall_lbfgs_work_len(n, h);
+  double *work = zeros(wl);
+  rm_optimsmall_minimum out;
+  detail_t d;
+  int32_t st = w == 0   ? rm_optimsmall_bfgs(cb_grad, &c, x, n, &o, work, wl, &out, &d)
+               : w == 1 ? rm_optimsmall_bfgs_fd(cb_fn_n, &c, x, n, &o, work, wl, &out, &d)
+                        : rm_optimsmall_lbfgs(cb_grad, &c, x, n, h, &o, work, wl, &out, &d);
   check_ctx(&c, st, &d);
   return minimum_result(&out, x, n);
 }
@@ -531,6 +574,7 @@ static const R_CallMethodDef calls[] = {
     {"C_scalar", (DL_FUNC)&C_scalar, 6},
     {"C_bracket", (DL_FUNC)&C_bracket, 5},
     {"C_simplex", (DL_FUNC)&C_simplex, 7},
+    {"C_bfgs", (DL_FUNC)&C_bfgs, 6},
     {"C_lm", (DL_FUNC)&C_lm, 10},
     {"C_gradient", (DL_FUNC)&C_gradient, 4},
     {"C_derivative", (DL_FUNC)&C_derivative, 3},

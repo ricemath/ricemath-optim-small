@@ -36,7 +36,7 @@ def ctype(rust: str, suffix: str) -> str:
     if rust.startswith(("*const ", "*mut ")):
         prefix = "const " if rust.startswith("*const ") else ""
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
-    if re.fullmatch(r"RmOptimsmall(?:Options|Scalar|Bracket|Minimum|Fn1|FnN|FnVec)<T>"
+    if re.fullmatch(r"RmOptimsmall(?:Options|Scalar|Bracket|Minimum|Fn1|FnN|FnVec|FnGrad)<T>"
                     r"|RmOptimsmallErrorDetail", rust):
         name = re.sub(r"(?<!^)(?=[A-Z])", "_", rust.removesuffix("<T>"))
         return name.lower() + (suffix if rust.endswith("<T>") else "")
@@ -91,8 +91,8 @@ def declarations(source: str) -> list[str]:
     macros = dict(re.findall(r"macro_rules! (\w+) \{\n(.*?)^\}", source, re.MULTILINE | re.DOTALL))
     output = []
     exempt = {"error_kind", "error_kind_name", "version", "nelder_mead_work_len",
-              "powell_work_len", "lm_work_len", "lm_robust_work_len", "nnls_work_len",
-              "curve_work_len"}
+              "powell_work_len", "bfgs_work_len", "bfgs_fd_work_len", "lbfgs_work_len",
+              "lm_work_len", "lm_robust_work_len", "nnls_work_len", "curve_work_len"}
     for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
                              source):
         if match[1].split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(

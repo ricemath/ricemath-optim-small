@@ -300,8 +300,49 @@ Inputs:
 
 Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
 
-Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
+Not in this language: lm_work_len nelder_mead_work_len powell_work_len bfgs_work_len bfgs_fd_work_len lbfgs_work_len nnls_work_len
+### Bfgs
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+```csharp
+Minimum Bfgs(FnGrad f, Span<double> x, Options options)
+```
+
+Inputs: `f` (the function; for `Bfgs` and `Lbfgs` it writes the slopes into `g` and returns the value), `x` (the start point; it holds the best point after the call), `options` (set `Gtol`: the default is 0). The `F32` form takes `float`.
+
+Result: a `Minimum`. An invalid input throws `OptimSmallException`; an exception in `f` is thrown again after the C call.
+
+```csharp
+var x = new double[] { 3, -2 };
+var m = OptimSmall.Bfgs((v, g) => { g[0] = 2 * v[0]; g[1] = 2 * v[1]; return (v[0] * v[0]) + (v[1] * v[1]); },
+    x, OptimSmall.OptionsDefault() with { Gtol = 1e-10 });
+// x is (0, 0) within 1e-9; m.Stop is StopReason.Gradient
+```
+
+### BfgsFd
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+```csharp
+Minimum BfgsFd(FnN f, Span<double> x, Options options)
+```
+
+Inputs: `f` (the function; for `Bfgs` and `Lbfgs` it writes the slopes into `g` and returns the value), `x` (the start point; it holds the best point after the call), `options` (set `Gtol`: the default is 0). The `F32` form takes `float`.
+
+Result: a `Minimum`. An invalid input throws `OptimSmallException`; an exception in `f` is thrown again after the C call.
+
+### Lbfgs
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+```csharp
+Minimum Lbfgs(FnGrad f, Span<double> x, int history, Options options)
+```
+
+Inputs: `f` (the function; for `Bfgs` and `Lbfgs` it writes the slopes into `g` and returns the value), `x` (the start point; it holds the best point after the call), `history` (past steps to keep), `options` (set `Gtol`: the default is 0). The `F32` form takes `float`.
+
+Result: a `Minimum`. An invalid input throws `OptimSmallException`; an exception in `f` is thrown again after the C call.
 
 These C functions have no C# method, for these reasons:
 
@@ -309,6 +350,9 @@ These C functions have no C# method, for these reasons:
 - `rm_optimsmall_error_kind_name`: the name of the `ErrorKind` is the name text.
 - `rm_optimsmall_nelder_mead_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_powell_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_bfgs_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_bfgs_fd_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_lbfgs_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_lm_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_lm_robust_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_nnls_work_len`: C# makes the work space by itself.
