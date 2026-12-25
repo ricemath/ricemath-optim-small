@@ -573,7 +573,9 @@ for name, pattern in checks.items():
 if "<dependency " in spec:
     sys.exit("nupkg: the package must have no dependency")
 PY_NUPKG
-  env -u RICEMATH_OPTIM_SMALL_LIB dotnet build csharp/package-tests/PackageTests.csproj --configfile csharp/package-tests/nuget.config -p:PackageVersion="$version" -warnaserror --nologo -v q
+  # A private package folder: a same-version package in the global cache must not stand in for the new one.
+  rm -rf target/nuget-cache
+  env -u RICEMATH_OPTIM_SMALL_LIB NUGET_PACKAGES="$PWD/target/nuget-cache" dotnet build csharp/package-tests/PackageTests.csproj --configfile csharp/package-tests/nuget.config -p:PackageVersion="$version" -warnaserror --nologo -v q
   env -u RICEMATH_OPTIM_SMALL_LIB dotnet target/csharp/PackageTests/bin/Debug/net10.0/PackageTests.dll
 )
 
