@@ -871,6 +871,120 @@ console.log(r.value.toFixed(6), r.sd.toFixed(6));
 
 An invalid input throws an `OptimSmallError` whose `input` names the argument (`m`, `n`, `a`, `b`, `sigma`, `lower`, `total`). The test `wasm/tests/nnls.mjs` replays `tests/data/nnls.tsv` and checks one invalid input. Example: `m.f64.nnls(3, 2, [1, 0, 1, 1, 1, 2], [4, 2, 1])` gives `x` equal to `[2.3333, 0]` and `residualNorm` equal to `2.1602`.
 
+### `bfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+- **Call:** `m.f64.bfgs(f, options, x)`
+- **Inputs:** `f(x, g)` writes the slopes into `g` and returns the value. `options` has all seven fields; set `gtol` above 0. `x` is the start point, at least 1 finite number.
+- **Result:** An object `Minimum`: `x`, `value`, `iterations`, `evaluations`, `jacobians` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value` and `iteration_limit`. An error thrown in `f` passes to your code unchanged.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 1e-8, max_iter: 1000, max_evals: 10000 };
+const r = m.f64.bfgs((x, g) => { g[0] = 2 * (x[0] - 1); g[1] = 2 * (x[1] - 3); return (x[0] - 1) ** 2 + (x[1] - 3) ** 2; }, options, [0, 0]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '));
+```
+
+```text
+1.0000 3.0000
+```
+
+### `bfgsWorkLen`
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `m.f64.bfgsWorkLen(n)`
+- **Inputs:** `n`, a whole number of inputs.
+- **Result:** `number`: the length of the work list, a count of numbers. The wrapper makes the work list itself.
+- **Errors:** None.
+- **Example:**
+
+```js
+console.log(m.f64.bfgsWorkLen(2));
+```
+
+```text
+18
+```
+
+### `bfgsFd`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+- **Call:** `m.f64.bfgsFd(f, options, x)`
+- **Inputs:** `f(x)` returns the value. `options` has all seven fields; set `gtol` above 0. `x` is the start point, at least 1 finite number.
+- **Result:** An object `Minimum`: `x`, `value`, `iterations`, `evaluations`, `jacobians` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value` and `iteration_limit`. An error thrown in `f` passes to your code unchanged.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 1e-8, max_iter: 1000, max_evals: 10000 };
+const r = m.f64.bfgsFd((x) => (x[0] - 1) ** 2 + (x[1] - 3) ** 2, options, [0, 0]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '));
+```
+
+```text
+1.0000 3.0000
+```
+
+### `bfgsFdWorkLen`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+- **Call:** `m.f64.bfgsFdWorkLen(n)`
+- **Inputs:** `n`, a whole number of inputs.
+- **Result:** `number`: the length of the work list, a count of numbers. The wrapper makes the work list itself.
+- **Errors:** None.
+- **Example:**
+
+```js
+console.log(m.f64.bfgsFdWorkLen(2));
+```
+
+```text
+20
+```
+
+### `lbfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+- **Call:** `m.f64.lbfgs(f, history, options, x)`
+- **Inputs:** `f(x, g)` writes the slopes into `g` and returns the value. `options` has all seven fields; set `gtol` above 0. `x` is the start point, at least 1 finite number. `history` is at least 1.
+- **Result:** An object `Minimum`: `x`, `value`, `iterations`, `evaluations`, `jacobians` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value` and `iteration_limit`. An error thrown in `f` passes to your code unchanged.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-9, xtol_rel: 1e-9, ftol_abs: 1e-12, ftol_rel: 1e-12, gtol: 1e-8, max_iter: 1000, max_evals: 10000 };
+const r = m.f64.lbfgs((x, g) => { g[0] = 2 * (x[0] - 1); g[1] = 2 * (x[1] - 3); return (x[0] - 1) ** 2 + (x[1] - 3) ** 2; }, 5, options, [0, 0]);
+console.log(r.x.map((v) => v.toFixed(4)).join(' '));
+```
+
+```text
+1.0000 3.0000
+```
+
+### `lbfgsWorkLen`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `m.f64.lbfgsWorkLen(n, history)`
+- **Inputs:** `n`, a whole number of inputs, and `history`, the number of kept steps.
+- **Result:** `number`: the length of the work list, a count of numbers. The wrapper makes the work list itself.
+- **Errors:** None.
+- **Example:**
+
+```js
+console.log(m.f64.lbfgsWorkLen(3, 5));
+```
+
+```text
+58
+```
+
 ## Errors
 
 A failed call throws `OptimSmallError`, which extends `Error`. It has these fields:

@@ -42,6 +42,6 @@ estimate of the inverse Hessian, in the first `n n` values of `work` (row by row
 - No `_f32` named versions: the functions are generic over `f32` and `f64` as the other functions of the crate.
 - Languages that have the functions now: the C library (`double` and `f32`), C#, Java, Python (ctypes and pyo3),
   Perl, MATLAB and Octave, R, Fortran and COBOL (`double` only). The Excel XLL does not offer them: a cell cannot
-  hold a rule (named on `docs/excel-xll.md`). Not done: calculator pages, Go, Ada, WebAssembly, Office.js.
+  hold a rule (named on `docs/excel-xll.md`). Go, Ada and WebAssembly (JavaScript) have them too. Not done: calculator pages, Office.js.
 - Not read: the code of any other library. The equations come from the task text (Wikipedia, "Limited-memory
   BFGS", read 2026-12-24, citation `read: via` in the spec).
