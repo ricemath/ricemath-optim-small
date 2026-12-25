@@ -5,6 +5,7 @@ solves of the normal equations by exact elimination), keeps the feasible one wit
 For the bounded form it tries the 3^n patterns (at lower, free, at upper) for n <= 5.
 Output: tests/data/nnls.tsv. Run: python3 -I tools/oracle/gen_nnls.py
 """
+
 import itertools
 import math
 import pathlib
@@ -115,15 +116,28 @@ def line(kind, name, a, b, extra, res):
     m, n = len(a), len(a[0])
     flat = ",".join(str(int(v)) for row in a for v in row)
     bs = ",".join(str(int(v)) for v in b)
-    return "\t".join([
-        kind, name, str(m), str(n), flat, bs, extra,
-        ",".join(fl(v) for v in x), ",".join(fl(v) for v in w), repr(math.sqrt(float(r2))),
-    ])
+    return "\t".join(
+        [
+            kind,
+            name,
+            str(m),
+            str(n),
+            flat,
+            bs,
+            extra,
+            ",".join(fl(v) for v in x),
+            ",".join(fl(v) for v in w),
+            repr(math.sqrt(float(r2))),
+        ]
+    )
 
 
 def main():
     rnd = random.Random(20261225)
-    rows = ["# generator tools/oracle/gen_nnls.py; exact fractions", "kind\tname\tm\tn\tA\tb\textra\tx\tw\tresidual_norm"]
+    rows = [
+        "# generator tools/oracle/gen_nnls.py; exact fractions",
+        "kind\tname\tm\tn\tA\tb\textra\tx\tw\tresidual_norm",
+    ]
     count = 0
     while count < 80:
         n = rnd.randint(2, 8)
@@ -136,7 +150,10 @@ def main():
         if rank(a) < n:
             continue
         x0 = [F(rnd.randint(0, 4)) for _ in range(n)]
-        cone = [sum(a[i][j] * x0[j] for j in range(n)) + rnd.randint(-2, 2) for i in range(m)]
+        cone = [
+            sum(a[i][j] * x0[j] for j in range(n)) + rnd.randint(-2, 2)
+            for i in range(m)
+        ]
         b = cone if mode in (0, 1) else [F(rnd.randint(-12, 12)) for _ in range(m)]
         res = exact_nnls(a, b)
         rows.append(line("nnls", f"case{count}", a, b, "-", res))
@@ -146,10 +163,24 @@ def main():
         a = [r[:2] + [r[0]] for r in a][:3]
         b = [F(rnd.randint(-5, 5)) for _ in range(3)]
         a = [[F(1), F(2), F(1)], [F(2), F(4), F(2)], [F(3), F(6), F(3)]]
-        rows.append("\t".join(["rankdef", f"dup{k}", "3", "3", ",".join(str(int(v)) for r in a for v in r),
-                               ",".join(str(int(v)) for v in b), "-", "-", "-", "-"]))
+        rows.append(
+            "\t".join(
+                [
+                    "rankdef",
+                    f"dup{k}",
+                    "3",
+                    "3",
+                    ",".join(str(int(v)) for r in a for v in r),
+                    ",".join(str(int(v)) for v in b),
+                    "-",
+                    "-",
+                    "-",
+                    "-",
+                ]
+            )
+        )
     for n in range(1, 6):
-        for k in range(3 ** n):
+        for k in range(3**n):
             m = n + 3
             while True:
                 a = [[F(rnd.randint(-4, 4)) for _ in range(n)] for _ in range(m)]
