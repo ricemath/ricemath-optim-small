@@ -155,6 +155,7 @@ Click a name to go to its section. Results spill as one column in row order. The
 | [`CURVE_HALF_RESPONSE_U`](#curve_half_response_u) | Gives the half-response concentration and its standard deviation. |
 
 Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, levenberg_marquardt, levenberg_marquardt_fd, gradient_fd, jacobian_fd. These need a callback, and a cell cannot hold one. Use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md).
+Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
 
 ### `CHOLESKY_FACTOR`
 

@@ -201,6 +201,7 @@ Inputs: `l` is the factor from `cholesky_factor`. `b` is the right side of the e
 Result: The solution as a vector.
 
 Not in this language: lm_work_len, nelder_mead_work_len, powell_work_len (the package finds the work size by itself), and the 32-bit versions.
+Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
 
 ## Release notes
 

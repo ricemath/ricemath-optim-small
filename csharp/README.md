@@ -301,6 +301,7 @@ Inputs:
 Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
 
 Not in this language: lm_work_len nelder_mead_work_len powell_work_len
+Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
 
 These C functions have no C# method, for these reasons:
 
