@@ -2384,7 +2384,7 @@ static const rm_entry rm_table[] = {
     {"nnls_with_sum_constraint", "pzzpd", NULL, 5, -1},
     {"nnls_work_len", "zz", rm_thunk_nnls_work_len, 2, 1},
 };
-#define RM_TABLE_LEN 50
+#define RM_TABLE_LEN 56
 static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     int *status, rm_optimsmall_error_detail *d)
 {
