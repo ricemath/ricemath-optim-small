@@ -359,7 +359,7 @@ class Reg:
         line = (
             f"**Sources:** {done} of {len(self.found)} public functions have a complete source and "
             "method; the others are listed with a reason. "
-            "See [the register](docs/pages/bibliography.md)."
+            "See [the register](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/bibliography.md)."
         )
         rl = rp.read_text().split("\n")
         k = next((n for n, x in enumerate(rl) if x.startswith("**Sources:**")), None)
