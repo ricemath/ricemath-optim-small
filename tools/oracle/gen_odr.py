@@ -131,6 +131,55 @@ def explicit(pr: Problem, beta0: Vec, free_beta: list[bool]) -> tuple[Vec, Num, 
     return z[:p], obj(z), z[p:]
 
 
+def point_term(pr: Problem, i: int, beta: Vec, d: Vec) -> Num:
+    """Return the term of point i of the full sum at the corrections d."""
+    m, q = pr.m, pr.q
+    fv = pr.f([pr.x[i * m + a] + d[a] for a in range(m)], beta)
+    r = [-t for t in d] + [pr.y[i * q + b] - fv[b] for b in range(q)]
+    return sum(
+        r[a] * pr.cinv[i][a][b] * r[b] for a in range(m + q) for b in range(m + q)
+    )
+
+
+def reduced_explicit(
+    pr: Problem, beta0: Vec, free_beta: list[bool]
+) -> tuple[Vec, Num]:
+    """Return beta and the minimum of the REDUCED sum.
+
+    For each beta, each point is minimized over its own corrections first
+    (a nested search), then the result over beta only.
+    """
+
+    def obj(beta: Vec) -> Num:
+        tot = mp.mpf(0)
+        for i in range(len(pr.x) // pr.m):
+
+            def term(d: Vec, i: int = i) -> Num:
+                return point_term(pr, i, beta, d)
+
+            d = solve_min(term, [mp.mpf(0)] * pr.m, [True] * pr.m)
+            tot += term(d)
+        return tot
+
+    b = solve_min(obj, beta0, free_beta)
+    return b, obj(b)
+
+
+def both_ways(
+    pr: Problem, beta0: Vec, free_beta: list[bool]
+) -> tuple[Vec, Num, Vec, Vec, Num]:
+    """Return beta, S, the corrections, and beta and S of the reduced sum; stop when they differ."""
+    b, s, d = explicit(pr, beta0, free_beta)
+    b2, s2 = reduced_explicit(pr, beta0, free_beta)
+    tol = mp.mpf(10) ** -18
+    if abs(s - s2) > tol * abs(s) or any(
+        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2, strict=True)
+    ):
+        msg = f"the two ways differ: {b} {s} / {b2} {s2}"
+        raise SystemExit(msg)
+    return b, s, d, b2, s2
+
+
 def diag_cinv(sx: Vec, sy: Vec, m: int, q: int) -> list[list[Vec]]:
     """Return the inverse covariance blocks for independent errors."""
     out = []
@@ -177,7 +226,7 @@ def york_rows() -> Rows:
     sy = [1 / mp.sqrt(num(str(w))) for w in YWY]
     pr = Problem(line, x, y, diag_cinv(sx, sy, 1, 1), 1, 1)
     b0 = [mp.mpf(5), mp.mpf(-0.5)]
-    b, s, d = explicit(pr, b0, [True, True])
+    b, s, d, br, sr = both_ways(pr, b0, [True, True])
     rows = emit(
         "york",
         n="10",
@@ -191,13 +240,23 @@ def york_rows() -> Rows:
         beta=b,
         s=[s],
         delta=d,
+        beta_red=br,
+        s_red=[sr],
     )
     start = [num("5.5"), mp.mpf(-0.5)]
-    b, s, _ = explicit(pr, start, [False, True])
-    rows += emit("york_fixed", fixed="1,0", start=start, beta=b, s=[s])
-    b, s, _ = explicit(pr, start, [True, False])
+    b, s, _, br, sr = both_ways(pr, start, [False, True])
     rows += emit(
-        "york_bound", upper="1e30,-0.5", start=[mp.mpf(5), num("-0.3")], beta=b, s=[s]
+        "york_fixed", fixed="1,0", start=start, beta=b, s=[s], beta_red=br, s_red=[sr]
+    )
+    b, s, _, br, sr = both_ways(pr, start, [True, False])
+    rows += emit(
+        "york_bound",
+        upper="1e30,-0.5",
+        start=[mp.mpf(5), num("-0.3")],
+        beta=b,
+        s=[s],
+        beta_red=br,
+        s_red=[sr],
     )
     k = mp.mpf(10) ** 6
     xs, sxs = [t * k for t in x], [t * k for t in sx]
@@ -224,7 +283,7 @@ def expo_rows() -> Rows:
     sy = [num("0.05") * (1 + mp.mpf(i) / 4) for i in range(n)]
     b0 = [num("1.8"), num("-0.6")]
     pr = Problem(expo, x, y, diag_cinv(sx, sy, 1, 1), 1, 1)
-    b, s, d = explicit(pr, b0, [True, True])
+    b, s, d, br, sr = both_ways(pr, b0, [True, True])
     return emit(
         "expo",
         n=str(n),
@@ -238,6 +297,66 @@ def expo_rows() -> Rows:
         beta=b,
         s=[s],
         delta=d,
+        beta_red=br,
+        s_red=[sr],
+    )
+
+
+def rational(x: Vec, b: Vec) -> Vec:
+    """Return (b0 + b1 x) / (1 + b2 x)."""
+    return [(b[0] + b[1] * x[0]) / (1 + b[2] * x[0])]
+
+
+def sine(x: Vec, b: Vec) -> Vec:
+    """Return b0 sin(b1 x)."""
+    return [b[0] * mp.sin(b[1] * x[0])]
+
+
+def shaped_rows(
+    name: str, f: Model, truth_start: tuple[Vec, Vec], step: str, n: int
+) -> Rows:
+    """Return the rows of a one-x, one-y problem: data near f(truth), with fixed wobble."""
+    truth, start = truth_start
+    x = [mp.mpf(i) * num(step) + num("0.1") for i in range(n)]
+    y = [
+        f([x[i]], truth)[0] + num("0.03") * (-1) ** i * (1 + mp.mpf(i % 3) / 2)
+        for i in range(n)
+    ]
+    sx = [num("0.04") + mp.mpf(i % 2) / 100 for i in range(n)]
+    sy = [num("0.05") * (1 + mp.mpf(i) / 8) for i in range(n)]
+    pr = Problem(f, x, y, diag_cinv(sx, sy, 1, 1), 1, 1)
+    b, s, d, br, sr = both_ways(pr, start, [True] * len(start))
+    return emit(
+        name,
+        n=str(n),
+        m="1",
+        q="1",
+        x=x,
+        y=y,
+        sx=sx,
+        sy=sy,
+        start=start,
+        beta=b,
+        s=[s],
+        delta=d,
+        beta_red=br,
+        s_red=[sr],
+    )
+
+
+def shape_rows() -> Rows:
+    """Return the rational function and the sine rows."""
+    return shaped_rows(
+        "rational",
+        rational,
+        (
+            [mp.mpf(1), mp.mpf(2), num("0.5")],
+            [num("0.9"), num("1.8"), num("0.4")],
+        ),
+        "0.3",
+        9,
+    ) + shaped_rows(
+        "sine", sine, ([mp.mpf(2), num("1.5")], [num("1.8"), num("1.45")]), "0.35", 8
     )
 
 
@@ -270,7 +389,7 @@ def two_response_rows() -> Rows:
         ci = c**-1
         cinv.append([[ci[a, b] for b in range(3)] for a in range(3)])
     b0 = [num("0.9"), num("1.9"), num("0.6")]
-    b, s, d = explicit(Problem(two, x, y, cinv, 1, 2), b0, [True] * 3)
+    b, s, d, br, sr = both_ways(Problem(two, x, y, cinv, 1, 2), b0, [True] * 3)
     return emit(
         "two_response",
         n=str(n),
@@ -283,6 +402,8 @@ def two_response_rows() -> Rows:
         beta=b,
         s=[s],
         delta=d,
+        beta_red=br,
+        s_red=[sr],
     )
 
 
@@ -301,7 +422,7 @@ def implicit(
     pts: Vec,
     sx: Num,
     start: tuple[Vec, Vec],
-) -> tuple[Vec, Num]:
+) -> tuple[Vec, Num, Vec, Num]:
     """Return beta and the minimum over beta and one curve parameter per point."""
     b0, t0 = start
     p, n = len(b0), len(pts) // 2
@@ -314,7 +435,28 @@ def implicit(
         return tot
 
     z = solve_min(obj, [*b0, *t0], [True] * (p + n))
-    return z[:p], obj(z)
+    b, s = z[:p], obj(z)
+    # the reduced sum: each point is minimized over its own curve parameter first
+    def reduced(beta: Vec) -> Num:
+        tot = mp.mpf(0)
+        for i in range(n):
+
+            def term(t: Vec, i: int = i) -> Num:
+                px, py = curve(beta, t[0])
+                return ((px - pts[2 * i]) / sx) ** 2 + ((py - pts[2 * i + 1]) / sx) ** 2
+
+            tot += term(solve_min(term, [t0[i]], [True]))
+        return tot
+
+    b2 = solve_min(reduced, b0, [True] * p)
+    s2 = reduced(b2)
+    tol = mp.mpf(10) ** -18
+    if abs(s - s2) > tol * abs(s) or any(
+        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2, strict=True)
+    ):
+        msg = f"the two ways differ (implicit): {b} {s} / {b2} {s2}"
+        raise SystemExit(msg)
+    return b, s, b2, s2
 
 
 def curve_rows() -> Rows:
@@ -327,9 +469,18 @@ def curve_rows() -> Rows:
         pts += [num("0.3") + r * mp.cos(t), num("-0.2") + r * mp.sin(t)]
     angles = [2 * mp.pi * i / n for i in range(n)]
     b0 = [num("0.2"), num("-0.1"), num("1.1")]
-    b, s = implicit(circle, pts, sx, (b0, angles))
+    b, s, br, sr = implicit(circle, pts, sx, (b0, angles))
     rows = emit(
-        "circle", n=str(n), m="2", x=pts, sx=[sx] * (2 * n), start=b0, beta=b, s=[s]
+        "circle",
+        n=str(n),
+        m="2",
+        x=pts,
+        sx=[sx] * (2 * n),
+        start=b0,
+        beta=b,
+        s=[s],
+        beta_red=br,
+        s_red=[sr],
     )
     n2 = 9
     sx2 = num("0.03")
@@ -342,7 +493,7 @@ def curve_rows() -> Rows:
         ]
     e0 = [num("0.9"), num("-0.9"), num("1.9"), num("1.3")]
     angles2 = [2 * mp.pi * i / n2 for i in range(n2)]
-    b, s = implicit(ellipse, pts2, sx2, (e0, angles2))
+    b, s, br, sr = implicit(ellipse, pts2, sx2, (e0, angles2))
     return rows + emit(
         "ellipse",
         n=str(n2),
@@ -352,6 +503,8 @@ def curve_rows() -> Rows:
         start=e0,
         beta=b,
         s=[s],
+        beta_red=br,
+        s_red=[sr],
     )
 
 
@@ -370,6 +523,7 @@ def main() -> None:
             "case\tfield\tvalues",
             *york_rows(),
             *expo_rows(),
+            *shape_rows(),
             *two_response_rows(),
             *curve_rows(),
         ]

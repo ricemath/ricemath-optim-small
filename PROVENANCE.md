@@ -74,3 +74,8 @@ The saved copies preserve the pinned source files.
 Lawson and Hanson (1974) and Stark and Parker (1995) were named by task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS and were not read; the code follows the steps written in that task text.
 
 W. E. Deming (Statistical Adjustment of Data, 1943) and D. York and others (Am. J. Phys. 72, 367, 2004) were named by task OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS and were not read; the code follows the equations written in that task text, which it calls derived. The code of ODRPACK was not read, copied or named.
+| https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat | 2026-12-25 | 9d3194d537d9a6bbf92eb819504070923a1885d0191f40b6b3aaeedd130b98e2 | docs/sources/nist-strd/Misra1a.dat |
+| https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Hahn1.dat | 2026-12-25 | 7e885af48e18a222033a66cb22b491f0f5bc761b652142c0d9b28132daf63956 | docs/sources/nist-strd/Hahn1.dat |
+| https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/MGH09.dat | 2026-12-25 | 6419da83fd9ab34615769413dc2a6d35b11372f512a9401628a1565067c51d10 | docs/sources/nist-strd/MGH09.dat |
+| https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Thurber.dat | 2026-12-25 | 806b8d00a5365eff907561db796fec3af8a26a5f353297d4311fd46ed5b0146f | docs/sources/nist-strd/Thurber.dat |
+| https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Eckerle4.dat | 2026-12-25 | 8ec2133b29a0a7cecbfccd51f7c61ee432f73c460bf5ce7106d672642e57a61e | docs/sources/nist-strd/Eckerle4.dat |
