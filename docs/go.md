@@ -185,3 +185,33 @@ Output:
 ```text
 x = 2.500000, error = invalid input y: the signal is outside the two plateaus
 ```
+
+## Non-negative and bounded least squares
+
+These functions fit `A x = b` in least squares when the unknowns `x` cannot be negative or must stay between bounds. `a` is `m` rows and `n` columns (1 to 64), row by row; `b` has `m` numbers. Every function has a `work` slice. `NnlsWorkLen(m, n)` gives its size, `m*n + 2*m + 4*n`. The result is a `NnlsOutcome` with `ResidualNorm` (the units of `b`), `Iterations` and `FreeCount`. The unknowns are written to `x`. After the call the first `n` numbers of `work` are the dual vector `A'(b - A x)`.
+
+| Function | What it does |
+| --- | --- |
+| `Nnls` | Finds `x >= 0` with the least squares error. |
+| `NnlsWeighted` | The same, with a standard deviation `sigma` for each row (above 0, in the units of `b`). |
+| `BoundedLeastSquares` | Finds `lower <= x <= upper`; a bound may be infinite. |
+| `NnlsCovariance` | Gives the covariance of the free unknowns (`x > 0`) for the fixed free set; `work` needs `2*n*n` numbers. |
+| `NnlsWithSumConstraint` | Finds `x >= 0` with `sum(x) = total`; `work` needs `NnlsWorkLen(m+1, n)` numbers. |
+| `NnlsWorkLen` | Gives the work size. |
+
+Errors: `*InvalidInputError` (`errors.Is(err, ErrInvalidInput)`) names the input, for example `m`, `n`, `a`, `b`, `work`, `sigma`, `lower`, `total`; it is also returned when the free columns depend on each other. `*IterationLimitError` is returned when `3*n` passes (`3*n + 10` for bounds) do not converge. The test `ExampleNnls` in `go/nnls_test.go` runs this example and checks its output:
+
+```go
+a := []float64{1, 0, 1, 1, 1, 2}
+b := []float64{4, 2, 1}
+x := make([]float64, 2)
+work := make([]float64, optimsmall.NnlsWorkLen(3, 2))
+out, err := optimsmall.Nnls(a, 3, 2, b, x, work)
+fmt.Printf("x = %.4f %.4f, residual = %.4f, error = %v\n", x[0], x[1], out.ResidualNorm, err)
+```
+
+Output:
+
+```text
+x = 2.3333 0.0000, residual = 2.1602, error = <nil>
+```

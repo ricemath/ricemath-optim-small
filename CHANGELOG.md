@@ -3,6 +3,7 @@
 ## Unreleased
 
 - C library, C#, Java, Python, Perl, MATLAB and Octave, R, Fortran and COBOL: `bfgs`, `bfgs_fd`, `lbfgs` and the three work-size functions; the Excel XLL does not offer them (see `docs/excel-xll.md`).
+- The NNLS and bounded least-squares functions are also in Go and Ada (native ports), JavaScript and WebAssembly, and the Excel add-in.
 - The NNLS and bounded least-squares functions are in the C library, Python, C#, Java, Perl and R.
 - Python: a source package that needs no built C library, and wheels for free-threaded Python 3.14t (`wheels.yml` jobs `sdist` and `freethreaded`, artifacts `extra-*`, not published).
 - Calibration curves in the C library, C# and Java: `rm_optimsmall_curve_*` (11 functions, each with an `_f32` form except `curve_work_len`), `OptimSmall.Curve*` in C# and Java. Also in Python (ctypes), Perl, MATLAB and Octave, R and Fortran. The Excel add-in has no worksheet form of them.

@@ -28,14 +28,14 @@ function fails(root: string, command: string, pattern: RegExp): void {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, pattern);
 }
-await test("Given metadata, when checked, then all 24 functions match JSDoc", (): void => {
+await test("Given metadata, when checked, then all 30 functions match JSDoc", (): void => {
   run(sandbox(), "functions-json", "--check");
   const data = JSON.parse(
     readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as {
     functions: { id: string }[];
   };
-  assert.equal(data.functions.length, 24);
+  assert.equal(data.functions.length, 30);
 });
 await test("Given changed param text, when checked, then the function is named", (): void => {
   const root = sandbox();

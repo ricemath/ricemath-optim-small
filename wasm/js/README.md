@@ -858,6 +858,21 @@ console.log(r.value.toFixed(6), r.sd.toFixed(6));
 
 - **Method:** The first-order rule on the half-response formula.
 
+### Least squares with non-negative or bounded unknowns
+
+`m.f64.nnls(m, n, a, b)` finds `x >= 0` that makes `A x` close to `b` in least squares. `a` is `m` rows and `n` columns (1 to 64), row by row, in units of `b` per unit of `x`; `b` has `m` numbers. The result has `residualNorm` (the units of `b`), `iterations`, `freeCount`, `x` and `dual` (`A'(b - A x)`). These functions have the same result and the same input rules:
+
+| Member | Arguments | Purpose |
+|---|---|---|
+| `nnls` | `m, n, a, b` | Unknowns that are 0 or more. |
+| `nnlsWeighted` | `m, n, a, b, sigma` | The same, with a standard deviation above 0 for each row. |
+| `boundedLeastSquares` | `m, n, a, b, lower, upper` | Unknowns between bounds; a bound may be `Infinity`. |
+| `nnlsWithSumConstraint` | `m, n, a, b, total` | Unknowns that are 0 or more and add up to `total` (0 or more). |
+| `nnlsCovariance` | `m, n, a, x, residualNorm` | Covariance of the free unknowns, as an array of `n * n` numbers, for the fixed free set. |
+| `nnlsWorkLen` | `m, n` | The work size `m*n + 2*m + 4*n` of the Rust function (the module allocates it for you). |
+
+An invalid input throws an `OptimSmallError` whose `input` names the argument (`m`, `n`, `a`, `b`, `sigma`, `lower`, `total`). The test `wasm/tests/nnls.mjs` replays `tests/data/nnls.tsv` and checks one invalid input. Example: `m.f64.nnls(3, 2, [1, 0, 1, 1, 1, 2], [4, 2, 1])` gives `x` equal to `[2.3333, 0]` and `residualNorm` equal to `2.1602`.
+
 ## Errors
 
 A failed call throws `OptimSmallError`, which extends `Error`. It has these fields:

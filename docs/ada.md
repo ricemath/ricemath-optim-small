@@ -155,6 +155,21 @@ Output:
 x = 2.500000, error = invalid input y: the signal is outside the two plateaus
 ```
 
+## Non-negative and bounded least squares
+
+The package `Generic_Nnls` has six functions for least squares with unknowns that cannot be negative or must stay between bounds. Instantiate it with `Generic_Types` and `Generic_Linalg`. `A` is `M` rows and `N` columns (1 to 64), row by row, and `B` has `M` numbers. All vectors start at index 0. `Work` has at least `Nnls_Work_Len (M, N)` = `M * N + 2 * M + 4 * N` entries. After the call its first `N` entries are the dual vector `A'(B - A X)`. The result `Outcome` has `Residual_Norm` (the units of `B`), `Iterations` and `Free_Count`, or the `Error`.
+
+| Function | What it does |
+| --- | --- |
+| `Nnls (A, M, N, B, X, Work)` | Finds `X >= 0` with the least squares error. |
+| `Nnls_Weighted (A, M, N, B, Sigma, X, Work)` | The same, with a standard deviation `Sigma` for each row (above 0, the units of `B`). |
+| `Bounded_Least_Squares (A, M, N, B, Lower, Upper, X, Work)` | Finds `Lower <= X <= Upper`; a bound may be infinite. |
+| `Nnls_Covariance (A, M, N, X, Residual_Norm, Cov, Work, Status)` | Gives the covariance of the free unknowns (`X > 0`) for the fixed free set; `Work` has `2 * N * N` entries. |
+| `Nnls_With_Sum_Constraint (A, M, N, B, Total, X, Work)` | Finds `X >= 0` with `sum (X) = Total`; `Work` has `Nnls_Work_Len (M + 1, N)` entries. |
+| `Nnls_Work_Len (M, N)` | Gives the size of `Work`. |
+
+Errors: `Invalid_Input` names the input (`m`, `n`, `a`, `b`, `work`, `sigma`, `lower`, `total`); it is also given when the free columns depend on each other. `Iteration_Limit` is given when `3 * N` passes (`3 * N + 10` with bounds) do not converge. For `A = [1 0; 1 1; 1 2]` and `B = [4, 2, 1]` the call `Nnls (A, 3, 2, B, X, Work)` gives `X = [2.3333, 0.0]` and `Residual_Norm = 2.1602`. The test `Check_Nnls` (`ada/tests/check_nnls.adb`) runs this case and the reference file `tests/data/nnls.tsv`.
+
 ## Functions
 ### `Golden`
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.

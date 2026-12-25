@@ -50,6 +50,33 @@ const rows: [string, () => Cell][] = [
     '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5)',
     (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 5),
   ],
+  [
+    "=OPTIMSMALL.NNLS({1,0;1,1;1,2},{4;2;1})",
+    (): Cell =>
+      functions.nnls(
+        [
+          [1, 0],
+          [1, 1],
+          [1, 2],
+        ],
+        [[4], [2], [1]],
+      ),
+  ],
+  ["=OPTIMSMALL.NNLS_WORK_LEN(3,2)", (): Cell => functions.nnls_work_len(3, 2)],
+  [
+    "=OPTIMSMALL.BOUNDED_LEAST_SQUARES({1,0;1,1;1,2},{4;2;1},{0;0},{1;1})",
+    (): Cell =>
+      functions.bounded_least_squares(
+        [
+          [1, 0],
+          [1, 1],
+          [1, 2],
+        ],
+        [[4], [2], [1]],
+        [[0], [0]],
+        [[1], [1]],
+      ),
+  ],
 ];
 console.log("Formula | Cell result (spilled values in order; error hover message)");
 for (const [formula, calculate] of rows) {

@@ -84,6 +84,33 @@ const rows: [string, () => Cell][] = [
     '=OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5)',
     (): Cell => functions.curve_inverse("logistic4", [[0.1], [1.3], [0.7], [4]], 5),
   ],
+  [
+    "=OPTIMSMALL.NNLS({1,0;1,1;1,2},{4;2;1})",
+    (): Cell =>
+      functions.nnls(
+        [
+          [1, 0],
+          [1, 1],
+          [1, 2],
+        ],
+        [[4], [2], [1]],
+      ),
+  ],
+  ["=OPTIMSMALL.NNLS_WORK_LEN(3,2)", (): Cell => functions.nnls_work_len(3, 2)],
+  [
+    "=OPTIMSMALL.BOUNDED_LEAST_SQUARES({1,0;1,1;1,2},{4;2;1},{0;0},{1;1})",
+    (): Cell =>
+      functions.bounded_least_squares(
+        [
+          [1, 0],
+          [1, 1],
+          [1, 2],
+        ],
+        [[4], [2], [1]],
+        [[0], [0]],
+        [[1], [1]],
+      ),
+  ],
 ];
 console.log("Formula | Cell result (spilled values in order; error hover message)");
 for (const [formula, calculate] of rows) {
@@ -121,6 +148,9 @@ Formula | Cell result (spilled values in order; error hover message)
 =OPTIMSMALL.CURVE_HALF_RESPONSE("michaelisMenten",{2;3}) | 20.0855369232
 =OPTIMSMALL.CURVE_WORK_LEN("logistic4",10) | 104.000000000
 =OPTIMSMALL.CURVE_INVERSE("logistic4",{0.1;1.3;0.7;4},5) | #NUM!: invalid_input (y): the signal is outside the two plateaus
+=OPTIMSMALL.NNLS({1,0;1,1;1,2},{4;2;1}) | 2.33333333333; 0.00000000000
+=OPTIMSMALL.NNLS_WORK_LEN(3,2) | 20.0000000000
+=OPTIMSMALL.BOUNDED_LEAST_SQUARES({1,0;1,1;1,2},{4;2;1},{0;0},{1;1}) | 1.00000000000; 0.200000000000
 ```
 
 ## Functions
@@ -153,6 +183,12 @@ Click a name to go to its section. Results spill as one column in row order. The
 | [`CURVE_INVERSE_U`](#curve_inverse_u) | Gives the concentration for a signal and its standard deviation. |
 | [`CURVE_HALF_RESPONSE`](#curve_half_response) | Gives the concentration at half the response of the curve. |
 | [`CURVE_HALF_RESPONSE_U`](#curve_half_response_u) | Gives the half-response concentration and its standard deviation. |
+| [`NNLS`](#nnls) | Finds the best amounts that cannot be negative, so that the matrix times the amounts is close to your measurements. |
+| [`NNLS_WEIGHTED`](#nnls_weighted) | The same, when each measurement has its own standard deviation. |
+| [`BOUNDED_LEAST_SQUARES`](#bounded_least_squares) | Finds the best amounts when each amount must stay between a lower and an upper bound. |
+| [`NNLS_COVARIANCE`](#nnls_covariance) | Tells you how uncertain the free amounts of a `NNLS` fit are. |
+| [`NNLS_WITH_SUM_CONSTRAINT`](#nnls_with_sum_constraint) | Finds the best non-negative amounts when they must add up to a given total. |
+| [`NNLS_WORK_LEN`](#nnls_work_len) | Tells you how many spare numbers the `NNLS` functions need. |
 
 Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, levenberg_marquardt, levenberg_marquardt_fd, gradient_fd, jacobian_fd. These need a callback, and a cell cannot hold one. Use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md).
 Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
@@ -525,6 +561,75 @@ Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbf
 - **Result:** One row: the concentration, then its standard deviation.
 - **Errors:** `#NUM!` when an input is not valid.
 - **Method:** First-order propagation of the covariance.
+
+### `NNLS`
+
+**In plain words:** Finds the best amounts `x`, none below 0, so that `A x` is close to `b`. Use it for shares of components or mixing fractions. `a` is the matrix range with `m` rows and `n` columns (1 to 64 columns). `b` has one number for each row.
+
+- **Call:** type `=OPTIMSMALL.NNLS(a, b)` in a cell. The plain call comes first: give the matrix range and the `b` range.
+- **Result:** The amounts `x` in a column, `n` cells. They have the units of `b` per unit of the matrix.
+- **Errors:** `#NUM!` when a value is not a number, a range is too short, `n` is above 64, or the free columns depend on each other.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.NNLS({1,0;1,1;1,2},{4;2;1}) | 2.33333333333; 0.00000000000
+```
+- **Method:** The active-set method with a Householder QR solve.
+
+### `NNLS_WEIGHTED`
+
+**In plain words:** Like `NNLS`, when each measurement has its own standard deviation `sigma` (a range with one number for each row, above 0, in the units of `b`).
+
+- **Call:** type `=OPTIMSMALL.NNLS_WEIGHTED(a, b, sigma)` in a cell.
+- **Result:** The amounts `x` in a column.
+- **Errors:** `#NUM!` as for `NNLS`, or when a `sigma` is 0 or less.
+- **Method:** Each row is divided by its `sigma`.
+
+### `BOUNDED_LEAST_SQUARES`
+
+**In plain words:** Finds the best amounts `x` with `lower <= x <= upper`. A bound can be a very large number for no bound.
+
+- **Call:** type `=OPTIMSMALL.BOUNDED_LEAST_SQUARES(a, b, lower, upper)` in a cell. `lower` and `upper` have one number for each column of `a`.
+- **Result:** The amounts `x` in a column.
+- **Errors:** `#NUM!` as for `NNLS`, or when a lower bound is above its upper bound.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.BOUNDED_LEAST_SQUARES({1,0;1,1;1,2},{4;2;1},{0;0},{1;1}) | 1.00000000000; 0.200000000000
+```
+- **Method:** The active-set method with bounds.
+
+### `NNLS_COVARIANCE`
+
+**In plain words:** Tells you how uncertain the free amounts of a `NNLS` fit are, for the fixed set of free amounts.
+
+- **Call:** type `=OPTIMSMALL.NNLS_COVARIANCE(a, x, residual_norm)` in a cell. `x` is the result of `NNLS`. `residual_norm` is in the units of `b`.
+- **Result:** The `n` by `n` covariance table, row by row, in a column. Rows of amounts at 0 are 0.
+- **Errors:** `#NUM!` when `m` is not larger than the number of free amounts, or an input is not valid.
+- **Method:** The residual variance times the inverse of the normal matrix of the free columns. It is not valid near a bound.
+
+### `NNLS_WITH_SUM_CONSTRAINT`
+
+**In plain words:** Finds the best non-negative amounts that add up to `total`.
+
+- **Call:** type `=OPTIMSMALL.NNLS_WITH_SUM_CONSTRAINT(a, b, total)` in a cell. `total` is 0 or more.
+- **Result:** The amounts `x` in a column. The sum holds to about 1e-6 relative.
+- **Errors:** `#NUM!` as for `NNLS`, or when `total` is negative or not a number.
+- **Method:** One heavy row is added to the problem.
+
+### `NNLS_WORK_LEN`
+
+**In plain words:** Tells you how many spare numbers the `NNLS` functions need.
+
+- **Call:** type `=OPTIMSMALL.NNLS_WORK_LEN(m, n)` in a cell.
+- **Result:** One number: `m * n + 2 * m + 4 * n`.
+- **Errors:** `#NUM!` when `m` or `n` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.NNLS_WORK_LEN(3,2) | 20.0000000000
+```
+- **Method:** Adds the sizes of the tables.
 
 ## Errors
 

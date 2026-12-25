@@ -53,3 +53,11 @@ cases, 363 bounded cases. `tests/nnls.rs` checks x within 1e-10 relative (1e-9 f
 - Python (ctypes), C#, Java, Perl, R: all of them. R has `double` only. Each language page lists its calls.
 - Not yet: MATLAB and Octave, Fortran, COBOL, Excel XLL. These folders have no NNLS call yet; a later task adds them.
   The reason is the time limit of the run, not a limit of the language.
+
+## Languages that have the functions now (task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-NATIVE-PORTS)
+
+- Go (`go/nnls.go`): all five functions and `NnlsWorkLen`, generic in `float64` and `float32`. A native port of the Rust code.
+- Ada (`ada/src/ricemath_optim_small-generic_nnls.ads`): all five functions and `Nnls_Work_Len`. A native port.
+- JavaScript and WebAssembly (`wasm/`): all six, as function numbers 40 to 45 of the module and the members `nnls`, `nnlsWeighted`, `boundedLeastSquares`, `nnlsCovariance`, `nnlsWithSumConstraint` and `nnlsWorkLen`.
+- Excel add-in (`excel/`): `NNLS`, `NNLS_WEIGHTED`, `BOUNDED_LEAST_SQUARES`, `NNLS_COVARIANCE`, `NNLS_WITH_SUM_CONSTRAINT` and `NNLS_WORK_LEN`. The matrix range gives `m` and `n`; the unknowns come back in a column.
+- Still not: MATLAB and Octave, Fortran, COBOL, Excel XLL (see the note above).

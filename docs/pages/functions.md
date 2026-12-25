@@ -748,6 +748,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 
 Module `ricemath_optim_small::nnls`. The functions need no allocation. `nnls_work_len(m, n)` gives the size of `work`.
 
+These functions are in Rust, the C library, Python, C#, Java, Perl, R, Go, Ada, JavaScript and WebAssembly. The Excel add-in has them as `NNLS` and the related names. MATLAB and Octave, Fortran, COBOL and the Excel XLL do not have them yet. See each language page.
+
 ### nnls
 
 **In plain words:** Finds the best non-negative amounts `x` so that `A x` is close to `b`. Use it for shares of components, activities or mixing fractions.

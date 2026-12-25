@@ -18,6 +18,7 @@ with Check_Nelder_Mead;
 with Check_Powell;
 with Check_Doc;
 with Check_Calibration;
+with Check_Nnls;
 with Check_Extras;
 
 procedure Run_Tests is
@@ -104,6 +105,7 @@ procedure Run_Tests is
    package Nm is new AUnit.Test_Caller (Check_Nelder_Mead.Fixture);
    package Pw is new AUnit.Test_Caller (Check_Powell.Fixture);
    package Cal is new AUnit.Test_Caller (Check_Calibration.Fixture);
+   package Nn is new AUnit.Test_Caller (Check_Nnls.Fixture);
    package Ex is new AUnit.Test_Caller (Check_Extras.Fixture);
    package Dc is new AUnit.Test_Caller (Check_Doc.Fixture);
    S        : aliased AUnit.Test_Suites.Test_Suite;
@@ -148,6 +150,8 @@ begin
    S.Add_Test
      (Cal.Create
         ("Float calibration", Check_Calibration.Float_Calibration'Access));
+   S.Add_Test (Nn.Create ("Long nnls", Check_Nnls.Long_Nnls'Access));
+   S.Add_Test (Nn.Create ("Float nnls", Check_Nnls.Float_Nnls'Access));
    S.Add_Test (Ex.Create ("Float extras", Check_Extras.Float_Extras'Access));
    S.Add_Test (Ex.Create ("Long extras", Check_Extras.Long_Extras'Access));
    S.Add_Test
