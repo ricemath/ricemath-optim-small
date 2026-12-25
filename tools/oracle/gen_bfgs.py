@@ -8,7 +8,7 @@ import mpmath as mp
 DPS = 70
 
 
-def matrix(n: int):
+def matrix(n: int) -> mp.matrix:
     """Return the symmetric positive definite matrix: A_ii = 10 + i, A_ij = 1 / (1 + |i - j|)."""
     a = mp.matrix(n, n)
     for i in range(n):
@@ -17,7 +17,7 @@ def matrix(n: int):
     return a
 
 
-def rhs(n: int):
+def rhs(n: int) -> mp.matrix:
     """Return the right side: b_i = (-1)^i (i + 1) / 3."""
     return mp.matrix([(-1) ** i * mp.mpf(i + 1) / 3 for i in range(n)])
 
