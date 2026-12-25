@@ -80,6 +80,7 @@ pub mod linalg;
 pub mod lm;
 pub mod nelder_mead;
 pub mod nnls;
+pub mod odr;
 pub mod powell;
 
 pub use error::Error;
@@ -97,6 +98,10 @@ pub use golden::golden;
 pub use linalg::{cholesky_factor, cholesky_solve};
 pub use lm::{levenberg_marquardt, levenberg_marquardt_fd, lm_work_len};
 pub use nelder_mead::{nelder_mead, nelder_mead_work_len};
+pub use odr::{
+    OdrData, OdrDataCov, OdrLimits, OdrOut, OdrOutcome, odr_fit, odr_fit_cov, odr_fit_fd,
+    odr_fit_implicit, odr_fixed, odr_work_len,
+};
 pub use powell::{powell, powell_work_len};
 
 /// The crate version, from `Cargo.toml`.

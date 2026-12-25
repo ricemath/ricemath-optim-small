@@ -8,7 +8,7 @@ use std::path::PathBuf;
 /// Documented functions with no reference rows. A page does not call them checked against
 /// reference values. A function with an error outside its tolerance would go here with the
 /// words "open fault" and the numbers.
-const NOT_IN_REPORT: [(&str, &str); 13] = [
+const NOT_IN_REPORT: [(&str, &str); 19] = [
     (
         "bfgs_work_len",
         "helper: returns a length, no reference rows",
@@ -57,6 +57,30 @@ const NOT_IN_REPORT: [(&str, &str); 13] = [
     (
         "nnls_with_sum_constraint",
         "no reference file: checked by the sum property (to 1e-6) and by signs",
+    ),
+    (
+        "odr_fit",
+        "checked in tests/odr.rs against the independent minimum of tools/oracle/gen_odr.py; not yet a row of the report",
+    ),
+    (
+        "odr_fit_cov",
+        "checked in tests/odr.rs against the independent oracle values; not yet a row of the report",
+    ),
+    (
+        "odr_fit_fd",
+        "checked in tests/odr.rs by agreement with odr_fit; not yet a row of the report",
+    ),
+    (
+        "odr_fit_implicit",
+        "checked in tests/odr.rs on a circle and an ellipse against oracle values; not yet a row of the report",
+    ),
+    (
+        "odr_fixed",
+        "checked in tests/odr.rs for fixed parameters and bounds; not yet a row of the report",
+    ),
+    (
+        "odr_work_len",
+        "helper: returns a length, no reference rows",
     ),
 ];
 

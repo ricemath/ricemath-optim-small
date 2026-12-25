@@ -78,6 +78,8 @@ Each function has an `f64` form (64-bit numbers) and an `_f32` form (32-bit numb
 
 Click a name to read its section.
 
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+
 - **Settings:** [`options_default`](#options_default)
 - **One input: find the lowest point of a curve:** [`bracket_min`](#bracket_min), [`golden`](#golden), [`brent_min`](#brent_min)
 - **Several inputs, without slopes:** [`nelder_mead`](#nelder_mead), [`nelder_mead_bounded`](#nelder_mead_bounded), [`nelder_mead_work_len`](#nelder_mead_work_len), [`powell`](#powell), [`powell_bounded`](#powell_bounded), [`powell_work_len`](#powell_work_len), [`bfgs`](#bfgs), [`bfgs_work_len`](#bfgs_work_len), [`bfgs_fd`](#bfgs_fd), [`bfgs_fd_work_len`](#bfgs_fd_work_len), [`lbfgs`](#lbfgs), [`lbfgs_work_len`](#lbfgs_work_len)
