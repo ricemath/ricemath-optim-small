@@ -119,7 +119,7 @@ def explicit_obj(pr: Problem, p: int, z: Vec) -> Num:
     return tot
 
 
-def explicit(pr: Problem, beta0: Vec, free_beta: list[bool]) -> tuple[Vec, mp.mpf, Vec]:
+def explicit(pr: Problem, beta0: Vec, free_beta: list[bool]) -> tuple[Vec, Num, Vec]:
     """Return beta, the minimum of the full sum and the corrections."""
     p = len(beta0)
     nd = len(pr.x)
@@ -135,8 +135,15 @@ def diag_cinv(sx: Vec, sy: Vec, m: int, q: int) -> list[list[Vec]]:
     """Return the inverse covariance blocks for independent errors."""
     out = []
     for i in range(len(sx) // m):
-        d = [1 / sx[i * m + a] ** 2 for a in range(m)] + [1 / sy[i * q + b] ** 2 for b in range(q)]
-        out.append([[d[a] if a == b else mp.mpf(0) for b in range(m + q)] for a in range(m + q)])
+        d = [1 / sx[i * m + a] ** 2 for a in range(m)] + [
+            1 / sy[i * q + b] ** 2 for b in range(q)
+        ]
+        out.append(
+            [
+                [d[a] if a == b else mp.mpf(0) for b in range(m + q)]
+                for a in range(m + q)
+            ]
+        )
     return out
 
 
@@ -147,7 +154,9 @@ def fmt(v: Vec) -> str:
 
 def emit(name: str, **kw: Any) -> Rows:
     """Return the rows `name<TAB>field<TAB>values`."""
-    return [f"{name}\t{k}\t{v if isinstance(v, str) else fmt(v)}" for k, v in kw.items()]
+    return [
+        f"{name}\t{k}\t{v if isinstance(v, str) else fmt(v)}" for k, v in kw.items()
+    ]
 
 
 YX = [0, 0.9, 1.8, 2.6, 3.3, 4.4, 5.2, 6.1, 6.5, 7.4]
@@ -170,18 +179,33 @@ def york_rows() -> Rows:
     b0 = [mp.mpf(5), mp.mpf(-0.5)]
     b, s, d = explicit(pr, b0, [True, True])
     rows = emit(
-        "york", n="10", m="1", q="1", x=x, y=y, sx=sx, sy=sy, start=b0, beta=b, s=[s], delta=d
+        "york",
+        n="10",
+        m="1",
+        q="1",
+        x=x,
+        y=y,
+        sx=sx,
+        sy=sy,
+        start=b0,
+        beta=b,
+        s=[s],
+        delta=d,
     )
     start = [num("5.5"), mp.mpf(-0.5)]
     b, s, _ = explicit(pr, start, [False, True])
     rows += emit("york_fixed", fixed="1,0", start=start, beta=b, s=[s])
     b, s, _ = explicit(pr, start, [True, False])
-    rows += emit("york_bound", upper="1e30,-0.5", start=[mp.mpf(5), num("-0.3")], beta=b, s=[s])
+    rows += emit(
+        "york_bound", upper="1e30,-0.5", start=[mp.mpf(5), num("-0.3")], beta=b, s=[s]
+    )
     k = mp.mpf(10) ** 6
     xs, sxs = [t * k for t in x], [t * k for t in sx]
     pr2 = Problem(line, xs, y, diag_cinv(sxs, sy, 1, 1), 1, 1)
     b, s, _ = explicit(pr2, [mp.mpf(5), mp.mpf(-0.5) / k], [True, True])
-    rows += emit("york_scaled", x=xs, sx=sxs, start=[mp.mpf(5), num("-0.4") / k], beta=b, s=[s])
+    rows += emit(
+        "york_scaled", x=xs, sx=sxs, start=[mp.mpf(5), num("-0.4") / k], beta=b, s=[s]
+    )
     return rows
 
 
@@ -202,7 +226,18 @@ def expo_rows() -> Rows:
     pr = Problem(expo, x, y, diag_cinv(sx, sy, 1, 1), 1, 1)
     b, s, d = explicit(pr, b0, [True, True])
     return emit(
-        "expo", n=str(n), m="1", q="1", x=x, y=y, sx=sx, sy=sy, start=b0, beta=b, s=[s], delta=d
+        "expo",
+        n=str(n),
+        m="1",
+        q="1",
+        x=x,
+        y=y,
+        sx=sx,
+        sy=sy,
+        start=b0,
+        beta=b,
+        s=[s],
+        delta=d,
     )
 
 
@@ -217,7 +252,10 @@ def two_response_rows() -> Rows:
     x = [mp.mpf(i) * num("0.5") for i in range(n)]
     y: Vec = []
     for i in range(n):
-        y += [1 + 2 * x[i] + num("0.03") * (-1) ** i, 1 + num("0.5") * x[i] ** 2 - num("0.02") * i]
+        y += [
+            1 + 2 * x[i] + num("0.03") * (-1) ** i,
+            1 + num("0.5") * x[i] ** 2 - num("0.02") * i,
+        ]
     cov: Vec = []
     cinv = []
     for i in range(n):
@@ -234,7 +272,17 @@ def two_response_rows() -> Rows:
     b0 = [num("0.9"), num("1.9"), num("0.6")]
     b, s, d = explicit(Problem(two, x, y, cinv, 1, 2), b0, [True] * 3)
     return emit(
-        "two_response", n=str(n), m="1", q="2", x=x, y=y, cov=cov, start=b0, beta=b, s=[s], delta=d
+        "two_response",
+        n=str(n),
+        m="1",
+        q="2",
+        x=x,
+        y=y,
+        cov=cov,
+        start=b0,
+        beta=b,
+        s=[s],
+        delta=d,
     )
 
 
@@ -280,7 +328,9 @@ def curve_rows() -> Rows:
     angles = [2 * mp.pi * i / n for i in range(n)]
     b0 = [num("0.2"), num("-0.1"), num("1.1")]
     b, s = implicit(circle, pts, sx, (b0, angles))
-    rows = emit("circle", n=str(n), m="2", x=pts, sx=[sx] * (2 * n), start=b0, beta=b, s=[s])
+    rows = emit(
+        "circle", n=str(n), m="2", x=pts, sx=[sx] * (2 * n), start=b0, beta=b, s=[s]
+    )
     n2 = 9
     sx2 = num("0.03")
     pts2: Vec = []
@@ -294,7 +344,14 @@ def curve_rows() -> Rows:
     angles2 = [2 * mp.pi * i / n2 for i in range(n2)]
     b, s = implicit(ellipse, pts2, sx2, (e0, angles2))
     return rows + emit(
-        "ellipse", n=str(n2), m="2", x=pts2, sx=[sx2] * (2 * n2), start=e0, beta=b, s=[s]
+        "ellipse",
+        n=str(n2),
+        m="2",
+        x=pts2,
+        sx=[sx2] * (2 * n2),
+        start=e0,
+        beta=b,
+        s=[s],
     )
 
 
