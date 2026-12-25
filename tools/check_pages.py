@@ -33,7 +33,8 @@ BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "f
           "route O", "route X", "not yet published", "names no overlap"]
 TECH = "## Technical notes"
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-         "fortran/README.md", "cobol/README.md", "csharp/README.md", "docs/*.md", "docs/pages/*.md"]
+         "fortran/README.md", "cobol/README.md", "csharp/README.md", "java/README.md", "docs/*.md", "docs/pages/*.md"]
+STRICT = ("docs/c-api.md", "r/README.md", "java/README.md", "csharp/README.md", "cobol/README.md")
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
 
@@ -114,11 +115,15 @@ def _func_errs(files: dict, fset: dict, ref: dict) -> list[str]:
 def check(files: dict, lib: str) -> list[str]:
     """files: path -> text. Returns a list of 'path: fault' strings."""
     fset = {norm(f, ()): f for f in crate_functions(lib)}
+    full = dict(fset)
+    if FUNCS in files:  # functions used by path (calibration, nnls) are not re-exported
+        for name in plain_words(files[FUNCS]):
+            full.setdefault(norm(name, ()), name)
     ref = {}
     errs = _func_errs(files, fset, ref)
     for path, text in sorted(files.items()):
         if MARKER in text:
-            errs += _page_errs(path, text, fset, ref)
+            errs += _page_errs(path, text, full if path in STRICT else fset, ref)
     return errs
 
 
