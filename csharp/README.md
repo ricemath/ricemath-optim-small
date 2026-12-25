@@ -300,7 +300,7 @@ Inputs:
 
 Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
 
-Not in this language: lm_work_len nelder_mead_work_len powell_work_len
+Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len
 
 These C functions have no C# method, for these reasons:
 
@@ -310,6 +310,28 @@ These C functions have no C# method, for these reasons:
 - `rm_optimsmall_powell_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_lm_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_lm_robust_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_nnls_work_len`: C# makes the work space by itself.
+
+## Least squares with limits
+
+These methods take a matrix `a` as a flat row-major span with `m` rows and `n` columns (`n` from 1 to 64). Each has a `float` form (`rm_optimsmall_*_f32`). The result is `NnlsResult` (`NnlsResultF32`): `X`, `ResidualNorm`, `Iterations` and `FreeCount`.
+
+- `Nnls(a, m, n, b)` (`rm_optimsmall_nnls`): the best fit with every unknown at least 0.
+- `NnlsWeighted(a, m, n, b, sigma)` (`rm_optimsmall_nnls_weighted`): the same, with the error `sigma` of each row.
+- `BoundedLeastSquares(a, m, n, b, lower, upper)` (`rm_optimsmall_bounded_least_squares`): each unknown between its bounds.
+- `NnlsWithSumConstraint(a, m, n, b, total)` (`rm_optimsmall_nnls_with_sum_constraint`): the sum of the unknowns is held at `total`.
+- `NnlsCovariance(a, m, n, x, residualNorm)` (`rm_optimsmall_nnls_covariance`): the `n` by `n` covariance of the free unknowns, row by row. An unknown at 0 gives zeros.
+
+Errors: `OptimSmallException` with kind `InvalidInput` and the name of the input. There are no callbacks.
+
+```csharp
+using RiceMath.OptimSmall;
+
+var r = OptimSmall.Nnls(new double[] { 1, 0, 0, 1 }, 2, 2, new double[] { 1, -1 });
+Console.WriteLine($"{r.X[0]} {r.X[1]} {r.ResidualNorm}");
+```
+
+Output: `1 0 1`.
 
 ## Release notes
 
