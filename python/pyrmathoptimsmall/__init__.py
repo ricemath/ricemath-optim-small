@@ -73,6 +73,18 @@ lm_robust_work_len_f32 = _PUBLIC["lm_robust_work_len_f32"]
 lm_work_len = _PUBLIC["lm_work_len"]
 lm_work_len_f32 = _PUBLIC["lm_work_len_f32"]
 nelder_mead = _PUBLIC["nelder_mead"]
+bfgs = _PUBLIC["bfgs"]
+bfgs_f32 = _PUBLIC["bfgs_f32"]
+bfgs_work_len = _PUBLIC["bfgs_work_len"]
+bfgs_work_len_f32 = _PUBLIC["bfgs_work_len_f32"]
+bfgs_fd = _PUBLIC["bfgs_fd"]
+bfgs_fd_f32 = _PUBLIC["bfgs_fd_f32"]
+bfgs_fd_work_len = _PUBLIC["bfgs_fd_work_len"]
+bfgs_fd_work_len_f32 = _PUBLIC["bfgs_fd_work_len_f32"]
+lbfgs = _PUBLIC["lbfgs"]
+lbfgs_f32 = _PUBLIC["lbfgs_f32"]
+lbfgs_work_len = _PUBLIC["lbfgs_work_len"]
+lbfgs_work_len_f32 = _PUBLIC["lbfgs_work_len_f32"]
 nelder_mead_bounded = _PUBLIC["nelder_mead_bounded"]
 nelder_mead_bounded_f32 = _PUBLIC["nelder_mead_bounded_f32"]
 nelder_mead_f32 = _PUBLIC["nelder_mead_f32"]
@@ -152,6 +164,18 @@ __all__ = [
     "lm_work_len",
     "lm_work_len_f32",
     "nelder_mead",
+    "bfgs",
+    "bfgs_f32",
+    "bfgs_work_len",
+    "bfgs_work_len_f32",
+    "bfgs_fd",
+    "bfgs_fd_f32",
+    "bfgs_fd_work_len",
+    "bfgs_fd_work_len_f32",
+    "lbfgs",
+    "lbfgs_f32",
+    "lbfgs_work_len",
+    "lbfgs_work_len_f32",
     "nelder_mead_bounded",
     "nelder_mead_bounded_f32",
     "nelder_mead_f32",
