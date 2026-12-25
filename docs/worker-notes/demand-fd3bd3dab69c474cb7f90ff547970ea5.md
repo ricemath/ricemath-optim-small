@@ -4,3 +4,4 @@
 - Gate not run whole (too long); run cargo test --test odr, clippy on the crate.
 - src/odr.rs written (core+5 fns), lib.rs export; next: compile, clippy, tests
 - odr.rs compiles, clippy clean; next gen_odr.py + tests/odr.rs
+- gen_odr.py + tests/odr.rs written; run tests
