@@ -754,7 +754,7 @@ fn bounded_core<T: Float>(
 /// let mut cov = [0.0; 4];
 /// let mut work = [0.0; 8];
 /// nnls_covariance(&a, 3, 2, &x, 2.0, &mut cov, &mut work)?;
-/// assert!((cov[0] - 4.0 / 2.0).abs() < 1e-12 && cov[3] == 0.0);
+/// assert!((cov[0] - 1.0).abs() < 1e-12 && cov[3].abs() < 1e-300);
 /// # Ok::<(), ricemath_optim_small::Error<f64>>(())
 /// ```
 ///

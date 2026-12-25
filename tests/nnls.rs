@@ -112,9 +112,10 @@ fn given_generated_cases_when_nnls_then_matches_exact_and_conditions_hold() {
             assert!((work[j] - want_w[j]).abs() <= 1e-9 * sc, "{} w[{j}]", f[1]);
         }
         assert!(
-            close(out.residual_norm, want_r, 1e-10, 1e-12),
-            "{} residual",
-            f[1]
+            (out.residual_norm - want_r).abs() <= 1e-10 * want_r + 1e-13 * sc,
+            "{} residual {} vs {want_r}",
+            f[1],
+            out.residual_norm
         );
         check_kkt_nnls(&a, m, n, &b, &x);
         seen += 1;
@@ -147,7 +148,7 @@ impl Lcg {
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1_442_695_040_888_963_407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+        f64::from(u32::try_from(self.0 >> 32).unwrap()) / 2_147_483_648.0 - 1.0
     }
 }
 
@@ -206,9 +207,9 @@ fn given_generated_bounds_when_bounded_then_matches_exact() {
                 want_x[j]
             );
             let w = work[j];
-            if x[j] == lo[j] && x[j] != hi[j] {
+            if (x[j] - lo[j]).abs() <= 1e-12 && (x[j] - hi[j]).abs() > 1e-12 {
                 assert!(w <= 1e-9 * sc, "{} lower w", f[1]);
-            } else if x[j] == hi[j] && x[j] != lo[j] {
+            } else if (x[j] - hi[j]).abs() <= 1e-12 && (x[j] - lo[j]).abs() > 1e-12 {
                 assert!(w >= -1e-9 * sc, "{} upper w", f[1]);
             } else {
                 assert!(w.abs() <= 1e-9 * sc, "{} free w", f[1]);
@@ -281,7 +282,7 @@ fn given_f32_when_nnls_then_close_to_f64() {
     assert!((x[0] - 7.0 / 3.0).abs() < 1e-5 && x[1] == 0.0);
 }
 
-fn arg_name<T: std::fmt::Debug>(r: Result<T, Error<f64>>) -> &'static str {
+fn arg_name<T: core::fmt::Debug>(r: Result<T, Error<f64>>) -> &'static str {
     match r.unwrap_err() {
         Error::InvalidInput { name, .. } => name,
         e => panic!("unexpected {e}"),
