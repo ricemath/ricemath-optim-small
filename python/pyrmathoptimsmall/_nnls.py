@@ -54,14 +54,15 @@ def _call(  # noqa: PLR0913
     flat = [float(v) for r in rows for v in r]
     bv = _vector(b)
     work_rows = m + 1 if name == "nnls_with_sum_constraint" else m
-    work = (t * _native.LIB.rm_optimsmall_nnls_work_len(work_rows, n))()
+    work = (t * nnls_work_len(work_rows, n))()
     x = (t * n)()
     keep = [_array(t, flat), _array(t, bv), *(_array(t, e) for e in extra)]
     a_c, b_c, *e_c = keep
-    arrays: list[Any] = [a_c, len(flat), m, n, b_c, len(bv)]
+    z = c.c_size_t
+    arrays: list[Any] = [a_c, z(len(flat)), z(m), z(n), b_c, z(len(bv))]
     for e, ec in zip(extra, e_c, strict=True):
-        arrays += [ec, len(e)]
-    arrays += list(tail) + [x, n, work, len(work)]
+        arrays += [ec, z(len(e))]
+    arrays += [*tail, x, z(n), work, z(len(work))]
     r, it, free = t(), c.c_uint32(), c.c_size_t()
     detail = _native.Detail()
     function = _lib(name, single=single)
@@ -98,8 +99,9 @@ def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:  
     function = _lib("nnls_covariance", single=single)
     function.restype = c.c_int32
     detail = _native.Detail()
-    code = function(flat, len(flat), m, n, xs, len(xs), t(float(residual_norm)), cov, len(cov),
-                    work, len(work), c.byref(detail))
+    z = c.c_size_t
+    code = function(flat, z(len(flat)), z(m), z(n), xs, z(len(xs)), t(float(residual_norm)), cov,
+                    z(len(cov)), work, z(len(work)), c.byref(detail))
     check(code, detail)
     values = [[cov[i * n + j] for j in range(n)] for i in range(n)]
     return _like(a, values)
@@ -107,7 +109,10 @@ def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:  
 
 def nnls_work_len(m: int, n: int) -> int:
     """Return the work length of the C call for m rows and n unknowns."""
-    return int(_native.LIB.rm_optimsmall_nnls_work_len(m, n))
+    function = _native.LIB.rm_optimsmall_nnls_work_len
+    function.argtypes = [c.c_size_t, c.c_size_t]
+    function.restype = c.c_size_t
+    return int(function(m, n))
 
 
 PUBLIC: dict[str, Callable] = {"nnls_work_len": nnls_work_len}
