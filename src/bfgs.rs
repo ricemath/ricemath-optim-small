@@ -568,7 +568,10 @@ fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
     check_common(x, options)?;
     let n = x.len();
     if work.len() < n.saturating_mul(n).saturating_add(n.saturating_mul(7)) {
-        return Err(invalid("work", "must hold at least bfgs_work_len(n) values"));
+        return Err(invalid(
+            "work",
+            "must hold at least bfgs_work_len(n) values",
+        ));
     }
     let mut w = work;
     let h = take(&mut w, n * n);

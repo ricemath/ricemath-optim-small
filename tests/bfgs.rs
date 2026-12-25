@@ -53,7 +53,12 @@ fn rows() -> Vec<(String, usize, Vec<f64>, f64)> {
             let c: Vec<&str> = l.split('\t').collect();
             assert_eq!(c[0], "bfgs");
             let x = c[3].split(',').map(|v| v.parse().unwrap()).collect();
-            (c[1].to_string(), c[2].parse().unwrap(), x, c[4].parse().unwrap())
+            (
+                c[1].to_string(),
+                c[2].parse().unwrap(),
+                x,
+                c[4].parse().unwrap(),
+            )
         })
         .collect()
 }
@@ -71,7 +76,9 @@ fn opts<T: Float>(gtol: f64) -> Options<T> {
 
 fn start(problem: &str, n: usize) -> Vec<f64> {
     if problem == "rosenbrock" {
-        (0..n).map(|i| if i % 2 == 0 { -1.2 } else { 1.0 }).collect()
+        (0..n)
+            .map(|i| if i % 2 == 0 { -1.2 } else { 1.0 })
+            .collect()
     } else {
         vec![0.0; n]
     }
@@ -82,7 +89,13 @@ fn given_quadratic_when_bfgs_then_exact_minimizer() {
     for (p, n, xs, value) in rows().into_iter().filter(|r| r.0 == "quadratic") {
         let mut x = start(&p, n);
         let mut w = vec![0.0; bfgs_work_len(n)];
-        let m = bfgs(|v: &[f64], g: &mut [f64]| quad(n, v, g), &mut x, &opts(1e-11), &mut w).unwrap();
+        let m = bfgs(
+            |v: &[f64], g: &mut [f64]| quad(n, v, g),
+            &mut x,
+            &opts(1e-11),
+            &mut w,
+        )
+        .unwrap();
         assert_eq!(m.stop, Stop::Gradient);
         assert_eq!(m.jacobians, m.evaluations);
         for (a, b) in x.iter().zip(&xs) {
@@ -120,20 +133,41 @@ fn given_rosenbrock_when_bfgs_and_lbfgs_then_all_ones() {
     for (p, n, xs, _) in rows().into_iter().filter(|r| r.0 == "rosenbrock") {
         let mut x = start(&p, n);
         let mut w = vec![0.0; bfgs_work_len(n)];
-        bfgs(|v: &[f64], g: &mut [f64]| rosen(v, g), &mut x, &opts(1e-8), &mut w).unwrap();
-        assert!(x.iter().zip(&xs).all(|(a, b)| (a - b).abs() < 1e-5), "bfgs n={n}");
+        bfgs(
+            |v: &[f64], g: &mut [f64]| rosen(v, g),
+            &mut x,
+            &opts(1e-8),
+            &mut w,
+        )
+        .unwrap();
+        assert!(
+            x.iter().zip(&xs).all(|(a, b)| (a - b).abs() < 1e-5),
+            "bfgs n={n}"
+        );
         let mut x = start(&p, n);
         let mut w = vec![0.0; lbfgs_work_len(n, 10)];
-        let r = lbfgs(|v: &[f64], g: &mut [f64]| rosen(v, g), &mut x, 10, &opts(1e-8), &mut w);
+        let r = lbfgs(
+            |v: &[f64], g: &mut [f64]| rosen(v, g),
+            &mut x,
+            10,
+            &opts(1e-8),
+            &mut w,
+        );
         r.unwrap();
-        assert!(x.iter().zip(&xs).all(|(a, b)| (a - b).abs() < 1e-5), "lbfgs n={n}");
+        assert!(
+            x.iter().zip(&xs).all(|(a, b)| (a - b).abs() < 1e-5),
+            "lbfgs n={n}"
+        );
     }
 }
 
 #[test]
 fn given_no_gradient_when_bfgs_fd_then_minimizer_within_difference_error() {
     let n = 5;
-    let (_, _, xs, _) = rows().into_iter().find(|r| r.0 == "quadratic" && r.1 == n).unwrap();
+    let (_, _, xs, _) = rows()
+        .into_iter()
+        .find(|r| r.0 == "quadratic" && r.1 == n)
+        .unwrap();
     let mut x = vec![0.0; n];
     let mut w = vec![0.0; bfgs_fd_work_len(n)];
     let mut g = vec![0.0; n];
@@ -145,15 +179,39 @@ fn given_no_gradient_when_bfgs_fd_then_minimizer_within_difference_error() {
 #[test]
 fn given_f32_when_bfgs_and_lbfgs_then_minimizer_within_f32_error() {
     let n = 4;
-    let (_, _, xs, _) = rows().into_iter().find(|r| r.0 == "quadratic" && r.1 == n).unwrap();
+    let (_, _, xs, _) = rows()
+        .into_iter()
+        .find(|r| r.0 == "quadratic" && r.1 == n)
+        .unwrap();
     let mut x = vec![0.0_f32; n];
     let mut w = vec![0.0_f32; bfgs_work_len(n)];
-    bfgs(|v: &[f32], g: &mut [f32]| quad(n, v, g), &mut x, &opts(1e-4), &mut w).unwrap();
-    assert!(x.iter().zip(&xs).all(|(a, b)| (f64::from(*a) - b).abs() < 1e-4));
+    bfgs(
+        |v: &[f32], g: &mut [f32]| quad(n, v, g),
+        &mut x,
+        &opts(1e-4),
+        &mut w,
+    )
+    .unwrap();
+    assert!(
+        x.iter()
+            .zip(&xs)
+            .all(|(a, b)| (f64::from(*a) - b).abs() < 1e-4)
+    );
     let mut x = vec![0.0_f32; n];
     let mut w = vec![0.0_f32; lbfgs_work_len(n, 4)];
-    lbfgs(|v: &[f32], g: &mut [f32]| quad(n, v, g), &mut x, 4, &opts(1e-4), &mut w).unwrap();
-    assert!(x.iter().zip(&xs).all(|(a, b)| (f64::from(*a) - b).abs() < 1e-4));
+    lbfgs(
+        |v: &[f32], g: &mut [f32]| quad(n, v, g),
+        &mut x,
+        4,
+        &opts(1e-4),
+        &mut w,
+    )
+    .unwrap();
+    assert!(
+        x.iter()
+            .zip(&xs)
+            .all(|(a, b)| (f64::from(*a) - b).abs() < 1e-4)
+    );
 }
 
 #[test]
@@ -193,14 +251,29 @@ fn given_invalid_inputs_when_called_then_named_errors() {
     let ok = Options::<f64>::default();
     let mut w = [0.0; 8];
     assert_eq!(name(bfgs(f, &mut [], &ok, &mut w).unwrap_err()), "x");
-    assert_eq!(name(bfgs(f, &mut [f64::NAN], &ok, &mut w).unwrap_err()), "x");
+    assert_eq!(
+        name(bfgs(f, &mut [f64::NAN], &ok, &mut w).unwrap_err()),
+        "x"
+    );
     let mut bad = ok;
     bad.gtol = -1.0;
     assert_eq!(name(bfgs(f, &mut [1.0], &bad, &mut w).unwrap_err()), "gtol");
-    assert_eq!(name(bfgs(f, &mut [1.0], &ok, &mut w[..7]).unwrap_err()), "work");
-    assert_eq!(name(bfgs_fd(|v: &[f64]| v[0], &mut [1.0], &ok, &mut w[..7]).unwrap_err()), "work");
-    assert_eq!(name(lbfgs(f, &mut [1.0], 0, &ok, &mut w).unwrap_err()), "history");
-    assert_eq!(name(lbfgs(f, &mut [1.0], 2, &ok, &mut [0.0; 13]).unwrap_err()), "work");
+    assert_eq!(
+        name(bfgs(f, &mut [1.0], &ok, &mut w[..7]).unwrap_err()),
+        "work"
+    );
+    assert_eq!(
+        name(bfgs_fd(|v: &[f64]| v[0], &mut [1.0], &ok, &mut w[..7]).unwrap_err()),
+        "work"
+    );
+    assert_eq!(
+        name(lbfgs(f, &mut [1.0], 0, &ok, &mut w).unwrap_err()),
+        "history"
+    );
+    assert_eq!(
+        name(lbfgs(f, &mut [1.0], 2, &ok, &mut [0.0; 13]).unwrap_err()),
+        "work"
+    );
     let nan = |_: &[f64], _: &mut [f64]| f64::NAN;
     assert!(matches!(
         bfgs(nan, &mut [1.0], &ok, &mut w),
