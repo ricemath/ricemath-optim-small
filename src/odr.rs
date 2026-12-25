@@ -182,14 +182,14 @@ fn add<T: Float>(s: &mut [T], i: usize, v: T) {
 ///
 /// Allocate this many values before a call of any ODR function. `n` is the number of points,
 /// `p` the parameters, `m` the x values and `q` the y values of a point. Saturates on
-/// overflow. Layout: `n m + 2 p p + 4 p + (m m + q q + 2 m q + 3 q m + 2 q p + 2 q q + 3 q + 2 m)`.
+/// overflow. Layout: `n m + 2 p p + 4 p + (m m + 2 q q + 3 m q + 2 q p + 3 q + 2 m)`.
 ///
 /// # Errors
 /// None; this function does not validate the sizes.
 ///
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_optim_small::odr::odr_work_len(10, 2, 1, 1), 59);
+/// assert_eq!(ricemath_optim_small::odr::odr_work_len(10, 2, 1, 1), 41);
 /// ```
 ///
 /// # See also
@@ -197,7 +197,7 @@ fn add<T: Float>(s: &mut [T], i: usize, v: T) {
 /// [`odr_fit`], [`odr_fit_cov`], [`odr_fit_fd`], [`odr_fit_implicit`] and [`odr_fixed`].
 #[must_use]
 pub const fn odr_work_len(n: usize, p: usize, m: usize, q: usize) -> usize {
-    let point = m * m + q * q + 2 * m * q + 3 * q * m + 2 * q * p + 2 * q * q + 3 * q + 2 * m;
+    let point = m * m + 2 * q * q + 3 * m * q + 2 * q * p + 3 * q + 2 * m;
     n.saturating_mul(m)
         .saturating_add(p.saturating_mul(p).saturating_mul(2))
         .saturating_add(p.saturating_mul(4))
@@ -434,4 +434,277 @@ where
         }
     }
     Ok(sum)
+}
+
+/// The limits of the free parameters.
+#[derive(Clone, Copy)]
+struct Lim<'a, T> {
+    fixed: Option<&'a [bool]>,
+    lower: Option<&'a [T]>,
+    upper: Option<&'a [T]>,
+}
+
+impl<T: Float> Lim<'_, T> {
+    fn is_fixed(&self, i: usize) -> bool {
+        self.fixed.and_then(|f| f.get(i)).copied().unwrap_or(false)
+    }
+
+    fn lo(&self, i: usize) -> T {
+        self.lower.and_then(|f| f.get(i)).copied().unwrap_or(-T::INFINITY)
+    }
+
+    fn hi(&self, i: usize) -> T {
+        self.upper.and_then(|f| f.get(i)).copied().unwrap_or(T::INFINITY)
+    }
+
+    /// A parameter that cannot move now: fixed, or at a bound with the step pointing out.
+    fn frozen(&self, i: usize, beta: T, g: T) -> bool {
+        self.is_fixed(i) || (beta <= self.lo(i) && g < T::ZERO) || (beta >= self.hi(i) && g > T::ZERO)
+    }
+
+    fn clamp(&self, i: usize, v: T) -> T {
+        v.max(self.lo(i)).min(self.hi(i))
+    }
+}
+
+/// The state of the loop that is not the point memory.
+struct Mem<'a, T> {
+    a: &'a mut [T],
+    l: &'a mut [T],
+    g: &'a mut [T],
+    step: &'a mut [T],
+    bt: &'a mut [T],
+    rhs: &'a mut [T],
+    dtrial: &'a mut [T],
+}
+
+/// Writes the damped system with frozen rows as identity rows and solves it.
+/// Returns `false` when the matrix is not positive definite.
+fn damped_step<T: Float>(mem: &mut Mem<'_, T>, p: usize, lambda: T, lim: &Lim<'_, T>, beta: &[T]) -> bool {
+    for i in 0..p {
+        let frozen = lim.frozen(i, at(beta, i), at(mem.g, i));
+        for j in 0..p {
+            let v = if frozen || lim.frozen(j, at(beta, j), at(mem.g, j)) {
+                if i == j { T::ONE } else { T::ZERO }
+            } else if i == j {
+                at(mem.a, i * p + j) * (T::ONE + lambda)
+            } else {
+                at(mem.a, i * p + j)
+            };
+            put(mem.l, i * p + j, v);
+        }
+        put(mem.rhs, i, if frozen { T::ZERO } else { at(mem.g, i) });
+    }
+    if cholesky_factor(mem.l, p).is_err() {
+        return false;
+    }
+    for i in 0..p {
+        put(mem.step, i, at(mem.rhs, i));
+    }
+    cholesky_solve(mem.l, p, mem.step).is_ok()
+}
+
+/// The covariance `A^-1` of the free parameters into `cov`; NaN when `A` is singular.
+fn finish_cov<T: Float>(mem: &mut Mem<'_, T>, p: usize, lim: &Lim<'_, T>, cov: &mut [T]) {
+    for i in 0..p {
+        for j in 0..p {
+            let keep = !lim.is_fixed(i) && !lim.is_fixed(j);
+            let v = if keep {
+                at(mem.a, i * p + j)
+            } else if i == j {
+                T::ONE
+            } else {
+                T::ZERO
+            };
+            put(mem.l, i * p + j, v);
+        }
+    }
+    let ok = cholesky_factor(mem.l, p).is_ok() && cholesky_inverse(mem.l, p, cov).is_ok();
+    for i in 0..p {
+        for j in 0..p {
+            if !ok {
+                put(cov, i * p + j, T::NAN);
+            } else if lim.is_fixed(i) || lim.is_fixed(j) {
+                put(cov, i * p + j, T::ZERO);
+            }
+        }
+    }
+}
+
+/// The checks of the sizes and values; returns the number of free parameters.
+fn check<T: Float>(
+    pr: &Prob<'_, T>,
+    beta: &[T],
+    out: &OdrOut<'_, T>,
+    lim: &Lim<'_, T>,
+    options: &Options<T>,
+    work: usize,
+) -> Result<usize, Error<T>> {
+    let (n, p, m, q) = (pr.n, pr.p, pr.m, pr.q);
+    if !(1..=MAX_P).contains(&p) {
+        return Err(invalid("beta", "must have 1 to 32 values"));
+    }
+    if !(1..=MAX_M).contains(&m) {
+        return Err(invalid("m", "must be 1 to 8"));
+    }
+    if !(1..=MAX_Q).contains(&q) {
+        return Err(invalid("q", "must be 1 to 8"));
+    }
+    if n == 0 || n.saturating_mul(q) < p {
+        return Err(invalid("n", "must give n q >= p"));
+    }
+    check_data(pr)?;
+    if beta.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("beta", "must be finite"));
+    }
+    if out.delta.len() < n * m {
+        return Err(invalid("delta", "must have n m values"));
+    }
+    if out.cov.len() < p * p {
+        return Err(invalid("cov", "must have p p values"));
+    }
+    check_limits(p, lim)?;
+    options.validate()?;
+    if work < odr_work_len(n, p, m, q) {
+        return Err(invalid("work", "shorter than odr_work_len"));
+    }
+    Ok(p - (0..p).filter(|&i| lim.is_fixed(i)).count())
+}
+
+fn check_limits<T: Float>(p: usize, lim: &Lim<'_, T>) -> Result<(), Error<T>> {
+    if lim.fixed.is_some_and(|f| f.len() != p) {
+        return Err(invalid("fixed", "must have p values"));
+    }
+    if lim.lower.is_some_and(|f| f.len() != p || f.iter().any(|v| v.is_nan())) {
+        return Err(invalid("lower", "must have p values, none NaN"));
+    }
+    if lim.upper.is_some_and(|f| f.len() != p || f.iter().any(|v| v.is_nan())) {
+        return Err(invalid("upper", "must have p values, none NaN"));
+    }
+    if (0..p).any(|i| lim.lo(i) > lim.hi(i)) {
+        return Err(invalid("lower", "must not exceed upper"));
+    }
+    Ok(())
+}
+
+fn finite_nonneg<T: Float>(s: &[T], len: usize) -> bool {
+    s.len() == len && s.iter().all(|v| v.is_finite() && *v >= T::ZERO)
+}
+
+fn check_data<T: Float>(pr: &Prob<'_, T>) -> Result<(), Error<T>> {
+    let (n, m, q) = (pr.n, pr.m, pr.q);
+    if pr.x.len() != n * m || pr.x.iter().any(|v| !v.is_finite()) {
+        return Err(invalid("x", "must have n m finite values"));
+    }
+    if !pr.implicit && (pr.y.len() != n * q || pr.y.iter().any(|v| !v.is_finite())) {
+        return Err(invalid("y", "must have n q finite values"));
+    }
+    match pr.errs {
+        Errs::Sigma(sx, sy) => {
+            if !finite_nonneg(sx, n * m) {
+                return Err(invalid("sigma_x", "must have n m finite values, at least 0"));
+            }
+            if !pr.implicit && !finite_nonneg(sy, n * q) {
+                return Err(invalid("sigma_y", "must have n q finite values, at least 0"));
+            }
+        }
+        Errs::Full(c) => {
+            let side = m + q;
+            let diag_ok = (0..n * side).all(|r| at(c, r * side + r % side) >= T::ZERO);
+            if c.len() != n * side * side || c.iter().any(|v| !v.is_finite()) || !diag_ok {
+                return Err(invalid("cov", "must have n (m+q)^2 finite values, diagonal at least 0"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The Levenberg-Marquardt loop on beta.
+fn run<T, F, D>(
+    pr: &Prob<'_, T>,
+    cb: &mut (F, D),
+    lim: &Lim<'_, T>,
+    beta: &mut [T],
+    out: &mut OdrOut<'_, T>,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<OdrOutcome<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+{
+    let free = check(pr, beta, out, lim, options, work.len())?;
+    let (n, p, m, q) = (pr.n, pr.p, pr.m, pr.q);
+    let mut w = work;
+    let mut mem = Mem {
+        dtrial: take(&mut w, n * m),
+        a: take(&mut w, p * p),
+        l: take(&mut w, p * p),
+        g: take(&mut w, p),
+        step: take(&mut w, p),
+        bt: take(&mut w, p),
+        rhs: take(&mut w, p),
+    };
+    let mut s = split_point(&mut w, m, q, p);
+    let delta = out.delta.get_mut(..n * m).unwrap_or(&mut []);
+    delta.fill(T::ZERO);
+    for (i, b) in beta.iter_mut().enumerate() {
+        *b = lim.clamp(i, *b);
+    }
+    let mut evals = 0_u32;
+    let mut sum = total(pr, beta, delta, &mut s, cb, &mut evals, Some((&mut *mem.a, &mut *mem.g)))?;
+    if !sum.is_finite() {
+        return Err(Error::NonFiniteValue { evaluations: evals });
+    }
+    let mut lambda = T::from_f64(1e-3);
+    let mut iterations = 0_u32;
+    let stop = loop {
+        let gmax = (0..p)
+            .filter(|&i| !lim.frozen(i, at(beta, i), at(mem.g, i)))
+            .fold(T::ZERO, |acc, i| acc.max(at(mem.g, i).abs()));
+        if gmax <= options.gtol {
+            break Stop::Gradient;
+        }
+        if iterations >= options.max_iter || evals >= options.max_evals {
+            return Err(Error::IterationLimit { x: T::NAN, value: sum, iterations, evaluations: evals });
+        }
+        iterations += 1;
+        if !damped_step(&mut mem, p, lambda, lim, beta) {
+            lambda = lambda * T::from_f64(10.0);
+            continue;
+        }
+        let bmax = beta.iter().fold(T::ZERO, |acc, v| acc.max(v.abs()));
+        let mut smax = T::ZERO;
+        for i in 0..p {
+            put(mem.bt, i, lim.clamp(i, at(beta, i) + at(mem.step, i)));
+            smax = smax.max((at(mem.bt, i) - at(beta, i)).abs());
+        }
+        if smax <= options.x_tolerance(bmax) {
+            break Stop::SmallStep;
+        }
+        mem.dtrial.copy_from_slice(delta);
+        let trial = total(pr, mem.bt, mem.dtrial, &mut s, cb, &mut evals, None);
+        let sn = trial.ok().filter(|v| v.is_finite()).unwrap_or(T::INFINITY);
+        if sn <= sum {
+            let small = sum - sn <= options.f_tolerance(sum);
+            beta.copy_from_slice(mem.bt);
+            delta.copy_from_slice(mem.dtrial);
+            sum = sn;
+            lambda = (lambda / T::from_f64(10.0)).max(T::from_f64(1e-30));
+            total(pr, beta, delta, &mut s, cb, &mut evals, Some((&mut *mem.a, &mut *mem.g)))?;
+            if small {
+                break Stop::Tolerance;
+            }
+        } else {
+            lambda = lambda * T::from_f64(10.0);
+            if lambda > T::from_f64(1e30) {
+                break Stop::Tolerance;
+            }
+        }
+    };
+    finish_cov(&mut mem, p, lim, out.cov);
+    let dof = (n * q).saturating_sub(p - free + free) - (p - free);
+    let scale = if dof == 0 { T::NAN } else { sum / T::from_len(dof) };
+    Ok(OdrOutcome { s: sum, dof, scale, iterations, evaluations: evals, stop })
 }
