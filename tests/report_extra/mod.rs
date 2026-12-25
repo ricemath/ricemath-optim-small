@@ -67,7 +67,7 @@ fn table(data: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
-fn n(i: usize) -> f64 {
+fn num_of(i: usize) -> f64 {
     f64::from(u32::try_from(i).expect("small"))
 }
 
@@ -80,14 +80,14 @@ fn quad<T: Float>(n: usize, v: &[T], g: &mut [T]) -> T {
         let mut ax = T::ZERO;
         for (j, vj) in v.iter().enumerate() {
             let a = if i == j {
-                c(10.0 + n(i))
+                c(10.0 + num_of(i))
             } else {
-                c(1.0 / (1.0 + n(i.abs_diff(j))))
+                c(1.0 / (1.0 + num_of(i.abs_diff(j))))
             };
             ax = ax + a * *vj;
         }
         let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let b = c(sign * (n(i) + 1.0) / 3.0);
+        let b = c(sign * (num_of(i) + 1.0) / 3.0);
         *gi = ax - b;
         value = value + v.get(i).copied().unwrap_or(T::ZERO) * (c(0.5) * ax - b);
     }
@@ -291,8 +291,11 @@ fn richardson_problem<T: Float>(name: &str, x: &[T]) -> T {
                 + (c(1.0) - x[0]) * (c(1.0) - x[0])
         }
         "beale" => {
-            let t = |k: f64, e: i32| c(k) - x[0] + x[0] * x[1].powi(e);
-            t(1.5, 1) * t(1.5, 1) + t(2.25, 2) * t(2.25, 2) + t(2.625, 3) * t(2.625, 3)
+            let (a, b) = (x[0], x[1]);
+            let t1 = c(1.5) - a + a * b;
+            let t2 = c(2.25) - a + a * b * b;
+            let t3 = c(2.625) - a + a * b * b * b;
+            t1 * t1 + t2 * t2 + t3 * t3
         }
         _ => T::NAN,
     }
@@ -340,7 +343,7 @@ fn richardson_entries<T: Float>() -> [Entry; 2] {
         let mut got = vec![T::NAN; x.len()];
         gradient_richardson(|v| richardson_problem(f[1], v), &mut x, &mut got).expect("gradient");
         for (j, g) in got.iter().enumerate() {
-            let p = idx.iter().position(|i| (*i - n(j)).abs() < 0.5).expect("index");
+            let p = idx.iter().position(|i| (*i - num_of(j)).abs() < 0.5).expect("index");
             let bound = k[p] * eps * scale[p];
             put(&mut grad, "gradient_richardson", (g.to_f64() - o[p]).abs(), bound, eps * scale[p]);
             let (d, _) = derivative_richardson(
