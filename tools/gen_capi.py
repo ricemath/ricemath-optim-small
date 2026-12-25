@@ -109,7 +109,7 @@ def declarations(source: str) -> list[str]:
                 r'^(\w+)! \{ (?:(?:"([^"]*)",)|(?:(\w+),))?\s*(rm_optimsmall_\w+),',
                 match[0]).groups()
             names = re.findall(r"rm_optimsmall_\w+", match[0])[:2]
-            if shape == "pair":
+            if shape in ("pair", "nnls_pair"):
                 signature = required(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[first])
                 args = signature[1] + f",{signature[2]}:*mut RmOptimsmallErrorDetail"
                 doc = required(r"/// (Calls the corresponding core method[^\n]*)",
