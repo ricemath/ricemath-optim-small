@@ -475,6 +475,11 @@ contains
       return
     end if
     st = rm_options_default(o, d)
+    ! as in tests/bfgs.rs: only the slope test stops the run
+    o%xtol_abs = 0.0_c_double
+    o%xtol_rel = 0.0_c_double
+    o%ftol_abs = 0.0_c_double
+    o%ftol_rel = 0.0_c_double
     o%gtol = 1.0e-11_c_double
     rows = 0
     do
@@ -492,7 +497,6 @@ contains
       write (key, '(a,i0)') 'quadratic n=', n
       x = 0.0_c_double
       st = rm_bfgs(c_funloc(quad_grad), c_null_ptr, x, int(n, c_size_t), o, wk, rm_bfgs_work_len(int(n, c_size_t)), mn, d)
-      if (st /= RM_OK .or. maxval(abs(x(1:n) - want(1:n))) >= 1.0e-9_c_double) print *, n, st, maxval(abs(x(1:n) - want(1:n))), mn%stop, mn%iterations
       call expect(st == RM_OK .and. maxval(abs(x(1:n) - want(1:n))) < 1.0e-9_c_double, 'bfgs '//trim(key))
       x = 0.0_c_double
       st = rm_lbfgs(c_funloc(quad_grad), c_null_ptr, x, int(n, c_size_t), 40_c_size_t, o, wk, &
