@@ -1,6 +1,6 @@
 //! Brent's method for a minimum on a closed interval: golden-section steps and parabolic steps.
 //!
-//! Status: implemented; validated by `tests/brent.rs` and `spec/brent.yaml`.
+//! The specification is in `spec/brent.yaml` and the tests are in `tests/brent.rs`.
 //!
 //! Item to write (keep the signature exactly; the spec file holds the formula, the input rules,
 //! the citations and the routes):

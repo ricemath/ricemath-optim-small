@@ -1,7 +1,7 @@
 //! Finite-difference derivatives: the central-difference gradient and the forward-difference
 //! Jacobian.
 //!
-//! Row `FINITE-DIFFERENCES`; validation is in `tests/diff.rs` and `spec/diff.yaml`.
+//! Validation is in `tests/diff.rs` and `spec/diff.yaml`.
 //!
 //! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):

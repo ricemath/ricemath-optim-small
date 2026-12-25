@@ -1,6 +1,6 @@
 //! The Nelder-Mead simplex method for a minimum without derivatives.
 //!
-//! Row `NELDER-MEAD`; validated by `tests/nelder_mead.rs`. The spec holds the
+//! Validated by `tests/nelder_mead.rs`. The spec holds the
 //! formula, input rules, citations and validation routes.
 //!
 //! Public signatures:
@@ -11,7 +11,7 @@
 //! ```
 //!
 //! `nelder_mead_work_len(n) = (n + 1) n + (n + 1) + 3 n`: the `n + 1` vertices (row by row),
-//! their values, the centroid, and two trial points. Inputs, in this order: `x` not empty and
+//! Their values, the centroid, and two trial points. Inputs, in this order: `x` not empty and
 //! each value finite (`"x"`), `options.validate()`, `work.len() >= nelder_mead_work_len(n)`
 //! (`"work"`). On return (also with `IterationLimit`) `x` holds the best vertex. Uses
 //! `xtol_abs`, `xtol_rel`, `ftol_abs`, `ftol_rel`, `max_iter`, `max_evals`.

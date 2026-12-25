@@ -1,6 +1,6 @@
 //! The Cholesky factorization of a symmetric positive definite matrix, and the solve with it.
 //!
-//! Row `CHOLESKY-SOLVE`; replay and property tests are in `tests/linalg.rs`.
+//! Replay and property tests are in `tests/linalg.rs`.
 //!
 //! Method signatures (kept exactly; the spec file holds the formula, the input
 //! rules, the citations and the routes):
