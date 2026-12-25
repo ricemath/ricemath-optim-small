@@ -7,6 +7,7 @@ use Test2::V0;
 use FindBin                    qw($Bin);
 use Math::RiceMath::OptimSmall qw(bfgs bfgs_fd lbfgs bfgs_work_len bfgs_fd_work_len lbfgs_work_len);
 
+plan( skip_all => 'repository checkout required' ) if !-e "$Bin/../../tests/data/bfgs.tsv";
 plan( skip_all => 'native C library is not installed' )
     if !-e "$Bin/../../.git"
     && !defined $ENV{RICEMATH_OPTIMSMALL_LIB}
