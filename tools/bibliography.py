@@ -453,7 +453,7 @@ def main(argv: list[str]) -> int:
         return run_check(load(root))
     if "--write" in argv:
         return run_write(load(root))
-    sys.stdout.write(f"{__doc__}")
+    sys.stdout.writelines(__doc__ or [])
     return 2
 
 
