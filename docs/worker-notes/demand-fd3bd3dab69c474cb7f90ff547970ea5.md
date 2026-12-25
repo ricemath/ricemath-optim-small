@@ -3,3 +3,4 @@
 - Then generator tools/oracle/gen_odr.py (mpmath full-sum minimum), tests/odr.rs, spec, docs, CHANGELOG, lib.rs export.
 - Gate not run whole (too long); run cargo test --test odr, clippy on the crate.
 - src/odr.rs written (core+5 fns), lib.rs export; next: compile, clippy, tests
+- odr.rs compiles, clippy clean; next gen_odr.py + tests/odr.rs
