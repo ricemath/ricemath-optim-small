@@ -123,7 +123,11 @@ def problems(text):
         found.append("job publish is missing")
     else:
         body = "\n".join(jobs["publish"])
-        build = [name for name in jobs if name != "publish"]
+        # A job whose artifacts are all named extra-* is not a build job of the PyPI upload.
+        build = [
+            name for name in jobs
+            if name != "publish" and "name: extra-" not in "\n".join(jobs[name])
+        ]
         needs = set()
         for line in jobs["publish"]:
             match = re.match(r"^    needs:\s*(.*)$", line)
