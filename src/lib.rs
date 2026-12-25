@@ -79,6 +79,7 @@ pub mod diff;
 pub mod linalg;
 pub mod lm;
 pub mod nelder_mead;
+pub mod nnls;
 pub mod powell;
 
 pub use error::Error;

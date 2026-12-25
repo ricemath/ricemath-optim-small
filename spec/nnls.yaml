@@ -1,0 +1,41 @@
+name: nnls
+summary: Least squares with non-negative or bounded unknowns, covariance of the free unknowns, sum constraint
+module: nnls
+status: implemented
+row: OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS
+items: [MAX_N, nnls_work_len, nnls, nnls_weighted, bounded_least_squares, nnls_covariance, nnls_with_sum_constraint]
+signatures: |
+  pub fn nnls<T: Float>(a: &[T], m: usize, n: usize, b: &[T], x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+  pub fn nnls_weighted<T: Float>(a: &[T], m: usize, n: usize, b: &[T], sigma: &[T], x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+  pub fn bounded_least_squares<T: Float>(a: &[T], m: usize, n: usize, b: &[T], lower: &[T], upper: &[T], x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+  pub fn nnls_covariance<T: Float>(a: &[T], m: usize, n: usize, x: &[T], residual_norm: T, cov: &mut [T], work: &mut [T]) -> Result<(), Error<T>>
+  pub fn nnls_with_sum_constraint<T: Float>(a: &[T], m: usize, n: usize, b: &[T], total: T, x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
+  pub const fn nnls_work_len(m: usize, n: usize) -> usize
+  pub const MAX_N: usize = 64
+fixture: ../data/nnls.tsv nnls
+formula: "active set (Lawson and Hanson, derived from the task text, book not read); Householder QR on the free columns; KKT: w = A'(b - A x), x_j >= 0, w_j <= 0 where x_j = 0, w_j = 0 where x_j > 0"
+range_note: "m >= 1; 1 <= n <= 64; finite values; sigma > 0; lower <= upper; work at least nnls_work_len(m, n) (m + 1 rows for the sum constraint, 2 n n for the covariance)"
+citations:
+  - source: "Lawson and Hanson, Solving Least Squares Problems (1974), active-set method; steps written from the task text"
+    locator: missing
+    read: via
+    via: "task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS (the book was not read)"
+  - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the task text"
+    locator: missing
+    read: via
+    via: "task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS (the paper was not read)"
+  - source: "Karush-Kuhn-Tucker conditions of the problem (derived for the task text)"
+    locator: missing
+    read: none
+bound: "x within 1e-10 relative of the exact fractions; optimality conditions within 1e-9 of ||A||_1 ||b||_inf"
+validation:
+  - route: O
+    what: "exact fractions: all 2^n free subsets (n <= 8) or 3^n patterns (n <= 5), tools/oracle/gen_nnls.py"
+    test: tests/nnls.rs
+  - route: X
+    what: "none: no scipy call; the oracle is exact arithmetic"
+    test: tests/nnls.rs
+  - route: P
+    what: "KKT conditions for 20 random 40 by 20 problems and for each generated case"
+    test: tests/nnls.rs
+types: [f32, f64]
