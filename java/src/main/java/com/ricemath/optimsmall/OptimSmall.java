@@ -663,7 +663,7 @@ public final class OptimSmall {
      * @throws OptimSmallException when an input is invalid
      */
     public static NnlsResultF32 nnlsWithSumConstraint(float[] a, int m, int n, float[] b, float total) {
-        return nnlsF32("nnls_with_sum_constraint", a, m, n, b, new double[][] {}, total);
+        return nnlsF32("nnls_with_sum_constraint", a, m, n, b, new double[][] {}, (double) total);
     }
 
     private static double[] vectorOut(boolean f32, String name, double[] cov, int n, int count) {
