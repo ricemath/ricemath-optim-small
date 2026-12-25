@@ -574,7 +574,7 @@ OptimSmall.Minimum m = OptimSmall.bfgs((v, g) -> { g[0] = 2 * v[0]; g[1] = 2 * v
 // x is (0, 0) within 1e-9
 ```
 
-Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len
+Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len odr_fit odr_fit_cov odr_fit_fd odr_fit_implicit odr_fixed odr_work_len
 
 These C functions have no Java method, for these reasons:
 
