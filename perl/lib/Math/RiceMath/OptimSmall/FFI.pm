@@ -236,7 +236,8 @@ sub callback {
                         = $token eq '1'
                         ? $ptr
                         : $native->cast( 'opaque', "$t\[$n\]", $ptr );
-                    $answer = $token =~ /\A[34]\z/xms ? $function->( $input, $r ) : $function->($input);
+                    $answer
+                        = $token =~ /\A[34]\z/xms ? $function->( $input, $r ) : $function->($input);
                     @{$r} = map { defined $r->[$_] ? 0 + $r->[$_] : 0 + 'NaN' }
                         0 .. ( $len // 0 ) - 1;
                     $answer = 0 + $answer if $token ne '3';
