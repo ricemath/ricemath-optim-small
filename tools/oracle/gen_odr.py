@@ -11,14 +11,15 @@ import pathlib
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TypeAlias
 
 import mpmath as mp
 
 DPS = 80
-Num = mp.mpf
-Vec = list[mp.mpf]
-Rows = list[str]
-Model = Callable[[Vec, Vec], Vec]
+Num: TypeAlias = float
+Vec: TypeAlias = list[float]
+Rows: TypeAlias = list[str]
+Model: TypeAlias = Callable[[Vec, Vec], Vec]
 
 
 def num(text: str) -> Num:
