@@ -130,7 +130,7 @@ def curve_fit(
     options: object = None,
     *,
     single: bool = False,
-) -> Minimum:
+) -> object:
     """Fit the curve to `data`, the tuple `(x, y, weights)`; `p` receives the fit."""
     x, y, weights = data
     struct = options_struct(options, single=single)
