@@ -224,3 +224,79 @@ nnls_covariance <- function(a, x, residual_norm) {
   matrix(.Call(C_nnls_cov, .nnls_flat(a), nrow(a), n, x, residual_norm), n, n, byrow = TRUE)
 }
 nnls_work_len <- function(m, n) .Call(C_nnls_work_len, m, n)
+#' Calibration curves
+#'
+#' A curve is a number: `0` for the four parameter logistic curve (parameters `a`, `d`, `c`, `b`:
+#' response at zero, response at infinity, mid point, slope), `1` for the five parameter logistic
+#' curve (the same four and an asymmetry `g`) and `2` for the Michaelis-Menten curve (`vmax`, `km`).
+#' Use [curve_logistic4()], [curve_logistic5()] or [curve_michaelis_menten()] for the numbers. A wrong
+#' curve number, a wrong vector length or a response outside the range of the curve stops with an
+#' R error that starts with `status N`.
+#'
+#' @param curve The curve number.
+#' @param p The parameters of the curve.
+#' @param x The concentration, or the vector of concentrations of the readings.
+#' @param y The response, or the vector of responses of the readings.
+#' @param weights Weights of the readings; `numeric(0)` for equal weights.
+#' @param p0 The start parameters of a fit.
+#' @param cost The cost of the fit, from `curve_fit()`.
+#' @param cov The covariance of the parameters, as a vector in row order.
+#' @param sigma_y The standard uncertainty of the response.
+#' @param m The number of readings.
+#' @param options A vector from [optim_options()], or NULL for the defaults.
+#' @return `curve_value()`, `curve_inverse()` and `curve_half_response()` return one number.
+#'   `curve_gradient()` returns a list `value`, `gradient`. `curve_start()` returns the start
+#'   parameters. `curve_fit()` returns the list of [nelder_mead()] with the fitted parameters in `x`.
+#'   `curve_covariance()` returns the covariance as a vector. The `_u` functions return a list
+#'   `value`, `sd`. `curve_work_len()` returns a count.
+#' @examples
+#' p <- c(0.05, 1.3, 0.9, 3.2)
+#' curve_value(curve_logistic4(), p, 1.5)
+#' @name curves
+NULL
+
+#' @rdname curves
+#' @export
+curve_logistic4 <- function() 0L
+#' @rdname curves
+#' @export
+curve_logistic5 <- function() 1L
+#' @rdname curves
+#' @export
+curve_michaelis_menten <- function() 2L
+#' @rdname curves
+#' @export
+curve_work_len <- function(curve, m) .Call(C_curve, 10L, curve, m, NULL, NULL, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_value <- function(curve, p, x) .Call(C_curve, 0L, curve, p, x, NULL, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_gradient <- function(curve, p, x) .Call(C_curve, 1L, curve, p, x, NULL, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_start <- function(curve, x, y) .Call(C_curve, 2L, curve, x, y, NULL, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_fit <- function(curve, x, y, weights = numeric(0), p0, options = NULL)
+  .Call(C_curve, 3L, curve, x, y, weights, p0, opts(options))
+#' @rdname curves
+#' @export
+curve_covariance <- function(curve, x, weights = numeric(0), p, cost)
+  .Call(C_curve, 4L, curve, x, weights, p, cost, NULL)
+#' @rdname curves
+#' @export
+curve_value_u <- function(curve, p, cov, x) .Call(C_curve, 5L, curve, p, cov, x, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_inverse <- function(curve, p, y) .Call(C_curve, 6L, curve, p, y, NULL, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_inverse_u <- function(curve, p, cov, y, sigma_y)
+  .Call(C_curve, 7L, curve, p, cov, y, sigma_y, NULL)
+#' @rdname curves
+#' @export
+curve_half_response <- function(curve, p) .Call(C_curve, 8L, curve, p, NULL, NULL, NULL, NULL)
+#' @rdname curves
+#' @export
+curve_half_response_u <- function(curve, p, cov) .Call(C_curve, 9L, curve, p, cov, NULL, NULL, NULL)

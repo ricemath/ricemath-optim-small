@@ -132,6 +132,18 @@ precisions call the same unsuffixed C function.
 | `nnls_covariance`, `nnls_covariance_f32` | `rm_optimsmall_nnls_covariance`, `rm_optimsmall_nnls_covariance_f32` | n by n covariance of the free unknowns |
 | `nnls_with_sum_constraint`, `nnls_with_sum_constraint_f32` | `rm_optimsmall_nnls_with_sum_constraint`, `rm_optimsmall_nnls_with_sum_constraint_f32` | x and residual norm; sum held at total |
 | `nnls_work_len` | `rm_optimsmall_nnls_work_len` | int workspace element count |
+| `Curve` | curve codes of `rm_optimsmall_curve_*` | IntEnum: `LOGISTIC4` 0, `LOGISTIC5` 1, `MICHAELIS_MENTEN` 2 |
+| `curve_value` | `rm_optimsmall_curve_value` | float response at concentration x |
+| `curve_gradient` | `rm_optimsmall_curve_gradient` | float response; writes the slopes for the parameters into `grad` |
+| `curve_start` | `rm_optimsmall_curve_start` | None; writes a start guess into `p` |
+| `curve_fit` | `rm_optimsmall_curve_fit` | Minimum; the fit is written into `p` |
+| `curve_covariance` | `rm_optimsmall_curve_covariance` | list of floats, the covariance of the fit row by row |
+| `curve_value_u` | `rm_optimsmall_curve_value_u` | tuple: response and its standard uncertainty |
+| `curve_inverse` | `rm_optimsmall_curve_inverse` | float concentration for a response |
+| `curve_inverse_u` | `rm_optimsmall_curve_inverse_u` | tuple: concentration and its standard uncertainty |
+| `curve_half_response` | `rm_optimsmall_curve_half_response` | float concentration at half response |
+| `curve_half_response_u` | `rm_optimsmall_curve_half_response_u` | tuple: half response and its standard uncertainty |
+| `curve_work_len` | `rm_optimsmall_curve_work_len` | int workspace element count for `curve_fit` and `curve_covariance` |
 | `Options` | rm_optimsmall_options / _f32 | Immutable tolerances and limits |
 | `Scalar` | rm_optimsmall_scalar / _f32 | Immutable scalar minimum |
 | `Bracket` | rm_optimsmall_bracket / _f32 | Immutable downhill bracket |
@@ -148,6 +160,29 @@ precisions call the same unsuffixed C function.
 | `NullPointerError` | Kind 5 | Also ValueError |
 | `PanicError` | Kind 6 | Also RuntimeError |
 | `UnknownError` | Other kinds | OptimSmallError |
+
+### Calibration curves
+
+The curve functions fit and read back assay curves: the four and five parameter logistic curves and
+the Michaelis-Menten curve. Pass `Curve.LOGISTIC4`, `Curve.LOGISTIC5` or `Curve.MICHAELIS_MENTEN` as the
+first argument and the parameters `p` as a list of floats. The plain call comes first:
+`curve_value(curve, p, x)` returns the response at the concentration `x`, and
+`curve_inverse(curve, p, y)` returns the concentration for a response `y`. Write `single=True` to use f32.
+`curve_fit(curve, (x, y, weights), p, options)` writes the fit into `p`. `curve_covariance(curve, (x, weights), p, cost)` and `curve_inverse_u(curve, p, cov, (y, sigma_y))` take tuples too.
+A wrong curve code, a wrong list length or a response outside the curve raises `InvalidInputError`
+(or the error class of the status). A callback is not part of these functions, so no exception can cross
+the C call. The `curve_*` functions use the ctypes layer only; the pyo3 module does not have them yet.
+See [functions](pages/functions.md#curve_value) for what each function does and its inputs.
+
+Run [python/examples/curves.py](../python/examples/curves.py); the gate compares its output with this block.
+
+<!-- expected output of python/examples/curves.py -->
+```text
+curve_value: 1.135466
+curve_inverse: 1.500000
+curve_half_response: 2.459603
+curve_value with curve 9: InvalidInputError
+```
 
 ### Arguments, results and errors
 

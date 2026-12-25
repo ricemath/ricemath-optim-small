@@ -50,6 +50,14 @@ also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, 
 No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`, `xltypeMulti =
 64`, `xltypeInt = 2048`; errors: `xlerrValue = 15`, `xlerrNum = 36` (not cell inputs).
 
+### Calibration curves
+
+The worksheet has no function for the calibration curves (`curve_value`, `curve_gradient`, `curve_start`,
+`curve_fit`, `curve_covariance`, `curve_value_u`, `curve_inverse`, `curve_inverse_u`, `curve_half_response`,
+`curve_half_response_u`, `curve_work_len`). This add-in lists matrix functions and workspace lengths, and each
+curve call needs a curve code, a parameter list and, for a fit, three data ranges and a workspace. Use the
+[C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them; the COBOL tests also call them.
+
 ## Errors
 
 | Condition | Excel cell |

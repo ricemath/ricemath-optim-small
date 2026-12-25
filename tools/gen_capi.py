@@ -91,7 +91,7 @@ def declarations(source: str) -> list[str]:
     macros = dict(re.findall(r"macro_rules! (\w+) \{\n(.*?)^\}", source, re.MULTILINE | re.DOTALL))
     output = []
     exempt = {"error_kind", "error_kind_name", "version", "nelder_mead_work_len",
-              "powell_work_len", "lm_work_len", "lm_robust_work_len", "nnls_work_len"}
+              "powell_work_len", "lm_work_len", "lm_robust_work_len", "nnls_work_len", "curve_work_len"}
     for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
                              source):
         if match[1].split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(
@@ -109,7 +109,7 @@ def declarations(source: str) -> list[str]:
                 r'^(\w+)! \{ (?:(?:"([^"]*)",)|(?:(\w+),))?\s*(rm_optimsmall_\w+),',
                 match[0]).groups()
             names = re.findall(r"rm_optimsmall_\w+", match[0])[:2]
-            if shape in ("pair", "nnls_pair"):
+            if shape in ("pair", "nnls_pair", "curve_pair"):
                 signature = required(r"slice_export!\(\$name,\((.*?)\),(\w+),", macros[first])
                 args = signature[1] + f",{signature[2]}:*mut RmOptimsmallErrorDetail"
                 doc = required(r"/// (Calls the corresponding core method[^\n]*)",

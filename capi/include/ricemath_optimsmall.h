@@ -133,6 +133,37 @@ int32_t rm_optimsmall_nelder_mead_bounded_f32(rm_optimsmall_fn_n_f32 f, void * c
 /* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_powell_bounded(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const double * lower, size_t lower_len, const double * upper, size_t upper_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_powell_bounded_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, const float * lower, size_t lower_len, const float * upper, size_t upper_len, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_value(uint32_t curve, const double * p, size_t p_len, double x, double * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_value_f32(uint32_t curve, const float * p, size_t p_len, float x, float * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_gradient(uint32_t curve, const double * p, size_t p_len, double x, double * grad, size_t grad_len, double * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_gradient_f32(uint32_t curve, const float * p, size_t p_len, float x, float * grad, size_t grad_len, float * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_start(uint32_t curve, const double * x, size_t x_len, const double * y, size_t y_len, double * p, size_t p_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_start_f32(uint32_t curve, const float * x, size_t x_len, const float * y, size_t y_len, float * p, size_t p_len, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_fit(uint32_t curve, const double * x, size_t x_len, const double * y, size_t y_len, const double * weights, size_t weights_len, double * p, size_t p_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_fit_f32(uint32_t curve, const float * x, size_t x_len, const float * y, size_t y_len, const float * weights, size_t weights_len, float * p, size_t p_len, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_covariance(uint32_t curve, const double * x, size_t x_len, const double * weights, size_t weights_len, const double * p, size_t p_len, double cost, double * cov, size_t cov_len, double * work, size_t work_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_covariance_f32(uint32_t curve, const float * x, size_t x_len, const float * weights, size_t weights_len, const float * p, size_t p_len, float cost, float * cov, size_t cov_len, float * work, size_t work_len, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_value_u(uint32_t curve, const double * p, size_t p_len, const double * cov, size_t cov_len, double x, double * out, double * out_sigma, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_value_u_f32(uint32_t curve, const float * p, size_t p_len, const float * cov, size_t cov_len, float x, float * out, float * out_sigma, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_inverse(uint32_t curve, const double * p, size_t p_len, double y, double * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_inverse_f32(uint32_t curve, const float * p, size_t p_len, float y, float * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_inverse_u(uint32_t curve, const double * p, size_t p_len, const double * cov, size_t cov_len, double y, double sigma_y, double * out, double * out_sigma, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_inverse_u_f32(uint32_t curve, const float * p, size_t p_len, const float * cov, size_t cov_len, float y, float sigma_y, float * out, float * out_sigma, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_half_response(uint32_t curve, const double * p, size_t p_len, double * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_half_response_f32(uint32_t curve, const float * p, size_t p_len, float * out, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_half_response_u(uint32_t curve, const double * p, size_t p_len, const double * cov, size_t cov_len, double * out, double * out_sigma, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_half_response_u_f32(uint32_t curve, const float * p, size_t p_len, const float * cov, size_t cov_len, float * out, float * out_sigma, rm_optimsmall_error_detail * detail);
+size_t rm_optimsmall_curve_work_len(uint32_t curve, size_t m);
 size_t rm_optimsmall_lm_robust_work_len(size_t m, size_t n);
 /* Calls the corresponding core method, preserving its slice mutations on every status. */
 int32_t rm_optimsmall_nnls(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);

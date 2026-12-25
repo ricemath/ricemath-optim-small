@@ -10,10 +10,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>RiceMath.OptimSmall.Tests</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)../../target/nuget-packages</RestorePackagesPath>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="../tests/Program.cs" />
+    <Compile Include="../tests/CurveTests.cs" />
     <PackageReference Include="RiceMath.OptimSmall" Version="$(PackageVersion)" />
   </ItemGroup>
 

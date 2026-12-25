@@ -286,6 +286,8 @@ sub argument {
     return ( "$t*",     \$state->{rnorm} ) if $token eq 'rnorm';
     return ( 'uint32*', \$state->{iters} ) if $token eq 'iters';
     return ( 'size_t*', \$state->{free} )  if $token eq 'free';
+    return ( 'uint32',  $values->{curve} ) if $token eq 'curve';
+    return ( "$t*",     \$state->{sd} )    if $token eq 'sd';
     return ( "$t*",     \$state->{val} )   if $token eq 'val';
     return ( 'uint32*', \$state->{evals} ) if $token eq 'evals';
     return ( 'opaque',  undef )            if $token eq 'ctx';
@@ -295,7 +297,11 @@ sub argument {
 
 sub invoke {
     my ( $row, $single, @values ) = @_;
-    my ( $name, $params, $layout, $result ) = @{$row};
+    my ( $name, $params, $layout, $kind ) = @{$row};
+
+    # A result such as Minimum:p returns the named input array next to the record fields.
+    my ( $result, $carry ) = split /:/xms, $kind;
+    $carry //= 'x';
     my @names = split /\s+/xms, $params;
     push @values, undef if @values == @names - 1 && $names[-1] eq 'options';
     croak "$name expects $params" if @values != @names;
@@ -312,6 +318,7 @@ sub invoke {
     @{$state}{qw(rnorm iters free)} = ( 0, 0, 0 );
     my $output = $fields{$result} ? record_class( $result, $single )->new : undef;
     $state->{output} = $output;
+    $state->{sd}     = 0;
     my ( @types, @args );
 
     for my $token ( split /\s+/xms, $layout ) {
@@ -327,7 +334,7 @@ sub invoke {
     die $state->{exception}                                               if $state->{failed};    ## no critic (ErrorHandling::RequireCarping) -- Rethrow the saved callback exception unchanged.
     Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
     return {
-        ( $result eq 'Minimum' ? ( x => $values{x} ) : () ),
+        ( $result eq 'Minimum' ? ( $carry => $values{$carry} ) : () ),
         map { $_ => $output->$_ } @{ $fields{$result} }
         }
         if $output;
@@ -338,6 +345,7 @@ sub invoke {
         }
         if $result eq 'Nnls';
     return { value => $state->{val}, evaluations => $state->{evals} } if $result eq 'derivative';
+    return [ $state->{val}, $state->{sd} ]                            if $result eq 'pair';
     return $state->{val}                                              if $result eq 'value';
     return $state->{evals}                                            if $result eq 'count';
     return;

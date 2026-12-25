@@ -9,6 +9,7 @@ lib/Math/RiceMath/OptimSmall/Error.pm
 t/02-part2.t
 t/03-part3.t
 t/10-replay.t
+t/11-curves.t
 t/lib/Replay.pm
 examples/example.pl
 Changes
