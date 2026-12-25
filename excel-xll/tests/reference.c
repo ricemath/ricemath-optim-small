@@ -80,7 +80,7 @@ static void nnls_row(char **f) {
     size_t na = numbers(f[4], a); size_t nb = numbers(f[5], b); size_t nx = numbers(f[7], want);
     double want_norm = strtod(f[9], NULL);
     if (m * n > capacity || n > 64 || nx != n || na != m * n || nb != m) { check(0); return; }
-    XLOPER12 *answer = procs.nnls(fill(0, a, na), (double)m, (double)n, fill(1, b, nb));
+    const XLOPER12 *answer = procs.nnls(fill(0, a, na), (double)m, (double)n, fill(1, b, nb));
     double scale = 0; double largest = 1; double rhs = 1;
     for (size_t j = 0; j < n; ++j) {
         double sum = 0; for (size_t i = 0; i < m; ++i) { sum += fabs(a[i * n + j]); }
@@ -110,7 +110,7 @@ static void bounded_row(char **f) {
     if (semicolon == NULL || m * n > capacity || n > 64 || nx != n || na != m * n || nb != m) { check(0); return; }
     *semicolon = '\0'; size_t nl = numbers(f[6], lower); size_t nu = numbers(semicolon + 1, upper);
     check(nl == n && nu == n);
-    XLOPER12 *answer = procs.bounded(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), fill(2, lower, nl), fill(3, upper, nu));
+    const XLOPER12 *answer = procs.bounded(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), fill(2, lower, nl), fill(3, upper, nu));
     check(columns(answer) == n + 1);
     for (size_t j = 0; j < n; ++j) { check(fabs(cell(answer, j) - want[j]) <= 1e-9 * (1.0 + fabs(want[j]))); }
     check(near_to(cell(answer, n), want_norm, 1e-9, 1e-12));
@@ -122,30 +122,30 @@ static void bounded_row(char **f) {
 static double cp[64]; static double cxs[capacity]; static double cys[capacity]; static double cws[capacity]; static double ccov[capacity]; static double cextra[8];
 static size_t cnp; static size_t cnx; static size_t cny; static size_t cnw; static size_t cnc; static size_t cne; static size_t cnr;
 static int curve_inverse_case(double c) {
-    XLOPER12 *answer = procs.inverse(c, fill(0, cp, cnp), (double)cnp, cys[0]); check(near_to(cell(answer, 0), want[0], 1e-9, 0)); return 1;
+    const XLOPER12 *answer = procs.inverse(c, fill(0, cp, cnp), (double)cnp, cys[0]); check(near_to(cell(answer, 0), want[0], 1e-9, 0)); return 1;
 }
 static int curve_inverse_u_case(double c) {
-    XLOPER12 *answer = procs.inverse_u(c, fill(0, cp, cnp), (double)cnp, fill(1, ccov, cnc), cys[0], cextra[0]);
+    const XLOPER12 *answer = procs.inverse_u(c, fill(0, cp, cnp), (double)cnp, fill(1, ccov, cnc), cys[0], cextra[0]);
     check(columns(answer) == 3 && near_to(cell(answer, 0), want[0], 1e-9, 0) && near_to(cell(answer, 1), want[1], 1e-7, 0));
     check(answer->xltype == xltypeMulti && answer->val.array.lparray[2].xltype == xltypeStr); return 1;
 }
 static int curve_half_case(double c, int uncertain) {
-    if (uncertain == 0) { XLOPER12 *answer = procs.half(c, fill(0, cp, cnp), (double)cnp); check(near_to(cell(answer, 0), want[0], 1e-10, 0)); return 1; }
-    XLOPER12 *answer = procs.half_u(c, fill(0, cp, cnp), (double)cnp, fill(1, ccov, cnc));
+    if (uncertain == 0) { const XLOPER12 *answer = procs.half(c, fill(0, cp, cnp), (double)cnp); check(near_to(cell(answer, 0), want[0], 1e-10, 0)); return 1; }
+    const XLOPER12 *answer = procs.half_u(c, fill(0, cp, cnp), (double)cnp, fill(1, ccov, cnc));
     check(columns(answer) == 3 && near_to(cell(answer, 0), want[0], 1e-10, 0) && near_to(cell(answer, 1), want[1], 1e-7, 0)); return 1;
 }
 static int curve_fit_case(uint32_t code) {
     static double start[64]; double c = (double)code;
     memset(start, 0, sizeof(start));
     check(rm_optimsmall_curve_start(code, cxs, cnx, cys, cny, start, cnp, NULL) == 0);
-    XLOPER12 *answer = procs.fit(c, fill(0, cxs, cnx), fill(1, cys, cny), fill(2, cws, cnw), (double)cnx, fill(3, start, cnp), (double)cnp);
+    const XLOPER12 *answer = procs.fit(c, fill(0, cxs, cnx), fill(1, cys, cny), fill(2, cws, cnw), (double)cnx, fill(3, start, cnp), (double)cnp);
     check(columns(answer) == cnp + 1);
     for (size_t j = 0; j < cnp && j < cnr; ++j) { check(near_to(cell(answer, j), want[j], 1e-6, 1e-6)); }
     for (size_t j = 0; j < cnp; ++j) { start[j] = cell(answer, j); }
     double cost = cell(answer, cnp); size_t length = rm_optimsmall_curve_work_len(code, cnx);
     if (length > (size_t)capacity * 4u) { check(0); return 0; }
     int32_t status = rm_optimsmall_curve_covariance(code, cxs, cnx, cws, cnw, start, cnp, cost, values, cnp * cnp, work, length, NULL);
-    XLOPER12 *covariance = procs.covariance(c, fill(0, cxs, cnx), (double)cnx, fill(1, cws, cnw), fill(2, start, cnp), (double)cnp, cost);
+    const XLOPER12 *covariance = procs.covariance(c, fill(0, cxs, cnx), (double)cnx, fill(1, cws, cnw), fill(2, start, cnp), (double)cnp, cost);
     check(status == 0 ? same(covariance, values, cnp * cnp) : is_error(covariance)); return 1;
 }
 static uint32_t curve_code(const char *name) {
