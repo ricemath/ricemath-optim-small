@@ -168,6 +168,100 @@ package body Ricemath_Optim_Small.Generic_Nnls is
       Y           : Lay;
       Fixed       : Small_Vector;
       Done        : out Boolean);
+   function Assemble
+     (P           : Prob;
+      A, B, Sigma : L.Vector;
+      Work        : in out L.Vector;
+      Y           : Lay;
+      Fixed       : Small_Vector) return Natural;
+   function Assemble
+     (P           : Prob;
+      A, B, Sigma : L.Vector;
+      Work        : in out L.Vector;
+      Y           : Lay;
+      Fixed       : Small_Vector) return Natural
+   is
+      Cols : constant Natural := Free_Count (Work, Y, P.N);
+      C    : Natural;
+      T    : Real;
+   begin
+      for I in 0 .. P.M - 1 loop
+         T := Rhs (P, B, Sigma, I);
+         for J in 0 .. P.N - 1 loop
+            T := T - Coef (P, A, Sigma, I, J) * Fixed (J);
+         end loop;
+         Work (Y.Qb + I) := T;
+         C := 0;
+         for J in 0 .. P.N - 1 loop
+            if Work (Y.Flag + J) > F.Half then
+               Work (Y.Qa + I * Cols + C) := Coef (P, A, Sigma, I, J);
+               C := C + 1;
+            end if;
+         end loop;
+      end loop;
+      for J in 0 .. P.N - 1 loop
+         Work (Y.S + J) := F.Zero;
+      end loop;
+      return Cols;
+   end Assemble;
+   --  One Householder step on column K; Done is False for a dependent column.
+   procedure Reflect
+     (M, N, Cols, K : Natural;
+      Work          : in out L.Vector;
+      Y             : Lay;
+      Done          : out Boolean);
+   procedure Reflect
+     (M, N, Cols, K : Natural;
+      Work          : in out L.Vector;
+      Y             : Lay;
+      Done          : out Boolean)
+   is
+      Full, Tail, Norm, X0, Alpha, Vk, Utu, D, Fc, S : Real;
+   begin
+      Done := True;
+      Full := F.Zero;
+      Tail := F.Zero;
+      for I in 0 .. M - 1 loop
+         S := Work (Y.Qa + I * Cols + K);
+         Full := Full + S * S;
+         if I >= K then
+            Tail := Tail + S * S;
+         end if;
+      end loop;
+      Norm := F.Sqrt (Tail);
+      if Norm
+        <= F.Epsilon * F.From_Len (Long_Long_Integer (M + N)) * F.Sqrt (Full)
+        or else Norm = F.Zero
+      then
+         Done := False;
+         return;
+      end if;
+      X0 := Work (Y.Qa + K * Cols + K);
+      Alpha := (if X0 > F.Zero then -Norm else Norm);
+      Vk := X0 - Alpha;
+      Work (Y.Qa + K * Cols + K) := Vk;
+      Utu := Tail - X0 * X0 + Vk * Vk;
+      for Jj in K + 1 .. Cols - 1 loop
+         D := F.Zero;
+         for I in K .. M - 1 loop
+            D := D + Work (Y.Qa + I * Cols + K) * Work (Y.Qa + I * Cols + Jj);
+         end loop;
+         Fc := F.Two * D / Utu;
+         for I in K .. M - 1 loop
+            Work (Y.Qa + I * Cols + Jj) :=
+              Work (Y.Qa + I * Cols + Jj) - Fc * Work (Y.Qa + I * Cols + K);
+         end loop;
+      end loop;
+      D := F.Zero;
+      for I in K .. M - 1 loop
+         D := D + Work (Y.Qa + I * Cols + K) * Work (Y.Qb + I);
+      end loop;
+      Fc := F.Two * D / Utu;
+      for I in K .. M - 1 loop
+         Work (Y.Qb + I) := Work (Y.Qb + I) - Fc * Work (Y.Qa + I * Cols + K);
+      end loop;
+      Work (Y.Qa + K * Cols + K) := Alpha;
+   end Reflect;
    procedure Solve_Free
      (P           : Prob;
       A, B, Sigma : L.Vector;
@@ -176,83 +270,16 @@ package body Ricemath_Optim_Small.Generic_Nnls is
       Fixed       : Small_Vector;
       Done        : out Boolean)
    is
-      M                                                 : constant Natural :=
-        P.M;
-      N                                                 : constant Natural :=
-        P.N;
-      Cols                                              : constant Natural :=
-        Free_Count (Work, Y, N);
-      C                                                 : Natural;
-      T, Full, Tail, Norm, X0, Alpha, Vk, Utu, D, Fc, S : Real;
+      Cols : constant Natural := Assemble (P, A, B, Sigma, Work, Y, Fixed);
+      C    : Natural := 0;
+      S    : Real;
    begin
       Done := True;
-      for I in 0 .. M - 1 loop
-         T := Rhs (P, B, Sigma, I);
-         for J in 0 .. N - 1 loop
-            T := T - Coef (P, A, Sigma, I, J) * Fixed (J);
-         end loop;
-         Work (Y.Qb + I) := T;
-         C := 0;
-         for J in 0 .. N - 1 loop
-            if Work (Y.Flag + J) > F.Half then
-               Work (Y.Qa + I * Cols + C) := Coef (P, A, Sigma, I, J);
-               C := C + 1;
-            end if;
-         end loop;
-      end loop;
-      for J in 0 .. N - 1 loop
-         Work (Y.S + J) := F.Zero;
-      end loop;
-      if Cols = 0 then
-         return;
-      end if;
       for K in 0 .. Cols - 1 loop
-         Full := F.Zero;
-         Tail := F.Zero;
-         for I in 0 .. M - 1 loop
-            S := Work (Y.Qa + I * Cols + K);
-            Full := Full + S * S;
-            if I >= K then
-               Tail := Tail + S * S;
-            end if;
-         end loop;
-         Norm := F.Sqrt (Tail);
-         if Norm
-           <= F.Epsilon
-              * F.From_Len (Long_Long_Integer (M + N))
-              * F.Sqrt (Full)
-           or else Norm = F.Zero
-         then
-            Done := False;
+         Reflect (P.M, P.N, Cols, K, Work, Y, Done);
+         if not Done then
             return;
          end if;
-         X0 := Work (Y.Qa + K * Cols + K);
-         Alpha := (if X0 > F.Zero then -Norm else Norm);
-         Vk := X0 - Alpha;
-         Work (Y.Qa + K * Cols + K) := Vk;
-         Utu := Tail - X0 * X0 + Vk * Vk;
-         for Jj in K + 1 .. Cols - 1 loop
-            D := F.Zero;
-            for I in K .. M - 1 loop
-               D :=
-                 D + Work (Y.Qa + I * Cols + K) * Work (Y.Qa + I * Cols + Jj);
-            end loop;
-            Fc := F.Two * D / Utu;
-            for I in K .. M - 1 loop
-               Work (Y.Qa + I * Cols + Jj) :=
-                 Work (Y.Qa + I * Cols + Jj) - Fc * Work (Y.Qa + I * Cols + K);
-            end loop;
-         end loop;
-         D := F.Zero;
-         for I in K .. M - 1 loop
-            D := D + Work (Y.Qa + I * Cols + K) * Work (Y.Qb + I);
-         end loop;
-         Fc := F.Two * D / Utu;
-         for I in K .. M - 1 loop
-            Work (Y.Qb + I) :=
-              Work (Y.Qb + I) - Fc * Work (Y.Qa + I * Cols + K);
-         end loop;
-         Work (Y.Qa + K * Cols + K) := Alpha;
       end loop;
       for K in reverse 0 .. Cols - 1 loop
          S := Work (Y.Qb + K);
@@ -261,8 +288,7 @@ package body Ricemath_Optim_Small.Generic_Nnls is
          end loop;
          Work (Y.Qb + K) := S / Work (Y.Qa + K * Cols + K);
       end loop;
-      C := 0;
-      for J in 0 .. N - 1 loop
+      for J in 0 .. P.N - 1 loop
          if Work (Y.Flag + J) > F.Half then
             Work (Y.S + J) := Work (Y.Qb + C);
             C := C + 1;
@@ -633,6 +659,49 @@ package body Ricemath_Optim_Small.Generic_Nnls is
       end loop;
       return Bounded_Core (P, A, B, Lower, Upper, X, Work);
    end Bounded_Least_Squares;
+   function Check_Cov
+     (A             : L.Vector;
+      M, N          : Natural;
+      X             : L.Vector;
+      Residual_Norm : Real;
+      Cov_Len       : Natural;
+      Work_Len      : Natural) return L.Status;
+   function Check_Cov
+     (A             : L.Vector;
+      M, N          : Natural;
+      X             : L.Vector;
+      Residual_Norm : Real;
+      Cov_Len       : Natural;
+      Work_Len      : Natural) return L.Status is
+   begin
+      if M < 1 then
+         return Bad ("m", "m must be at least 1");
+      elsif N < 1 or else N > Max_N then
+         return Bad ("n", "n must be in 1..=64");
+      elsif Long_Long_Integer (A'Length) < Long_Long_Integer (M * N) then
+         return Bad ("a", "a must hold m * n elements");
+      elsif X'Length < N then
+         return Bad ("x", "x must hold n elements");
+      elsif Cov_Len < N * N then
+         return Bad ("cov", "cov must hold n * n elements");
+      elsif Work_Len < 2 * N * N then
+         return Bad ("work", "work must hold 2 n n elements");
+      end if;
+      for K in 0 .. M * N - 1 loop
+         if not F.Is_Finite (A (K)) then
+            return Bad ("a", "a and x must be finite");
+         end if;
+      end loop;
+      for J in 0 .. N - 1 loop
+         if not F.Is_Finite (X (J)) then
+            return Bad ("a", "a and x must be finite");
+         end if;
+      end loop;
+      if not F.Is_Finite (Residual_Norm) or else Residual_Norm < F.Zero then
+         return Bad ("residual_norm", "must be finite and not negative");
+      end if;
+      return OK;
+   end Check_Cov;
    procedure Nnls_Covariance
      (A             : L.Vector;
       M, N          : Natural;
@@ -647,37 +716,8 @@ package body Ricemath_Optim_Small.Generic_Nnls is
       S, S2  : Real;
       Status : L.Status;
    begin
-      Result := OK;
-      if M < 1 then
-         Result := Bad ("m", "m must be at least 1");
-      elsif N < 1 or else N > Max_N then
-         Result := Bad ("n", "n must be in 1..=64");
-      elsif Long_Long_Integer (A'Length) < Long_Long_Integer (M * N) then
-         Result := Bad ("a", "a must hold m * n elements");
-      elsif X'Length < N then
-         Result := Bad ("x", "x must hold n elements");
-      elsif Cov'Length < N * N then
-         Result := Bad ("cov", "cov must hold n * n elements");
-      elsif Work'Length < 2 * N * N then
-         Result := Bad ("work", "work must hold 2 n n elements");
-      end if;
+      Result := Check_Cov (A, M, N, X, Residual_Norm, Cov'Length, Work'Length);
       if not Result.Ok then
-         return;
-      end if;
-      for K in 0 .. M * N - 1 loop
-         if not F.Is_Finite (A (K)) then
-            Result := Bad ("a", "a and x must be finite");
-            return;
-         end if;
-      end loop;
-      for J in 0 .. N - 1 loop
-         if not F.Is_Finite (X (J)) then
-            Result := Bad ("a", "a and x must be finite");
-            return;
-         end if;
-      end loop;
-      if not F.Is_Finite (Residual_Norm) or else Residual_Norm < F.Zero then
-         Result := Bad ("residual_norm", "must be finite and not negative");
          return;
       end if;
       for J in 0 .. N - 1 loop
