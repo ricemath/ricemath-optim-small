@@ -8,7 +8,7 @@ from __future__ import annotations
 import ctypes as c
 import importlib
 import inspect
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import _native
 from ._errors import check
@@ -17,11 +17,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 
-def _lib(name: str, *, single: bool) -> object:
-    return getattr(_native.LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
+def _lib(name: str, *, single: bool, restype: Any = c.c_int32) -> Any:
+    function = getattr(_native.LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
+    function.restype = restype
+    return function
 
 
-def _rows(a: object) -> list[list[float]]:
+def _rows(a: Any) -> list[list[float]]:
     """Read a 2-D NumPy array or a sequence of rows into a list of lists."""
     rows = a.tolist() if hasattr(a, "tolist") else [list(r) for r in a]
     if any(len(r) != len(rows[0]) for r in rows):
@@ -30,15 +32,15 @@ def _rows(a: object) -> list[list[float]]:
     return rows
 
 
-def _vector(v: object) -> list[float]:
+def _vector(v: Any) -> list[float]:
     return [float(e) for e in (v.tolist() if hasattr(v, "tolist") else v)]
 
 
-def _array(t: type, values: Sequence[float]) -> object:
+def _array(t: type, values: Sequence[float]) -> Any:
     return (t * len(values))(*values)
 
 
-def _like(a: object, values: list) -> object:
+def _like(a: Any, values: list) -> Any:
     """Give a NumPy array back when the input was one, else a list."""
     if hasattr(a, "tolist"):
         return importlib.import_module("numpy").asarray(values)
@@ -47,7 +49,7 @@ def _like(a: object, values: list) -> object:
 
 def _call(
     name: str,
-    problem: tuple[object, object, tuple[list[float], ...]],
+    problem: tuple[Any, Any, tuple[list[float], ...]],
     tail: tuple = (),
     *,
     single: bool,
@@ -64,14 +66,13 @@ def _call(
     keep = [_array(t, flat), _array(t, bv), *(_array(t, e) for e in extra)]
     a_c, b_c, *e_c = keep
     z = c.c_size_t
-    arrays: list[object] = [a_c, z(len(flat)), z(m), z(n), b_c, z(len(bv))]
+    arrays: list[Any] = [a_c, z(len(flat)), z(m), z(n), b_c, z(len(bv))]
     for e, ec in zip(extra, e_c, strict=True):
         arrays += [ec, z(len(e))]
     arrays += [*tail, x, z(n), work, z(len(work))]
     r, it, free = t(), c.c_uint32(), c.c_size_t()
     detail = _native.Detail()
     function = _lib(name, single=single)
-    function.restype = c.c_int32
     code = function(*arrays, c.byref(r), c.byref(it), c.byref(free), c.byref(detail))
     check(code, detail)
     return list(x), r.value
@@ -92,7 +93,7 @@ def _signature(names: list[str]) -> inspect.Signature:
 
 
 def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> Callable:
-    def function(a: object, b: object, *extra: object) -> tuple[object, float]:
+    def function(a: Any, b: Any, *extra: Any) -> tuple[object, float]:
         if len(extra) != extra_count:
             message = f"{name} takes {extra_count + 2} arguments"
             raise TypeError(message)
@@ -102,13 +103,12 @@ def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> 
         x, norm = _call(name, (a, b, vectors), tail, single=single)
         return _like(b, x), norm
 
-    function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
-    function.__doc__ = f"Call `rm_optimsmall_{function.__name__}`; returns `(x, residual_norm)`."
+    function.__name__ = name + ("_f32" if single else "")
     function.__dict__["__signature__"] = _signature(_NAMES[name])
     return function
 
 
-def _covariance(a: object, x: object, residual_norm: float, *, single: bool) -> object:
+def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:
     t = c.c_float if single else c.c_double
     rows = _rows(a)
     m, n = len(rows), len(rows[0]) if rows else 0
@@ -117,7 +117,6 @@ def _covariance(a: object, x: object, residual_norm: float, *, single: bool) -> 
     cov = (t * (n * n))()
     work = (t * (2 * n * n))()
     function = _lib("nnls_covariance", single=single)
-    function.restype = c.c_int32
     detail = _native.Detail()
     z = c.c_size_t
     code = function(
@@ -141,10 +140,8 @@ def _covariance(a: object, x: object, residual_norm: float, *, single: bool) -> 
 
 def nnls_work_len(m: int, n: int) -> int:
     """Return the work length of the C call for m rows and n unknowns."""
-    function = _native.LIB.rm_optimsmall_nnls_work_len
-    function.argtypes = [c.c_size_t, c.c_size_t]
-    function.restype = c.c_size_t
-    return int(function(m, n))
+    function = _lib("nnls_work_len", single=False, restype=c.c_size_t)
+    return int(function(c.c_size_t(m), c.c_size_t(n)))
 
 
 nnls_work_len.__dict__["__signature__"] = _signature(["m", "n"])
@@ -159,10 +156,10 @@ for _single in (False, True):
         _f = _make(_name, single=_single, extra_count=_count, total=_total)
         PUBLIC[_f.__name__] = _f
 
-    def _cov(a: object, x: object, residual_norm: float, *, _s: bool = _single) -> object:
+    def _cov(a: Any, x: Any, residual_norm: float, *, _s: bool = _single) -> Any:
+        """Call the C function; return the n by n covariance."""
         return _covariance(a, x, residual_norm, single=_s)
 
-    _cov.__name__ = _cov.__qualname__ = "nnls_covariance" + ("_f32" if _single else "")
-    _cov.__doc__ = f"Call `rm_optimsmall_{_cov.__name__}`; returns the n by n covariance."
+    _cov.__name__ = "nnls_covariance" + ("_f32" if _single else "")
     _cov.__dict__["__signature__"] = _signature(["a", "x", "residual_norm"])
     PUBLIC[_cov.__name__] = _cov
