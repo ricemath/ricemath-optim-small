@@ -93,7 +93,6 @@ fn given_quadratic_when_bfgs_lbfgs_bfgs_fd_through_c_then_reference_minimizer() 
         let o = options(1e-11);
         let mut out = blank();
         // SAFETY: the detail record holds integers and bytes only; all zeros is valid.
-        // SAFETY: the detail record holds integers and bytes only; all zeros is valid.
         let mut d = unsafe { core::mem::zeroed::<RmOptimsmallErrorDetail>() };
         let mut x = vec![0.0; n];
         let mut w = vec![0.0; rm_optimsmall_bfgs_work_len(n)];
