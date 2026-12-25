@@ -19,6 +19,7 @@ Mat = list[list[Fraction]]
 Vec = list[Fraction]
 Result = tuple[Vec, Vec, Fraction] | None
 
+ZERO = Fraction(0)
 OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "data" / "nnls.tsv"
 
 
@@ -41,18 +42,20 @@ def solve(mat: Mat, rhs: Vec) -> Vec | None:
 def ls_on(a: Mat, b: Vec, cols: list[int], fixed: dict[int, Fraction]) -> Vec | None:
     """Least squares on the columns `cols` after subtracting the fixed part."""
     m = len(a)
-    t = [b[i] - sum(a[i][j] * v for j, v in fixed.items()) for i in range(m)]
-    mat = [[sum(a[i][p] * a[i][q] for i in range(m)) for q in cols] for p in cols]
-    rhs = [sum(a[i][p] * t[i] for i in range(m)) for p in cols]
+    t = [b[i] - sum((a[i][j] * v for j, v in fixed.items()), ZERO) for i in range(m)]
+    mat = [
+        [sum((a[i][p] * a[i][q] for i in range(m)), ZERO) for q in cols] for p in cols
+    ]
+    rhs = [sum((a[i][p] * t[i] for i in range(m)), ZERO) for p in cols]
     return solve(mat, rhs) if cols else []
 
 
 def stats(a: Mat, b: Vec, x: Vec) -> tuple[Vec, Fraction]:
     """Return the dual vector A'(b - A x) and the squared residual norm."""
     m, n = len(a), len(a[0])
-    r = [b[i] - sum(a[i][j] * x[j] for j in range(n)) for i in range(m)]
-    w = [sum(a[i][j] * r[i] for i in range(m)) for j in range(n)]
-    return w, sum(v * v for v in r)
+    r = [b[i] - sum((a[i][j] * x[j] for j in range(n)), ZERO) for i in range(m)]
+    w = [sum((a[i][j] * r[i] for i in range(m)), ZERO) for j in range(n)]
+    return w, sum((v * v for v in r), ZERO)
 
 
 def exact_nnls(a: Mat, b: Vec) -> Result:
@@ -103,7 +106,7 @@ def exact_bounded(a: Mat, b: Vec, lo: Vec, hi: Vec) -> Result:
 
 def rank(a: Mat) -> int:
     """Return the exact rank of the matrix."""
-    rows = [r[:] for r in a]
+    rows = [r.copy() for r in a]
     rk = 0
     for c in range(len(a[0])):
         piv = next((r for r in range(rk, len(rows)) if rows[r][c] != 0), None)
@@ -187,7 +190,8 @@ def main() -> None:
             continue
         x0 = [Fraction(randint(0, 4)) for _ in range(n)]
         cone = [
-            sum(a[i][j] * x0[j] for j in range(n)) + randint(-2, 2) for i in range(m)
+            sum((a[i][j] * x0[j] for j in range(n)), ZERO) + randint(-2, 2)
+            for i in range(m)
         ]
         b = cone if mode in (0, 1) else [Fraction(randint(-12, 12)) for _ in range(m)]
         res = exact_nnls(a, b)
