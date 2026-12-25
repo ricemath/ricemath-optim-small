@@ -5,3 +5,4 @@ t+12min: reading calibration/diff/nnls tests; writing tests/report_extra/mod.rs 
 t+20min: writing tests/report_extra/mod.rs now (all groups), then wire into validation_report.rs, regenerate, coverage test
 t+27min: report_extra module compiles, report regenerated; next: coverage test + NOT_IN_REPORT
 t+33min: coverage test written and passing; running fmt/clippy/lint checks
+t+38min: done. Fmt, clippy (all targets) and lint standard pass; validation_report and validation_report_coverage pass. Full gate not run.
