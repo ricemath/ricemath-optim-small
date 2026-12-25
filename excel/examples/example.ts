@@ -28,6 +28,9 @@ const rows: [string, () => Cell][] = [
   ["=OPTIMSMALL.LM_WORK_LEN(3,2)", (): Cell => functions.lm_work_len(3, 2)],
   ["=OPTIMSMALL.NELDER_MEAD_WORK_LEN(2)", (): Cell => functions.nelder_mead_work_len(2)],
   ["=OPTIMSMALL.POWELL_WORK_LEN(2)", (): Cell => functions.powell_work_len(2)],
+  ["=OPTIMSMALL.BFGS_WORK_LEN(2)", (): Cell => functions.bfgs_work_len(2)],
+  ["=OPTIMSMALL.BFGS_FD_WORK_LEN(2)", (): Cell => functions.bfgs_fd_work_len(2)],
+  ["=OPTIMSMALL.LBFGS_WORK_LEN(3,5)", (): Cell => functions.lbfgs_work_len(3, 5)],
   ["=OPTIMSMALL.CHOLESKY_LOGDET({2},0)", (): Cell => functions.cholesky_logdet([[2]], 0)],
   ["=OPTIMSMALL.CHOLESKY_FACTOR({-1},1)", (): Cell => functions.cholesky_factor([[-1]], 1)],
   [

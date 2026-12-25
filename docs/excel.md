@@ -62,6 +62,9 @@ const rows: [string, () => Cell][] = [
   ["=OPTIMSMALL.LM_WORK_LEN(3,2)", (): Cell => functions.lm_work_len(3, 2)],
   ["=OPTIMSMALL.NELDER_MEAD_WORK_LEN(2)", (): Cell => functions.nelder_mead_work_len(2)],
   ["=OPTIMSMALL.POWELL_WORK_LEN(2)", (): Cell => functions.powell_work_len(2)],
+  ["=OPTIMSMALL.BFGS_WORK_LEN(2)", (): Cell => functions.bfgs_work_len(2)],
+  ["=OPTIMSMALL.BFGS_FD_WORK_LEN(2)", (): Cell => functions.bfgs_fd_work_len(2)],
+  ["=OPTIMSMALL.LBFGS_WORK_LEN(3,5)", (): Cell => functions.lbfgs_work_len(3, 5)],
   ["=OPTIMSMALL.CHOLESKY_LOGDET({2},0)", (): Cell => functions.cholesky_logdet([[2]], 0)],
   ["=OPTIMSMALL.CHOLESKY_FACTOR({-1},1)", (): Cell => functions.cholesky_factor([[-1]], 1)],
   [
@@ -141,6 +144,9 @@ Formula | Cell result (spilled values in order; error hover message)
 =OPTIMSMALL.LM_WORK_LEN(3,2) | 26.0000000000
 =OPTIMSMALL.NELDER_MEAD_WORK_LEN(2) | 15.0000000000
 =OPTIMSMALL.POWELL_WORK_LEN(2) | 10.0000000000
+=OPTIMSMALL.BFGS_WORK_LEN(2) | 18.0000000000
+=OPTIMSMALL.BFGS_FD_WORK_LEN(2) | 20.0000000000
+=OPTIMSMALL.LBFGS_WORK_LEN(3,5) | 58.0000000000
 =OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!: InvalidInput (n): must be an integer in 1..4294967295
 =OPTIMSMALL.CHOLESKY_FACTOR({-1},1) | #VALUE!: not_positive_definite:
 =OPTIMSMALL.CURVE_VALUE("logistic4",{0.1;1.3;0.7;4},2.5) | 2.32235646388
@@ -172,6 +178,9 @@ Click a name to go to its section. Results spill as one column in row order. The
 | [`LM_ROBUST_WORK_LEN`](#lm_robust_work_len) | Tells you how many spare numbers the robust fit needs. |
 | [`NELDER_MEAD_WORK_LEN`](#nelder_mead_work_len) | Tells you how many spare numbers `nelder_mead` needs. |
 | [`POWELL_WORK_LEN`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
+| [`BFGS_WORK_LEN`](#bfgs_work_len) | Tells you how many spare numbers `bfgs` needs. |
+| [`BFGS_FD_WORK_LEN`](#bfgs_fd_work_len) | Tells you how many spare numbers `bfgs_fd` needs. |
+| [`LBFGS_WORK_LEN`](#lbfgs_work_len) | Tells you how many spare numbers `lbfgs` needs. |
 | [`CURVE_VALUE`](#curve_value) | Gives the signal of a calibration curve at a concentration. |
 | [`CURVE_GRADIENT`](#curve_gradient) | Gives the signal and its slope for each parameter. |
 | [`CURVE_START`](#curve_start) | Gives start values for a fit from your data. |
@@ -190,8 +199,7 @@ Click a name to go to its section. Results spill as one column in row order. The
 | [`NNLS_WITH_SUM_CONSTRAINT`](#nnls_with_sum_constraint) | Finds the best non-negative amounts when they must add up to a given total. |
 | [`NNLS_WORK_LEN`](#nnls_work_len) | Tells you how many spare numbers the `NNLS` functions need. |
 
-Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, levenberg_marquardt, levenberg_marquardt_fd, gradient_fd, jacobian_fd. These need a callback, and a cell cannot hold one. Use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md).
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
+Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, bfgs, bfgs_fd, lbfgs, levenberg_marquardt, levenberg_marquardt_fd, gradient_fd, jacobian_fd. These need a callback, and a cell cannot hold one. Use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md).
 
 ### `CHOLESKY_FACTOR`
 
@@ -442,6 +450,67 @@ Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbf
 =OPTIMSMALL.POWELL_WORK_LEN(2) | 10.0000000000
 ```
 - **Method:** Adds the sizes of the direction table and trial points.
+
+### `BFGS_WORK_LEN`
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+- **Call:** type `=OPTIMSMALL.BFGS_WORK_LEN(2)` in a cell. The name is `OPTIMSMALL.BFGS_WORK_LEN`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| n | number | count | Number of inputs. | Whole number, 0 to 4294967295. |
+
+- **Result:** One number: the work length. The result uses double precision.
+- **Errors:** `#NUM!` when `n` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.BFGS_WORK_LEN(2) | 18.0000000000
+```
+- **Method:** Gives n n + 7 n: the inverse Hessian table and seven lists of n.
+
+### `BFGS_FD_WORK_LEN`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+- **Call:** type `=OPTIMSMALL.BFGS_FD_WORK_LEN(2)` in a cell. The name is `OPTIMSMALL.BFGS_FD_WORK_LEN`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| n | number | count | Number of inputs. | Whole number, 0 to 4294967295. |
+
+- **Result:** One number: the work length. The result uses double precision.
+- **Errors:** `#NUM!` when `n` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.BFGS_FD_WORK_LEN(2) | 20.0000000000
+```
+- **Method:** Gives n n + 8 n.
+
+### `LBFGS_WORK_LEN`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+- **Call:** type `=OPTIMSMALL.LBFGS_WORK_LEN(3,5)` in a cell. The name is `OPTIMSMALL.LBFGS_WORK_LEN`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| n | number | count | Number of inputs. | Whole number, 0 to 4294967295. |
+| history | number | count | Number of kept step pairs. | Whole number, 0 to 4294967295. |
+
+- **Result:** One number: the work length. The result uses double precision.
+- **Errors:** `#NUM!` when `n` or `history` is not valid.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.LBFGS_WORK_LEN(3,5) | 58.0000000000
+```
+- **Method:** Gives 2 m n + 2 m + 6 n for m kept pairs.
 
 ### `CURVE_VALUE`
 
