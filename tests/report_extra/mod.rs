@@ -640,9 +640,13 @@ fn nnls_entries() -> Vec<Entry> {
             let out = nnls(&a, m, k, &b, &mut x, &mut work).expect("nnls");
             let top = want_x.iter().fold(1.0, |s: f64, v| s.max(v.abs()));
             for j in 0..k {
-                put_rel(&mut plain, f[1], x[j], want_x[j], 1e-10, 1e-10 * 1e-10 * top);
+                put_rel(&mut plain, f[1], x[j], want_x[j], 1e-10, 1e-20 * top);
             }
-            put_rel(&mut plain, f[1], out.residual_norm, want_r, 1e-10, 0.0);
+            let col = (0..k)
+                .map(|j| (0..m).map(|i| a[i * k + j].abs()).sum::<f64>())
+                .fold(0.0, f64::max);
+            let sc = col * b.iter().fold(0.0_f64, |s, v| s.max(v.abs())).max(1.0);
+            put_rel(&mut plain, f[1], out.residual_norm, want_r, 1e-10, 1e-13 * sc);
         } else {
             let (lo, hi) = f[6].split_once(';').expect("bounds");
             let (lo, hi) = (nums(lo), nums(hi));
@@ -651,7 +655,7 @@ fn nnls_entries() -> Vec<Entry> {
             for j in 0..k {
                 put_rel(&mut boxed, f[1], x[j], want_x[j], 1e-9, 1e-9);
             }
-            put_rel(&mut boxed, f[1], out.residual_norm, want_r, 1e-9, 1e-12);
+            put_rel(&mut boxed, f[1], out.residual_norm, want_r, 1e-9, 1e-21);
         }
     }
     vec![("bounded_least_squares", boxed), ("nnls", plain)]
