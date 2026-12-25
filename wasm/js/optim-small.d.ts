@@ -27,6 +27,14 @@ export interface HessianResult { readonly evaluations: number; readonly hessian:
 export interface JacobianResult { readonly evaluations: number; readonly jacobian: readonly number[] }
 export type CurveName = 'logistic4' | 'logistic5' | 'michaelisMenten' | number;
 export interface ValueGradient { readonly value: number; readonly gradient: readonly number[] }
+/** Result of the NNLS functions: residual norm in the units of b, outer passes, unknowns not at a bound, x, and the dual w = A'(b - A x). */
+export interface NnlsResult {
+  readonly residualNorm: number;
+  readonly iterations: number;
+  readonly freeCount: number;
+  readonly x: readonly number[];
+  readonly dual: readonly number[];
+}
 export interface ValueSd { readonly value: number; readonly sd: number }
 export interface Rank1{ readonly factor: readonly number[]; readonly v: readonly number[] }
 
@@ -71,6 +79,12 @@ export interface Functions {
   curveInverseU(curve: CurveName, p: Numbers, cov: Numbers, y: number, sigmaY: number): ValueSd;
   curveHalfResponse(curve: CurveName, p: Numbers): number;
   curveHalfResponseU(curve: CurveName, p: Numbers, cov: Numbers): ValueSd;
+  nnlsWorkLen(m: number, n: number): Count;
+  nnls(m: number, n: number, a: Numbers, b: Numbers): NnlsResult;
+  nnlsWeighted(m: number, n: number, a: Numbers, b: Numbers, sigma: Numbers): NnlsResult;
+  boundedLeastSquares(m: number, n: number, a: Numbers, b: Numbers, lower: Numbers, upper: Numbers): NnlsResult;
+  nnlsCovariance(m: number, n: number, a: Numbers, x: Numbers, residualNorm: number): readonly number[];
+  nnlsWithSumConstraint(m: number, n: number, a: Numbers, b: Numbers, total: number): NnlsResult;
 }
 
 export interface Precision extends Functions {

@@ -32,6 +32,12 @@ export const registrations = {
   CURVE_INVERSE_U: functions.curve_inverse_u,
   CURVE_HALF_RESPONSE: functions.curve_half_response,
   CURVE_HALF_RESPONSE_U: functions.curve_half_response_u,
+  NNLS: functions.nnls,
+  NNLS_WEIGHTED: functions.nnls_weighted,
+  BOUNDED_LEAST_SQUARES: functions.bounded_least_squares,
+  NNLS_COVARIANCE: functions.nnls_covariance,
+  NNLS_WITH_SUM_CONSTRAINT: functions.nnls_with_sum_constraint,
+  NNLS_WORK_LEN: functions.nnls_work_len,
 };
 void Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_optim_small_wasm.wasm", import.meta.url));

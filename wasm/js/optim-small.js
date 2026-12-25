@@ -84,6 +84,12 @@ const TABLE = [
   ['curveInverseU', 'curve_inverse_u', 'curve:C p:L cov:L y sigmaY', 'withSd'],
   ['curveHalfResponse', 'curve_half_response', 'curve:C p:X', 'number'],
   ['curveHalfResponseU', 'curve_half_response_u', 'curve:C p:L cov:X', 'withSd'],
+  ['nnlsWorkLen', 'nnls_work_len', 'm n', 'count'],
+  ['nnls', 'nnls', 'm n a:L b:X', 'nnls'],
+  ['nnlsWeighted', 'nnls_weighted', 'm n a:L b:L sigma:X', 'nnls'],
+  ['boundedLeastSquares', 'bounded_least_squares', 'm n a:L b:L lower:L upper:X', 'nnls'],
+  ['nnlsCovariance', 'nnls_covariance', 'm n a:L x:L residualNorm', 'array'],
+  ['nnlsWithSumConstraint', 'nnls_with_sum_constraint', 'm n a:L b:L total', 'nnls'],
 ].map(([member, name, spec, result]) => ({
   member,
   name,
@@ -123,6 +129,8 @@ function decode(result, out, flat) {
     case 'count': return count(out[0]);
     case 'number': return out[0];
     case 'withSd': return Object.freeze({ value: out[0], sd: out[1] });
+    case 'nnls':
+      return Object.freeze({ residualNorm: out[0], iterations: out[1], freeCount: out[2], x: list(3, 3 + flat[1]), dual: list(3 + flat[1]) });
     case 'withGradient': return Object.freeze({ value: out[0], gradient: list(1) });
     default:
       return list(0);
