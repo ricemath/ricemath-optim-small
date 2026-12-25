@@ -49,6 +49,32 @@ public final class OptimSmall {
         double apply(double[] x);
     }
 
+    /** A function of a vector that gives its value and its gradient (f64). */
+    @FunctionalInterface
+    public interface FnGrad {
+        /**
+         * Computes the value and fills the gradient.
+         *
+         * @param x the point
+         * @param g the gradient to fill, the same length as x
+         * @return the value at the point
+         */
+        double apply(double[] x, double[] g);
+    }
+
+    /** A function of a vector that gives its value and its gradient (f32). */
+    @FunctionalInterface
+    public interface FnGradF32 {
+        /**
+         * Computes the value and fills the gradient.
+         *
+         * @param x the point
+         * @param g the gradient to fill, the same length as x
+         * @return the value at the point
+         */
+        float apply(float[] x, float[] g);
+    }
+
     /** A function of a vector that gives one number (f32). */
     @FunctionalInterface
     public interface FnNF32 {
@@ -208,6 +234,19 @@ public final class OptimSmall {
             float[] t = new float[x.length];
             fromD(x, t);
             return f.apply(t);
+        };
+    }
+
+    private static FnGrad w(FnGradF32 f) {
+        return (x, g) -> {
+            float[] t = new float[x.length];
+            float[] u = new float[x.length];
+            fromD(x, t);
+            float v = f.apply(t, u);
+            for (int i = 0; i < u.length; i++) {
+                g[i] = u[i];
+            }
+            return v;
         };
     }
 
@@ -899,6 +938,113 @@ public final class OptimSmall {
             }
             return minimum(c, out);
         }
+    }
+
+    private static Minimum quasi(String base, boolean f32, FnGrad g, FnN f, int history, double[] x, Options o) {
+        try (Call c = new Call(f32)) {
+            int n = x.length;
+            boolean lim = base.equals("lbfgs");
+            long wl = lim ? len("lbfgs_work_len", n, history) : len(base + "_work_len", n);
+            MemorySegment work = c.out(wl);
+            MemorySegment out = c.bytes(24);
+            MemorySegment stub = g != null ? c.stubGrad(g) : c.stubN(f);
+            if (lim) {
+                c.run(base, stub, MemorySegment.NULL, c.inout(x), (long) n, (long) history, c.options(o), work, wl,
+                    out);
+            } else {
+                c.run(base, stub, MemorySegment.NULL, c.inout(x), (long) n, c.options(o), work, wl, out);
+            }
+            return minimum(c, out);
+        }
+    }
+
+    private static Minimum quasi32(String base, FnGradF32 g, FnNF32 f, int history, float[] x, Options o) {
+        double[] t = toD(x);
+        try {
+            return quasi(base, true, g == null ? null : w(g), f == null ? null : w(f), history, t, o);
+        } finally {
+            fromD(t, x);
+        }
+    }
+
+    /**
+     * Minimizes a smooth function with the BFGS method; the function gives the gradient.
+     *
+     * @param f the function: it fills the gradient and returns the value
+     * @param x the start point; it holds the best point after the call
+     * @param o the options; set gtol, the default is 0
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum bfgs(FnGrad f, double[] x, Options o) {
+        return quasi("bfgs", false, f, null, 0, x, o);
+    }
+
+    /**
+     * Minimizes a smooth function with the BFGS method (f32 form).
+     *
+     * @param f the function: it fills the gradient and returns the value
+     * @param x the start point; it holds the best point after the call
+     * @param o the options; set gtol, the default is 0
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum bfgs(FnGradF32 f, float[] x, Options o) {
+        return quasi32("bfgs", f, null, 0, x, o);
+    }
+
+    /**
+     * Minimizes a smooth function with the BFGS method and a gradient by differences.
+     *
+     * @param f the function
+     * @param x the start point; it holds the best point after the call
+     * @param o the options; set gtol, the default is 0
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum bfgsFd(FnN f, double[] x, Options o) {
+        return quasi("bfgs_fd", false, null, f, 0, x, o);
+    }
+
+    /**
+     * Minimizes a smooth function with the BFGS method and a gradient by differences (f32 form).
+     *
+     * @param f the function
+     * @param x the start point; it holds the best point after the call
+     * @param o the options; set gtol, the default is 0
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum bfgsFd(FnNF32 f, float[] x, Options o) {
+        return quasi32("bfgs_fd", null, f, 0, x, o);
+    }
+
+    /**
+     * Minimizes a smooth function with the limited-memory BFGS method.
+     *
+     * @param f the function: it fills the gradient and returns the value
+     * @param x the start point; it holds the best point after the call
+     * @param history the number of stored pairs
+     * @param o the options; set gtol, the default is 0
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum lbfgs(FnGrad f, double[] x, int history, Options o) {
+        return quasi("lbfgs", false, f, null, history, x, o);
+    }
+
+    /**
+     * Minimizes a smooth function with the limited-memory BFGS method (f32 form).
+     *
+     * @param f the function: it fills the gradient and returns the value
+     * @param x the start point; it holds the best point after the call
+     * @param history the number of stored pairs
+     * @param o the options; set gtol, the default is 0
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static Minimum lbfgs(FnGradF32 f, float[] x, int history, Options o) {
+        return quasi32("lbfgs", f, null, history, x, o);
     }
 
     private static Minimum fit(String kind, boolean f32, FnVec r, FnVec j, double[] weights, int loss,

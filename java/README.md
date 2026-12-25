@@ -296,6 +296,17 @@ Inputs:
 
 Result: the result.
 
+## bfgs, bfgsFd, lbfgs
+
+`bfgs(FnGrad f, double[] x, Options o)` finds a minimum of a smooth function. `f.apply(x, g)` fills the gradient `g` and returns the value. `bfgsFd(FnN f, x, o)` needs no gradient. `lbfgs(f, x, history, o)` keeps `history` pairs. Set `gtol` in the options: the default is 0. `x` holds the best point after the call. The result is a `Minimum`. The `float` forms take `FnGradF32` and `FnNF32`. An invalid input throws `OptimSmallException`. An exception in `f` is thrown again after the C call.
+
+```java
+double[] x = {3, -2};
+OptimSmall.Minimum m = OptimSmall.bfgs((v, g) -> { g[0] = 2 * v[0]; g[1] = 2 * v[1]; return v[0] * v[0] + v[1] * v[1]; },
+    x, new OptimSmall.Options(0, 0, 0, 0, 1e-10, 0, 0));
+// x is (0, 0) within 1e-9
+```
+
 Not in this language: lm_work_len nelder_mead_work_len powell_work_len
 
 These C functions have no Java method, for these reasons:
@@ -304,6 +315,9 @@ These C functions have no Java method, for these reasons:
 - `rm_optimsmall_error_kind_name`: the name of the `ErrorKind` is the name text.
 - `rm_optimsmall_nelder_mead_work_len`: Java makes the work space by itself.
 - `rm_optimsmall_powell_work_len`: Java makes the work space by itself.
+- `rm_optimsmall_bfgs_work_len`: Java makes the work space by itself.
+- `rm_optimsmall_bfgs_fd_work_len`: Java makes the work space by itself.
+- `rm_optimsmall_lbfgs_work_len`: Java makes the work space by itself.
 - `rm_optimsmall_lm_work_len`: Java makes the work space by itself.
 - `rm_optimsmall_lm_robust_work_len`: Java makes the work space by itself.
 
