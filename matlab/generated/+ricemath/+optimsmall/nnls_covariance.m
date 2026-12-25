@@ -1,6 +1,6 @@
-function [result, err] = nnls_covariance(a, m, n, x, residual_norm, cov)
+function [result, err] = nnls_covariance(a, m, n, x, residual_norm)
     % NNLS_COVARIANCE  Calls the corresponding core method, preserving its slice mutations on every status.
-    %   RESULT = ricemath.optimsmall.nnls_covariance(a, m, n, x, residual_norm, cov)
+    %   RESULT = ricemath.optimsmall.nnls_covariance(a, m, n, x, residual_norm)
     %
     %   Inputs:
     %     a: real number
@@ -8,7 +8,6 @@ function [result, err] = nnls_covariance(a, m, n, x, residual_norm, cov)
     %     n: real number
     %     x: real number
     %     residual_norm: real number
-    %     cov: real number
     %   Outputs:
     %     result: column vector, or result struct including the best x column vector
     %     err: C error detail, or [] on success
@@ -19,8 +18,8 @@ function [result, err] = nnls_covariance(a, m, n, x, residual_norm, cov)
     %   Copyright (c) 2026 Kevin J. Rice
 
     if nargout < 2
-        result = ricemath_optimsmall_call('nnls_covariance', a, m, n, x, residual_norm, cov);
+        result = ricemath_optimsmall_call('nnls_covariance', a, m, n, x, residual_norm);
     else
-        [result, err] = ricemath_optimsmall_call('nnls_covariance', a, m, n, x, residual_norm, cov);
+        [result, err] = ricemath_optimsmall_call('nnls_covariance', a, m, n, x, residual_norm);
     end
 end

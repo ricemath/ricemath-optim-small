@@ -1,16 +1,12 @@
-function [result, err] = nnls(a, m, n, b, x, out_residual_norm, out_iterations, out_free_count)
+function [result, err] = nnls(a, m, n, b)
     % NNLS  Calls the corresponding core method, preserving its slice mutations on every status.
-    %   RESULT = ricemath.optimsmall.nnls(a, m, n, b, x, out_residual_norm, out_iterations, out_free_count)
+    %   RESULT = ricemath.optimsmall.nnls(a, m, n, b)
     %
     %   Inputs:
     %     a: real number
     %     m: real number
     %     n: real number
     %     b: real number
-    %     x: real number
-    %     out_residual_norm: real number
-    %     out_iterations: real number
-    %     out_free_count: real number
     %   Outputs:
     %     result: column vector, or result struct including the best x column vector
     %     err: C error detail, or [] on success
@@ -21,8 +17,8 @@ function [result, err] = nnls(a, m, n, b, x, out_residual_norm, out_iterations, 
     %   Copyright (c) 2026 Kevin J. Rice
 
     if nargout < 2
-        result = ricemath_optimsmall_call('nnls', a, m, n, b, x, out_residual_norm, out_iterations, out_free_count);
+        result = ricemath_optimsmall_call('nnls', a, m, n, b);
     else
-        [result, err] = ricemath_optimsmall_call('nnls', a, m, n, b, x, out_residual_norm, out_iterations, out_free_count);
+        [result, err] = ricemath_optimsmall_call('nnls', a, m, n, b);
     end
 end

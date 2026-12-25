@@ -1,6 +1,6 @@
-function [result, err] = nnls_weighted(a, m, n, b, sigma, x, out_residual_norm, out_iterations, out_free_count)
+function [result, err] = nnls_weighted(a, m, n, b, sigma)
     % NNLS_WEIGHTED  Calls the corresponding core method, preserving its slice mutations on every status.
-    %   RESULT = ricemath.optimsmall.nnls_weighted(a, m, n, b, sigma, x, out_residual_norm, out_iterations, out_free_count)
+    %   RESULT = ricemath.optimsmall.nnls_weighted(a, m, n, b, sigma)
     %
     %   Inputs:
     %     a: real number
@@ -8,10 +8,6 @@ function [result, err] = nnls_weighted(a, m, n, b, sigma, x, out_residual_norm, 
     %     n: real number
     %     b: real number
     %     sigma: real number
-    %     x: real number
-    %     out_residual_norm: real number
-    %     out_iterations: real number
-    %     out_free_count: real number
     %   Outputs:
     %     result: column vector, or result struct including the best x column vector
     %     err: C error detail, or [] on success
@@ -22,8 +18,8 @@ function [result, err] = nnls_weighted(a, m, n, b, sigma, x, out_residual_norm, 
     %   Copyright (c) 2026 Kevin J. Rice
 
     if nargout < 2
-        result = ricemath_optimsmall_call('nnls_weighted', a, m, n, b, sigma, x, out_residual_norm, out_iterations, out_free_count);
+        result = ricemath_optimsmall_call('nnls_weighted', a, m, n, b, sigma);
     else
-        [result, err] = ricemath_optimsmall_call('nnls_weighted', a, m, n, b, sigma, x, out_residual_norm, out_iterations, out_free_count);
+        [result, err] = ricemath_optimsmall_call('nnls_weighted', a, m, n, b, sigma);
     end
 end
