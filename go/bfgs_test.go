@@ -3,7 +3,6 @@ package optimsmall
 import (
 	"errors"
 	"math"
-	"strconv"
 	"strings"
 	"testing"
 )

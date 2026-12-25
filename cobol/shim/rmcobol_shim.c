@@ -53,6 +53,7 @@ static double rmcob_fn_1(double x, void *ctx)
 
 void *rmcob_fn_n_ptr(void);
 void *rmcob_fn_1_ptr(void);
+void *rmcob_fn_grad_ptr(void);
 
 /* Function pointers for the C library: CALL "rmcob_fn_n_ptr" RETURNING a POINTER. */
 void *rmcob_fn_n_ptr(void)
@@ -73,5 +74,8 @@ void *rmcob_fn_1_ptr(void)
 
 void *rmcob_fn_grad_ptr(void)
 {
-    return (void *)rmcob_fn_grad;
+    double (*fn)(const double *, size_t, double *, void *) = rmcob_fn_grad;
+    void *out = NULL;
+    (void)memcpy(&out, &fn, sizeof out);
+    return out;
 }
