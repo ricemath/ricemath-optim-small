@@ -75,7 +75,7 @@ def cite(w: dict) -> str:
     a = w.get("authors", [])
     who = a[0] if len(a) == 1 else (a[0] + " et al." if len(a) > 2 else " and ".join(a))
     year = w.get("year")
-    out = f"{who}" + (f" ({year})" if year else "") + f", {w.get('title', '')}"
+    out = str(who) + (f" ({year})" if year else "") + f", {w.get('title', '')}"
     for k in CITE_KEYS:
         if w.get(k):
             out += ", " + w[k]
@@ -152,13 +152,13 @@ class Reg:
         """Return the faults of one spec file."""
         errs: list[str] = []
         cur: dict = {}
-        for line in [*p.read_text().splitlines(), "  - end"]:
+        for line in (*p.read_text().splitlines(), "  - end"):
             s = line.strip()
             if s.startswith("- "):
-                w = cur.get("work")
-                if w is not None and w not in self.works:
+                w = str(cur.get("work", ""))
+                if w and w not in self.works:
                     errs.append(f"{p.name}: citation work '{w}' is not in works.toml")
-                elif w is not None and RANK.get(cur.get("read"), 0) > best.get(w, 0):
+                elif w and RANK.get(str(cur.get("read")), 0) > best.get(w, 0):
                     errs.append(
                         f"{p.name}: citation of '{w}' says read: {cur.get('read')}; "
                         f"the register allows at most {names[best.get(w, 0)]}",
@@ -218,12 +218,12 @@ class Reg:
     def gap_errors(self) -> list[str]:
         """Return the faults of the gap list against the entries."""
         errs: list[str] = []
-        for name, (f, _) in sorted(self.found.items()):
-            if not self.covered(name) and name not in self.gaps:
-                errs.append(
-                    f'{name} ({f}): no entry; add ["{name}"] to {BIB}/functions.toml '
-                    f"or a line 'name<TAB>reason' to {GAPS}",
-                )
+        errs += [
+            f'{name} ({f}): no entry; add ["{name}"] to {BIB}/functions.toml '
+            f"or a line 'name<TAB>reason' to {GAPS}"
+            for name, (f, _) in sorted(self.found.items())
+            if not self.covered(name) and name not in self.gaps
+        ]
         for name in self.funcs:
             done = self.complete(name)
             if done and name in self.gaps:
@@ -372,12 +372,7 @@ class Reg:
 
     def generate(self) -> dict[str, str]:
         """Return every generated file: path -> text."""
-        return {
-            **self.bibliography(),
-            **self.rust_files(),
-            **self.functions_page(),
-            **self.readme(),
-        }
+        return self.bibliography() | self.rust_files() | self.functions_page() | self.readme()
 
 
 def patch_rust(lines: list[str], idx: int, block: list[str]) -> list[str]:
@@ -458,7 +453,7 @@ def main(argv: list[str]) -> int:
         return run_check(load(root))
     if "--write" in argv:
         return run_write(load(root))
-    sys.stdout.write(__doc__ or "")
+    sys.stdout.write(f"{__doc__}")
     return 2
 
 
