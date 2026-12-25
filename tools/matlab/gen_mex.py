@@ -117,6 +117,18 @@ def inputs(fn: tuple) -> list[tuple[str, str]]:
             and not (n == "jac" and fn[0] == "jacobian_fd")]
 
 
+def slice_work(name: str) -> str:
+    """Return the C expression for the scratch length of a function."""
+    return (f"{PREFIX}lm_robust_work_len(v_m, len_x)" if "robust" in name else
+            f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
+            f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
+            name.startswith(("powell", "nelder")) else
+            f"{PREFIX}curve_work_len(v_curve, len_x)" if name.startswith("curve_") else
+            f"{PREFIX}nnls_work_len(v_m + 1, v_n)" if name == "nnls_with_sum_constraint" else
+            f"{PREFIX}nnls_work_len(v_m, v_n)" if name in NNLS_FIT else
+            "2 * v_n * v_n" if name == "nnls_covariance" else "v_n * v_n + v_n")
+
+
 def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
     """Return a buffer length and its allocation expression."""
     if n in ins:
@@ -125,15 +137,7 @@ def slice_buffer(name: str, n: str, ins: dict) -> tuple[str, str]:
     else:
         nx = "len_x" if "x" in ins else "v_n"
         m = "len_r0" if "r0" in ins else "v_m"
-        work = (f"{PREFIX}lm_robust_work_len(v_m, len_x)" if "robust" in name else
-                f"{PREFIX}lm_work_len(v_m, len_x)" if "levenberg" in name else
-                f"{PREFIX}{name.removesuffix('_bounded')}_work_len(len_x)" if
-                name.startswith(("powell", "nelder")) else
-                f"{PREFIX}curve_work_len(v_curve, len_x)" if name.startswith("curve_") else
-                m if name == "jacobian_fd" else
-                f"{PREFIX}nnls_work_len(v_m + 1, v_n)" if name == "nnls_with_sum_constraint" else
-                f"{PREFIX}nnls_work_len(v_m, v_n)" if name in NNLS_FIT else
-                "2 * v_n * v_n" if name == "nnls_covariance" else "v_n * v_n + v_n")
+        work = m if name == "jacobian_fd" else slice_work(name)
         length = {"x": "v_n", "g": nx, "hess": f"{nx} * {nx}", "jac": f"{m} * {nx}",
                   "cov": "v_n * v_n", "corr": "v_n * v_n", "se": "v_n",
                   "out": "v_n * v_n" if name == "cholesky_inverse" else "1", "out_sigma": "1",
@@ -158,6 +162,21 @@ def slice_options(base: str, index: int, fields: list) -> list[str]:
         f'mxGetScalar(mxGetField(a[{index}], 0, "{field}"));' for ft, field in fields]]
 
 
+SLICE_COUNTERS = {
+    "out_iterations": ("        uint32_t iterations = 0;", "&iterations"),
+    "out_free_count": ("        size_t free_count = 0;", "&free_count"),
+    "out_evaluations": ("        uint32_t evaluations = 0;", "&evaluations"),
+}
+
+
+def slice_ctx_cleanup(plist: list) -> list[str]:
+    """Free the callback answer when the function has a callback context."""
+    if not any(n == "ctx" for _, n in plist):
+        return []
+    return ["        if (ctx.answer != NULL) {", "            mxDestroyArray(ctx.answer);",
+            "        }"]
+
+
 def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) -> tuple:
     """Declare C arguments, buffers and callbacks for one precision."""
     typ = "float" if suffix else "double"
@@ -174,18 +193,13 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
             setup, callback = slice_callback(t, n, ins, suffix)
             lines += setup
             args.append(callback)
-        elif n == "out_iterations":
-            lines += ["        uint32_t iterations = 0;"]
-            args.append("&iterations")
-        elif n == "out_free_count":
-            lines += ["        size_t free_count = 0;"]
-            args.append("&free_count")
+        elif n in SLICE_COUNTERS:
+            decl, arg = SLICE_COUNTERS[n]
+            lines += [decl]
+            args.append(arg)
         elif n == "out_residual_norm":
             lines += ["        mxArray *v_out_residual_norm = rm_buffer(1, single);"]
             args.append(f"({typ} *)mxGetData(v_out_residual_norm)")
-        elif n == "out_evaluations":
-            lines += ["        uint32_t evaluations = 0;"]
-            args.append("&evaluations")
         elif base in structs and n == "out":
             lines += [f"        {base} result = {{0}};"]
             args.append("&result")
@@ -205,9 +219,7 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
                     n == "x" and not name.startswith(("powell", "nelder", "levenberg"))):
                 outputs.append(n)
     lines += [f"        *status = (int){PREFIX}{name}{suffix}({', '.join(args)});"]
-    if any(n == "ctx" for _, n in plist):
-        lines += ["        if (ctx.answer != NULL) {", "            mxDestroyArray(ctx.answer);",
-                  "        }"]
+    lines += slice_ctx_cleanup(plist)
     return lines, arrays, outputs
 
 
@@ -236,8 +248,8 @@ def slice_thunk(fn: tuple, structs: dict) -> list[str]:
                 lines += [f'        (void)mxAddField(answer, "{n}");',
                           f'        mxSetField(answer, 0, "{n}", v_{n});']
         elif is_fit(name, plist):
-            lines += ["        const char *names[] = {\"x\", \"residual_norm\", \"iterations\", "
-                      "\"free_count\"};",
+            lines += [('        const char *names[] = {"x", "residual_norm", "iterations", '
+                       '"free_count"};'),
                       "        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);",
                       '        mxSetField(answer, 0, "x", v_x);',
                       '        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);',
