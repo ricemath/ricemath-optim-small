@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
 You give it a rule that calculates a number. It tries many inputs and tells you which input gives the lowest number.
 Engineers, scientists and programmers use it. They use it when they must tune a design or fit a model to measurements.
@@ -74,7 +72,7 @@ Click a name to read its section.
 
 - **Settings:** [`options_default`](#options_default)
 - **One input: find the lowest point of a curve:** [`bracket_min`](#bracket_min), [`golden`](#golden), [`brent_min`](#brent_min)
-- **Several inputs, without slopes:** [`nelder_mead`](#nelder_mead), [`nelder_mead_bounded`](#nelder_mead_bounded), [`nelder_mead_work_len`](#nelder_mead_work_len), [`powell`](#powell), [`powell_bounded`](#powell_bounded), [`powell_work_len`](#powell_work_len)
+- **Several inputs, without slopes:** [`nelder_mead`](#nelder_mead), [`nelder_mead_bounded`](#nelder_mead_bounded), [`nelder_mead_work_len`](#nelder_mead_work_len), [`powell`](#powell), [`powell_bounded`](#powell_bounded), [`powell_work_len`](#powell_work_len), [`bfgs`](#bfgs), [`bfgs_work_len`](#bfgs_work_len), [`bfgs_fd`](#bfgs_fd), [`bfgs_fd_work_len`](#bfgs_fd_work_len), [`lbfgs`](#lbfgs), [`lbfgs_work_len`](#lbfgs_work_len)
 - **Fit a model to measurements:** [`levenberg_marquardt`](#levenberg_marquardt), [`levenberg_marquardt_fd`](#levenberg_marquardt_fd), [`levenberg_marquardt_weighted`](#levenberg_marquardt_weighted), [`levenberg_marquardt_robust`](#levenberg_marquardt_robust), [`lm_work_len`](#lm_work_len), [`lm_robust_work_len`](#lm_robust_work_len)
 - **Uncertainty of a fit:** [`covariance`](#covariance), [`covariance_unscaled`](#covariance_unscaled), [`standard_errors`](#standard_errors), [`correlation`](#correlation)
 - **Slopes:** [`gradient_fd`](#gradient_fd), [`gradient_richardson`](#gradient_richardson), [`derivative_richardson`](#derivative_richardson), [`hessian_fd`](#hessian_fd), [`jacobian_fd`](#jacobian_fd)
@@ -494,6 +492,57 @@ Output:
 ```
 
 - **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+### `bfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+- **Call:** `def bfgs(f: Callable[[tuple[float, ...], list[float]], float], x: list[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `bfgs_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:** `f` (your function; for `bfgs` and `lbfgs` it is `f(x, g)`: write the slopes into the list `g` and return the value), `x` (the start point; the best point replaces it), `options` (set `gtol`: the default is 0) and `work` (at least `bfgs_work_len(...)` numbers).
+- **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
+- **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
+
+### `bfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+- **Call:** `def bfgs_work_len(n: int) -> int`
+  The `_f32` form is `bfgs_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Result:** `int`. The length of the `work` list. See the section of the function for the formula.
+- **Errors:** none. It does not fail.
+
+### `bfgs_fd`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+- **Call:** `def bfgs_fd(f: Callable[[tuple[float, ...]], float], x: list[float], options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `bfgs_fd_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:** `f` (your function; for `bfgs` and `lbfgs` it is `f(x, g)`: write the slopes into the list `g` and return the value), `x` (the start point; the best point replaces it), `options` (set `gtol`: the default is 0) and `work` (at least `bfgs_fd_work_len(...)` numbers).
+- **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
+- **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
+
+### `bfgs_fd_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+- **Call:** `def bfgs_fd_work_len(n: int) -> int`
+  The `_f32` form is `bfgs_fd_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Result:** `int`. The length of the `work` list. See the section of the function for the formula.
+- **Errors:** none. It does not fail.
+
+### `lbfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+- **Call:** `def lbfgs(f: Callable[[tuple[float, ...], list[float]], float], x: list[float], history: int, options: Options, work: list[float]) -> Minimum`
+  The `_f32` form is `lbfgs_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:** `f` (your function; for `bfgs` and `lbfgs` it is `f(x, g)`: write the slopes into the list `g` and return the value), `x` (the start point; the best point replaces it), `history` (past steps to keep, at least 1), `options` (set `gtol`: the default is 0) and `work` (at least `lbfgs_work_len(...)` numbers).
+- **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
+- **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
+
+### `lbfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+- **Call:** `def lbfgs_work_len(n: int, history: int) -> int`
+  The `_f32` form is `lbfgs_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Result:** `int`. The length of the `work` list. See the section of the function for the formula.
+- **Errors:** none. It does not fail.
 
 ## Fit a model to measurements
 
