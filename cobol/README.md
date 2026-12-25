@@ -401,7 +401,7 @@ Also in the library, and tested in `cobol/tests/check.cob`: `cholesky_logdet`, `
 
 ### `bfgs`
 
-**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give its slopes. It needs fewer calls than `powell`.
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
 
 ```cobol
 CALL "rm_optimsmall_bfgs" USING BY VALUE GRAD-PTR BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
@@ -413,7 +413,7 @@ Result: `ST` is 0 when the run is good. `RM-MINIMUM` holds the value, the count 
 
 ### `bfgs_fd`
 
-**In plain words:** The same as `bfgs`, for a rule that gives no slopes. The library finds the slopes from differences.
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
 
 ```cobol
 CALL "rm_optimsmall_bfgs_fd" USING BY VALUE FN-N-PTR BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
@@ -425,7 +425,7 @@ Result: as `bfgs`. The count of value calls is `RM-MIN-JACOBIANS` times (2 n + 1
 
 ### `lbfgs`
 
-**In plain words:** The same as `bfgs`, for a rule with many inputs. It keeps only the last few steps, so it needs less memory.
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
 
 ```cobol
 CALL "rm_optimsmall_lbfgs" USING BY VALUE GRAD-PTR BY REFERENCE CTX-BLOCK X-GRP BY VALUE XLEN HIST BY REFERENCE RM-OPTIONS WORK-GRP BY VALUE WLEN BY REFERENCE RM-MINIMUM RM-ERROR-DETAIL RETURNING ST
@@ -435,17 +435,41 @@ Inputs: as `bfgs`, plus `HIST` (`UNSIGNED-LONG`, by value): how many past steps 
 
 Result: as `bfgs`. A `HIST` of 0 gives `invalid input`.
 
-### `bfgs_work_len`, `bfgs_fd_work_len`, `lbfgs_work_len`
+### `bfgs_work_len`
 
-**In plain words:** Tell you how many spare numbers the three functions need. Call them before you make the `work` table.
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+```cobol
+CALL "rm_optimsmall_bfgs_work_len" USING BY VALUE N RETURNING SZ
+```
+
+Inputs: `n`: the number of inputs.
+
+Result: The size of the `work` table, in numbers. For `n` = 3 it is 30.
+
+### `bfgs_fd_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+```cobol
+CALL "rm_optimsmall_bfgs_fd_work_len" USING BY VALUE N RETURNING SZ
+```
+
+Inputs: `n`: the number of inputs.
+
+Result: The size of the `work` table, in numbers. For `n` = 3 it is 33.
+
+### `lbfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
 
 ```cobol
 CALL "rm_optimsmall_lbfgs_work_len" USING BY VALUE N HIST RETURNING SZ
 ```
 
-Inputs: `n`: the number of inputs. `lbfgs_work_len` also takes `HIST`.
+Inputs: `n`: the number of inputs. `HIST`: how many past steps `lbfgs` keeps.
 
-Result: The size of the `work` table, in numbers. For `n` = 3: 30 for `bfgs`, 33 for `bfgs_fd`, and 34 for `lbfgs` with `HIST` 2.
+Result: The size of the `work` table, in numbers. For `n` = 3 and `HIST` 2 it is 34.
 
 Tests: `cobol/tests/bfgs.cob` (with `cobol/tests/callbacks3.cob`) replays the quadratic rows of `tests/data/bfgs.tsv` in place, with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table and a `HIST` of 0.
 
