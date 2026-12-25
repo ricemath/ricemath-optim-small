@@ -34,13 +34,14 @@ const CURVE = Object.freeze({ logistic4: 0, logistic5: 1, michaelisMenten: 2 });
 const PREFIX = 'rm_optimsmall_wasm_';
 
 /**
- * @typedef {'S' | 'V' | 'R'} CallbackKind
+ * @typedef {'S' | 'V' | 'R' | 'G'} CallbackKind
  * @typedef {{ kind: CallbackKind, fn: Function }} HostCallback
  * @typedef {{ callbacks: HostCallback[], thrown: { error: unknown } | null }} CallState
  */
 
 // One row per function: member, function name, arguments as `name:kind`, result shape.
 // Kinds: n number (default), S scalar callback, V vector objective callback, R callback that fills `out`,
+// G callback that fills `out` with the gradient and returns the value,
 // O options object, X list taking the rest, L list with a length prefix, K loss name or number,
 // C curve name ('logistic4', 'logistic5', 'michaelisMenten') or number.
 const TABLE = [
@@ -90,6 +91,12 @@ const TABLE = [
   ['boundedLeastSquares', 'bounded_least_squares', 'm n a:L b:L lower:L upper:X', 'nnls'],
   ['nnlsCovariance', 'nnls_covariance', 'm n a:L x:L residualNorm', 'array'],
   ['nnlsWithSumConstraint', 'nnls_with_sum_constraint', 'm n a:L b:L total', 'nnls'],
+  ['bfgs', 'bfgs', 'f:G options:O x:X', 'minimum'],
+  ['bfgsFd', 'bfgs_fd', 'f:V options:O x:X', 'minimum'],
+  ['lbfgs', 'lbfgs', 'f:G history options:O x:X', 'minimum'],
+  ['bfgsWorkLen', 'bfgs_work_len', 'n', 'count'],
+  ['bfgsFdWorkLen', 'bfgs_fd_work_len', 'n', 'count'],
+  ['lbfgsWorkLen', 'lbfgs_work_len', 'n history', 'count'],
 ].map(([member, name, spec, result]) => ({
   member,
   name,
@@ -185,6 +192,7 @@ export async function load(source) {
           const frame = new Float64Array(memory.buffer, words[0], 2 + head[0] + head[1]);
           const input = Array.from(frame.subarray(2, 2 + head[0]));
           if (callback.kind === 'V') return Number(callback.fn(input));
+          if (callback.kind === 'G') return Number(callback.fn(input, frame.subarray(2 + head[0])));
           callback.fn(input, frame.subarray(2 + head[0]));
           return 0;
         } catch (error) {
@@ -252,7 +260,7 @@ export async function load(source) {
    * @returns {void}
    */
   function encode({ name, kind }, value, flat, callbacks) {
-    if (kind === 'S' || kind === 'V' || kind === 'R') {
+    if (kind === 'S' || kind === 'V' || kind === 'R' || kind === 'G') {
       if (typeof value !== 'function') throw fail(`${name} must be a function`);
       callbacks.push({ kind, fn: value });
       flat.push(callbacks.length - 1);
