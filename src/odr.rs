@@ -874,7 +874,7 @@ fn no_limits<'a, T>() -> Lim<'a, T> {
 /// let y = [1.0, 3.1, 4.9, 7.0];
 /// let (sx, sy) = ([0.1; 4], [0.1; 4]);
 /// let data = OdrData { n: 4, m: 1, q: 1, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
-/// let mut beta = [0.0, 1.0];
+/// let mut beta = [0.0_f64, 1.0];
 /// let (mut delta, mut cov) = ([0.0; 4], [0.0; 4]);
 /// let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
 /// let mut work = [0.0; 64];
@@ -946,7 +946,7 @@ where
 /// let one = [0.01, 0.0, 0.0, 0.01];
 /// let cov: Vec<f64> = (0..4).flat_map(|_| one).collect();
 /// let data = OdrDataCov { n: 4, m: 1, q: 1, x: &x, y: &y, cov: &cov };
-/// let mut beta = [0.0, 1.0];
+/// let mut beta = [0.0_f64, 1.0];
 /// let (mut delta, mut c) = ([0.0; 4], [0.0; 4]);
 /// let mut out = OdrOut { delta: &mut delta, cov: &mut c };
 /// let r = odr_fit_cov(
@@ -1014,7 +1014,7 @@ where
 /// let y = [1.0, 3.1, 4.9, 7.0];
 /// let (sx, sy) = ([0.1; 4], [0.1; 4]);
 /// let data = OdrData { n: 4, m: 1, q: 1, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
-/// let mut beta = [0.0, 1.0];
+/// let mut beta = [0.0_f64, 1.0];
 /// let (mut delta, mut cov) = ([0.0; 4], [0.0; 4]);
 /// let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
 /// let r = odr_fit_fd(|x, b, o| o[0] = b[0] + b[1] * x[0],
