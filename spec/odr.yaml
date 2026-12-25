@@ -1,0 +1,41 @@
+name: odr
+summary: "Curve fits with errors in x and in y (orthogonal distance regression): explicit, full covariance, finite-difference, implicit, fixed and bounded parameters"
+module: odr
+status: implemented
+row: OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS
+items: [odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len]
+signatures: |
+  pub fn odr_fit<T, F, D>(model: F, deriv: D, data: &OdrData<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+  pub fn odr_fit_cov<T, F, D>(model: F, deriv: D, data: &OdrDataCov<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+  pub fn odr_fit_fd<T, F>(model: F, data: &OdrData<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+  pub fn odr_fit_implicit<T, F, D>(model: F, deriv: D, data: &OdrData<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+  pub fn odr_fixed<T, F, D>(model: F, deriv: D, data: &OdrData<'_, T>, limits: &OdrLimits<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+  pub const fn odr_work_len(n: usize, p: usize, m: usize, q: usize) -> usize
+fixture: ../data/odr.tsv york
+formula: "u = y - f(x + d, beta) + X d; Omega = Syy + X Sxx X' - X Sxy - Sxy' X'; d = (Sxx X' - Sxy) Omega^-1 u (repeat at fixed beta, at most 50 times); S = sum u' Omega^-1 u; A = sum G' Omega^-1 G, g = sum G' Omega^-1 u; (A + lambda diag A) step = g; accept when S does not grow (lambda / 10) else lambda * 10; covariance A^-1"
+range_note: "p 1 to 32, m 1 to 8, q 1 to 8, n q >= p; x, y, beta finite; sigma finite and at least 0; Omega positive definite (NotPositiveDefinite with the point number in column); work at least odr_work_len(n, p, m, q) = n m + 2 p p + 4 p + m m + 2 q q + 3 m q + 2 q p + 3 q + 2 m; NonFiniteValue for a model or derivative that is not finite at the start; IterationLimit at max_iter or max_evals"
+bound: "1e-9 relative for the York line with tight tolerances (xtol 1e-14); 1e-7 for the exponential, two-response, scaled and bounded cases; 1e-6 for circle, ellipse and finite differences"
+citations:
+  - source: "W. E. Deming, Statistical Adjustment of Data, 1943"
+    locator: missing
+    read: via
+    via: "the task text OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS, which states the equations and calls them derived; the book was not read"
+  - source: "D. York and others, Am. J. Phys. 72, 367, 2004"
+    locator: missing
+    read: via
+    via: "the task text OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS, which states the equations and calls them derived; the paper was not read"
+  - source: "The equations of the formula line (derived in the task text by linear least squares with a constraint)"
+    locator: missing
+    read: via
+    via: "the task text OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS (derived)"
+validation:
+  - route: O
+    what: "mpmath at 80 digits: the minimum of the full sum over beta and all corrections (York line, expo, two responses with correlated errors, scaled units, one fixed parameter, one active bound) and over beta and one curve parameter per point (circle, ellipse) (tools/oracle/gen_odr.py)"
+    test: tests/odr.rs
+  - route: X
+    what: "with sigma_x = 0 the fit agrees with levenberg_marquardt_weighted and the covariance is the inverse of the weighted normal matrix; odr_fit_cov with diagonal blocks and odr_fit_fd agree with odr_fit"
+    test: tests/odr.rs
+  - route: P
+    what: "invalid input for each limited argument, a singular Omega names the point, NaN from the model, bad limits and f32"
+    test: tests/odr.rs
+types: [f32, f64]

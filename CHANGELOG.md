@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` fit a model with errors in x and in y (orthogonal distance regression); the other languages do not have them yet.
 - C library, C#, Java, Python, Perl, MATLAB and Octave, R, Fortran and COBOL: `bfgs`, `bfgs_fd`, `lbfgs` and the three work-size functions; the Excel XLL does not offer them (see `docs/excel-xll.md`).
 - Go, Ada, and JavaScript with WebAssembly: `bfgs`, `bfgs_fd`, `lbfgs` and the three work-size functions (native ports in Go and Ada); the Excel add-in does not offer them.
 - The NNLS and bounded least-squares functions are also in Go and Ada (native ports), JavaScript and WebAssembly, and the Excel add-in.

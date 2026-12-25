@@ -6,3 +6,4 @@
 - odr.rs compiles, clippy clean; next gen_odr.py + tests/odr.rs
 - gen_odr.py + tests/odr.rs written; run tests
 - tests/odr.rs 18 pass; next spec, docs, README, functions.md, CHANGELOG, PLAN, language lines
+- spec, docs, README, functions.md, CHANGELOG, PROVENANCE, language lines done; next: run clippy tests, readme/doc tests, commit

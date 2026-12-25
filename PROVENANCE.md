@@ -72,3 +72,5 @@ The saved copies preserve the pinned source files.
 | ricemath/ricemath-roots `.github/workflows/c-release.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/c-release.yml`; adapted for this library |
 
 Lawson and Hanson (1974) and Stark and Parker (1995) were named by task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS and were not read; the code follows the steps written in that task text.
+
+W. E. Deming (Statistical Adjustment of Data, 1943) and D. York and others (Am. J. Phys. 72, 367, 2004) were named by task OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS and were not read; the code follows the equations written in that task text, which it calls derived. The code of ODRPACK was not read, copied or named.
