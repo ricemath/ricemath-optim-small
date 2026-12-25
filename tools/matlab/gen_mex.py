@@ -177,46 +177,59 @@ def slice_ctx_cleanup(plist: list) -> list[str]:
             "        }"]
 
 
+def slice_scalar_param(t: str, n: str, ins: dict, typ: str) -> tuple:
+    """Return setup lines and the C argument for a non-buffer parameter."""
+    if n in SLICE_COUNTERS:
+        decl, arg = SLICE_COUNTERS[n]
+        return [decl], arg
+    if n == "out_residual_norm":
+        return (["        mxArray *v_out_residual_norm = rm_buffer(1, single);"],
+                f"({typ} *)mxGetData(v_out_residual_norm)")
+    cast = "" if t == "double" else "(" + t + ")"
+    return [f"        {t} v_{n} = {cast}mxGetScalar(a[{ins[n][0]}]);"], "v_" + n
+
+
+def slice_is_output(t: str, n: str, name: str) -> bool:
+    """Tell whether a caller buffer is returned to MATLAB."""
+    if t.startswith("const") or n in {"work", "v"}:
+        return False
+    return n != "x" or name.startswith(("powell", "nelder", "levenberg"))
+
+
+def slice_param(name: str, t: str, n: str, ins: dict, structs: dict, typ: str) -> tuple:
+    """Return setup lines, C argument, and kind ('array', 'scalar') for one parameter."""
+    base = base_of(t)
+    if "_fn" in t:
+        return (*slice_callback(t, n, ins, typ == "float" and "_f32" or ""), "scalar")
+    if n in SLICE_COUNTERS or n == "out_residual_norm":
+        return (*slice_scalar_param(t, n, ins, typ), "scalar")
+    if base in structs and n == "out":
+        return [f"        {base} result = {{0}};"], "&result", "scalar"
+    if n == "options":
+        return slice_options(base, ins[n][0], structs[base]), "&options", "scalar"
+    if "*" not in t:
+        return (*slice_scalar_param(t, n, ins, typ), "scalar")
+    length, init = slice_buffer(name, n, ins)
+    return ([f"        size_t len_{n} = {length};", f"        mxArray *v_{n} = {init};"],
+            f"({typ} *)mxGetData(v_{n})", "array")
+
+
 def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) -> tuple:
     """Declare C arguments, buffers and callbacks for one precision."""
     typ = "float" if suffix else "double"
-    lines = []
-    args, arrays, outputs = [], [], []
+    lines, args, arrays, outputs = [], [], [], []
     fixed = {"detail": "d", "ctx": "&ctx"}
     fixed |= {n: "len_" + n[:-4] for _, n in plist if n.endswith("_len")}
     for t, n in plist:
-        base = base_of(t)
-        var = "v_" + n
         if n in fixed:
             args.append(fixed[n])
-        elif "_fn" in t:
-            setup, callback = slice_callback(t, n, ins, suffix)
-            lines += setup
-            args.append(callback)
-        elif n in SLICE_COUNTERS:
-            decl, arg = SLICE_COUNTERS[n]
-            lines += [decl]
-            args.append(arg)
-        elif n == "out_residual_norm":
-            lines += ["        mxArray *v_out_residual_norm = rm_buffer(1, single);"]
-            args.append(f"({typ} *)mxGetData(v_out_residual_norm)")
-        elif base in structs and n == "out":
-            lines += [f"        {base} result = {{0}};"]
-            args.append("&result")
-        elif n == "options":
-            lines += slice_options(base, ins[n][0], structs[base])
-            args.append("&options")
-        elif "*" not in t:
-            cast = "" if t == "double" else "(" + t + ")"
-            lines += [f"        {t} {var} = {cast}mxGetScalar(a[{ins[n][0]}]);"]
-            args.append(var)
-        else:
-            length, init = slice_buffer(name, n, ins)
-            lines += [f"        size_t len_{n} = {length};", f"        mxArray *{var} = {init};"]
-            args.append(f"({typ} *)mxGetData({var})")
+            continue
+        setup, arg, kind = slice_param(name, t, n, ins, structs, typ)
+        lines += setup
+        args.append(arg)
+        if kind == "array":
             arrays.append(n)
-            if not t.startswith("const") and n not in {"work", "v"} and not (
-                    n == "x" and not name.startswith(("powell", "nelder", "levenberg"))):
+            if slice_is_output(t, n, name):
                 outputs.append(n)
     lines += [f"        *status = (int){PREFIX}{name}{suffix}({', '.join(args)});"]
     lines += slice_ctx_cleanup(plist)
