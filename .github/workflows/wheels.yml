@@ -125,7 +125,7 @@ jobs:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
 
-  # The artifacts of the next two jobs are named extra-*: the publish job takes only wheels-* and
+  # The artifacts of the next two jobs are named extra-*: the last job takes only wheels-* and
   # needs neither of them. The owner decides later whether the source package goes to PyPI.
   sdist:
     name: source package

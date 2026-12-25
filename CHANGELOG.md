@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python: a source package that needs no built C library, and wheels for free-threaded Python 3.14t (`wheels.yml` jobs `sdist` and `freethreaded`, artifacts `extra-*`, not published).
 - Calibration curves in the C library, C# and Java: `rm_optimsmall_curve_*` (11 functions, each with an `_f32` form except `curve_work_len`), `OptimSmall.Curve*` in C# and Java. Also in Python (ctypes), Perl, MATLAB and Octave, R and Fortran. The Excel add-in has no worksheet form of them.
 - Rust: quasi-Newton minimization with a caller gradient in `ricemath_optim_small::bfgs`: `bfgs`, `bfgs_fd` (difference gradient) and `lbfgs`, with a strong Wolfe line search and the work-size functions `bfgs_work_len`, `bfgs_fd_work_len` and `lbfgs_work_len`.
 - Rust: `ricemath_optim_small::nnls` with `nnls`, `nnls_weighted`, `bounded_least_squares`, `nnls_covariance`, `nnls_with_sum_constraint` and `nnls_work_len`: least squares with non-negative or bounded unknowns, for `n` up to 64.
