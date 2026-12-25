@@ -41,17 +41,18 @@ package body Check_Bfgs is
                   else Real (1.0 / (1.0 + Long_Float (abs (I - J)))));
                Ax := Ax + A * X (J);
             end loop;
-            Bi := Real ((if I mod 2 = 0 then 1.0 else -1.0)
-                        * (Long_Float (I) + 1.0) / 3.0);
+            Bi :=
+              Real
+                ((if I mod 2 = 0 then 1.0 else -1.0)
+                 * (Long_Float (I) + 1.0)
+                 / 3.0);
             G (I) := Ax - Bi;
             Value := Value + X (I) * (0.5 * Ax - Bi);
          end loop;
       end Quad;
 
-      procedure Rosen
-        (X : B.Vector; G : in out B.Vector; Value : out Real);
-      procedure Rosen
-        (X : B.Vector; G : in out B.Vector; Value : out Real) is
+      procedure Rosen (X : B.Vector; G : in out B.Vector; Value : out Real);
+      procedure Rosen (X : B.Vector; G : in out B.Vector; Value : out Real) is
          T : Real;
       begin
          G := [others => 0.0];
@@ -83,10 +84,9 @@ package body Check_Bfgs is
          return V;
       end Value_Only;
 
-      procedure Slope_Fn
-        (X : B.Vector; G : in out B.Vector; Value : out Real);
-      procedure Slope_Fn
-        (X : B.Vector; G : in out B.Vector; Value : out Real) is
+      procedure Slope_Fn (X : B.Vector; G : in out B.Vector; Value : out Real);
+      procedure Slope_Fn (X : B.Vector; G : in out B.Vector; Value : out Real)
+      is
       begin
          G (0) := 1.0;
          Value := X (0);
@@ -153,25 +153,35 @@ package body Check_Bfgs is
       --  The rows of the reference file.
       procedure Replay_File;
       procedure Replay_File is
-         File  : Ada.Text_IO.File_Type;
-         Rows  : Natural := 0;
+         File : Ada.Text_IO.File_Type;
+         Rows : Natural := 0;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Data_Path);
          while not Ada.Text_IO.End_Of_File (File) loop
             declare
-               Line : constant String := Ada.Text_IO.Get_Line (File);
+               Line                   : constant String :=
+                 Ada.Text_IO.Get_Line (File);
                Tab1, Tab2, Tab3, Tab4 : Natural := 0;
-               K    : Natural := 0;
+               K                      : Natural := 0;
             begin
                for I in Line'Range loop
                   if Line (I) = ASCII.HT then
                      K := K + 1;
                      case K is
-                        when 1 => Tab1 := I;
-                        when 2 => Tab2 := I;
-                        when 3 => Tab3 := I;
-                        when 4 => Tab4 := I;
-                        when others => null;
+                        when 1      =>
+                           Tab1 := I;
+
+                        when 2      =>
+                           Tab2 := I;
+
+                        when 3      =>
+                           Tab3 := I;
+
+                        when 4      =>
+                           Tab4 := I;
+
+                        when others =>
+                           null;
                      end case;
                   end if;
                end loop;
@@ -192,23 +202,30 @@ package body Check_Bfgs is
                      Rosenbrock := Name = "rosenbrock";
                      Size := N;
                      declare
-                        X : B.Vector := Start (N);
-                        Y : B.Vector := Start (N);
-                        W : B.Vector (0 .. Natural (B.Bfgs_Work_Len (N)) - 1);
-                        V : B.Vector
-                          (0 .. Natural (B.Lbfgs_Work_Len (N, Hist)) - 1);
+                        X   : B.Vector := Start (N);
+                        Y   : B.Vector := Start (N);
+                        W   :
+                          B.Vector (0 .. Natural (B.Bfgs_Work_Len (N)) - 1);
+                        V   :
+                          B.Vector
+                            (0 .. Natural (B.Lbfgs_Work_Len (N, Hist)) - 1);
                         Fit : B.Fit_Result :=
                           B.Bfgs
                             (Grad'Unrestricted_Access, X, Options (Gtol), W);
                      begin
                         Assert (Fit.Ok, "bfgs " & Name);
                         Assert (Fit.Item.Stop = Gradient, "stop " & Name);
-                        Assert (Fit.Item.Jacobians = Fit.Item.Evaluations,
-                                "counts");
+                        Assert
+                          (Fit.Item.Jacobians = Fit.Item.Evaluations,
+                           "counts");
                         Near (X, Want, Tol, "bfgs " & Name);
-                        Fit := B.Lbfgs
-                          (Grad'Unrestricted_Access, Y, Hist,
-                           Options (Gtol), V);
+                        Fit :=
+                          B.Lbfgs
+                            (Grad'Unrestricted_Access,
+                             Y,
+                             Hist,
+                             Options (Gtol),
+                             V);
                         Assert (Fit.Ok, "lbfgs " & Name);
                         Near (Y, Want, Tol, "lbfgs " & Name);
                         Rows := Rows + 1;
@@ -223,38 +240,47 @@ package body Check_Bfgs is
 
       procedure Invalid_Inputs;
       procedure Invalid_Inputs is
-         X  : B.Vector (0 .. 0) := [1.0];
-         W  : B.Vector (0 .. 7) := [others => 0.0];
-         W2 : B.Vector (0 .. 6) := [others => 0.0];
+         X   : B.Vector (0 .. 0) := [1.0];
+         W   : B.Vector (0 .. 7) := [others => 0.0];
+         W2  : B.Vector (0 .. 6) := [others => 0.0];
          Bad : Ty.Options_Type := Options (0.0);
          Fit : B.Fit_Result;
          use type Ty.Texts.Bounded_String;
       begin
          Fit := B.Bfgs (Grad'Unrestricted_Access, X, Options (0.0), W2);
-         Assert (not Fit.Ok and then Fit.Error.Kind = Invalid_Input
-                 and then Fit.Error.Name = Ty.Texts.To_Bounded_String ("work"),
-                 "short work");
+         Assert
+           (not Fit.Ok
+            and then Fit.Error.Kind = Invalid_Input
+            and then Fit.Error.Name = Ty.Texts.To_Bounded_String ("work"),
+            "short work");
          Bad.Gtol := -1.0;
          Fit := B.Bfgs (Grad'Unrestricted_Access, X, Bad, W);
-         Assert (not Fit.Ok and then Fit.Error.Kind = Invalid_Input
-                 and then Fit.Error.Name = Ty.Texts.To_Bounded_String ("gtol"),
-                 "negative gtol");
+         Assert
+           (not Fit.Ok
+            and then Fit.Error.Kind = Invalid_Input
+            and then Fit.Error.Name = Ty.Texts.To_Bounded_String ("gtol"),
+            "negative gtol");
          Fit := B.Lbfgs (Grad'Unrestricted_Access, X, 0, Options (0.0), W);
-         Assert (not Fit.Ok and then Fit.Error.Kind = Invalid_Input
-                 and then Fit.Error.Name
-                          = Ty.Texts.To_Bounded_String ("history"),
-                 "history 0");
-         Fit := B.Bfgs_Fd (Value_Only'Unrestricted_Access, X,
-                           Options (0.0), W2);
-         Assert (not Fit.Ok and then Fit.Error.Kind = Invalid_Input,
-                 "short fd work");
-         Fit := B.Bfgs (Not_A_Number'Unrestricted_Access, X,
-                        Options (0.0), W);
-         Assert (not Fit.Ok and then Fit.Error.Kind = Non_Finite_Value
-                 and then Fit.Error.NF_Evaluations = 1, "nan start");
+         Assert
+           (not Fit.Ok
+            and then Fit.Error.Kind = Invalid_Input
+            and then Fit.Error.Name = Ty.Texts.To_Bounded_String ("history"),
+            "history 0");
+         Fit :=
+           B.Bfgs_Fd (Value_Only'Unrestricted_Access, X, Options (0.0), W2);
+         Assert
+           (not Fit.Ok and then Fit.Error.Kind = Invalid_Input,
+            "short fd work");
+         Fit := B.Bfgs (Not_A_Number'Unrestricted_Access, X, Options (0.0), W);
+         Assert
+           (not Fit.Ok
+            and then Fit.Error.Kind = Non_Finite_Value
+            and then Fit.Error.NF_Evaluations = 1,
+            "nan start");
          Fit := B.Bfgs (Slope_Fn'Unrestricted_Access, X, Options (0.0), W);
-         Assert (not Fit.Ok and then Fit.Error.Kind = Iteration_Limit,
-                 "no lower limit");
+         Assert
+           (not Fit.Ok and then Fit.Error.Kind = Iteration_Limit,
+            "no lower limit");
       end Invalid_Inputs;
 
       procedure Fd_Gradient;
@@ -268,8 +294,8 @@ package body Check_Bfgs is
          Size := 5;
          Fit := B.Bfgs (Grad'Unrestricted_Access, Want, Options (1.0E-11), W);
          Assert (Fit.Ok, "reference run");
-         Fit := B.Bfgs_Fd
-           (Value_Only'Unrestricted_Access, X, Options (1.0E-6), W);
+         Fit :=
+           B.Bfgs_Fd (Value_Only'Unrestricted_Access, X, Options (1.0E-6), W);
          Assert (Fit.Ok, "bfgs_fd");
          Assert (Fit.Item.Evaluations = Fit.Item.Jacobians * 11, "fd count");
          Near (X, Want, 1.0E-4, "bfgs_fd");
@@ -284,8 +310,8 @@ package body Check_Bfgs is
          Rosenbrock := False;
          Size := 4;
          declare
-            X : B.Vector (0 .. 3) := [others => 0.0];
-            W : B.Vector (0 .. 43);
+            X   : B.Vector (0 .. 3) := [others => 0.0];
+            W   : B.Vector (0 .. 43);
             Fit : constant B.Fit_Result :=
               B.Bfgs (Grad'Unrestricted_Access, X, Options (1.0E-4), W);
          begin
