@@ -124,7 +124,10 @@ fn given_a_function_in_neither_place_when_checked_then_it_fails() {
     let report: BTreeSet<String> = ["a"].map(String::from).into();
     let found = problems(&docs, &report, &[]);
     assert_eq!(found, ["b: in neither the report nor NOT_IN_REPORT"]);
-    assert!(problems(&docs, &report, &[("b", "a reason")]).is_empty());
+    assert_eq!(
+        problems(&docs, &report, &[("b", "a reason")]),
+        Vec::<String>::new()
+    );
 }
 
 #[test]

@@ -157,7 +157,7 @@ fn bfgs_entries<T: Float>() -> [Entry; 3] {
     let (mut b, mut l, mut fd) = (Report::default(), Report::default(), Report::default());
     for (p, n, xs, value) in bfgs_rows() {
         let quadratic = p == "quadratic";
-        if !is64::<T>() && !(quadratic && n == 4) {
+        if !is64::<T>() && (!quadratic || n != 4) {
             continue;
         }
         let (tol, gtol, hist) = match (is64::<T>(), quadratic) {
@@ -658,6 +658,38 @@ fn weighted_model<T: Float>(name: &str, x: &[T], t: T) -> T {
     }
 }
 
+fn weighted_residual<T: Float>(name: &str, x: &[T], r: &mut [T]) {
+    let truth = match name {
+        "line" => [T::ONE, T::TWO],
+        "decay" => [T::TWO, -T::HALF],
+        _ => [T::TWO, T::ONE],
+    };
+    for (i, v) in r.iter_mut().enumerate() {
+        let t = T::from_len(i) * T::HALF;
+        let noise = (T::from_len(i % 3) - T::ONE) / T::from_f64(16.0);
+        *v = weighted_model(name, x, t) - (weighted_model(name, &truth, t) + noise);
+    }
+}
+
+fn weighted_jacobian<T: Float>(name: &str, x: &[T], j: &mut [T]) {
+    for (i, row) in j.chunks_exact_mut(2).enumerate() {
+        let t = T::from_len(i) * T::HALF;
+        let (a, b) = match name {
+            "line" => (T::ONE, t),
+            "decay" => {
+                let e = (x[1] * t).exp();
+                (e, x[0] * t * e)
+            }
+            _ => {
+                let d = t - x[1];
+                let e = (-d * d).exp();
+                (e, T::TWO * x[0] * d * e)
+            }
+        };
+        row.copy_from_slice(&[a, b]);
+    }
+}
+
 fn weighted_entry<T: Float>() -> Entry {
     let data = if is64::<T>() {
         include_str!("../data/lm_weighted.tsv")
@@ -667,36 +699,8 @@ fn weighted_entry<T: Float>() -> Entry {
     let mut rep = Report::default();
     for c in table(data) {
         let name = c[1];
-        let residual = |x: &[T], r: &mut [T]| {
-            let truth = match name {
-                "line" => [T::ONE, T::TWO],
-                "decay" => [T::TWO, -T::HALF],
-                _ => [T::TWO, T::ONE],
-            };
-            for (i, v) in r.iter_mut().enumerate() {
-                let t = T::from_len(i) * T::HALF;
-                let noise = (T::from_len(i % 3) - T::ONE) / T::from_f64(16.0);
-                *v = weighted_model(name, x, t) - (weighted_model(name, &truth, t) + noise);
-            }
-        };
-        let jacobian = |x: &[T], j: &mut [T]| {
-            for (i, row) in j.chunks_exact_mut(2).enumerate() {
-                let t = T::from_len(i) * T::HALF;
-                let (a, b) = match name {
-                    "line" => (T::ONE, t),
-                    "decay" => {
-                        let e = (x[1] * t).exp();
-                        (e, x[0] * t * e)
-                    }
-                    _ => {
-                        let d = t - x[1];
-                        let e = (-d * d).exp();
-                        (e, T::TWO * x[0] * d * e)
-                    }
-                };
-                row.copy_from_slice(&[a, b]);
-            }
-        };
+        let residual = |x: &[T], r: &mut [T]| weighted_residual(name, x, r);
+        let jacobian = |x: &[T], j: &mut [T]| weighted_jacobian(name, x, j);
         let mut x = list::<T>(c[5]);
         let weights = list::<T>(c[19]);
         let mut options = Options::default();
