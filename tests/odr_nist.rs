@@ -1,8 +1,9 @@
-//! The NIST StRD nonlinear sets (`docs/sources/nist-strd/*.dat`) fitted with `odr_fit` and an x error of 0.
+//! The NIST `StRD` nonlinear sets (`docs/sources/nist-strd/*.dat`) fitted with `odr_fit` and an x error of 0.
 //! The certified values are read from the files; no value is typed here. The fit with `sigma_x` 0 and
 //! `sigma_y` 1 is an ordinary least squares fit, so it must give the certified parameters, the certified
 //! residual sum of squares and the certified standard deviations (the scaled covariance).
 
+use core::fmt::Write as _;
 use ricemath_optim_small::{OdrData, OdrOut, Options, odr_fit, odr_work_len};
 
 type Model = fn(&[f64], &[f64], &mut [f64]);
@@ -242,13 +243,15 @@ The start is Start 1 for Misra1a and Start 2 for the other sets.\n\n\
         let text = FILES.iter().find(|f| f.0 == name).unwrap().1;
         let nd = parse(text, col);
         let (a, b) = run(name, m, d, col);
-        t += &format!(
+        writeln!(
+            t,
             "| {name} | {} | {} | {} | {} |\n",
             nd.x.len(),
             nd.cert.len(),
             bound(a),
             bound(b)
-        );
+        )
+        .unwrap();
     }
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
