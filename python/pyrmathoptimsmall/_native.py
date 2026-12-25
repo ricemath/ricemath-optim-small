@@ -134,7 +134,7 @@ def argtype(kind: str, *, single: bool) -> object:
 
 
 def load() -> c.CDLL:
-    """Return the C library from `RICEMATH_OPTIM_SMALL_LIB`, the wheel, the release build or the pyo3 module."""
+    """Return the C library: env path, wheel, release build, else the pyo3 module file."""
     given = os.environ.get(ENV)
     module = _module_path()
     if given:
@@ -144,8 +144,8 @@ def load() -> c.CDLL:
         path = next((p for p in places if p is not None and p.is_file()), _default_path())
     if not path.is_file():
         message = (
-            f"library not found: {ENV}={given!r}; wheel {_wheel_path()}; default {_default_path()}; "
-            f"pyo3 module {module}"
+            f"library not found: {ENV}={given!r}; wheel {_wheel_path()}; "
+            f"default {_default_path()}; pyo3 module {module}"
         )
         raise LibraryNotFoundError(message)
     lib = c.CDLL(str(path))
