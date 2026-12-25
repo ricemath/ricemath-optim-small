@@ -37,8 +37,13 @@ nelder_mead|f x options work|2 ctx +x #x options +work #work res|Minimum
 nelder_mead_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
 powell|f x options work|2 ctx +x #x options +work #work res|Minimum
 powell_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
-       levenberg_marquardt_weighted, levenberg_marquardt_robust, nnls, nnls_weighted, bounded_least_squares,
-       nnls_covariance, nnls_with_sum_constraint, nnls_work_len,
+nnls|a m n b x work|+a #a m n +b #b +x #x +work #work rnorm iters free|Nnls
+nnls_weighted|a m n b sigma x work|+a #a m n +b #b +sigma #sigma +x #x +work #work rnorm iters free|Nnls
+bounded_least_squares|a m n b lower upper x work|+a #a m n +b #b +lower #lower +upper #upper +x #x +work #work rnorm iters free|Nnls
+nnls_covariance|a m n x residual_norm cov work|+a #a m n +x #x residual_norm +cov #cov +work #work|none
+nnls_with_sum_constraint|a m n b total x work|+a #a m n +b #b total +x #x +work #work rnorm iters free|Nnls
+nnls_work_len|m n|m n|size
+curve_work_len|curve m|curve m|size
 curve_value|curve p x|curve +p #p x val|value
 curve_gradient|curve p x grad|curve +p #p x +grad #grad val|value
 curve_start|curve x y p|curve +x #x +y #y +p #p|none
