@@ -20,7 +20,7 @@ const matrix = (flat: number[], n: number): number[][] => {
 const text = await readFile(new URL("../../tests/data/nnls.tsv", import.meta.url), "utf8");
 const rows = text.split("\n").map((line: string): string[] => line.split("\t"));
 
-test("Given the generated NNLS problems, when NNLS runs on ranges, then x matches the reference", () => {
+await test("Given the generated NNLS problems, when NNLS runs on ranges, then x matches the reference", () => {
   let seen = 0;
   for (const c of rows.filter((r: string[]): boolean => r[0] === "nnls")) {
     const n = Number(c[3]);
@@ -35,7 +35,7 @@ test("Given the generated NNLS problems, when NNLS runs on ranges, then x matche
   assert.equal(seen, 80);
 });
 
-test("Given the generated bounded problems, when the function runs, then x matches the reference", () => {
+await test("Given the generated bounded problems, when the function runs, then x matches the reference", () => {
   let seen = 0;
   for (const c of rows.filter((r: string[]): boolean => r[0] === "bounded")) {
     const n = Number(c[3]);
@@ -55,7 +55,7 @@ test("Given the generated bounded problems, when the function runs, then x match
   assert.equal(seen, 363);
 });
 
-test("Given small problems, when the other functions run, then the results hold", () => {
+await test("Given small problems, when the other functions run, then the results hold", () => {
   const a = [
     [1, 0],
     [0, 1],
@@ -70,7 +70,7 @@ test("Given small problems, when the other functions run, then the results hold"
   assert.equal(w.length, 2);
 });
 
-test("Given an invalid input, when NNLS runs, then it throws an error", () => {
+await test("Given an invalid input, when NNLS runs, then it throws an error", () => {
   assert.throws(() => functions.nnls([[1, 0]], col([Number.NaN])));
   assert.throws(() => functions.nnls_weighted([[1, 0]], col([1]), col([0])));
 });
