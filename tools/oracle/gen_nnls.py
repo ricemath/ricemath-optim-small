@@ -123,7 +123,7 @@ def line(kind, name, a, b, extra, res):
 
 def main():
     rnd = random.Random(20261225)
-    rows = ["# generator tools/oracle/gen_nnls.py; exact fractions; kind name m n A b extra x w residual_norm"]
+    rows = ["# generator tools/oracle/gen_nnls.py; exact fractions", "kind\tname\tm\tn\tA\tb\textra\tx\tw\tresidual_norm"]
     count = 0
     while count < 80:
         n = rnd.randint(2, 8)
