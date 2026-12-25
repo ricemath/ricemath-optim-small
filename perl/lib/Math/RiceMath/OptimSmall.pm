@@ -37,6 +37,12 @@ nelder_mead|f x options work|2 ctx +x #x options +work #work res|Minimum
 nelder_mead_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
 powell|f x options work|2 ctx +x #x options +work #work res|Minimum
 powell_bounded|f x lower upper options work|2 ctx +x #x +lower #lower +upper #upper options +work #work res|Minimum
+nnls|a m n b x work|+a #a m n +b #b +x #x +work #work rnorm iters free|Nnls
+nnls_weighted|a m n b sigma x work|+a #a m n +b #b +sigma #sigma +x #x +work #work rnorm iters free|Nnls
+bounded_least_squares|a m n b lower upper x work|+a #a m n +b #b +lower #lower +upper #upper +x #x +work #work rnorm iters free|Nnls
+nnls_covariance|a m n x residual_norm cov work|+a #a m n +x #x residual_norm +cov #cov +work #work|none
+nnls_with_sum_constraint|a m n b total x work|+a #a m n +b #b total +x #x +work #work rnorm iters free|Nnls
+nnls_work_len|m n|m n|size
 TABLE
 
 for my $row (@table) {
@@ -235,6 +241,54 @@ C<covariance_unscaled(jac, m, n, cov, work)>. Calculates covariance without resi
 =head2 covariance_unscaled_f32
 
 Single precision form of L</covariance_unscaled>. Use C<covariance_unscaled_f32(jac, m, n, cov, work)>. Inputs, limits, return type and errors are the same. Example: C<< covariance_unscaled_f32(\@jac, 4, 2, \@cov, \@work); >>.
+
+=head2 nnls
+
+C<nnls(a, m, n, b, x, work)>. Finds the best fit of C<a x = b> with every unknown at least 0. C<a> is a flat row-major array of C<m> rows and C<n> columns; C<n> is 1 to 64. C<x> gets C<n> numbers. C<work> needs C<nnls_work_len(m, n)> places and holds the dual vector in its first C<n> places afterwards. Returns a hash with C<residual_norm>, C<iterations> and C<free_count>. Throws C<InvalidInput> for bad sizes or values. Example: C<< my $r = nnls(\@a, 2, 2, \@b, \@x, \@work); >>.
+
+=head2 nnls_f32
+
+Single precision form of L</nnls>. Use C<nnls_f32(a, m, n, b, x, work)>. Inputs, limits, return type and errors are the same.
+
+=head2 nnls_weighted
+
+C<nnls_weighted(a, m, n, b, sigma, x, work)>. The same as L</nnls>, with the error C<sigma> of each of the C<m> rows (each above 0). Returns the same hash. Example: C<< my $r = nnls_weighted(\@a, 3, 2, \@b, \@sigma, \@x, \@work); >>.
+
+=head2 nnls_weighted_f32
+
+Single precision form of L</nnls_weighted>. Use C<nnls_weighted_f32(a, m, n, b, sigma, x, work)>. Inputs, limits, return type and errors are the same.
+
+=head2 bounded_least_squares
+
+C<bounded_least_squares(a, m, n, b, lower, upper, x, work)>. Finds the best fit with each unknown between C<lower> and C<upper> (C<n> numbers each; a bound may be infinite). Returns the same hash as L</nnls>. Example: C<< my $r = bounded_least_squares(\@a, 2, 1, \@b, \@lo, \@hi, \@x, \@work); >>.
+
+=head2 bounded_least_squares_f32
+
+Single precision form of L</bounded_least_squares>. Use C<bounded_least_squares_f32(a, m, n, b, lower, upper, x, work)>. Inputs, limits, return type and errors are the same.
+
+=head2 nnls_covariance
+
+C<nnls_covariance(a, m, n, x, residual_norm, cov, work)>. Calculates the C<n> by C<n> covariance of the free unknowns of an L</nnls> fit; an unknown at 0 gets zeros. C<cov> needs C<n*n> places and C<work> needs C<2*n*n>. Returns C<undef>. Throws C<InvalidInput> for bad sizes or dependent free columns. Example: C<< nnls_covariance(\@a, 3, 2, \@x, 2.0, \@cov, \@work); >>.
+
+=head2 nnls_covariance_f32
+
+Single precision form of L</nnls_covariance>. Use C<nnls_covariance_f32(a, m, n, x, residual_norm, cov, work)>. Inputs, limits, return type and errors are the same.
+
+=head2 nnls_with_sum_constraint
+
+C<nnls_with_sum_constraint(a, m, n, b, total, x, work)>. The same as L</nnls>, with the sum of the unknowns held at C<total>. C<work> needs C<nnls_work_len(m + 1, n)> places. Returns the same hash. Example: C<< my $r = nnls_with_sum_constraint(\@a, 3, 2, \@b, 1.0, \@x, \@work); >>.
+
+=head2 nnls_with_sum_constraint_f32
+
+Single precision form of L</nnls_with_sum_constraint>. Use C<nnls_with_sum_constraint_f32(a, m, n, b, total, x, work)>. Inputs, limits, return type and errors are the same.
+
+=head2 nnls_work_len
+
+C<nnls_work_len(m, n)>. Returns the work length that the C library needs for C<m> rows and C<n> unknowns: C<m*n + 2*m + 4*n>. No single precision form is needed; the length counts places. Example: C<< my $len = nnls_work_len(3, 2); >>.
+
+=head2 nnls_work_len_f32
+
+Single precision form of L</nnls_work_len>. Use C<nnls_work_len_f32(m, n)>. The result is the same. Example: C<< my $len = nnls_work_len_f32(3, 2); >>.
 
 =head2 standard_errors
 
