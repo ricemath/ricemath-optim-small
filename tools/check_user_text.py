@@ -13,6 +13,7 @@ Fails, with file and line, on:
 Run: python3 -I tools/check_user_text.py          (checks the repository, then the self-test)
      python3 -I tools/check_user_text.py --self-test
 """
+
 import pathlib
 import re
 import sys
@@ -20,9 +21,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Work notes in docs/*.md that no page links to. They are not scanned, each with a reason.
-UNLINKED_WORK_NOTES = {
-    # (none yet: every docs/*.md file is a page or is scanned)
-}
+UNLINKED_WORK_NOTES: set[str] = set()  # none yet: every docs/*.md file is a page or is scanned
 
 PATTERNS = [
     (re.compile(r"\bplan rows?\b", re.IGNORECASE), "plan row"),
@@ -35,7 +34,8 @@ DOC_COMMENT = re.compile(r"^\s*(?://!|///)\s?(.*)$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 
 
-def page_files():
+def page_files() -> list[pathlib.Path]:
+    """Return the page files a user reads."""
     files = [ROOT / "README.md", ROOT / "CHANGELOG.md"]
     files += sorted(ROOT.glob("*/README.md"))
     files += sorted((ROOT / "docs").glob("*.md"))
@@ -44,25 +44,31 @@ def page_files():
     return [f for f in files if f.is_file()]
 
 
-def markdown_lines(path):
-    """Yield (line_no, text) for lines outside fenced code blocks."""
+def markdown_lines(path: pathlib.Path) -> list[tuple[int, str]]:
+    """Return (line_no, text) for lines outside fenced code blocks."""
+    out: list[tuple[int, str]] = []
     in_code = False
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if FENCE.match(line):
             in_code = not in_code
             continue
         if not in_code:
-            yield n, line
+            out.append((n, line))
+    return out
 
 
-def spec_lines(path):
+def spec_lines(path: pathlib.Path) -> list[tuple[int, str]]:
+    """Return (line_no, text) for citation fields of a spec file."""
+    out: list[tuple[int, str]] = []
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if CITATION.match(line):
-            yield n, line
+            out.append((n, line))
+    return out
 
 
-def src_lines(path):
-    """Yield (line_no, text) for doc comments outside fenced code blocks."""
+def src_lines(path: pathlib.Path) -> list[tuple[int, str]]:
+    """Return (line_no, text) for doc comments outside fenced code blocks."""
+    out: list[tuple[int, str]] = []
     in_code = False
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         m = DOC_COMMENT.match(line)
@@ -73,11 +79,13 @@ def src_lines(path):
             in_code = not in_code
             continue
         if not in_code:
-            yield n, text
+            out.append((n, text))
+    return out
 
 
-def findings_in(lines):
-    out = []
+def findings_in(lines: list[tuple[int, str]]) -> list[tuple[int, str, str]]:
+    """Return (line_no, label, text) for each line that matches a banned pattern."""
+    out: list[tuple[int, str, str]] = []
     for n, text in lines:
         for pattern, label in PATTERNS:
             if pattern.search(text):
@@ -85,8 +93,9 @@ def findings_in(lines):
     return out
 
 
-def check_repo():
-    problems = []
+def check_repo() -> list[str]:
+    """Return one message per finding in the repository."""
+    problems: list[str] = []
     for path in page_files():
         if path.name in UNLINKED_WORK_NOTES:
             continue
@@ -101,21 +110,23 @@ def check_repo():
     return problems
 
 
-def self_test():
-    failures = []
+def self_test() -> bool:
+    """Check that the patterns fail on banned words and pass on COBOL names."""
+    failures: list[str] = []
 
-    def expect(text, should_fail):
+    def expect(text: str, *, should_fail: bool) -> None:
         hit = findings_in([(1, text)])
         if bool(hit) != should_fail:
-            failures.append(f"self-test: {text!r} should {'fail' if should_fail else 'pass'}")
+            verb = "fail" if should_fail else "pass"
+            failures.append(f"self-test: {text!r} should {verb}")
 
-    expect("The check reads each plan row.", True)
-    expect("Each plan rows entry is listed.", True)
-    expect("Task OPTIM-CALIBRATION-CURVES-RS states this.", True)
-    expect("Row `OPTIM-HESSIAN-FD` writes this module.", True)
-    expect("The COBOL name RM-ACCT-OK is a file name.", False)
-    expect("The module is documented in the README.", False)
-    expect("The name OPTIM-HESSIAN-FD is short.", False)
+    expect("The check reads each plan row.", should_fail=True)
+    expect("Each plan rows entry is listed.", should_fail=True)
+    expect("Task OPTIM-CALIBRATION-CURVES-RS states this.", should_fail=True)
+    expect("Row `OPTIM-HESSIAN-FD` writes this module.", should_fail=True)
+    expect("The COBOL name RM-ACCT-OK is a file name.", should_fail=False)
+    expect("The module is documented in the README.", should_fail=False)
+    expect("The name OPTIM-HESSIAN-FD is short.", should_fail=False)
 
     if failures:
         for f in failures:
@@ -124,7 +135,8 @@ def self_test():
     return True
 
 
-def main():
+def main() -> int:
+    """Run the self-test, then the repository check."""
     if "--self-test" in sys.argv[1:]:
         return 0 if self_test() else 1
     if not self_test():
