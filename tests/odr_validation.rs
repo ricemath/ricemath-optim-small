@@ -8,6 +8,7 @@ use ricemath_optim_small::{
     OdrData, OdrOut, Options, lm_work_len, odr_fit, odr_fit_implicit, odr_work_len,
 };
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 const DATA: &str = include_str!("data/odr.tsv");
 
@@ -180,9 +181,9 @@ fn given_the_guide_explicit_example_when_run_then_the_york_values_come_out() {
         sigma_y: &sy,
     };
     let model = |x: &[f64], b: &[f64], o: &mut [f64]| o[0] = b[0] + b[1] * x[0];
-    let deriv = |x: &[f64], _b: &[f64], g: &mut [f64], xd: &mut [f64]| {
+    let deriv = |x: &[f64], b: &[f64], g: &mut [f64], xd: &mut [f64]| {
         g.copy_from_slice(&[1.0, x[0]]);
-        xd[0] = _b[1];
+        xd[0] = b[1];
     };
     let mut beta = [5.0, -0.5];
     let (mut delta, mut cov) = ([0.0; 10], [0.0; 4]);
@@ -607,8 +608,9 @@ The standard deviations are the square roots of the diagonal of `out.cov` (from 
                 .collect::<Vec<_>>()
                 .join(", ")
         };
-        t += &format!(
-            "| {} | {} | {} | {} | {} | {:.9e} | {} |\n",
+        writeln!(
+            t,
+            "| {} | {} | {} | {} | {} | {:.9e} | {} |",
             r.name,
             r.kind,
             r.n,
@@ -616,7 +618,8 @@ The standard deviations are the square roots of the diagonal of `out.cov` (from 
             join(&r.sd),
             r.s,
             bound_text(r.diff)
-        );
+        )
+        .unwrap();
     }
     t + "\nThe NIST StRD sets are not in this table yet: the data files are not in the repository.\n"
 }
