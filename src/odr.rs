@@ -33,6 +33,7 @@
 //! number of the point in `column`.
 
 use crate::Stop;
+use crate::diff::jacobian_fd;
 use crate::error::invalid;
 use crate::linalg::{cholesky_factor, cholesky_inverse, cholesky_solve};
 use crate::{Error, Float, Options};
@@ -308,14 +309,14 @@ fn linearize<T, F, D>(
 where
     T: Float,
     F: FnMut(&[T], &[T], &mut [T]),
-    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+    D: FnMut(&mut F, &[T], &[T], &mut [T], &mut [T]),
 {
     let (m, q) = (pr.m, pr.q);
     for a in 0..m {
         put(s.xt, a, at(pr.x, i * m + a) + at(delta, a));
     }
     (cb.0)(s.xt, beta, s.fv);
-    (cb.1)(s.xt, beta, s.gm, s.xd);
+    (cb.1)(&mut cb.0, s.xt, beta, s.gm, s.xd);
     *evals += 1;
     let bad = s.fv.iter().chain(s.gm.iter()).chain(s.xd.iter()).any(|v| !v.is_finite());
     if bad {
@@ -347,7 +348,7 @@ fn point_solve<T, F, D>(
 where
     T: Float,
     F: FnMut(&[T], &[T], &mut [T]),
-    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+    D: FnMut(&mut F, &[T], &[T], &mut [T], &mut [T]),
 {
     let (m, q) = (pr.m, pr.q);
     let tol = T::EPSILON * T::from_f64(16.0);
@@ -419,7 +420,7 @@ fn total<T, F, D>(
 where
     T: Float,
     F: FnMut(&[T], &[T], &mut [T]),
-    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+    D: FnMut(&mut F, &[T], &[T], &mut [T], &mut [T]),
 {
     if let Some((a, g)) = acc.as_mut() {
         a.fill(T::ZERO);
@@ -632,7 +633,7 @@ fn run<T, F, D>(
 where
     T: Float,
     F: FnMut(&[T], &[T], &mut [T]),
-    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+    D: FnMut(&mut F, &[T], &[T], &mut [T], &mut [T]),
 {
     let free = check(pr, beta, out, lim, options, work.len())?;
     let (n, p, m, q) = (pr.n, pr.p, pr.m, pr.q);
@@ -704,7 +705,375 @@ where
         }
     };
     finish_cov(&mut mem, p, lim, out.cov);
-    let dof = (n * q).saturating_sub(p - free + free) - (p - free);
+    let dof = n * q - free;
     let scale = if dof == 0 { T::NAN } else { sum / T::from_len(dof) };
     Ok(OdrOutcome { s: sum, dof, scale, iterations, evaluations: evals, stop })
+}
+
+fn no_limits<'a, T>() -> Lim<'a, T> {
+    Lim { fixed: None, lower: None, upper: None }
+}
+
+/// Fits a model with errors in x and in y, when you can give the derivatives. Use it for a
+/// calibration with a measured x, or any fit where x is not exact.
+///
+/// Minimizes `S`, the sum over the points of `u' Omega^-1 u` (see the module text), over
+/// `beta` and all corrections of x. `model(x, beta, out)` writes the `q` values of the
+/// model at the `m` values `x`. `deriv(x, beta, g, xd)` writes `G = df/dbeta` (`q` by `p`,
+/// row-major) into `g` and `X = df/dx` (`q` by `m`, row-major) into `xd`, at the true point
+/// `x`. `beta` is the start value and takes the result.
+///
+/// # Usage
+///
+/// Give `data` with `n` points, `m` x values and `q` y values per point (units of x and of y;
+/// standard deviations in the same units; 0 is allowed when `Omega` stays positive definite).
+/// Limits: `p <= 32`, `m <= 8`, `q <= 8`, `n q >= p`. `out.delta` has `n m` values, `out.cov`
+/// has `p p` values, `work` has at least [`odr_work_len`]`(n, p, m, q)` values. Give a good
+/// start value: `S` has several minima when the errors of x are large against the curvature of
+/// the model. The covariance is a first-order value, the inverse of `A`. For a fit with no
+/// error in x the result is the weighted Levenberg-Marquardt fit with weights `1/sigma_y^2`.
+/// Uses `xtol_abs`, `xtol_rel`, `ftol_abs`, `ftol_rel`, `gtol`, `max_iter` and `max_evals`.
+/// The correction loop of a point stops after 50 repeats even when it has not converged.
+///
+/// # Errors
+/// `InvalidInput` for a size outside the limits, a slice of the wrong length, a value that is
+/// not finite or a negative standard deviation, or short `work`; `NonFiniteValue` when the
+/// model or a derivative is not finite at the start; `NotPositiveDefinite` with the number of
+/// the point in `column` when `Omega` of a point is singular; `IterationLimit` at `max_iter`
+/// or `max_evals` (the best `beta` is in `beta`).
+///
+/// # Examples
+/// ```
+/// use ricemath_optim_small::odr::{OdrData, OdrOut, odr_fit, odr_work_len};
+/// use ricemath_optim_small::Options;
+/// let x = [0.0, 1.0, 2.0, 3.0];
+/// let y = [1.0, 3.1, 4.9, 7.0];
+/// let (sx, sy) = ([0.1; 4], [0.1; 4]);
+/// let data = OdrData { n: 4, m: 1, q: 1, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
+/// let mut beta = [0.0, 1.0];
+/// let (mut delta, mut cov) = ([0.0; 4], [0.0; 4]);
+/// let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+/// let mut work = [0.0; 64];
+/// assert!(work.len() >= odr_work_len(4, 2, 1, 1));
+/// let r = odr_fit(
+///     |x, b, o| o[0] = b[0] + b[1] * x[0],
+///     |_x, _b, g, xd| { g[0] = 1.0; g[1] = _x[0]; xd[0] = _b[1]; },
+///     &data, &mut beta, &mut out, &Options::default(), &mut work,
+/// )?;
+/// assert!((beta[1] - 2.0).abs() < 0.1 && r.dof == 2);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`odr_fit_cov`] takes full covariance blocks; [`odr_fit_fd`] needs no derivatives;
+/// [`odr_fit_implicit`] fits an equation; [`odr_fixed`] fixes or bounds parameters;
+/// [`levenberg_marquardt_weighted`](fn@crate::lm::levenberg_marquardt_weighted) takes no error in x.
+pub fn odr_fit<T, F, D>(
+    model: F,
+    mut deriv: D,
+    data: &OdrData<'_, T>,
+    beta: &mut [T],
+    out: &mut OdrOut<'_, T>,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<OdrOutcome<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+{
+    odr_fixed(model, &mut deriv, data, &OdrLimits::default(), beta, out, options, work)
+}
+
+/// Fits a model with errors in x and in y, with a full covariance matrix for each point.
+/// Use it when the errors of x and y of a point are correlated.
+///
+/// Same method as [`odr_fit`]; the blocks `Sxx`, `Syy` and `Sxy` come from `data.cov`.
+///
+/// # Usage
+///
+/// As [`odr_fit`]. Each matrix of side `m + q` is symmetric (the code reads the whole matrix
+/// and does not test the symmetry), has a diagonal of at least 0, and `Omega` must stay
+/// positive definite. Units: the variances are in squared units of x and of y.
+///
+/// # Errors
+/// As [`odr_fit`]; `InvalidInput` named `"cov"` for a bad matrix list.
+///
+/// # Examples
+/// ```
+/// use ricemath_optim_small::odr::{OdrDataCov, OdrOut, odr_fit_cov};
+/// use ricemath_optim_small::Options;
+/// let x = [0.0, 1.0, 2.0, 3.0];
+/// let y = [1.0, 3.1, 4.9, 7.0];
+/// let one = [0.01, 0.0, 0.0, 0.01];
+/// let cov: Vec<f64> = (0..4).flat_map(|_| one).collect();
+/// let data = OdrDataCov { n: 4, m: 1, q: 1, x: &x, y: &y, cov: &cov };
+/// let mut beta = [0.0, 1.0];
+/// let (mut delta, mut c) = ([0.0; 4], [0.0; 4]);
+/// let mut out = OdrOut { delta: &mut delta, cov: &mut c };
+/// let r = odr_fit_cov(
+///     |x, b, o| o[0] = b[0] + b[1] * x[0],
+///     |x, b, g, xd| { g[0] = 1.0; g[1] = x[0]; xd[0] = b[1]; },
+///     &data, &mut beta, &mut out, &Options::default(), &mut [0.0; 64],
+/// )?;
+/// assert!((beta[1] - 2.0).abs() < 0.1 && r.dof == 2);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`odr_fit`] takes standard deviations only.
+pub fn odr_fit_cov<T, F, D>(
+    model: F,
+    mut deriv: D,
+    data: &OdrDataCov<'_, T>,
+    beta: &mut [T],
+    out: &mut OdrOut<'_, T>,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<OdrOutcome<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+{
+    let pr = Prob {
+        n: data.n,
+        m: data.m,
+        q: data.q,
+        p: beta.len(),
+        x: data.x,
+        y: data.y,
+        errs: Errs::Full(data.cov),
+        implicit: false,
+    };
+    let mut cb = (model, |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd));
+    run(&pr, &mut cb, &no_limits(), beta, out, options, work)
+}
+
+/// Fits a model with errors in x and in y, with the derivatives from finite differences
+/// (see [`jacobian_fd`](fn@crate::jacobian_fd)). Use it when you cannot write the derivatives.
+///
+/// Same method as [`odr_fit`]. Each point costs `m + p + 1` model calls for the derivatives.
+///
+/// # Usage
+///
+/// As [`odr_fit`] without `deriv`. The model must be smooth near the data; the step of the
+/// differences is the one of `jacobian_fd`, so the accuracy of the derivatives is about the
+/// square root of the precision of the type.
+///
+/// # Errors
+/// As [`odr_fit`]; also `NonFiniteValue` when the model is not finite at a shifted point.
+///
+/// # Examples
+/// ```
+/// use ricemath_optim_small::odr::{OdrData, OdrOut, odr_fit_fd};
+/// use ricemath_optim_small::Options;
+/// let x = [0.0, 1.0, 2.0, 3.0];
+/// let y = [1.0, 3.1, 4.9, 7.0];
+/// let (sx, sy) = ([0.1; 4], [0.1; 4]);
+/// let data = OdrData { n: 4, m: 1, q: 1, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
+/// let mut beta = [0.0, 1.0];
+/// let (mut delta, mut cov) = ([0.0; 4], [0.0; 4]);
+/// let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+/// let r = odr_fit_fd(|x, b, o| o[0] = b[0] + b[1] * x[0],
+///     &data, &mut beta, &mut out, &Options::default(), &mut [0.0; 64])?;
+/// assert!((beta[1] - 2.0).abs() < 0.1 && r.dof == 2);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`odr_fit`] takes the derivatives from the caller.
+pub fn odr_fit_fd<T, F>(
+    model: F,
+    data: &OdrData<'_, T>,
+    beta: &mut [T],
+    out: &mut OdrOut<'_, T>,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<OdrOutcome<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+{
+    let pr = sigma_prob(data, beta.len(), false);
+    let fd = |f: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| fd_deriv(f, x, b, g, xd);
+    let mut cb = (model, fd);
+    run(&pr, &mut cb, &no_limits(), beta, out, options, work)
+}
+
+/// The derivatives of the model by forward differences on the joined vector `(x, beta)`.
+fn fd_deriv<T: Float, F: FnMut(&[T], &[T], &mut [T])>(
+    f: &mut F,
+    x: &[T],
+    beta: &[T],
+    g: &mut [T],
+    xd: &mut [T],
+) {
+    let (m, p) = (x.len(), beta.len());
+    let q = xd.len() / m.max(1);
+    let mut z = [T::ZERO; MAX_M + MAX_P];
+    let mut jac = [T::ZERO; MAX_Q * (MAX_M + MAX_P)];
+    let (mut r0, mut wk) = ([T::ZERO; MAX_Q], [T::ZERO; MAX_Q]);
+    let (Some(zv), Some(r0v), Some(jv), Some(wv)) =
+        (z.get_mut(..m + p), r0.get_mut(..q), jac.get_mut(..q * (m + p)), wk.get_mut(..q))
+    else {
+        return;
+    };
+    zv.get_mut(..m).unwrap_or(&mut []).copy_from_slice(x);
+    zv.get_mut(m..).unwrap_or(&mut []).copy_from_slice(beta);
+    let mut call = |v: &[T], r: &mut [T]| f(v.get(..m).unwrap_or(&[]), v.get(m..).unwrap_or(&[]), r);
+    call(zv, r0v);
+    if jacobian_fd(&mut call, zv, r0v, jv, wv).is_err() {
+        g.fill(T::NAN);
+        return;
+    }
+    for b in 0..q {
+        for a in 0..m {
+            put(xd, b * m + a, at(jv, b * (m + p) + a));
+        }
+        for j in 0..p {
+            put(g, b * p + j, at(jv, b * (m + p) + m + j));
+        }
+    }
+}
+
+fn sigma_prob<'a, T>(data: &OdrData<'a, T>, p: usize, implicit: bool) -> Prob<'a, T> {
+    Prob {
+        n: data.n,
+        m: data.m,
+        q: if implicit { 1 } else { data.q },
+        p,
+        x: data.x,
+        y: data.y,
+        errs: Errs::Sigma(data.sigma_x, data.sigma_y),
+        implicit,
+    }
+}
+
+/// Fits an implicit model `f(x, beta) = 0` with errors in x only. Use it for a circle or an
+/// ellipse through measured points.
+///
+/// The model writes one value (the residual of the equation at the true point) and `deriv`
+/// writes `G` (1 by `p`) and `X` (1 by `m`). There is no y: `y = 0`, `Syy = 0`, `Sxy = 0`,
+/// `q = 1`; `data.q`, `data.y` and `data.sigma_y` are ignored.
+///
+/// # Usage
+///
+/// As [`odr_fit`]. Give `sigma_x` of every x value, all positive or such that
+/// `X Sxx X'` stays above 0. The degrees of freedom are `n - p`. Give a start value near the
+/// answer: an implicit model often has several solutions.
+///
+/// # Errors
+/// As [`odr_fit`]; `NotPositiveDefinite` when `X Sxx X'` of a point is 0.
+///
+/// # Examples
+/// ```
+/// use ricemath_optim_small::odr::{OdrData, OdrOut, odr_fit_implicit};
+/// use ricemath_optim_small::Options;
+/// // A circle (x - a)^2 + (y - b)^2 - r^2 = 0 through five points.
+/// let x = [1.0, 0.0, -1.0, 0.0, 0.7071, 0.0, 0.0, 1.0, 0.0, -1.0];
+/// let xs: Vec<f64> = (0..5).flat_map(|i| [x[i * 2 % 10], x[(i * 2 + 5) % 10]]).collect();
+/// let sx = [0.01; 10];
+/// let data = OdrData { n: 5, m: 2, q: 1, x: &xs, y: &[], sigma_x: &sx, sigma_y: &[] };
+/// let mut beta = [0.1, -0.1, 0.9];
+/// let (mut delta, mut cov) = ([0.0; 10], [0.0; 9]);
+/// let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+/// let r = odr_fit_implicit(
+///     |x, b, o| o[0] = (x[0] - b[0]).powi(2) + (x[1] - b[1]).powi(2) - b[2] * b[2],
+///     |x, b, g, xd| {
+///         g[0] = -2.0 * (x[0] - b[0]); g[1] = -2.0 * (x[1] - b[1]); g[2] = -2.0 * b[2];
+///         xd[0] = 2.0 * (x[0] - b[0]); xd[1] = 2.0 * (x[1] - b[1]);
+///     },
+///     &data, &mut beta, &mut out, &Options::default(), &mut [0.0; 128],
+/// )?;
+/// assert!(r.dof == 2 && beta[2].abs() > 0.5);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`odr_fit`] fits an explicit model with a y.
+pub fn odr_fit_implicit<T, F, D>(
+    model: F,
+    mut deriv: D,
+    data: &OdrData<'_, T>,
+    beta: &mut [T],
+    out: &mut OdrOut<'_, T>,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<OdrOutcome<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+{
+    let pr = sigma_prob(data, beta.len(), true);
+    let mut cb = (model, |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd));
+    run(&pr, &mut cb, &no_limits(), beta, out, options, work)
+}
+
+/// Fits as [`odr_fit`], with some parameters fixed and with bounds. Use it when a parameter
+/// is known, or must stay in a range.
+///
+/// `limits.fixed[i] = true` keeps `beta[i]` at its start value. The bounds act by projection
+/// of the step: a parameter on its bound with the step pointing outward is held at the bound
+/// (its row and column leave the step equation), and a step that leaves the range is clipped.
+///
+/// # Usage
+///
+/// Each part of `limits` is optional; a given part has `p` values. A lower bound must not
+/// exceed the upper bound. A start value outside the range is moved into it. The degrees of
+/// freedom are `n q` minus the number of free parameters, and the covariance has 0 in the
+/// rows and columns of fixed parameters. The covariance ignores the bounds.
+///
+/// # Errors
+/// As [`odr_fit`]; `InvalidInput` named `"fixed"`, `"lower"` or `"upper"` for a bad part.
+///
+/// # Examples
+/// ```
+/// use ricemath_optim_small::odr::{OdrData, OdrLimits, OdrOut, odr_fixed};
+/// use ricemath_optim_small::Options;
+/// let x = [0.0, 1.0, 2.0, 3.0];
+/// let y = [1.0, 3.1, 4.9, 7.0];
+/// let (sx, sy) = ([0.1; 4], [0.1; 4]);
+/// let data = OdrData { n: 4, m: 1, q: 1, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
+/// let fixed = [true, false]; // the intercept stays 1
+/// let limits = OdrLimits { fixed: Some(&fixed), lower: None, upper: None };
+/// let mut beta = [1.0, 1.0];
+/// let (mut delta, mut cov) = ([0.0; 4], [0.0; 4]);
+/// let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+/// let r = odr_fixed(
+///     |x, b, o| o[0] = b[0] + b[1] * x[0],
+///     |x, b, g, xd| { g[0] = 1.0; g[1] = x[0]; xd[0] = b[1]; },
+///     &data, &limits, &mut beta, &mut out, &Options::default(), &mut [0.0; 64],
+/// )?;
+/// assert!(beta[0] == 1.0 && r.dof == 3);
+/// # Ok::<(), ricemath_optim_small::Error<f64>>(())
+/// ```
+///
+/// # See also
+///
+/// [`odr_fit`] fits all parameters without bounds.
+pub fn odr_fixed<T, F, D>(
+    model: F,
+    mut deriv: D,
+    data: &OdrData<'_, T>,
+    limits: &OdrLimits<'_, T>,
+    beta: &mut [T],
+    out: &mut OdrOut<'_, T>,
+    options: &Options<T>,
+    work: &mut [T],
+) -> Result<OdrOutcome<T>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+    D: FnMut(&[T], &[T], &mut [T], &mut [T]),
+{
+    let pr = sigma_prob(data, beta.len(), false);
+    let lim = Lim { fixed: limits.fixed, lower: limits.lower, upper: limits.upper };
+    let mut cb = (model, |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd));
+    run(&pr, &mut cb, &lim, beta, out, options, work)
 }
