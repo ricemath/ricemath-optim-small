@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import subprocess
 import sys
 import threading
@@ -45,15 +44,12 @@ def test_four_threads_equal_one_thread() -> None:
 
 def test_import_keeps_the_gil_state() -> None:
     """Given the GIL is off before the import, when the package loads, then the GIL is still off."""
-    probe = getattr(sys, "_is_gil_enabled", None)
-    if probe is None or probe():
-        # Ask a fresh interpreter: with a GIL build the check does not apply.
-        code = (
-            "import sys\n"
-            "f = getattr(sys, '_is_gil_enabled', None)\n"
-            "raise SystemExit(0 if f is None or f() else 0)\n"
-        )
-        subprocess.run([sys.executable, "-c", code], check=True)
-        return
-    importlib.import_module("pyrmathoptimsmall")
-    assert not sys._is_gil_enabled()  # noqa: SLF001 - the documented probe
+    # A fresh interpreter: this process has imported the package already.
+    code = (
+        "import sys\n"
+        "probe = getattr(sys, '_is_gil_enabled', None)\n"
+        "if probe is not None and not probe():\n"
+        "    import pyrmathoptimsmall\n"
+        "    assert not sys._is_gil_enabled()\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
