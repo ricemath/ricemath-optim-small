@@ -1,7 +1,8 @@
 """Generate reference data for NNLS and bounded least squares in exact fractions.
 
 Shares no code with the crate. For n <= 8 it tries each subset of free unknowns (2^n unconstrained
-solves of the normal equations by exact elimination), keeps the feasible one with the least residual.
+solves of the normal equations by exact elimination), keeps the feasible one with the least
+residual.
 For the bounded form it tries the 3^n patterns (at lower, free, at upper) for n <= 5.
 Output: tests/data/nnls.tsv. Run: python3 -I tools/oracle/gen_nnls.py
 """
@@ -99,6 +100,7 @@ def exact_bounded(a: Mat, b: Vec, lo: Vec, hi: Vec) -> Result:
 
 
 def rank(a: Mat) -> int:
+    """Return the exact rank of the matrix."""
     rows = [r[:] for r in a]
     rk = 0
     for c in range(len(a[0])):
@@ -115,10 +117,13 @@ def rank(a: Mat) -> int:
 
 
 def fl(v: Fraction) -> str:
+    """Return the float64 text of an exact value."""
     return repr(float(v))
 
 
-def line(kind: str, name: str, a: Mat, b: Vec, extra: str, res: Result) -> str:
+def line(head: tuple[str, str], a: Mat, b: Vec, extra: str, res: Result) -> str:
+    """Return one data row."""
+    kind, name = head
     assert res is not None
     x, w, r2 = res
     m, n = len(a), len(a[0])
@@ -141,6 +146,7 @@ def line(kind: str, name: str, a: Mat, b: Vec, extra: str, res: Result) -> str:
 
 
 def main() -> None:
+    """Write tests/data/nnls.tsv."""
     rnd = random.Random(20261225)  # noqa: S311
     rows = [
         "# generator tools/oracle/gen_nnls.py; exact fractions",
@@ -168,7 +174,7 @@ def main() -> None:
             else [Fraction(rnd.randint(-12, 12)) for _ in range(m)]
         )
         res = exact_nnls(a, b)
-        rows.append(line("nnls", f"case{count}", a, b, "-", res))
+        rows.append(line(("nnls", f"case{count}"), a, b, "-", res))
         count += 1
     for k in range(5):
         a = [
@@ -176,7 +182,6 @@ def main() -> None:
             [Fraction(2), Fraction(0), Fraction(2)],
             [Fraction(1), Fraction(1), Fraction(1)],
         ]
-        a = [r[:2] + [r[0]] for r in a][:3]
         b = [Fraction(rnd.randint(-5, 5)) for _ in range(3)]
         a = [
             [Fraction(1), Fraction(2), Fraction(1)],
@@ -212,7 +217,7 @@ def main() -> None:
             hi = [Fraction(rnd.randint(1, 4)) for _ in range(n)]
             res = exact_bounded(a, b, lo, hi)
             extra = ";".join(",".join(str(int(v)) for v in z) for z in (lo, hi))
-            rows.append(line("bounded", f"n{n}k{k}", a, b, extra, res))
+            rows.append(line(("bounded", f"n{n}k{k}"), a, b, extra, res))
     OUT.write_text("\n".join(rows) + "\n")
 
 
