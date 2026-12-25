@@ -8,6 +8,7 @@ from __future__ import annotations
 import ctypes as c
 import importlib
 import inspect
+from itertools import chain
 from typing import TYPE_CHECKING, Any
 
 from . import _native
@@ -58,7 +59,7 @@ def _call(
     t = c.c_float if single else c.c_double
     rows = _rows(a)
     m, n = len(rows), len(rows[0]) if rows else 0
-    flat = [float(v) for r in rows for v in r]
+    flat = list(chain.from_iterable(rows))
     bv = _vector(b)
     work_rows = m + 1 if name == "nnls_with_sum_constraint" else m
     work = (t * nnls_work_len(work_rows, n))()
@@ -112,7 +113,7 @@ def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:
     t = c.c_float if single else c.c_double
     rows = _rows(a)
     m, n = len(rows), len(rows[0]) if rows else 0
-    flat = _array(t, [float(v) for r in rows for v in r])
+    flat = _array(t, list(chain.from_iterable(rows)))
     xs = _array(t, _vector(x))
     cov = (t * (n * n))()
     work = (t * (2 * n * n))()
@@ -126,7 +127,7 @@ def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:
         z(n),
         xs,
         z(len(xs)),
-        t(float(residual_norm)),
+        t(residual_norm),
         cov,
         z(len(cov)),
         work,
