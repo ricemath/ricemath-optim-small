@@ -503,13 +503,69 @@ Output:
 - **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
 - **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
 
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p, g):
+    g[0] = 2.0 * (p[0] - 1.0)
+    g[1] = 2.0 * (p[1] + 2.0)
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+options = optim.options_default()
+options = optim.Options(0.0, 0.0, 0.0, 0.0, 1e-9, options.max_iter, options.max_evals)
+x = [0.0, 0.0]
+work = [0.0] * optim.bfgs_work_len(2)
+r = optim.bfgs(f, x, options, work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It keeps an estimate of the inverse of the second-slope table and updates it after each step. A line search that meets the strong Wolfe conditions sets the step length.
+
 ### `bfgs_work_len`
 
 - **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
 - **Call:** `def bfgs_work_len(n: int) -> int`
   The `_f32` form is `bfgs_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
-- **Result:** `int`. The length of the `work` list. See the section of the function for the formula.
-- **Errors:** none. It does not fail.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: n times n, plus 7 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+print(optim.bfgs_work_len(2))
+```
+
+Output:
+
+```text
+18
+```
+
+- **Method:** n times n, plus 7 times n: the table, the slopes, the direction and trial points.
 
 ### `bfgs_fd`
 
@@ -520,13 +576,67 @@ Output:
 - **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
 - **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
 
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p):
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+options = optim.options_default()
+options = optim.Options(0.0, 0.0, 0.0, 0.0, 1e-9, options.max_iter, options.max_evals)
+x = [0.0, 0.0]
+work = [0.0] * optim.bfgs_fd_work_len(2)
+r = optim.bfgs_fd(f, x, options, work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It is `bfgs` with slopes from central differences. Each slope costs 2 times n calls of `f`.
+
 ### `bfgs_fd_work_len`
 
 - **In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
 - **Call:** `def bfgs_fd_work_len(n: int) -> int`
   The `_f32` form is `bfgs_fd_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
-- **Result:** `int`. The length of the `work` list. See the section of the function for the formula.
-- **Errors:** none. It does not fail.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+
+- **Result:** `int`. The length of the `work` list: n times n, plus 8 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+print(optim.bfgs_fd_work_len(2))
+```
+
+Output:
+
+```text
+20
+```
+
+- **Method:** n times n, plus 8 times n: the same as `bfgs`, with one more list for the difference step.
 
 ### `lbfgs`
 
@@ -537,13 +647,70 @@ Output:
 - **Result:** `Minimum`: `value`, `iterations`, `evaluations`, `jacobians` and `stop`. The best point is in `x`.
 - **Errors:** `InvalidInputError` for an empty or not finite `x`, a wrong option or a short `work`; `NonFiniteValueError` for a start value that is not finite; `IterationLimitError` when the limits or the line search fail. An exception in `f` is raised again after the C call.
 
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+def f(p, g):
+    g[0] = 2.0 * (p[0] - 1.0)
+    g[1] = 2.0 * (p[1] + 2.0)
+    return (p[0] - 1.0) ** 2 + (p[1] + 2.0) ** 2
+
+
+options = optim.options_default()
+options = optim.Options(0.0, 0.0, 0.0, 0.0, 1e-9, options.max_iter, options.max_evals)
+x = [0.0, 0.0]
+work = [0.0] * optim.lbfgs_work_len(2, 5)
+r = optim.lbfgs(f, x, 5, options, work)
+print(f"x = {x[0]:.3f}, {x[1]:.3f}")
+print(f"value = {r.value:.6f}")
+```
+
+Output:
+
+```text
+x = 1.000, -2.000
+value = 0.000000
+```
+
+- **Method:** It is `bfgs` that keeps only the last `history` steps and rebuilds the direction from them. It needs memory in the order of `history` times n.
+
 ### `lbfgs_work_len`
 
 - **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
 - **Call:** `def lbfgs_work_len(n: int, history: int) -> int`
   The `_f32` form is `lbfgs_work_len_f32`. It has the same arguments and calculates in 32-bit numbers.
-- **Result:** `int`. The length of the `work` list. See the section of the function for the formula.
-- **Errors:** none. It does not fail.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | int | count | The number of inputs of your function. | A whole number. |
+  | `history` | int | count | The past steps that `lbfgs` keeps. | A whole number, at least 1. |
+
+- **Result:** `int`. The length of the `work` list: 2 times history times n, plus 2 times history, plus 6 times n.
+- **Errors:**
+
+  - None. It does not fail. For a very large `n` the sum can overflow.
+
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+
+print(optim.lbfgs_work_len(2, 5))
+```
+
+Output:
+
+```text
+42
+```
+
+- **Method:** 2 times history times n, plus 2 times history, plus 6 times n.
 
 ## Fit a model to measurements
 
