@@ -1,7 +1,7 @@
 //! Replays the NNLS reference file through the C exports and checks one invalid input per function.
 #![cfg(test)]
-use ricemath_optim_small_capi::*;
 use core::ptr;
+use ricemath_optim_small_capi::*;
 
 const DATA: &str = include_str!("../../tests/data/nnls.tsv");
 
@@ -178,6 +178,11 @@ fn given_small_problem_when_other_exports_then_results_and_float_match() {
     };
     assert_eq!(status, 0);
     assert!((x[0] + x[1] - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn given_small_problem_when_f32_export_then_float_result_matches() {
+    let (mut it, mut free) = (0_u32, 0_usize);
     let af = [1.0_f32, 0.0, 1.0, 1.0, 1.0, 2.0];
     let (mut xf, mut wf, mut rf) = ([0.0_f32; 2], [0.0_f32; 64], 0.0_f32);
     // SAFETY: as above.
