@@ -337,7 +337,7 @@ Result: a `Minimum`. An invalid input throws `OptimSmallException`; an exception
 **In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
 
 ```csharp
-Minimum Lbfgs(FnGrad f, Span<double> x, nuint history, Options options)
+Minimum Lbfgs(FnGrad f, Span<double> x, int history, Options options)
 ```
 
 Inputs: `f` (the function; for `Bfgs` and `Lbfgs` it writes the slopes into `g` and returns the value), `x` (the start point; it holds the best point after the call), `history` (past steps to keep), `options` (set `Gtol`: the default is 0). The `F32` form takes `float`.
