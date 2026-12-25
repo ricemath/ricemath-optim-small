@@ -178,9 +178,10 @@ def _callback(
         values = [math.nan] * n
         result = [math.nan]
 
-        def call() -> float:
-            result[0] = function(tuple(x[:n]), values)
-            return result[0]
+        def call() -> float | None:
+            value = function(tuple(x[:n]), values)
+            result[0] = 0.0 if value is None else value
+            return value
 
         value = _guarded(state, call)
         for i, v in enumerate(values if not state else [math.nan] * n):
