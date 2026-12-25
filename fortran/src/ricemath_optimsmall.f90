@@ -1099,6 +1099,72 @@ module ricemath_optimsmall
       type(rm_error_detail), intent(inout) :: detail
       integer(c_int32_t) :: r
     end function
+    function rm_nnls_work_len(m, n) bind(C, name="rm_optimsmall_nnls_work_len") result(r)
+      import :: c_size_t
+      integer(c_size_t), value :: m, n
+      integer(c_size_t) :: r
+    end function
+    function rm_nnls(a, a_len, m, n, b, b_len, x, x_len, work, work_len, out_residual_norm, out_iterations, &
+        out_free_count, detail) bind(C, name="rm_optimsmall_nnls") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      real(c_double), intent(in) :: a(*), b(*)
+      integer(c_size_t), value :: a_len, m, n, b_len, x_len, work_len
+      real(c_double), intent(inout) :: x(*), work(*)
+      real(c_double), intent(out) :: out_residual_norm
+      integer(c_int32_t), intent(out) :: out_iterations
+      integer(c_size_t), intent(out) :: out_free_count
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_nnls_weighted(a, a_len, m, n, b, b_len, sigma, sigma_len, x, x_len, work, work_len, &
+        out_residual_norm, out_iterations, out_free_count, detail) bind(C, name="rm_optimsmall_nnls_weighted") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      real(c_double), intent(in) :: a(*), b(*), sigma(*)
+      integer(c_size_t), value :: a_len, m, n, b_len, sigma_len, x_len, work_len
+      real(c_double), intent(inout) :: x(*), work(*)
+      real(c_double), intent(out) :: out_residual_norm
+      integer(c_int32_t), intent(out) :: out_iterations
+      integer(c_size_t), intent(out) :: out_free_count
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_bounded_least_squares(a, a_len, m, n, b, b_len, lower, lower_len, upper, upper_len, x, x_len, &
+        work, work_len, out_residual_norm, out_iterations, out_free_count, detail) &
+        bind(C, name="rm_optimsmall_bounded_least_squares") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      real(c_double), intent(in) :: a(*), b(*), lower(*), upper(*)
+      integer(c_size_t), value :: a_len, m, n, b_len, lower_len, upper_len, x_len, work_len
+      real(c_double), intent(inout) :: x(*), work(*)
+      real(c_double), intent(out) :: out_residual_norm
+      integer(c_int32_t), intent(out) :: out_iterations
+      integer(c_size_t), intent(out) :: out_free_count
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_nnls_covariance(a, a_len, m, n, x, x_len, residual_norm, cov, cov_len, work, work_len, detail) &
+        bind(C, name="rm_optimsmall_nnls_covariance") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      real(c_double), intent(in) :: a(*), x(*)
+      integer(c_size_t), value :: a_len, m, n, x_len, cov_len, work_len
+      real(c_double), value :: residual_norm
+      real(c_double), intent(inout) :: cov(*), work(*)
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_nnls_with_sum_constraint(a, a_len, m, n, b, b_len, total, x, x_len, work, work_len, &
+        out_residual_norm, out_iterations, out_free_count, detail) &
+        bind(C, name="rm_optimsmall_nnls_with_sum_constraint") result(r)
+      import :: c_int32_t, c_double, c_size_t, rm_error_detail
+      real(c_double), intent(in) :: a(*), b(*)
+      integer(c_size_t), value :: a_len, m, n, b_len, x_len, work_len
+      real(c_double), value :: total
+      real(c_double), intent(inout) :: x(*), work(*)
+      real(c_double), intent(out) :: out_residual_norm
+      integer(c_int32_t), intent(out) :: out_iterations
+      integer(c_size_t), intent(out) :: out_free_count
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
   end interface
 
   public :: rm_curve_work_len, rm_curve_value, rm_curve_gradient, rm_curve_start, rm_curve_fit
@@ -1124,6 +1190,8 @@ module ricemath_optimsmall
   public :: rm_hessian_fd_f32, rm_jacobian_fd_f32, rm_nelder_mead_f32, rm_powell_f32
   public :: rm_nelder_mead_bounded_f32, rm_powell_bounded_f32, rm_levenberg_marquardt_f32, rm_levenberg_marquardt_fd_f32
   public :: rm_levenberg_marquardt_weighted_f32, rm_levenberg_marquardt_robust_f32
+  public :: rm_nnls_work_len, rm_nnls, rm_nnls_weighted, rm_bounded_least_squares, rm_nnls_covariance
+  public :: rm_nnls_with_sum_constraint
   public :: rm_error_kind_name, rm_version
 
 contains
