@@ -422,3 +422,103 @@ export function curve_half_response_u(
     return [[result.value, result.sd]];
   });
 }
+
+function shape(a: number[][]): { m: number; n: number; flat: number[] } {
+  const n = a[0]?.length ?? 0;
+  return { m: a.length, n, flat: a.flat() };
+}
+
+/**
+ * Finds the non-negative unknowns x that make A x closest to b in least squares.
+ * @customfunction NNLS
+ * @param a Matrix range in units of b per unit of x; m rows, n columns, 1..64 columns, all numbers.
+ * @param b Measurements in caller units, one for each row of a.
+ * @returns Unknowns x, all 0 or more, as a column.
+ */
+export function nnls(a: number[][], b: number[][]): number[][] {
+  return call((): number[][] => {
+    const { m, n, flat } = shape(a);
+    return column(engine().f64.nnls(m, n, flat, list(b)).x);
+  });
+}
+
+/**
+ * Like NNLS, with a standard deviation for each measurement.
+ * @customfunction NNLS_WEIGHTED
+ * @param a Matrix range in units of b per unit of x; m rows, n columns.
+ * @param b Measurements in caller units, one for each row of a.
+ * @param sigma Standard deviations in the units of b, one for each row, above 0.
+ * @returns Unknowns x, all 0 or more, as a column.
+ */
+export function nnls_weighted(a: number[][], b: number[][], sigma: number[][]): number[][] {
+  return call((): number[][] => {
+    const { m, n, flat } = shape(a);
+    return column(engine().f64.nnlsWeighted(m, n, flat, list(b), list(sigma)).x);
+  });
+}
+
+/**
+ * Finds the unknowns x between a lower and an upper bound that make A x closest to b.
+ * @customfunction BOUNDED_LEAST_SQUARES
+ * @param a Matrix range in units of b per unit of x; m rows, n columns.
+ * @param b Measurements in caller units, one for each row of a.
+ * @param lower Lower bounds in the units of x, one for each column of a.
+ * @param upper Upper bounds in the units of x, one for each column of a, not below the lower bounds.
+ * @returns Unknowns x, each between its bounds, as a column.
+ */
+export function bounded_least_squares(
+  a: number[][],
+  b: number[][],
+  lower: number[][],
+  upper: number[][],
+): number[][] {
+  return call((): number[][] => {
+    const { m, n, flat } = shape(a);
+    return column(
+      engine().f64.boundedLeastSquares(m, n, flat, list(b), list(lower), list(upper)).x,
+    );
+  });
+}
+
+/**
+ * Computes the covariance of the free unknowns of an NNLS fit, for the fixed set of free unknowns.
+ * @customfunction NNLS_COVARIANCE
+ * @param a Matrix range of the fit; m rows, n columns.
+ * @param x Fitted unknowns from NNLS, one for each column of a.
+ * @param residual_norm Residual norm of the fit in the units of b, 0 or more.
+ * @returns Covariance in the squared units of x, row by row as a column; rows of unknowns at 0 are 0.
+ */
+export function nnls_covariance(a: number[][], x: number[][], residual_norm: number): number[][] {
+  return call((): number[][] => {
+    const { m, n, flat } = shape(a);
+    return column(engine().f64.nnlsCovariance(m, n, flat, list(x), residual_norm));
+  });
+}
+
+/**
+ * Finds the non-negative unknowns x with a fixed sum that make A x closest to b.
+ * @customfunction NNLS_WITH_SUM_CONSTRAINT
+ * @param a Matrix range in units of b per unit of x; m rows, n columns.
+ * @param b Measurements in caller units, one for each row of a.
+ * @param total Required sum of x in the units of x, 0 or more.
+ * @returns Unknowns x, all 0 or more, as a column; the sum holds to about 1e-6 relative.
+ */
+export function nnls_with_sum_constraint(a: number[][], b: number[][], total: number): number[][] {
+  return call((): number[][] => {
+    const { m, n, flat } = shape(a);
+    return column(engine().f64.nnlsWithSumConstraint(m, n, flat, list(b), total).x);
+  });
+}
+
+/**
+ * Returns the workspace length of the NNLS functions.
+ * @customfunction NNLS_WORK_LEN
+ * @param m Dimensionless number of rows, integer 0..4294967295.
+ * @param n Dimensionless number of columns, integer 0..4294967295.
+ * @returns Dimensionless entry count, m*n + 2*m + 4*n, or decimal digit text above 2^53.
+ */
+export function nnls_work_len(m: number, n: number): number | string {
+  return call((): number | string =>
+    count(engine().f64.nnlsWorkLen(workspaceDimension(m), workspaceDimension(n))),
+  );
+}

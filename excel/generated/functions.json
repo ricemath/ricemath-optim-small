@@ -701,6 +701,174 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "NNLS",
+      "name": "NNLS",
+      "description": "Finds the non-negative unknowns x that make A x closest to b in least squares.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix range in units of b per unit of x; m rows, n columns, 1..64 columns, all numbers.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Measurements in caller units, one for each row of a.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NNLS_WEIGHTED",
+      "name": "NNLS_WEIGHTED",
+      "description": "Like NNLS, with a standard deviation for each measurement.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix range in units of b per unit of x; m rows, n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Measurements in caller units, one for each row of a.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sigma",
+          "description": "Standard deviations in the units of b, one for each row, above 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BOUNDED_LEAST_SQUARES",
+      "name": "BOUNDED_LEAST_SQUARES",
+      "description": "Finds the unknowns x between a lower and an upper bound that make A x closest to b.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix range in units of b per unit of x; m rows, n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Measurements in caller units, one for each row of a.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "lower",
+          "description": "Lower bounds in the units of x, one for each column of a.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "upper",
+          "description": "Upper bounds in the units of x, one for each column of a, not below the lower bounds.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NNLS_COVARIANCE",
+      "name": "NNLS_COVARIANCE",
+      "description": "Computes the covariance of the free unknowns of an NNLS fit, for the fixed set of free unknowns.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix range of the fit; m rows, n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Fitted unknowns from NNLS, one for each column of a.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "residual_norm",
+          "description": "Residual norm of the fit in the units of b, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NNLS_WITH_SUM_CONSTRAINT",
+      "name": "NNLS_WITH_SUM_CONSTRAINT",
+      "description": "Finds the non-negative unknowns x with a fixed sum that make A x closest to b.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix range in units of b per unit of x; m rows, n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Measurements in caller units, one for each row of a.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "total",
+          "description": "Required sum of x in the units of x, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NNLS_WORK_LEN",
+      "name": "NNLS_WORK_LEN",
+      "description": "Returns the workspace length of the NNLS functions.",
+      "parameters": [
+        {
+          "name": "m",
+          "description": "Dimensionless number of rows, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless number of columns, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
     }
   ]
 }
