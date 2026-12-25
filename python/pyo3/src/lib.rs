@@ -151,7 +151,10 @@ fn class<'p>(
 
 /// The module `pyrmathoptimsmall._native_pyo3`.
 #[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
-#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let doc = "A C call failed; `status` is the encoded code, `detail` the C detail struct.";

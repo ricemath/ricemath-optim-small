@@ -4,6 +4,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer for each exported C function of the `capi` crate.
 #[used]
+#[rustfmt::skip]
 pub(crate) static KEEP: [AtomicPtr<()>; 80] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min_f32 as *mut ()),

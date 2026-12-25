@@ -35,6 +35,7 @@ def render(found: list[str]) -> str:
         "",
         "/// One pointer for each exported C function of the `capi` crate.",
         "#[used]",
+        "#[rustfmt::skip]",
         f"pub(crate) static KEEP: [AtomicPtr<()>; {len(found)}] = [",
     ]
     lines += [f"    AtomicPtr::new(ricemath_optim_small_capi::{n} as *mut ())," for n in found]
