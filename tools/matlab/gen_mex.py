@@ -261,7 +261,7 @@ def callbacks() -> list[str]:
                   "        g[i] = NAN;", "    }",
                   "    if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {",
                   "        for (size_t i = 0; i < n; i++) {",
-                  f"            g[i] = ({typ})rm_get(grad, i);", "        }",
+                  f"            g[i] = {'(float)' if typ == 'float' else ''}rm_get(grad, i);", "        }",
                   f"        value = ({typ})mxGetScalar(a);", "    }",
                   "    if (grad != NULL) {", "        mxDestroyArray(grad);", "    }",
                   "    return value;", "}"]

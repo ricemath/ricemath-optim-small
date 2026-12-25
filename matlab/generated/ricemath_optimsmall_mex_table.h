@@ -66,7 +66,7 @@ static double rm_cb_grad(const double *x, size_t n, double *g, void *ctx)
     }
     if (a != NULL && grad != NULL && mxGetNumberOfElements(grad) == n) {
         for (size_t i = 0; i < n; i++) {
-            g[i] = (double)rm_get(grad, i);
+            g[i] = rm_get(grad, i);
         }
         value = (double)mxGetScalar(a);
     }
