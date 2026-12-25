@@ -1,0 +1,28 @@
+bfgs	cited text taken via the task text; the work itself was not read (locator missing)
+bfgs_fd	cited text taken via the task text; the work itself was not read (locator missing)
+bounded_least_squares	cited text taken via the task text; the work itself was not read (locator missing)
+bracket_min	textbook bracket search with golden-ratio growth; no source named or read
+brent_min	cited work not read (read: none, locator missing)
+cholesky_rank1_update	no source named; the hypot recurrence has no derivation in the method section yet
+curve_fit	weighted Levenberg-Marquardt fit; the cited papers were not read (locator missing)
+curve_start	start values come from line fits with no source named; the method is not yet traced to a work
+golden	cited work not read (read: none, locator missing)
+lbfgs	cited text taken via the task text; the work itself was not read (locator missing)
+levenberg_marquardt	cited work not read (read: none, locator missing)
+levenberg_marquardt_fd	cited work not read (read: none, locator missing)
+levenberg_marquardt_robust	cited work not read (read: none, locator missing)
+levenberg_marquardt_weighted	cited work not read (read: none, locator missing)
+nelder_mead	cited work not read (read: none, locator missing)
+nelder_mead_bounded	cited work not read (read: none, locator missing)
+nnls	cited text taken via the task text; the work itself was not read (locator missing)
+nnls_covariance	derivation not yet written
+nnls_weighted	cited text taken via the task text; the work itself was not read (locator missing)
+nnls_with_sum_constraint	cited text taken via the task text; the work itself was not read (locator missing)
+odr_fit	not part of this register pass; no entry yet
+odr_fit_cov	not part of this register pass; no entry yet
+odr_fit_fd	not part of this register pass; no entry yet
+odr_fit_implicit	not part of this register pass; no entry yet
+odr_fixed	not part of this register pass; no entry yet
+odr_work_len	not part of this register pass; no entry yet
+powell	cited work not read (read: none, locator missing)
+powell_bounded	cited work not read (read: none, locator missing)
