@@ -366,10 +366,9 @@ func BoundedLeastSquares[T Float](a []T, m, n int, b, lower, upper, x, work []T)
 	return nnlsBounded(&p, lower, upper, x, work)
 }
 
-func nnlsBlockStep[T Float](lower, upper, x, work []T, l nnlsLay, n int) (T, int, bool) {
-	alpha := T(1)
-	arg := n
-	atUpper := false
+func nnlsBlockStep[T Float](lower, upper, x, work []T, l nnlsLay, n int) (alpha T, arg int, atUpper bool) {
+	alpha = T(1)
+	arg = n
 	for j := 0; j < n; j++ {
 		if work[l.flag+j] <= 0.5 {
 			continue
