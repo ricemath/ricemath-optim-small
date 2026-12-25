@@ -5,7 +5,13 @@ use core::sync::atomic::AtomicPtr;
 /// One pointer for each exported C function of the `capi` crate.
 #[used]
 #[rustfmt::skip]
-pub(crate) static KEEP: [AtomicPtr<()>; 91] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 100] = [
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_fd as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_fd_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_fd_work_len as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_work_len as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bounded_least_squares as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bounded_least_squares_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min as *mut ()),
@@ -63,6 +69,9 @@ pub(crate) static KEEP: [AtomicPtr<()>; 91] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_hessian_fd_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_jacobian_fd as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_jacobian_fd_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_lbfgs as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_lbfgs_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_lbfgs_work_len as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_levenberg_marquardt as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_levenberg_marquardt_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_levenberg_marquardt_fd as *mut ()),
