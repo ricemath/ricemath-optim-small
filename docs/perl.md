@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 The module `Math::RiceMath::OptimSmall` finds minima of functions and fits nonlinear least-squares models. It calls the C library of `ricemath-optim-small`, which calls the Rust core.
 
 This library finds the best value of something. For example, it finds the lowest point of a curve. It also fits a curve to measured data.
@@ -102,6 +100,12 @@ Each name links to its section. Every function has a `_f32` form for single prec
 | [`powell`](#powell) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
 | [`powell_bounded`](#powell_bounded) | Finds the inputs that give the lowest value, when each input must stay between a lower and an upper bound. |
 | [`powell_work_len`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
+| [`bfgs`](#bfgs) | Finds the inputs that give the lowest value of a smooth rule, when your rule also gives its slopes. |
+| [`bfgs_fd`](#bfgs_fd) | Finds the inputs that give the lowest value of a smooth rule, when your rule gives the value only. |
+| [`lbfgs`](#lbfgs) | The same as `bfgs`, for many inputs: it keeps only a short history. |
+| [`bfgs_work_len`](#bfgs_work_len) | Tells you how many spare numbers `bfgs` needs. |
+| [`bfgs_fd_work_len`](#bfgs_fd_work_len) | Tells you how many spare numbers `bfgs_fd` needs. |
+| [`lbfgs_work_len`](#lbfgs_work_len) | Tells you how many spare numbers `lbfgs` needs. |
 | [`levenberg_marquardt`](#levenberg_marquardt) | Fits a model to your measurements, when you can give the slopes of the model. |
 | [`levenberg_marquardt_fd`](#levenberg_marquardt_fd) | Fits a model to your measurements, when you cannot give the slopes of the model. |
 | [`levenberg_marquardt_weighted`](#levenberg_marquardt_weighted) | Fits a model to your measurements, when some measurements are more sure than others. |
@@ -466,6 +470,224 @@ Each name links to its section. Every function has a `_f32` form for single prec
   ```
 
 - **Method:** It adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+### `bfgs`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when your rule also gives its slopes. Use it for up to a few hundred inputs.
+
+- **Call:** `bfgs(f, x, options, work)`. The single precision call is `bfgs_f32`, with the same arguments.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `f` | `code ref: array ref, array ref to number` | input list to output units | Your rule. It takes the inputs and an array to fill with the slopes. It gives one number. | Gives a finite number. |
+  | `x` | `array ref` | input units | The start point. The best point replaces it. | At least 1 number. Each finite. |
+  | `options` | `hash ref or undef` | see Number types | Search settings. Set `gtol`: its default is 0. | Each tolerance finite and at least 0. |
+  | `work` | `array ref` | none | Spare numbers. | At least the work length of the function. |
+
+- **Result:** Hash ref: `value` (the best value), `iterations`, `evaluations`, `jacobians` (counts), `stop` (the reason, a number: 1 for a small slope, 0 for a small change) and `x` (the best point, also written into the array that you gave).
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::InvalidInput`: `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. Correct the input that the message names.
+  - `Math::RiceMath::OptimSmall::Error::NonFiniteValue`: The value at the start is not finite. Start where the rule is defined.
+  - `Math::RiceMath::OptimSmall::Error::IterationLimit`: The search reached its limit, or the rule has no lowest point. Raise the limit, or check the rule.
+  - An error or exception in your rule stops the search and is raised again after the C call ends. It never crosses the C call.
+
+- **Example:**
+
+  ```perl
+  my $g = sub { my ( $x, $gr ) = @_; $gr->[0] = 2 * ( $x->[0] - 1 ); $gr->[1] = 2 * ( $x->[1] + 2 ); return ( $x->[0] - 1 )**2 + ( $x->[1] + 2 )**2 };
+  my @x    = ( 0, 0 );
+  my @work = (0) x bfgs_work_len(2);
+  my $m = bfgs( $g, \@x, { gtol => 1e-8 }, \@work );
+  printf "x = %.3f %.3f, stop = %d\n", @x, $m->{stop};
+  ```
+
+  Printed result:
+
+  ```text
+x = 1.000 -2.000, stop = 1
+  ```
+
+- **Method:** It builds an estimate of the inverse of the second slopes from the steps and the slope changes. It then steps along a line search that keeps the Wolfe conditions.
+
+### `bfgs_fd`
+
+- **In plain words:** Finds the inputs that give the lowest value of a smooth rule, when your rule gives the value only.
+
+- **Call:** `bfgs_fd(f, x, options, work)`. The single precision call is `bfgs_fd_f32`, with the same arguments.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `f` | `code ref: array ref to number` | input list to output units | Your rule. It takes the inputs and gives one number. | Gives a finite number. |
+  | `x` | `array ref` | input units | The start point. The best point replaces it. | At least 1 number. Each finite. |
+  | `options` | `hash ref or undef` | see Number types | Search settings. Set `gtol`: its default is 0. | Each tolerance finite and at least 0. |
+  | `work` | `array ref` | none | Spare numbers. | At least the work length of the function. |
+
+- **Result:** Hash ref: `value` (the best value), `iterations`, `evaluations`, `jacobians` (counts), `stop` (the reason, a number: 1 for a small slope, 0 for a small change) and `x` (the best point, also written into the array that you gave).
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::InvalidInput`: `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. Correct the input that the message names.
+  - `Math::RiceMath::OptimSmall::Error::NonFiniteValue`: The value at the start is not finite. Start where the rule is defined.
+  - `Math::RiceMath::OptimSmall::Error::IterationLimit`: The search reached its limit, or the rule has no lowest point. Raise the limit, or check the rule.
+  - An error or exception in your rule stops the search and is raised again after the C call ends. It never crosses the C call.
+
+- **Example:**
+
+  ```perl
+  my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
+  my @x    = ( 0, 0 );
+  my @work = (0) x bfgs_fd_work_len(2);
+  my $m = bfgs_fd( $f, \@x, { gtol => 1e-5 }, \@work );
+  printf "x = %.3f %.3f, stop = %d\n", @x, $m->{stop};
+  ```
+
+  Printed result:
+
+  ```text
+x = 1.000 -2.000, stop = 1
+  ```
+
+- **Method:** It is `bfgs` with slopes from central differences. `evaluations` is `jacobians` times 2 n + 1.
+
+### `lbfgs`
+
+- **In plain words:** The same as `bfgs`, for many inputs: it keeps only a short history of steps.
+
+- **Call:** `lbfgs(f, x, history, options, work)`. The single precision call is `lbfgs_f32`, with the same arguments.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `f` | `code ref: array ref, array ref to number` | input list to output units | Your rule. It takes the inputs and an array to fill with the slopes. It gives one number. | Gives a finite number. |
+  | `x` | `array ref` | input units | The start point. The best point replaces it. | At least 1 number. Each finite. |
+  | `history` | `whole number` | count | How many past steps to keep. | At least 1. |
+  | `options` | `hash ref or undef` | see Number types | Search settings. Set `gtol`: its default is 0. | Each tolerance finite and at least 0. |
+  | `work` | `array ref` | none | Spare numbers. | At least the work length of the function. |
+
+- **Result:** Hash ref: `value` (the best value), `iterations`, `evaluations`, `jacobians` (counts), `stop` (the reason, a number: 1 for a small slope, 0 for a small change) and `x` (the best point, also written into the array that you gave).
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::InvalidInput`: `x` is empty or holds a number that is not finite, an option is not valid, or `work` is too short. Correct the input that the message names.
+  - `Math::RiceMath::OptimSmall::Error::NonFiniteValue`: The value at the start is not finite. Start where the rule is defined.
+  - `Math::RiceMath::OptimSmall::Error::IterationLimit`: The search reached its limit, or the rule has no lowest point. Raise the limit, or check the rule.
+  - An error or exception in your rule stops the search and is raised again after the C call ends. It never crosses the C call.
+
+- **Example:**
+
+  ```perl
+  my $g = sub { my ( $x, $gr ) = @_; $gr->[0] = 2 * ( $x->[0] - 1 ); $gr->[1] = 2 * ( $x->[1] + 2 ); return ( $x->[0] - 1 )**2 + ( $x->[1] + 2 )**2 };
+  my @x    = ( 0, 0 );
+  my @work = (0) x lbfgs_work_len( 2, 5 );
+  my $m = lbfgs( $g, \@x, 5, { gtol => 1e-8 }, \@work );
+  printf "x = %.3f %.3f, stop = %d\n", @x, $m->{stop};
+  ```
+
+  Printed result:
+
+  ```text
+x = 1.000 -2.000, stop = 1
+  ```
+
+- **Method:** It keeps the last `history` pairs of steps and slope changes, and builds the search direction from them with the two-loop recursion.
+
+### `bfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `bfgs_work_len(n)`. The single precision call is `bfgs_work_len_f32`, with the same arguments.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `n` | `whole number` | count | The number of inputs. | At least 1. |
+
+- **Result:** A whole number: the length of `work`, a count of numbers.
+
+- **Errors:**
+  - This function gives no error.
+
+- **Example:**
+
+  ```perl
+  print "work length = ", bfgs_work_len(2), "\n";
+  ```
+
+  Printed result:
+
+  ```text
+work length = 18
+  ```
+
+- **Method:** It is n n + 7 n.
+
+### `bfgs_fd_work_len`
+
+- **In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+- **Call:** `bfgs_fd_work_len(n)`. The single precision call is `bfgs_fd_work_len_f32`, with the same arguments.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `n` | `whole number` | count | The number of inputs. | At least 1. |
+
+- **Result:** A whole number: the length of `work`, a count of numbers.
+
+- **Errors:**
+  - This function gives no error.
+
+- **Example:**
+
+  ```perl
+  print "work length = ", bfgs_fd_work_len(2), "\n";
+  ```
+
+  Printed result:
+
+  ```text
+work length = 20
+  ```
+
+- **Method:** It is n n + 8 n.
+
+### `lbfgs_work_len`
+
+- **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `lbfgs_work_len(n, history)`. The single precision call is `lbfgs_work_len_f32`, with the same arguments.
+
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `n` | `whole number` | count | The number of inputs. | At least 1. |
+  | `history` | `whole number` | count | How many past steps to keep. | At least 1. |
+
+- **Result:** A whole number: the length of `work`, a count of numbers.
+
+- **Errors:**
+  - This function gives no error.
+
+- **Example:**
+
+  ```perl
+  print "work length = ", lbfgs_work_len( 2, 5 ), "\n";
+  ```
+
+  Printed result:
+
+  ```text
+work length = 42
+  ```
+
+- **Method:** It is 2 m n + 2 m + 6 n, with m the history.
 
 ### `levenberg_marquardt`
 
