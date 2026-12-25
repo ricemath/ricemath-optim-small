@@ -92,6 +92,7 @@ macro_rules! pack {
     (count,$r:expr,$out:expr) => { counts!($out; $r) };
     (pair,$r:expr,$out:expr) => {{ let (v,n) = $r; floats!($out; v); counts!($out; n); }};
     (pairf,$r:expr,$out:expr) => {{ let (v,s) = $r; floats!($out; v,s); }};
+    (outcome,$r:expr,$out:expr) => {{ let r = $r; floats!($out; r.residual_norm); counts!($out; r.iterations, u32::try_from(r.free_count).unwrap_or(0)); }};
     (unit,$r:expr,$out:expr) => { $r };
 }
 macro_rules! limit {
@@ -113,7 +114,7 @@ macro_rules! invoke {
 macro_rules! rows {
     ($p:ident,$out:ident,$inputs:ident; $($id:literal $name:literal [$($input:literal),*] $body:block $sample:expr => $direct:block;)*) => {
         /// Function numbers, preserving the existing C export order before the appended functions.
-        pub const FUNCTION_NAMES: [&CStr; 40] = [$($name),*];
+        pub const FUNCTION_NAMES: [&CStr; 46] = [$($name),*];
         fn dispatch<T: Float>(function: u32, args: &[f64], $out: &mut Vec<f64>) -> Result<(), Fault> {
             let mut $p = Reader(args); match function { $($id => { let $inputs: &[&str] = &[$($input),*]; let _ = $inputs; $body },)* _ => return Err(bad()) } Ok(())
         }
@@ -165,6 +166,12 @@ rows! { p,out,inputs;
 37 c"curve_inverse_u" ["curve","p","p_len","cov","cov_len","y","sigma_y"] { let c=curve(p.uint()?)?; let q=p.slice::<T>()?; let cov=p.slice::<T>()?; let y=p.value()?; let s=p.value()?; p.end()?; invoke!(pairf,cal::curve_inverse_u(c,&q,&cov,y,s),inputs,out); } [0.0,4.0,0.1,1.3,0.7,4.0,16.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01,2.0,0.01] => { let (v,s)=cal::curve_inverse_u(cal::Curve::Logistic4,&[0.1,1.3,0.7,4.0].map(T::from_f64),&DIAG.map(T::from_f64),T::from_f64(2.0),T::from_f64(0.01))?; Ok(vec![v.to_f64(),s.to_f64()]) };
 38 c"curve_half_response" ["curve","p"] { let c=curve(p.uint()?)?; let q=p.rest::<T>(); invoke!(value,cal::curve_half_response(c,&q),inputs,out); } [0.0,0.1,1.3,0.7,4.0] => { Ok(vec![cal::curve_half_response(cal::Curve::Logistic4,&[0.1,1.3,0.7,4.0].map(T::from_f64))?.to_f64()]) };
 39 c"curve_half_response_u" ["curve","p","p_len","cov"] { let c=curve(p.uint()?)?; let q=p.slice::<T>()?; let cov=p.rest::<T>(); invoke!(pairf,cal::curve_half_response_u(c,&q,&cov),inputs,out); } [0.0,4.0,0.1,1.3,0.7,4.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01,0.0,0.0,0.0,0.0,0.01] => { let (v,s)=cal::curve_half_response_u(cal::Curve::Logistic4,&[0.1,1.3,0.7,4.0].map(T::from_f64),&DIAG.map(T::from_f64))?; Ok(vec![v.to_f64(),s.to_f64()]) };
+40 c"nnls_work_len" ["m","n"] { let m=p.len()?; let n=p.len()?; p.end()?; out.push(integer(core_api::nnls::nnls_work_len(m,n))); } [3.0,2.0] => { Ok(vec![integer(core_api::nnls::nnls_work_len(3,2))]) };
+41 c"nnls" ["m","n","a","a_len","b"] { let m=p.len()?; let n=p.len()?; let a=p.slice::<T>()?; let b=p.rest::<T>(); let mut x=zeros(n)?; let mut w=zeros(core_api::nnls::nnls_work_len(m,n))?; invoke!(outcome,core_api::nnls::nnls(&a,m,n,&b,&mut x,&mut w),inputs,out); append(out,&x); append(out,w.get(..n).unwrap_or(&[])); } [3.0,2.0,6.0,1.0,0.0,1.0,1.0,1.0,2.0,4.0,2.0,1.0] => { let a=[1.0,0.0,1.0,1.0,1.0,2.0].map(T::from_f64); let b=[4.0,2.0,1.0].map(T::from_f64); let mut x=[T::ZERO;2]; let mut w=[T::ZERO;20]; let o=core_api::nnls::nnls(&a,3,2,&b,&mut x,&mut w)?; Ok(vec![o.residual_norm.to_f64(),f64::from(o.iterations),f64::from(u32::try_from(o.free_count).unwrap_or(0)),x[0].to_f64(),x[1].to_f64(),w[0].to_f64(),w[1].to_f64()]) };
+42 c"nnls_weighted" ["m","n","a","a_len","b","b_len","sigma"] { let m=p.len()?; let n=p.len()?; let a=p.slice::<T>()?; let b=p.slice::<T>()?; let sigma=p.rest::<T>(); let mut x=zeros(n)?; let mut w=zeros(core_api::nnls::nnls_work_len(m,n))?; invoke!(outcome,core_api::nnls::nnls_weighted(&a,m,n,&b,&sigma,&mut x,&mut w),inputs,out); append(out,&x); append(out,w.get(..n).unwrap_or(&[])); } [3.0,2.0,6.0,1.0,0.0,1.0,1.0,1.0,2.0,3.0,4.0,2.0,1.0,1.0,2.0,4.0] => { let a=[1.0,0.0,1.0,1.0,1.0,2.0].map(T::from_f64); let b=[4.0,2.0,1.0].map(T::from_f64); let s=[1.0,2.0,4.0].map(T::from_f64); let mut x=[T::ZERO;2]; let mut w=[T::ZERO;20]; let o=core_api::nnls::nnls_weighted(&a,3,2,&b,&s,&mut x,&mut w)?; Ok(vec![o.residual_norm.to_f64(),f64::from(o.iterations),f64::from(u32::try_from(o.free_count).unwrap_or(0)),x[0].to_f64(),x[1].to_f64(),w[0].to_f64(),w[1].to_f64()]) };
+43 c"bounded_least_squares" ["m","n","a","a_len","b","b_len","lower","lower_len","upper"] { let m=p.len()?; let n=p.len()?; let a=p.slice::<T>()?; let b=p.slice::<T>()?; let lo=p.slice::<T>()?; let hi=p.rest::<T>(); let mut x=zeros(n)?; let mut w=zeros(core_api::nnls::nnls_work_len(m,n))?; invoke!(outcome,core_api::nnls::bounded_least_squares(&a,m,n,&b,&lo,&hi,&mut x,&mut w),inputs,out); append(out,&x); append(out,w.get(..n).unwrap_or(&[])); } [3.0,2.0,6.0,1.0,0.0,1.0,1.0,1.0,2.0,3.0,4.0,2.0,1.0,2.0,0.0,0.0,1.0,1.0] => { let a=[1.0,0.0,1.0,1.0,1.0,2.0].map(T::from_f64); let b=[4.0,2.0,1.0].map(T::from_f64); let lo=[T::ZERO;2]; let hi=[T::ONE;2]; let mut x=[T::ZERO;2]; let mut w=[T::ZERO;20]; let o=core_api::nnls::bounded_least_squares(&a,3,2,&b,&lo,&hi,&mut x,&mut w)?; Ok(vec![o.residual_norm.to_f64(),f64::from(o.iterations),f64::from(u32::try_from(o.free_count).unwrap_or(0)),x[0].to_f64(),x[1].to_f64(),w[0].to_f64(),w[1].to_f64()]) };
+44 c"nnls_covariance" ["m","n","a","a_len","x","x_len","residual_norm"] { let m=p.len()?; let n=p.len()?; let a=p.slice::<T>()?; let x=p.slice::<T>()?; let rn=p.value()?; p.end()?; let mut cov=zeros(square(n)?)?; let mut w=zeros(square(n)?.saturating_mul(2))?; invoke!(unit,core_api::nnls::nnls_covariance(&a,m,n,&x,rn,&mut cov,&mut w),inputs,out); append(out,&cov); } [3.0,2.0,6.0,1.0,0.0,0.0,1.0,1.0,1.0,2.0,1.0,0.0,2.0] => { let a=[1.0,0.0,0.0,1.0,1.0,1.0].map(T::from_f64); let x=[1.0,0.0].map(T::from_f64); let mut cov=[T::ZERO;4]; let mut w=[T::ZERO;8]; core_api::nnls::nnls_covariance(&a,3,2,&x,T::from_f64(2.0),&mut cov,&mut w)?; Ok(cov.iter().map(|v| v.to_f64()).collect()) };
+45 c"nnls_with_sum_constraint" ["m","n","a","a_len","b","b_len","total"] { let m=p.len()?; let n=p.len()?; let a=p.slice::<T>()?; let b=p.slice::<T>()?; let total=p.value()?; p.end()?; let mut x=zeros(n)?; let mut w=zeros(core_api::nnls::nnls_work_len(m.saturating_add(1),n))?; invoke!(outcome,core_api::nnls::nnls_with_sum_constraint(&a,m,n,&b,total,&mut x,&mut w),inputs,out); append(out,&x); append(out,w.get(..n).unwrap_or(&[])); } [3.0,2.0,6.0,1.0,0.0,0.0,1.0,1.0,1.0,3.0,0.9,0.5,1.2,1.0] => { let a=[1.0,0.0,0.0,1.0,1.0,1.0].map(T::from_f64); let b=[0.9,0.5,1.2].map(T::from_f64); let mut x=[T::ZERO;2]; let mut w=[T::ZERO;40]; let o=core_api::nnls::nnls_with_sum_constraint(&a,3,2,&b,T::ONE,&mut x,&mut w)?; Ok(vec![o.residual_norm.to_f64(),f64::from(o.iterations),f64::from(u32::try_from(o.free_count).unwrap_or(0)),x[0].to_f64(),x[1].to_f64(),w[0].to_f64(),w[1].to_f64()]) };
 }
 #[cfg(test)]
 const DIAG: [f64; 16] = [
@@ -213,7 +220,7 @@ exports! {
     rm_optimsmall_wasm_result_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.out.as_ptr()))) }
     rm_optimsmall_wasm_result_len()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.out.len()).unwrap_or(0))) }
     rm_optimsmall_wasm_error_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(&raw const s.detail))) }
-    rm_optimsmall_wasm_function_count()->u32 { 40 }
+    rm_optimsmall_wasm_function_count()->u32 { 46 }
     rm_optimsmall_wasm_function_name(function:u32)->u32 { usize::try_from(function).ok().and_then(|n| FUNCTION_NAMES.get(n)).map_or(0,|s| address(s.as_ptr())) }
     rm_optimsmall_wasm_status_name(status:i32)->u32 { address(if status==100 { c"bad_call".as_ptr() } else { c::rm_optimsmall_error_kind_name(status) }) }
     rm_optimsmall_wasm_version()->u32 { address(c::rm_optimsmall_version()) }
@@ -284,9 +291,9 @@ mod tests {
         names_follow_c_exports {
             let source=include_str!("../../capi/src/lib.rs");
             let exports:Vec<_>=source.lines().filter(|l| l.starts_with("method_1d! {") || l.starts_with("bracket! {") || l.starts_with("pair! {")).filter_map(|l| l.split("rm_optimsmall_").nth(1)).filter_map(|s| s.split(',').next()).collect();
-            assert_eq!(exports.len()+3,28); assert_eq!(FUNCTION_NAMES.len(),40); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
+            assert_eq!(exports.len()+3,28); assert_eq!(FUNCTION_NAMES.len(),46); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
             for (name,expected) in FUNCTION_NAMES.iter().take(12).chain(FUNCTION_NAMES.iter().skip(15).take(6)).zip(exports) { assert_eq!(name.to_bytes(),expected.as_bytes()); }
-            assert_eq!(rm_optimsmall_wasm_function_count(),40); assert_eq!(rm_optimsmall_wasm_function_name(40),0);
+            assert_eq!(rm_optimsmall_wasm_function_count(),46); assert_eq!(rm_optimsmall_wasm_function_name(46),0);
         }
         bad_counts_and_state_reset {
             for (id,args) in [(0,vec![]),(0,vec![0.0;11]),(3,vec![1.0]),(4,vec![1.0,9.0]),(3,vec![-1.0]),(3,vec![0.5]),(3,vec![f64::NAN]),(99,vec![])] {
