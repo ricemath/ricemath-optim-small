@@ -13,18 +13,18 @@ signatures: |
   pub const fn nnls_work_len(m: usize, n: usize) -> usize
   pub const MAX_N: usize = 64
 fixture: ../data/nnls.tsv nnls
-formula: "active set (Lawson and Hanson, derived from the task text, book not read); Householder QR on the free columns; KKT: w = A'(b - A x), x_j >= 0, w_j <= 0 where x_j = 0, w_j = 0 where x_j > 0"
+formula: "active set (Lawson and Hanson, derived from the text that asked for this function, book not read); Householder QR on the free columns; KKT: w = A'(b - A x), x_j >= 0, w_j <= 0 where x_j = 0, w_j = 0 where x_j > 0"
 range_note: "m >= 1; 1 <= n <= 64; finite values; sigma > 0; lower <= upper; work at least nnls_work_len(m, n) (m + 1 rows for the sum constraint, 2 n n for the covariance)"
 citations:
-  - source: "Lawson and Hanson, Solving Least Squares Problems (1974), active-set method; steps written from the task text"
+  - source: "Lawson and Hanson, Solving Least Squares Problems (1974), active-set method; steps written from the text that asked for this function"
     locator: missing
     read: via
-    via: "task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS (the book was not read)"
-  - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the task text"
+    via: "the text that asked for this function; the source was not read"
+  - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the text that asked for this function"
     locator: missing
     read: via
-    via: "task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS (the paper was not read)"
-  - source: "Karush-Kuhn-Tucker conditions of the problem (derived for the task text)"
+    via: "the text that asked for this function; the paper was not read"
+  - source: "Karush-Kuhn-Tucker conditions of the problem (derived for the text that asked for this function)"
     locator: missing
     read: none
 bound: "x within 1e-10 relative of the exact fractions; optimality conditions within 1e-9 of ||A||_1 ||b||_inf"

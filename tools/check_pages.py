@@ -1,4 +1,6 @@
-"""Check the user pages: function sections, plain words, Languages line, footer, banned text.
+"""Check the user pages.
+
+Checks: function sections, plain words, Languages line, footer, banned text.
 
 Run: python3 tools/check_pages.py   or   python3 tools/check_pages.py --self-test
 """
@@ -9,7 +11,8 @@ from pathlib import Path
 B = "https://github.com/ricemath/ricemath-optim-small/blob/main/"
 U = B + "docs/pages/under-construction.md#"
 _L = [
-    ("Rust", B + "README.md"), ("Go", B + "go/README.md"), ("Python", B + "python/README.md"),
+    ("Rust", B + "README.md"), ("Go", B + "go/README.md"),
+    ("Python", B + "python/README.md"),
     ("JavaScript and TypeScript", B + "wasm/js/README.md"), ("C", B + "docs/c-api.md"),
     ("R", B + "r/README.md"), ("Perl", B + "docs/perl.md"),
     ("Java", B + "java/README.md"), ("Ada", B + "docs/ada.md"),
@@ -17,7 +20,8 @@ _L = [
     ("COBOL", B + "cobol/README.md"), ("MATLAB and Octave", B + "docs/matlab.md"),
     ("C# and .NET", B + "csharp/README.md"),
     ("Excel", B + "docs/excel.md"), ("PHP (under construction)", U + "php"),
-    ("Swift (under construction)", U + "swift"), ("Visual Basic (under construction)", U + "vb"),
+    ("Swift (under construction)", U + "swift"),
+    ("Visual Basic (under construction)", U + "vb"),
 ]
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({u})" for n, u in _L)
 FOOTER = (
@@ -25,15 +29,23 @@ FOOTER = (
     "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
     "who makes this library.\n\n"
     "Copyright (c) 2026 Kevin J. Rice. Licensed under the "
-    "[MIT licence](" + B + "LICENSE-MIT) or the [Apache Licence 2.0](" + B + "LICENSE-APACHE), "
+    "[MIT licence](" + B + "LICENSE-MIT) or the "
+    "[Apache Licence 2.0](" + B + "LICENSE-APACHE), "
     "at your option."
 )
 MARKER = "<!-- user-page -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap"]
 TECH = "## Technical notes"
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-         "fortran/README.md", "cobol/README.md", "csharp/README.md", "docs/*.md", "docs/pages/*.md"]
+PAGES = [
+    "README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
+    "r/README.md", "fortran/README.md", "cobol/README.md", "csharp/README.md",
+    "java/README.md", "docs/*.md", "docs/pages/*.md",
+]
+STRICT = (
+    "docs/c-api.md", "r/README.md", "java/README.md", "csharp/README.md",
+    "cobol/README.md",
+)
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
 
@@ -83,11 +95,19 @@ def _page_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
 def _doc_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
     errs = []
     heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.MULTILINE)}
+    sect = {norm(h, fset) for h in re.findall(r"^### +`?(\w+)", text, re.MULTILINE)}
+    if path in STRICT:  # a name in `code` words of the prose or a table also counts
+        plain = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        for span in re.findall(r"`([^`\n]+)`", plain):
+            heads |= {
+                norm(w.removeprefix("rm_optimsmall_"), fset)
+                for w in re.findall(r"\w+", span)
+            }
     left = set()
     for line in re.findall(r"^Not in this language:(.*)$", text, re.MULTILINE):
         left |= {norm(t, fset) for t in re.findall(r"\w+", line)}
     for key, name in fset.items():
-        if key in heads and key in ref:
+        if key in heads and key in ref and (key in sect or path not in STRICT):
             if ref[key] not in text:
                 errs.append(f"{path}: plain words of {name} differ from {FUNCS}")
         elif key not in heads and key not in left:
@@ -114,11 +134,15 @@ def _func_errs(files: dict, fset: dict, ref: dict) -> list[str]:
 def check(files: dict, lib: str) -> list[str]:
     """files: path -> text. Returns a list of 'path: fault' strings."""
     fset = {norm(f, ()): f for f in crate_functions(lib)}
+    full = fset.copy()
+    if FUNCS in files:  # functions used by path (calibration, nnls) are not re-exported
+        for name in plain_words(files[FUNCS]):
+            full.setdefault(norm(name, ()), name)
     ref = {}
     errs = _func_errs(files, fset, ref)
     for path, text in sorted(files.items()):
         if MARKER in text:
-            errs += _page_errs(path, text, fset, ref)
+            errs += _page_errs(path, text, full if path in STRICT else fset, ref)
     return errs
 
 
@@ -128,9 +152,11 @@ def self_test() -> None:
     assert crate_functions(lib) == ["f_one", "g_two", "h"]
     tail = f"\n{LANGUAGES}\n\n## Release notes\n\nx\n\n{FOOTER}\n\n{MARKER}\n"
     fn = "# t\n" + "".join(
-        f"\n### {n}\n\n**In plain words:** Answer for {n}.\n" for n in ("f_one", "g_two", "h"))
+        f"\n### {n}\n\n**In plain words:** Answer for {n}.\n"
+        for n in ("f_one", "g_two", "h"))
     good = {FUNCS: f"{fn}\n{LANGUAGES}\n\n{FOOTER}\n\n{MARKER}\n",
-            "go/README.md": "# go\n\n### NewFOne\n\n**In plain words:** Answer for f_one.\n"
+            "go/README.md": "# go\n\n### NewFOne\n\n"
+            "**In plain words:** Answer for f_one.\n"
             "\n### GTwo\n\n**In plain words:** Answer for g_two.\n\n"
             "Not in this language: h\n" + tail}
     assert not check(good, lib), check(good, lib)
@@ -143,7 +169,8 @@ def self_test() -> None:
         assert any(path in e and word in e for e in errs), (word, errs)
 
     bad(FUNCS, "### h\n", "### hh\n", "no ### header")
-    bad(FUNCS, "**In plain words:** Answer for h.", "No words.", "plain words paragraph")
+    bad(FUNCS, "**In plain words:** Answer for h.", "No words.",
+        "plain words paragraph")
     bad("go/README.md", "Answer for f_one", "Other words", "differ")
     bad("go/README.md", "Not in this language: h", "", "not documented")
     bad("go/README.md", FOOTER, "---", "footer")
@@ -154,6 +181,14 @@ def self_test() -> None:
     ok["go/README.md"] = good["go/README.md"].replace(
         "\n" + MARKER, f"\n{TECH}\n\nPLAN.md and mutants.\n\n{MARKER}")
     assert not check(ok, lib), check(ok, lib)
+    # a STRICT page: a name in `code` of the prose counts as documented
+    strict = good.copy()
+    strict["r/README.md"] = good["go/README.md"].replace(
+        "Not in this language: h", "Also `h(x)` and `g_two`.")
+    assert not check(strict, lib), check(strict, lib)
+    strict["r/README.md"] = strict["r/README.md"].replace("`h(x)`", "h(x)")
+    errs = check(strict, lib)
+    assert any("r/README.md" in e and "function h" in e for e in errs), errs
     print("check_pages self-test: ok")
 
 

@@ -1,6 +1,7 @@
 //! Validation report: replays every function of the plan and compares the report with `docs/validation-report.json`.
 
 mod common;
+mod report_extra;
 
 use core::fmt::Write as _;
 use std::fs;
@@ -193,6 +194,14 @@ fn fit_row<T: Float>(finite_difference: bool, c: &Case) -> Row<T> {
 fn lines<T: Float>(name: &str, out: &mut String) {
     for function in PLAN {
         let r = common::replay::<T, _>(function, |c| row::<T>(function, c));
+        writeln!(
+            out,
+            "{{\"function\":\"{function}\",\"type\":\"{name}\",\"rows\":{},\"error_rows\":{},\"x_rows\":{},\"eval_rows\":{},\"worst\":{:.3e}}}",
+            r.rows, r.error_rows, r.x_rows, r.eval_rows, r.worst
+        )
+        .expect("write to a string");
+    }
+    for (function, r) in report_extra::entries::<T>() {
         writeln!(
             out,
             "{{\"function\":\"{function}\",\"type\":\"{name}\",\"rows\":{},\"error_rows\":{},\"x_rows\":{},\"eval_rows\":{},\"worst\":{:.3e}}}",

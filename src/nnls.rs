@@ -11,7 +11,7 @@
 //! pub fn nnls_with_sum_constraint<T: Float>(a: &[T], m: usize, n: usize, b: &[T], total: T, x: &mut [T], work: &mut [T]) -> Result<NnlsOutcome<T>, Error<T>>
 //! ```
 //!
-//! Optimality conditions (Karush-Kuhn-Tucker; derived for the task text, `read: none`): with
+//! Optimality conditions (Karush-Kuhn-Tucker; derived from the task text, not read): with
 //! `w = A'(b - A x)`: `x_j >= 0`; `w_j <= 0` where `x_j = 0`; `w_j = 0` where `x_j > 0`.
 //! For bounds, with `g = A'(A x - b)`: `g_j >= 0` at a lower bound, `g_j <= 0` at an upper bound,
 //! `g_j = 0` between the bounds. The tests check these conditions, so they do not depend on the method.

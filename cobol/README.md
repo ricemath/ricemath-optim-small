@@ -586,6 +586,49 @@ Result: The concentration in `OUT-VALUE` and its standard deviation in `OUT-SD`.
 
 Tests: `cobol/tests/nnls.cob` replays `tests/data/nnls.tsv` (80 `nnls` rows and 363 `bounded_least_squares` rows) with the bounds 1e-10 and 1e-9 of `tests/nnls.rs`, and the rows `inverse_u`, `half_u`, `value`, `fit_exact` and `fit_noise` of `tests/data/calibration_curves.tsv`. It calls each new function with one invalid input. `curve_fit`, `curve_gradient` and `curve_value_u` are also called there.
 
+### `curve_value`
+
+**In plain words:** Gives the response of the curve at one concentration.
+
+```cobol
+CALL "rm_optimsmall_curve_value" USING BY VALUE CURVE BY REFERENCE P-GRP BY VALUE NP X-VALUE BY REFERENCE OUT-VALUE RM-ERROR-DETAIL RETURNING ST
+```
+
+**Inputs:** `curve`; `p`, the parameters in the order above (finite; `b` not 0; `g` above 0); `x`, the concentration (above 0; for Michaelis-Menten 0 or more).
+
+**Result:** the response, in the units of your readings.
+
+**It fails when:** `p` has the wrong length or a value that is not valid, or `x` is out of range.
+
+### `curve_work_len`
+
+**In plain words:** Tells how many spare numbers [curve_fit](#curve_fit) and [curve_covariance](#curve_covariance) need for `m` points.
+
+```cobol
+CALL "rm_optimsmall_curve_work_len" USING BY VALUE CURVE M RETURNING SZ
+```
+
+**Inputs:** `curve`; `m`, the number of points.
+
+**Result:** the length of the `work` list.
+
+**It fails when:** it does not fail.
+
+### `nnls_work_len`
+
+**In plain words:** Tells how many spare numbers [nnls](#nnls) needs for `m` rows and `n` columns.
+
+```cobol
+CALL "rm_optimsmall_nnls_work_len" USING BY VALUE M N RETURNING SZ
+```
+
+**Inputs:**
+- `m`, `n`: the sizes.
+
+**Result:** `m * n + 2 * m + 4 * n`.
+
+**It fails when:** it does not fail.
+
 ## Release notes
 
 Newest first. Only changes that a COBOL user can see.

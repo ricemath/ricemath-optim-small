@@ -1,5 +1,5 @@
 //! Calibration curves for laboratory assays: four- and five-parameter logistic curves and the
-//! Michaelis-Menten curve (row OPTIM-CALIBRATION-CURVES-RS).
+//! Michaelis-Menten curve.
 //!
 //! Signatures (all generic over `T: Float`):
 //!

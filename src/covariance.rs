@@ -1,6 +1,6 @@
 //! The covariance of the parameters of a least-squares fit: `s^2 (J^T J)^-1`.
 //!
-//! Row `PARAMETER-COVARIANCE`; replay and property tests are in `tests/covariance.rs`.
+//! Replay and property tests are in `tests/covariance.rs`.
 //! Uses `crate::linalg::{cholesky_factor, cholesky_solve}`.
 //!
 //! Item to write (keep the signature exactly; the spec file holds the formula, the input rules,
