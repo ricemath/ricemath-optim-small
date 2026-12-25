@@ -19,6 +19,7 @@ public static class Program
         Run("callback exception", CallbackException);
         Run("functions", Functions);
         Run("threads", Threads);
+        Run("bfgs", Bfgs);
         Console.WriteLine(failures == 0 ? "csharp tests ok" : $"csharp tests failed: {failures}");
         return failures == 0 ? 0 : 1;
     }
@@ -183,6 +184,83 @@ public static class Program
         var v = Assert.Throws<InvalidOperationException>(() =>
             OptimSmall.LevenbergMarquardtFd((x, r) => throw new InvalidOperationException("vec"), new double[] { 1, 1 }, 3, OptimSmall.OptionsDefault()));
         Check(v.Message == "vec", "vector callback message " + v.Message);
+    }
+
+    /// <summary>Quadratic of the generator: A_ii = 10 + i, A_ij = 1 / (1 + |i - j|), b_i = (-1)^i (i + 1) / 3.</summary>
+    private static double Quad(ReadOnlySpan<double> v, Span<double> g)
+    {
+        int n = v.Length;
+        double value = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double ax = 0;
+            for (int j = 0; j < n; j++)
+            {
+                ax += (i == j ? 10.0 + i : 1.0 / (1.0 + Math.Abs(i - j))) * v[j];
+            }
+
+            double b = (i % 2 == 0 ? 1.0 : -1.0) * (i + 1) / 3.0;
+            g[i] = ax - b;
+            value += v[i] * ((0.5 * ax) - b);
+        }
+
+        return value;
+    }
+
+    private static void Bfgs()
+    {
+        var lines = File.ReadAllLines("tests/data/bfgs.tsv").Where(l => !l.StartsWith('#')).Skip(1).Select(l => l.Split('\t')).Where(c => c[1] == "quadratic");
+        var o = OptimSmall.OptionsDefault() with { XtolAbs = 0, XtolRel = 0, FtolAbs = 0, FtolRel = 0, Gtol = 1e-11 };
+        foreach (var c in lines)
+        {
+            int n = int.Parse(c[2], CultureInfo.InvariantCulture);
+            var want = c[3].Split(',').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+            var x = new double[n];
+            var m = OptimSmall.Bfgs(Quad, x, o);
+            Check(m.Stop == StopReason.Gradient, "bfgs stop " + n);
+            var y = new double[n];
+            OptimSmall.Lbfgs(Quad, y, 40, o);
+            for (int i = 0; i < n; i++)
+            {
+                Check(Math.Abs(x[i] - want[i]) < 1e-9, $"bfgs n={n} i={i}");
+                Check(Math.Abs(y[i] - want[i]) < 1e-9, $"lbfgs n={n} i={i}");
+            }
+
+            if (n == 5)
+            {
+                var z = new double[n];
+                var g = new double[n];
+                var fd = OptimSmall.BfgsFd(p => Quad(p, g), z, o with { Gtol = 1e-6 });
+                Check(fd.Evaluations == fd.Jacobians * 11, "bfgs_fd counts");
+                for (int i = 0; i < n; i++)
+                {
+                    Check(Math.Abs(z[i] - want[i]) < 1e-6, $"bfgs_fd i={i}");
+                }
+            }
+        }
+
+        bool invalid = false;
+        try
+        {
+            OptimSmall.Bfgs(Quad, Array.Empty<double>(), OptimSmall.OptionsDefault());
+        }
+        catch (OptimSmallException)
+        {
+            invalid = true;
+        }
+
+        Check(invalid, "bfgs empty x is an error");
+        bool kept = false;
+        try
+        {
+            OptimSmall.Lbfgs((_, _) => throw new InvalidOperationException("cb"), new double[] { 1 }, 3, OptimSmall.OptionsDefault());
+        }
+        catch (InvalidOperationException)
+        {
+            kept = true;
+        }
+
+        Check(kept, "callback exception stays managed");
     }
 
     private static void Functions()

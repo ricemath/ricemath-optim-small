@@ -301,7 +301,17 @@ Inputs:
 Result: a `Minimum`: the best `Value`, the counts, and the `Stop` reason. `x` holds the best point.
 
 Not in this language: lm_work_len nelder_mead_work_len powell_work_len
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
+## Bfgs, BfgsFd, Lbfgs
+
+`Bfgs(FnGrad f, Span<double> x, Options options)` finds a minimum of a smooth function. `f(x, g)` writes the gradient into `g` and returns the value. `BfgsFd(FnN f, x, options)` takes no gradient and uses differences. `Lbfgs(f, x, history, options)` keeps `history` pairs and uses less memory. Set `options.Gtol`: the default is 0. `x` holds the start point and, after the call, the best point. The result is a `Minimum`. The `F32` versions take `float`. An invalid input throws `OptimSmallException`; an exception in `f` is thrown again after the C call. Work space: made by C#.
+
+```csharp
+var x = new double[] { 3, -2 };
+var m = OptimSmall.Bfgs((v, g) => { g[0] = 2 * v[0]; g[1] = 2 * v[1]; return (v[0] * v[0]) + (v[1] * v[1]); },
+    x, OptimSmall.OptionsDefault() with { Gtol = 1e-10 });
+// x is (0, 0) within 1e-9; m.Stop is StopReason.Gradient
+```
+
 
 These C functions have no C# method, for these reasons:
 
@@ -309,6 +319,9 @@ These C functions have no C# method, for these reasons:
 - `rm_optimsmall_error_kind_name`: the name of the `ErrorKind` is the name text.
 - `rm_optimsmall_nelder_mead_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_powell_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_bfgs_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_bfgs_fd_work_len`: C# makes the work space by itself.
+- `rm_optimsmall_lbfgs_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_lm_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_lm_robust_work_len`: C# makes the work space by itself.
 
