@@ -299,15 +299,20 @@ static int registration(XLOPER12 *module, const char *fn, const char *id, const 
         args[i + 1] = &values[i]; }
     return Excel12v(xlfRegister, &registered, 11, args) == xlretSuccess && registered.xltype == xltypeNum;
 }
+static const struct { const char *fn; const char *id; const char *type; const char *arguments; const char *help; } registry[] = {
+#define UDF(fn, id, shape, help) {"xll_" #fn, "OPTIMSMALL." #id, TYPE_##shape, NAMES_##shape, help},
+#include "udf_list.h"
+#undef UDF
+};
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12"); memcpy((void *)&callback, (const void *)&address, sizeof(callback));
     if (callback == NULL) { return 0; }
     XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define UDF(fn, id, shape, help) ok = registration(&module, "xll_" #fn, "OPTIMSMALL." #id, TYPE_##shape, NAMES_##shape, help) && ok;
-#include "udf_list.h"
-#undef UDF
+    for (size_t i = 0; i < sizeof(registry) / sizeof(registry[0]); ++i) {
+        ok = registration(&module, registry[i].fn, registry[i].id, registry[i].type, registry[i].arguments, registry[i].help) && ok;
+    }
     XLOPER12 *args[] = {&module}; (void)Excel12v(xlFree, NULL, 1, args); return ok;
 }
 __declspec(dllexport) int WINAPI xlAutoClose(void);

@@ -45,9 +45,10 @@ static double cell(const XLOPER12 *value, size_t index) {
     return item->xltype == xltypeNum ? item->val.num : (double)NAN;
 }
 static int near_to(double got, double want, double relative, double floor_value) { return fabs(got - want) <= relative * fabs(want) + floor_value; }
+static int identical(double got, double want) { return (got <= want && got >= want) || (isnan(got) && isnan(want)); }
 static int same(const XLOPER12 *value, const double *expected, size_t count) {
     if (columns(value) != count) { return 0; }
-    for (size_t i = 0; i < count; ++i) { if (memcmp(&(double){cell(value, i)}, &expected[i], sizeof(double)) != 0) { return 0; } }
+    for (size_t i = 0; i < count; ++i) { if (!identical(cell(value, i), expected[i])) { return 0; } }
     return 1;
 }
 static size_t numbers(const char *text, double *out) {
@@ -62,7 +63,7 @@ static size_t numbers(const char *text, double *out) {
     return count;
 }
 static size_t split(char *line, char **parts) {
-    size_t count = 0; char *at = line; line[strcspn(line, "\r\n")] = '\0';
+    size_t count = 0; char *at = line; char *eol = strpbrk(line, "\r\n"); if (eol != NULL) { *eol = '\0'; }
     while (count < fields) {
         parts[count++] = at; char *tab = strchr(at, '\t');
         if (tab == NULL) { break; }
@@ -146,7 +147,7 @@ static void curve_row(char **f) {
         for (size_t j = 0; j < np && j < nr; ++j) { check(near_to(cell(answer, j), want[j], 1e-6, 1e-6)); }
         for (size_t j = 0; j < np; ++j) { start[j] = cell(answer, j); }
         double cost = cell(answer, np); size_t length = rm_optimsmall_curve_work_len(code, nx);
-        if (length > capacity * 4) { check(0); return; }
+        if (length > (size_t)capacity * 4u) { check(0); return; }
         (void)rm_optimsmall_options_default(&options, NULL); (void)minimum;
         int32_t status = rm_optimsmall_curve_covariance(code, xs, nx, ws, nw, start, np, cost, values, np * np, work, length, NULL);
         XLOPER12 *covariance = procs.covariance(c, fill(0, xs, nx), (double)nx, fill(1, ws, nw), fill(2, start, np), (double)np, cost);
