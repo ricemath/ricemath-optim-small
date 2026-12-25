@@ -147,3 +147,7 @@ print(inspect.isbuiltin(optim.brent_min))  # False: ctypes layer
 ## Same bits as Rust
 
 The tests compare the bits of the Python results with the Rust core results.
+
+## Source package and free-threaded Python
+
+The source package is made with `maturin sdist` and holds the Rust sources of the library, `capi/` and `python/pyo3/`, so a platform with Rust can build it; the pyo3 module file then holds the C functions (the list is `python/pyo3/src/keep.rs`, made by `tools/gen_keep.py`), and the ctypes layer loads that file when it finds no other C library. The free-threaded wheel is built with `--no-default-features --features free-threaded`, which turns off abi3 and declares the module with `gil_used = false`, so Python 3.14t keeps the GIL off. The workflow `wheels.yml` builds both in the jobs `sdist` and `freethreaded`; their artifacts start with `extra-`, so the publish job does not take them.
