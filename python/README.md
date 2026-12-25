@@ -1480,7 +1480,7 @@ print([[round(v, 6) for v in row] for row in cov])
 Output:
 
 ```text
-[[0.9999999999999999, 0.0], [0.0, 0.0]]
+[[1.0, 0.0], [0.0, 0.0]]
 ```
 
 - **Method:** It inverts the normal matrix of the free columns and scales it by the residual variance. Near a bound the true spread is cut off; use a Monte Carlo run for that case.

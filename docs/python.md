@@ -126,6 +126,12 @@ precisions call the same unsuffixed C function.
 | `lm_robust_work_len`, `lm_robust_work_len_f32` | `rm_optimsmall_lm_robust_work_len` | int workspace element count |
 | `nelder_mead_work_len`, `nelder_mead_work_len_f32` | `rm_optimsmall_nelder_mead_work_len` | int workspace element count |
 | `powell_work_len`, `powell_work_len_f32` | `rm_optimsmall_powell_work_len` | int workspace element count |
+| `nnls`, `nnls_f32` | `rm_optimsmall_nnls`, `rm_optimsmall_nnls_f32` | x and residual norm; a is a list of rows or a NumPy 2-D array; as scipy.optimize.nnls |
+| `nnls_weighted`, `nnls_weighted_f32` | `rm_optimsmall_nnls_weighted`, `rm_optimsmall_nnls_weighted_f32` | x and residual norm; rows divided by sigma |
+| `bounded_least_squares`, `bounded_least_squares_f32` | `rm_optimsmall_bounded_least_squares`, `rm_optimsmall_bounded_least_squares_f32` | x and residual norm; lower and upper bounds |
+| `nnls_covariance`, `nnls_covariance_f32` | `rm_optimsmall_nnls_covariance`, `rm_optimsmall_nnls_covariance_f32` | n by n covariance of the free unknowns |
+| `nnls_with_sum_constraint`, `nnls_with_sum_constraint_f32` | `rm_optimsmall_nnls_with_sum_constraint`, `rm_optimsmall_nnls_with_sum_constraint_f32` | x and residual norm; sum held at total |
+| `nnls_work_len` | `rm_optimsmall_nnls_work_len` | int workspace element count |
 | `Options` | rm_optimsmall_options / _f32 | Immutable tolerances and limits |
 | `Scalar` | rm_optimsmall_scalar / _f32 | Immutable scalar minimum |
 | `Bracket` | rm_optimsmall_bracket / _f32 | Immutable downhill bracket |
