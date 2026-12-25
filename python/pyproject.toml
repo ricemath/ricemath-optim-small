@@ -52,7 +52,7 @@ module-name = "pyrmathoptimsmall._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathoptimsmall"]
-features = ["pyo3/abi3-py311", "pyo3/extension-module"]
+features = ["pyo3/extension-module"]
 locked = true
 strip = true
 include = [{ path = "pyrmathoptimsmall/_lib/*", format = "wheel" }]
