@@ -1,10 +1,11 @@
-"""Generate reference data for odr_fit and its relatives with mpmath (shares no code with the crate).
+"""Generate reference data for odr_fit and its relatives with mpmath.
 
 Each reference is the minimum of the FULL sum over the parameters and all corrections of x
 (or, for an implicit curve, over the parameters and one curve parameter per point), found by a
 damped Newton method with finite-difference derivatives at 80 digits. The crate formulas
 (elimination of the corrections, Omega, Cholesky) are not used here.
 """
+
 import argparse
 import pathlib
 import sys
@@ -112,7 +113,7 @@ def explicit_obj(pr: Problem, p: int, z: Vec) -> mp.mpf:
     m, q = pr.m, pr.q
     tot = mp.mpf(0)
     for i in range(len(pr.x) // m):
-        d = z[p + i * m:p + (i + 1) * m]
+        d = z[p + i * m : p + (i + 1) * m]
         fv = pr.f([pr.x[i * m + a] + d[a] for a in range(m)], z[:p])
         r = [-t for t in d] + [pr.y[i * q + b] - fv[b] for b in range(q)]
         for a in range(m + q):
@@ -171,8 +172,9 @@ def york_rows() -> Rows:
     pr = Problem(line, x, y, diag_cinv(sx, sy, 1, 1), 1, 1)
     b0 = [mp.mpf(5), mp.mpf(-0.5)]
     b, s, d = explicit(pr, b0, [True, True])
-    rows = emit("york", n="10", m="1", q="1", x=x, y=y, sx=sx, sy=sy, start=b0, beta=b, s=[s],
-                delta=d)
+    rows = emit(
+        "york", n="10", m="1", q="1", x=x, y=y, sx=sx, sy=sy, start=b0, beta=b, s=[s], delta=d
+    )
     start = [num("5.5"), mp.mpf(-0.5)]
     b, s, _ = explicit(pr, start, [False, True])
     rows += emit("york_fixed", fixed="1,0", start=start, beta=b, s=[s])
@@ -202,8 +204,9 @@ def expo_rows() -> Rows:
     b0 = [num("1.8"), num("-0.6")]
     pr = Problem(expo, x, y, diag_cinv(sx, sy, 1, 1), 1, 1)
     b, s, d = explicit(pr, b0, [True, True])
-    return emit("expo", n=str(n), m="1", q="1", x=x, y=y, sx=sx, sy=sy, start=b0, beta=b,
-                s=[s], delta=d)
+    return emit(
+        "expo", n=str(n), m="1", q="1", x=x, y=y, sx=sx, sy=sy, start=b0, beta=b, s=[s], delta=d
+    )
 
 
 def two(x: Vec, b: Vec) -> Vec:
@@ -221,16 +224,21 @@ def two_response_rows() -> Rows:
     cov: Vec = []
     cinv = []
     for i in range(n):
-        c = mp.matrix([[num("0.04") + mp.mpf(i) / 100, num("0.01"), 0],
-                       [num("0.01"), num("0.05"), num("0.02")],
-                       [0, num("0.02"), num("0.06")]])
+        c = mp.matrix(
+            [
+                [num("0.04") + mp.mpf(i) / 100, num("0.01"), 0],
+                [num("0.01"), num("0.05"), num("0.02")],
+                [0, num("0.02"), num("0.06")],
+            ]
+        )
         cov += [c[a, b] for a in range(3) for b in range(3)]
-        ci = c ** -1
+        ci = c**-1
         cinv.append([[ci[a, b] for b in range(3)] for a in range(3)])
     b0 = [num("0.9"), num("1.9"), num("0.6")]
     b, s, d = explicit(Problem(two, x, y, cinv, 1, 2), b0, [True] * 3)
-    return emit("two_response", n=str(n), m="1", q="2", x=x, y=y, cov=cov, start=b0, beta=b,
-                s=[s], delta=d)
+    return emit(
+        "two_response", n=str(n), m="1", q="2", x=x, y=y, cov=cov, start=b0, beta=b, s=[s], delta=d
+    )
 
 
 def circle(b: Vec, t: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
@@ -243,8 +251,12 @@ def ellipse(b: Vec, t: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
     return b[0] + b[2] * mp.cos(t), b[1] + b[3] * mp.sin(t)
 
 
-def implicit(curve: Callable[[Vec, mp.mpf], tuple[mp.mpf, mp.mpf]], pts: Vec,
-             sx: mp.mpf, start: tuple[Vec, Vec]) -> tuple[Vec, mp.mpf]:
+def implicit(
+    curve: Callable[[Vec, mp.mpf], tuple[mp.mpf, mp.mpf]],
+    pts: Vec,
+    sx: mp.mpf,
+    start: tuple[Vec, Vec],
+) -> tuple[Vec, mp.mpf]:
     """Return beta and the minimum over beta and one curve parameter per point."""
     b0, t0 = start
     p, n = len(b0), len(pts) // 2
@@ -277,13 +289,16 @@ def curve_rows() -> Rows:
     pts2: Vec = []
     for i in range(n2):
         t = 2 * mp.pi * i / n2
-        pts2 += [1 + 2 * mp.cos(t) + num("0.04") * (-1) ** i,
-                 -1 + num("1.2") * mp.sin(t) + num("0.03") * (i % 3 - 1)]
+        pts2 += [
+            1 + 2 * mp.cos(t) + num("0.04") * (-1) ** i,
+            -1 + num("1.2") * mp.sin(t) + num("0.03") * (i % 3 - 1),
+        ]
     e0 = [num("0.9"), num("-0.9"), num("1.9"), num("1.3")]
     angles2 = [2 * mp.pi * i / n2 for i in range(n2)]
     b, s = implicit(ellipse, pts2, sx2, (e0, angles2))
-    return rows + emit("ellipse", n=str(n2), m="2", x=pts2, sx=[sx2] * (2 * n2), start=e0,
-                       beta=b, s=[s])
+    return rows + emit(
+        "ellipse", n=str(n2), m="2", x=pts2, sx=[sx2] * (2 * n2), start=e0, beta=b, s=[s]
+    )
 
 
 def main() -> None:
@@ -292,10 +307,18 @@ def main() -> None:
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     mp.mp.dps = DPS
-    head = (f"# gen_odr.py 1.0; date {args.date}; Python {sys.version.split()[0]}; "
-            f"mpmath {mp.__version__}; precision {DPS} digits; values printed with 25 digits")
-    lines = [head, "case\tfield\tvalues",
-             *york_rows(), *expo_rows(), *two_response_rows(), *curve_rows()]
+    head = (
+        f"# gen_odr.py 1.0; date {args.date}; Python {sys.version.split()[0]}; "
+        f"mpmath {mp.__version__}; precision {DPS} digits; values printed with 25 digits"
+    )
+    lines = [
+        head,
+        "case\tfield\tvalues",
+        *york_rows(),
+        *expo_rows(),
+        *two_response_rows(),
+        *curve_rows(),
+    ]
     dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data/odr.tsv"
     dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
