@@ -99,7 +99,7 @@ impl Curve {
     /// # References
     ///
     /// - How it works: `docs/methods/calibration.md#curve-param_count`.
-    /// - Kind: definition; the method section states the derivation or definition.
+    /// - Kind: definition; the method section states the derivation.
     /// - Status: complete.
     ///
     /// # See also
@@ -258,7 +258,7 @@ fn check_x<T: Float>(curve: Curve, x: T) -> Result<(), Error<T>> {
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_value`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -304,7 +304,7 @@ pub fn curve_value<T: Float>(curve: Curve, p: &[T], x: T) -> Result<T, Error<T>>
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_gradient`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -498,7 +498,7 @@ fn start_mm<T: Float>(x: &[T], y: &[T], p: &mut [T]) -> Result<(), Error<T>> {
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_start`.
-/// - Kind: algorithm; the method section states the derivation or definition.
+/// - Kind: algorithm; the method section states the derivation.
 /// - Status: open: start values come from line fits with no source named; the method is not yet traced to a work.
 ///
 /// # See also
@@ -534,7 +534,7 @@ pub fn curve_start<T: Float>(curve: Curve, x: &[T], y: &[T], p: &mut [T]) -> Res
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -674,7 +674,7 @@ pub fn curve_fit<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_covariance`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -754,7 +754,7 @@ fn quad_form<T: Float>(cov: &[T], n: usize, v: &[T; MAX_P]) -> T {
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_value_u`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -831,7 +831,7 @@ fn normalized<T: Float>(curve: Curve, p: &[T], y: T) -> Result<T, Error<T>> {
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_inverse`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -873,7 +873,7 @@ pub fn curve_inverse<T: Float>(curve: Curve, p: &[T], y: T) -> Result<T, Error<T
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_inverse_u`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -931,7 +931,7 @@ pub fn curve_inverse_u<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_half_response`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -978,7 +978,7 @@ pub fn curve_half_response<T: Float>(curve: Curve, p: &[T]) -> Result<T, Error<T
 /// # References
 ///
 /// - How it works: `docs/methods/calibration.md#curve_half_response_u`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also

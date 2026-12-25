@@ -76,7 +76,7 @@ impl<T: Float> Options<T> {
     /// # References
     ///
     /// - How it works: `docs/methods/options.md#options-x_tolerance`.
-    /// - Kind: definition; the method section states the derivation or definition.
+    /// - Kind: definition; the method section states the derivation.
     /// - Status: complete.
     ///
     /// # See also
@@ -109,7 +109,7 @@ impl<T: Float> Options<T> {
     /// # References
     ///
     /// - How it works: `docs/methods/options.md#options-f_tolerance`.
-    /// - Kind: definition; the method section states the derivation or definition.
+    /// - Kind: definition; the method section states the derivation.
     /// - Status: complete.
     ///
     /// # See also
@@ -152,7 +152,7 @@ impl<T: Float> Options<T> {
     /// # References
     ///
     /// - How it works: `docs/methods/options.md#options-validate`.
-    /// - Kind: definition; the method section states the derivation or definition.
+    /// - Kind: definition; the method section states the derivation.
     /// - Status: complete.
     ///
     /// # See also

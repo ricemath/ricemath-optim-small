@@ -71,7 +71,7 @@ fn st<T: Float>(s: &mut [T], i: usize, v: T) {
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#nnls_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -790,7 +790,7 @@ fn bounded_core<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#nnls_covariance`.
-/// - Kind: algorithm; the method section states the derivation or definition.
+/// - Kind: algorithm; the method section states the derivation.
 /// - Status: open: derivation not yet written.
 ///
 /// # See also

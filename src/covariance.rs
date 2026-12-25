@@ -88,7 +88,7 @@ use crate::{Error, Float};
 /// # References
 ///
 /// - How it works: `docs/methods/covariance.md#covariance`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -146,7 +146,7 @@ pub fn covariance<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/covariance.md#covariance_unscaled`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -193,7 +193,7 @@ pub fn covariance_unscaled<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/covariance.md#standard_errors`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -250,7 +250,7 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 /// # References
 ///
 /// - How it works: `docs/methods/covariance.md#correlation`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also

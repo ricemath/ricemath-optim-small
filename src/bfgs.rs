@@ -502,7 +502,7 @@ fn run<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/bfgs.md#bfgs_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -535,7 +535,7 @@ pub const fn bfgs_work_len(n: usize) -> usize {
 /// # References
 ///
 /// - How it works: `docs/methods/bfgs.md#bfgs_fd_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -568,7 +568,7 @@ pub const fn bfgs_fd_work_len(n: usize) -> usize {
 /// # References
 ///
 /// - How it works: `docs/methods/bfgs.md#lbfgs_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also

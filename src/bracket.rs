@@ -84,7 +84,7 @@ const PHI: f64 = 1.618_033_988_749_895;
 /// # References
 ///
 /// - How it works: `docs/methods/bracket.md#bracket_min`.
-/// - Kind: algorithm; the method section states the derivation or definition.
+/// - Kind: algorithm; the method section states the derivation.
 /// - Status: open: textbook bracket search with golden-ratio growth; no source named or read.
 ///
 /// # See also

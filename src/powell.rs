@@ -74,7 +74,7 @@ use crate::outcome::{Minimum, Stop, value};
 /// # References
 ///
 /// - How it works: `docs/methods/powell.md#powell_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also

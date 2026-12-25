@@ -82,7 +82,7 @@ use crate::{Error, Float, Minimum, Options, Stop};
 /// # References
 ///
 /// - How it works: `docs/methods/lm.md#lm_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -496,7 +496,7 @@ pub enum Loss {
 /// # References
 ///
 /// - How it works: `docs/methods/lm.md#lm_robust_work_len`.
-/// - Kind: definition; the method section states the derivation or definition.
+/// - Kind: definition; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also

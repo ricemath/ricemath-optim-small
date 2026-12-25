@@ -86,7 +86,7 @@ fn set<T: Float>(x: &mut [T], j: usize, value: T) {
 /// # References
 ///
 /// - How it works: `docs/methods/diff.md#gradient_richardson`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -165,7 +165,7 @@ pub fn gradient_richardson<T: Float, F: FnMut(&[T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/diff.md#derivative_richardson`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -246,7 +246,7 @@ pub fn derivative_richardson<T: Float, F: FnMut(T) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/diff.md#gradient_fd`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -332,7 +332,7 @@ pub fn gradient_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/diff.md#jacobian_fd`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
@@ -413,7 +413,7 @@ pub fn jacobian_fd<T: Float, F: FnMut(&[T], &mut [T])>(
 /// # References
 ///
 /// - How it works: `docs/methods/diff.md#hessian_fd`.
-/// - Kind: derived; the method section states the derivation or definition.
+/// - Kind: derived; the method section states the derivation.
 /// - Status: complete.
 ///
 /// # See also
