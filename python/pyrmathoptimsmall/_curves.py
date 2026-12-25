@@ -5,7 +5,7 @@ from __future__ import annotations
 import ctypes as c
 import dataclasses
 import enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from . import _native
 from ._errors import check
@@ -24,7 +24,7 @@ class Curve(enum.IntEnum):
     MICHAELIS_MENTEN = 2
 
 
-def _array(values: Sequence[float], *, single: bool) -> Any:
+def _array(values: Sequence[float], *, single: bool) -> c.Array[c.c_double] | c.Array[c.c_float]:
     t = c.c_float if single else c.c_double
     # A zero length array still gets a valid address.
     return (t * max(len(values), 1))(*values)
@@ -32,9 +32,7 @@ def _array(values: Sequence[float], *, single: bool) -> Any:
 
 def _call(name: str, *args: object, single: bool) -> None:
     """Call `rm_optimsmall_curve_<name>` and raise the error of a bad status."""
-    function = getattr(
-        _native.LIB, "rm_optimsmall_curve_" + name + ("_f32" if single else "")
-    )
+    function = getattr(_native.LIB, "rm_optimsmall_curve_" + name + ("_f32" if single else ""))
     detail = _native.Detail()
     t = c.c_float if single else c.c_double
     # A bare Python number has the curve precision; every other argument is a ctypes object.
@@ -43,7 +41,7 @@ def _call(name: str, *args: object, single: bool) -> None:
     check(code, detail)
 
 
-def _scalar(*, single: bool) -> Any:
+def _scalar(*, single: bool) -> c.c_double | c.c_float:
     return (c.c_float if single else c.c_double)()
 
 
@@ -51,9 +49,7 @@ def _n(values: Sequence[float]) -> c.c_size_t:
     return c.c_size_t(len(values))
 
 
-def _one(
-    name: str, curve: int, p: Sequence[float], arg: float | None, *, single: bool
-) -> float:
+def _one(name: str, curve: int, p: Sequence[float], arg: float | None, *, single: bool) -> float:
     """Call a curve function that takes the parameters and returns one number."""
     out = _scalar(single=single)
     head = (c.c_uint32(int(curve)), _array(p, single=single), _n(p))
@@ -68,9 +64,7 @@ def curve_work_len(curve: int, m: int) -> int:
     return int(function(int(curve), m))
 
 
-def curve_value(
-    curve: int, p: Sequence[float], x: float, *, single: bool = False
-) -> float:
+def curve_value(curve: int, p: Sequence[float], x: float, *, single: bool = False) -> float:
     """Return the response of the curve at the concentration `x`."""
     return _one("value", curve, p, x, single=single)
 
@@ -133,10 +127,10 @@ def curve_fit(
     curve: int,
     data: tuple[Sequence[float], Sequence[float], Sequence[float]],
     p: MutableSequence[float],
-    options: Any = None,
+    options: object = None,
     *,
     single: bool = False,
-) -> Any:
+) -> Minimum:
     """Fit the curve to `data`, the tuple `(x, y, weights)`; `p` receives the fit."""
     x, y, weights = data
     struct = options_struct(options, single=single)
@@ -226,9 +220,7 @@ def curve_value_u(
     return out.value, sd.value
 
 
-def curve_inverse(
-    curve: int, p: Sequence[float], y: float, *, single: bool = False
-) -> float:
+def curve_inverse(curve: int, p: Sequence[float], y: float, *, single: bool = False) -> float:
     """Return the concentration that gives the response `y`."""
     return _one("inverse", curve, p, y, single=single)
 
@@ -260,9 +252,7 @@ def curve_inverse_u(
     return out.value, sd.value
 
 
-def curve_half_response(
-    curve: int, p: Sequence[float], *, single: bool = False
-) -> float:
+def curve_half_response(curve: int, p: Sequence[float], *, single: bool = False) -> float:
     """Return the concentration at half of the response range."""
     return _one("half_response", curve, p, None, single=single)
 
