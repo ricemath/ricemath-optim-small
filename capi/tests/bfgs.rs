@@ -1,4 +1,5 @@
 //! BFGS and L-BFGS through the C boundary: the reference minimizers of `tests/data/bfgs.tsv`, one invalid input.
+#![cfg(test)]
 use core::ffi::c_void;
 use ricemath_optim_small_capi::*;
 
@@ -10,13 +11,10 @@ fn num(i: usize) -> f64 {
 
 /// Quadratic of the generator: `A_ii = 10 + i`, `A_ij = 1/(1 + |i - j|)`, `b_i = (-1)^i (i + 1)/3`.
 unsafe extern "C" fn quad(x: *const f64, n: usize, g: *mut f64, _ctx: *mut c_void) -> f64 {
-    // SAFETY: the export passes n readable and n writable values.
-    let (v, g) = unsafe {
-        (
-            core::slice::from_raw_parts(x, n),
-            core::slice::from_raw_parts_mut(g, n),
-        )
-    };
+    // SAFETY: the export passes n readable values in x.
+    let v = unsafe { core::slice::from_raw_parts(x, n) };
+    // SAFETY: the export passes n writable values in g.
+    let g = unsafe { core::slice::from_raw_parts_mut(g, n) };
     let mut value = 0.0;
     for i in 0..n {
         let mut ax = 0.0;
@@ -35,6 +33,7 @@ unsafe extern "C" fn quad(x: *const f64, n: usize, g: *mut f64, _ctx: *mut c_voi
     value
 }
 
+/// Value only, for `bfgs_fd`.
 unsafe extern "C" fn quad_value(x: *const f64, n: usize, _ctx: *mut c_void) -> f64 {
     let mut g = vec![0.0; n];
     // SAFETY: g holds n values; x is valid for n values by the export contract.
@@ -95,6 +94,8 @@ fn given_quadratic_when_bfgs_lbfgs_bfgs_fd_through_c_then_reference_minimizer() 
     for (n, xs, value) in rows() {
         let o = options(1e-11);
         let mut out = blank();
+        // SAFETY: the detail record holds integers and bytes only; all zeros is valid.
+        // SAFETY: the detail record holds integers and bytes only; all zeros is valid.
         let mut d = unsafe { core::mem::zeroed::<RmOptimsmallErrorDetail>() };
         let mut x = vec![0.0; n];
         let mut w = vec![0.0; rm_optimsmall_bfgs_work_len(n)];
@@ -162,6 +163,7 @@ fn given_quadratic_when_bfgs_lbfgs_bfgs_fd_through_c_then_reference_minimizer() 
 fn given_invalid_input_when_bfgs_through_c_then_status_and_detail() {
     let o = options(1e-8);
     let (mut out, mut x) = (blank(), [1.0]);
+    // SAFETY: the detail record holds integers and bytes only; all zeros is valid.
     let mut d = unsafe { core::mem::zeroed::<RmOptimsmallErrorDetail>() };
     let mut w = [0.0; 7];
     // SAFETY: pointers valid; work is one value too short, so the call must refuse it.
