@@ -131,6 +131,51 @@ def explicit(pr: Problem, beta0: Vec, free_beta: list[bool]) -> tuple[Vec, Num, 
     return z[:p], obj(z), z[p:]
 
 
+def point_term(pr: Problem, i: int, beta: Vec, d: Vec) -> Num:
+    """Return the term of point i of the full sum at the corrections d."""
+    m, q = pr.m, pr.q
+    fv = pr.f([pr.x[i * m + a] + d[a] for a in range(m)], beta)
+    r = [-t for t in d] + [pr.y[i * q + b] - fv[b] for b in range(q)]
+    return sum(
+        r[a] * pr.cinv[i][a][b] * r[b] for a in range(m + q) for b in range(m + q)
+    )
+
+
+def reduced_explicit(
+    pr: Problem, beta0: Vec, free_beta: list[bool]
+) -> tuple[Vec, Num]:
+    """Return beta and the minimum of the REDUCED sum: for each beta, each point is minimized
+    over its own corrections first (a nested search), then the result over beta only."""
+
+    def obj(beta: Vec) -> Num:
+        tot = mp.mpf(0)
+        for i in range(len(pr.x) // pr.m):
+
+            def term(d: Vec, i: int = i) -> Num:
+                return point_term(pr, i, beta, d)
+
+            d = solve_min(term, [mp.mpf(0)] * pr.m, [True] * pr.m)
+            tot += term(d)
+        return tot
+
+    b = solve_min(obj, beta0, free_beta)
+    return b, obj(b)
+
+
+def both_ways(
+    pr: Problem, beta0: Vec, free_beta: list[bool]
+) -> tuple[Vec, Num, Vec, Vec, Num]:
+    """Return beta, S, the corrections, and beta and S of the reduced sum; stop when they differ."""
+    b, s, d = explicit(pr, beta0, free_beta)
+    b2, s2 = reduced_explicit(pr, b, free_beta)
+    tol = mp.mpf(10) ** -18
+    if abs(s - s2) > tol * abs(s) or any(
+        abs(u - v) > tol * max(1, abs(u)) for u, v in zip(b, b2)
+    ):
+        raise SystemExit(f"the two ways differ: {b} {s} / {b2} {s2}")
+    return b, s, d, b2, s2
+
+
 def diag_cinv(sx: Vec, sy: Vec, m: int, q: int) -> list[list[Vec]]:
     """Return the inverse covariance blocks for independent errors."""
     out = []
