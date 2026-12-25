@@ -134,6 +134,22 @@ int32_t rm_optimsmall_nelder_mead_bounded_f32(rm_optimsmall_fn_n_f32 f, void * c
 int32_t rm_optimsmall_powell_bounded(rm_optimsmall_fn_n f, void * ctx, double * x, size_t x_len, const double * lower, size_t lower_len, const double * upper, size_t upper_len, const rm_optimsmall_options * options, double * work, size_t work_len, rm_optimsmall_minimum * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_powell_bounded_f32(rm_optimsmall_fn_n_f32 f, void * ctx, float * x, size_t x_len, const float * lower, size_t lower_len, const float * upper, size_t upper_len, const rm_optimsmall_options_f32 * options, float * work, size_t work_len, rm_optimsmall_minimum_f32 * out, rm_optimsmall_error_detail * detail);
 size_t rm_optimsmall_lm_robust_work_len(size_t m, size_t n);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_nnls(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_nnls_f32(const float * a, size_t a_len, size_t m, size_t n, const float * b, size_t b_len, float * x, size_t x_len, float * work, size_t work_len, float * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_nnls_weighted(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, const double * sigma, size_t sigma_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_nnls_weighted_f32(const float * a, size_t a_len, size_t m, size_t n, const float * b, size_t b_len, const float * sigma, size_t sigma_len, float * x, size_t x_len, float * work, size_t work_len, float * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_bounded_least_squares(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, const double * lower, size_t lower_len, const double * upper, size_t upper_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_bounded_least_squares_f32(const float * a, size_t a_len, size_t m, size_t n, const float * b, size_t b_len, const float * lower, size_t lower_len, const float * upper, size_t upper_len, float * x, size_t x_len, float * work, size_t work_len, float * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_nnls_covariance(const double * a, size_t a_len, size_t m, size_t n, const double * x, size_t x_len, double residual_norm, double * cov, size_t cov_len, double * work, size_t work_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_nnls_covariance_f32(const float * a, size_t a_len, size_t m, size_t n, const float * x, size_t x_len, float residual_norm, float * cov, size_t cov_len, float * work, size_t work_len, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_nnls_with_sum_constraint(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double total, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_nnls_with_sum_constraint_f32(const float * a, size_t a_len, size_t m, size_t n, const float * b, size_t b_len, float total, float * x, size_t x_len, float * work, size_t work_len, float * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
+size_t rm_optimsmall_nnls_work_len(size_t m, size_t n);
 #ifdef __cplusplus
 }
 #endif
