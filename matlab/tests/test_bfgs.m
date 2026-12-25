@@ -20,6 +20,14 @@
 %!    v = v + x(i) * (0.5 * ax - b);
 %!  end
 %!endfunction
+%!function o = opts(gtol)
+%!  o = ricemath.optimsmall.options_default();
+%!  o.xtol_abs = 0;
+%!  o.xtol_rel = 0;
+%!  o.ftol_abs = 0;
+%!  o.ftol_rel = 0;
+%!  o.gtol = gtol;
+%!endfunction
 %!function rows = reference()
 %!  here = fileparts(which('run_tests'));
 %!  lines = strsplit(fileread(fullfile(here, '..', '..', 'tests', 'data', 'bfgs.tsv')), "\n");
@@ -35,9 +43,8 @@
 %!  end
 %!endfunction
 %!test
-%! % Given the quadratic reference rows, when bfgs and lbfgs run, then each minimizer is within 1e-9.
-%! o = ricemath.optimsmall.options_default();
-%! o.gtol = 1e-11;
+%! % Given the reference rows, when bfgs and lbfgs run, then the minimizer is within 1e-9.
+%! o = opts(1e-11);
 %! rows = reference();
 %! assert(numel(rows) > 0);
 %! for k = 1:numel(rows)
@@ -49,8 +56,7 @@
 %! end
 %!test
 %! % Given no gradient, when bfgs_fd runs, then the n = 5 reference minimizer is within 1e-6.
-%! o = ricemath.optimsmall.options_default();
-%! o.gtol = 1e-6;
+%! o = opts(1e-6);
 %! rows = reference();
 %! for k = 1:numel(rows)
 %!   if rows{k}{1} == 5
@@ -59,9 +65,8 @@
 %!   end
 %! end
 %!test
-%! % Given an empty start point or an error in the callback, then the error does not cross the C call.
-%! o = ricemath.optimsmall.options_default();
-%! o.gtol = 1e-8;
+%! % Given an empty start point or a callback error, then the error does not cross the C call.
+%! o = opts(1e-8);
 %! assert(ricemath.optimsmall.bfgs_work_len(2), 18);
 %! assert(ricemath.optimsmall.bfgs_fd_work_len(2), 20);
 %! assert(ricemath.optimsmall.lbfgs_work_len(2, 5), 42);
