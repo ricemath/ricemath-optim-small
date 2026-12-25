@@ -60,6 +60,12 @@ public delegate float Fn1F32(float x);
 /// <summary>A function of several variables (f64).</summary>
 public delegate double FnN(ReadOnlySpan<double> x);
 
+/// <summary>A function and its gradient: writes the gradient into g and returns the value (f64).</summary>
+public delegate double FnGrad(ReadOnlySpan<double> x, Span<double> g);
+
+/// <summary>A function and its gradient: writes the gradient into g and returns the value (f32).</summary>
+public delegate float FnGradF32(ReadOnlySpan<float> x, Span<float> g);
+
 /// <summary>A function of several variables (f32).</summary>
 public delegate float FnNF32(ReadOnlySpan<float> x);
 

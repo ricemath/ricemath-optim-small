@@ -100,9 +100,33 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int NelderMeadF32(delegate* unmanaged[Cdecl]<float*, nuint, nint, float> f, nint ctx, float* x, nuint x_len, OptionsF32* options, float* work, nuint work_len, MinimumF32* out_, NativeDetail* detail);
 
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bfgs")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Bfgs(delegate* unmanaged[Cdecl]<double*, nuint, double*, nint, double> f, nint ctx, double* x, nuint x_len, Options* options, double* work, nuint work_len, Minimum* out_, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bfgs_fd")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BfgsFd(delegate* unmanaged[Cdecl]<double*, nuint, nint, double> f, nint ctx, double* x, nuint x_len, Options* options, double* work, nuint work_len, Minimum* out_, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_lbfgs")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Lbfgs(delegate* unmanaged[Cdecl]<double*, nuint, double*, nint, double> f, nint ctx, double* x, nuint x_len, nuint history, Options* options, double* work, nuint work_len, Minimum* out_, NativeDetail* detail);
+
     [LibraryImport(Library, EntryPoint = "rm_optimsmall_powell")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int Powell(delegate* unmanaged[Cdecl]<double*, nuint, nint, double> f, nint ctx, double* x, nuint x_len, Options* options, double* work, nuint work_len, Minimum* out_, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bfgs_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BfgsF32(delegate* unmanaged[Cdecl]<float*, nuint, float*, nint, float> f, nint ctx, float* x, nuint x_len, OptionsF32* options, float* work, nuint work_len, MinimumF32* out_, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bfgs_fd_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BfgsFdF32(delegate* unmanaged[Cdecl]<float*, nuint, nint, float> f, nint ctx, float* x, nuint x_len, OptionsF32* options, float* work, nuint work_len, MinimumF32* out_, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_lbfgs_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int LbfgsF32(delegate* unmanaged[Cdecl]<float*, nuint, float*, nint, float> f, nint ctx, float* x, nuint x_len, nuint history, OptionsF32* options, float* work, nuint work_len, MinimumF32* out_, NativeDetail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_optimsmall_powell_f32")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -127,6 +151,18 @@ internal static unsafe partial class Native
     [LibraryImport(Library, EntryPoint = "rm_optimsmall_nelder_mead_work_len")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial nuint NelderMeadWorkLen(nuint n);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bfgs_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial nuint BfgsWorkLen(nuint n);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bfgs_fd_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial nuint BfgsFdWorkLen(nuint n);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_lbfgs_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial nuint LbfgsWorkLen(nuint n, nuint history);
 
     [LibraryImport(Library, EntryPoint = "rm_optimsmall_powell_work_len")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]

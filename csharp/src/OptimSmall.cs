@@ -86,6 +86,26 @@ public static unsafe partial class OptimSmall
         }
     }
 
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static double UpGrad(double* x, nuint n, double* g, nint ctx)
+    {
+        var s = (State)GCHandle.FromIntPtr(ctx).Target!;
+        if (s.Pending is not null)
+        {
+            return double.NaN;
+        }
+
+        try
+        {
+            return ((FnGrad)s.F!)(new ReadOnlySpan<double>(x, (int)n), new Span<double>(g, (int)n));
+        }
+        catch (Exception e)
+        {
+            s.Pending = e;
+            return double.NaN;
+        }
+    }
+
     private static void Vec(bool jacobian, double* x, nuint n, double* o, nuint ol, nint ctx)
     {
         var s = (State)GCHandle.FromIntPtr(ctx).Target!;
@@ -510,6 +530,84 @@ public static unsafe partial class OptimSmall
         return r;
     }
 
+    /// <summary>Minimizes a smooth function by BFGS with a gradient callback; x holds the best point after the call.</summary>
+    public static Minimum Bfgs(FnGrad f, Span<double> x, Options options)
+    {
+        var st = new State(f);
+        var h = GCHandle.Alloc(st);
+        var work = new double[(int)Native.BfgsWorkLen((nuint)x.Length)];
+        Minimum r = default;
+        NativeDetail d = default;
+        double dd = default;
+        try
+        {
+            fixed (double* px_ = x, pw_ = work)
+            {
+                var px = Nz(px_, &dd);
+                var pw = Nz(pw_, &dd);
+                int s = Native.Bfgs((delegate* unmanaged[Cdecl]<double*, nuint, double*, nint, double>)&UpGrad, GCHandle.ToIntPtr(h), px, (nuint)x.Length, &options, pw, (nuint)work.Length, &r, &d);
+                Finish(s, &d, st);
+            }
+        }
+        finally
+        {
+            h.Free();
+        }
+        return r;
+    }
+
+    /// <summary>Minimizes a smooth function by BFGS with finite-difference gradients; x holds the best point after the call.</summary>
+    public static Minimum BfgsFd(FnN f, Span<double> x, Options options)
+    {
+        var st = new State(f);
+        var h = GCHandle.Alloc(st);
+        var work = new double[(int)Native.BfgsFdWorkLen((nuint)x.Length)];
+        Minimum r = default;
+        NativeDetail d = default;
+        double dd = default;
+        try
+        {
+            fixed (double* px_ = x, pw_ = work)
+            {
+                var px = Nz(px_, &dd);
+                var pw = Nz(pw_, &dd);
+                int s = Native.BfgsFd((delegate* unmanaged[Cdecl]<double*, nuint, nint, double>)&UpN, GCHandle.ToIntPtr(h), px, (nuint)x.Length, &options, pw, (nuint)work.Length, &r, &d);
+                Finish(s, &d, st);
+            }
+        }
+        finally
+        {
+            h.Free();
+        }
+        return r;
+    }
+
+    /// <summary>Minimizes a smooth function by L-BFGS with a gradient callback and a history count; x holds the best point after the call.</summary>
+    public static Minimum Lbfgs(FnGrad f, Span<double> x, int history, Options options)
+    {
+        var st = new State(f);
+        var h = GCHandle.Alloc(st);
+        var work = new double[(int)Native.LbfgsWorkLen((nuint)x.Length, (nuint)history)];
+        Minimum r = default;
+        NativeDetail d = default;
+        double dd = default;
+        try
+        {
+            fixed (double* px_ = x, pw_ = work)
+            {
+                var px = Nz(px_, &dd);
+                var pw = Nz(pw_, &dd);
+                int s = Native.Lbfgs((delegate* unmanaged[Cdecl]<double*, nuint, double*, nint, double>)&UpGrad, GCHandle.ToIntPtr(h), px, (nuint)x.Length, (nuint)history, &options, pw, (nuint)work.Length, &r, &d);
+                Finish(s, &d, st);
+            }
+        }
+        finally
+        {
+            h.Free();
+        }
+        return r;
+    }
+
     /// <summary>Minimizes a function of several variables; x holds the best point after the call.</summary>
     public static Minimum NelderMeadBounded(FnN f, Span<double> x, ReadOnlySpan<double> lower, ReadOnlySpan<double> upper, Options options)
     {
@@ -703,6 +801,26 @@ public static unsafe partial class OptimSmall
         try
         {
             return ((FnNF32)s.F!)(new ReadOnlySpan<float>(x, (int)n));
+        }
+        catch (Exception e)
+        {
+            s.Pending = e;
+            return float.NaN;
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static float UpGradF32(float* x, nuint n, float* g, nint ctx)
+    {
+        var s = (State)GCHandle.FromIntPtr(ctx).Target!;
+        if (s.Pending is not null)
+        {
+            return float.NaN;
+        }
+
+        try
+        {
+            return ((FnGradF32)s.F!)(new ReadOnlySpan<float>(x, (int)n), new Span<float>(g, (int)n));
         }
         catch (Exception e)
         {
@@ -1125,6 +1243,84 @@ public static unsafe partial class OptimSmall
                 var px = NzF32(px_, &dd);
                 var pw = NzF32(pw_, &dd);
                 int s = Native.PowellF32((delegate* unmanaged[Cdecl]<float*, nuint, nint, float>)&UpNF32, GCHandle.ToIntPtr(h), px, (nuint)x.Length, &options, pw, (nuint)work.Length, &r, &d);
+                Finish(s, &d, st);
+            }
+        }
+        finally
+        {
+            h.Free();
+        }
+        return r;
+    }
+
+    /// <summary>Minimizes a smooth function by BFGS with a gradient callback; x holds the best point after the call.</summary>
+    public static MinimumF32 Bfgs(FnGradF32 f, Span<float> x, OptionsF32 options)
+    {
+        var st = new State(f);
+        var h = GCHandle.Alloc(st);
+        var work = new float[(int)Native.BfgsWorkLen((nuint)x.Length)];
+        MinimumF32 r = default;
+        NativeDetail d = default;
+        float dd = default;
+        try
+        {
+            fixed (float* px_ = x, pw_ = work)
+            {
+                var px = NzF32(px_, &dd);
+                var pw = NzF32(pw_, &dd);
+                int s = Native.BfgsF32((delegate* unmanaged[Cdecl]<float*, nuint, float*, nint, float>)&UpGradF32, GCHandle.ToIntPtr(h), px, (nuint)x.Length, &options, pw, (nuint)work.Length, &r, &d);
+                Finish(s, &d, st);
+            }
+        }
+        finally
+        {
+            h.Free();
+        }
+        return r;
+    }
+
+    /// <summary>Minimizes a smooth function by BFGS with finite-difference gradients; x holds the best point after the call.</summary>
+    public static MinimumF32 BfgsFd(FnNF32 f, Span<float> x, OptionsF32 options)
+    {
+        var st = new State(f);
+        var h = GCHandle.Alloc(st);
+        var work = new float[(int)Native.BfgsFdWorkLen((nuint)x.Length)];
+        MinimumF32 r = default;
+        NativeDetail d = default;
+        float dd = default;
+        try
+        {
+            fixed (float* px_ = x, pw_ = work)
+            {
+                var px = NzF32(px_, &dd);
+                var pw = NzF32(pw_, &dd);
+                int s = Native.BfgsFdF32((delegate* unmanaged[Cdecl]<float*, nuint, nint, float>)&UpNF32, GCHandle.ToIntPtr(h), px, (nuint)x.Length, &options, pw, (nuint)work.Length, &r, &d);
+                Finish(s, &d, st);
+            }
+        }
+        finally
+        {
+            h.Free();
+        }
+        return r;
+    }
+
+    /// <summary>Minimizes a smooth function by L-BFGS with a gradient callback and a history count; x holds the best point after the call.</summary>
+    public static MinimumF32 Lbfgs(FnGradF32 f, Span<float> x, int history, OptionsF32 options)
+    {
+        var st = new State(f);
+        var h = GCHandle.Alloc(st);
+        var work = new float[(int)Native.LbfgsWorkLen((nuint)x.Length, (nuint)history)];
+        MinimumF32 r = default;
+        NativeDetail d = default;
+        float dd = default;
+        try
+        {
+            fixed (float* px_ = x, pw_ = work)
+            {
+                var px = NzF32(px_, &dd);
+                var pw = NzF32(pw_, &dd);
+                int s = Native.LbfgsF32((delegate* unmanaged[Cdecl]<float*, nuint, float*, nint, float>)&UpGradF32, GCHandle.ToIntPtr(h), px, (nuint)x.Length, (nuint)history, &options, pw, (nuint)work.Length, &r, &d);
                 Finish(s, &d, st);
             }
         }
