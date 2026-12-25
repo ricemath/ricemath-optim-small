@@ -1,7 +1,7 @@
 //! Replays the NNLS reference file through the C exports and checks one invalid input per function.
 #![cfg(test)]
 use ricemath_optim_small_capi::*;
-use std::ptr;
+use core::ptr;
 
 const DATA: &str = include_str!("../../tests/data/nnls.tsv");
 
