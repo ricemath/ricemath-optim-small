@@ -35,7 +35,7 @@ def test_four_threads_equal_one_thread() -> None:
         thread.start()
     for thread in pool:
         thread.join()
-    assert failures == []
+    assert not failures
 
 
 def test_import_keeps_the_gil_state() -> None:
