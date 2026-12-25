@@ -8,6 +8,16 @@ use ricemath_optim_small::{
 };
 use std::collections::HashMap;
 
+/// Tight tolerances: the default x tolerance of the type is about 1.5e-8.
+fn tight() -> Options<f64> {
+    let mut o = Options::default();
+    o.xtol_abs = 1e-14;
+    o.xtol_rel = 1e-14;
+    o.ftol_abs = 0.0;
+    o.ftol_rel = 1e-15;
+    o
+}
+
 const DATA: &str = include_str!("data/odr.tsv");
 
 type Fields = HashMap<String, Vec<f64>>;
@@ -54,7 +64,7 @@ fn run_line(f: &Fields, start: &[f64], limits: Option<OdrLimits<'_, f64>>, fd: b
     let (mut delta, mut cov) = (vec![0.0; n], vec![0.0; 4]);
     let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
     let mut work = vec![0.0; odr_work_len(n, 2, 1, 1)];
-    let o = Options::default();
+    let o = tight();
     let r = if fd {
         odr_fit_fd(line, &data, &mut beta, &mut out, &o, &mut work)
     } else if let Some(l) = limits {
@@ -102,7 +112,7 @@ fn given_york_data_when_full_covariance_blocks_then_same_result_as_sigmas() {
     let (mut delta, mut c) = (vec![0.0; n], vec![0.0; 4]);
     let mut out = OdrOut { delta: &mut delta, cov: &mut c };
     let mut work = vec![0.0; odr_work_len(n, 2, 1, 1)];
-    let r = odr_fit_cov(line, line_d, &data, &mut beta, &mut out, &Options::default(), &mut work).unwrap();
+    let r = odr_fit_cov(line, line_d, &data, &mut beta, &mut out, &tight(), &mut work).unwrap();
     close(beta[1], f["beta"][1], 1e-9);
     close(r.s, f["s"][0], 1e-9);
 }
@@ -117,7 +127,7 @@ fn given_errors_of_0_in_x_when_odr_fit_then_agrees_with_weighted_least_squares()
     let (mut delta, mut cov) = (vec![0.0; n], vec![0.0; 4]);
     let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
     let mut work = vec![0.0; odr_work_len(n, 2, 1, 1)];
-    let r = odr_fit(line, line_d, &data, &mut beta, &mut out, &Options::default(), &mut work).unwrap();
+    let r = odr_fit(line, line_d, &data, &mut beta, &mut out, &tight(), &mut work).unwrap();
     assert!(delta.iter().all(|d| *d == 0.0));
     let w: Vec<f64> = f["sy"].iter().map(|s| 1.0 / (s * s)).collect();
     let xs = f["x"].clone();
@@ -135,7 +145,7 @@ fn given_errors_of_0_in_x_when_odr_fit_then_agrees_with_weighted_least_squares()
             row[1] = xs[k];
         }
     };
-    let m = levenberg_marquardt_weighted(res, jac, &w, &mut p, n, &Options::default(), &mut lw).unwrap();
+    let m = levenberg_marquardt_weighted(res, jac, &w, &mut p, n, &tight(), &mut lw).unwrap();
     close(beta[0], p[0], 1e-8);
     close(beta[1], p[1], 1e-8);
     close(r.s, 2.0 * m.value, 1e-8);
@@ -199,7 +209,7 @@ fn given_an_exponential_when_odr_fit_then_matches_the_independent_minimum() {
         g[1] = b[0] * x[0] * e;
         xd[0] = b[0] * b[1] * e;
     };
-    let r = odr_fit(model, deriv, &data, &mut beta, &mut out, &Options::default(), &mut work).unwrap();
+    let r = odr_fit(model, deriv, &data, &mut beta, &mut out, &tight(), &mut work).unwrap();
     close(beta[0], f["beta"][0], 1e-7);
     close(beta[1], f["beta"][1], 1e-7);
     close(r.s, f["s"][0], 1e-7);
@@ -226,7 +236,7 @@ fn given_two_responses_with_correlated_errors_when_odr_fit_cov_then_matches_the_
         xd[0] = b[1];
         xd[1] = 2.0 * b[2] * x[0];
     };
-    let r = odr_fit_cov(model, deriv, &data, &mut beta, &mut out, &Options::default(), &mut work).unwrap();
+    let r = odr_fit_cov(model, deriv, &data, &mut beta, &mut out, &tight(), &mut work).unwrap();
     for k in 0..3 {
         close(beta[k], f["beta"][k], 1e-7);
     }
@@ -242,7 +252,7 @@ fn conic(name: &str, p: usize, model: fn(&[f64], &[f64], &mut [f64]), deriv: fn(
     let (mut delta, mut cov) = (vec![0.0; 2 * n], vec![0.0; p * p]);
     let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
     let mut work = vec![0.0; odr_work_len(n, p, 2, 1)];
-    let r = odr_fit_implicit(model, deriv, &data, &mut beta, &mut out, &Options::default(), &mut work).unwrap();
+    let r = odr_fit_implicit(model, deriv, &data, &mut beta, &mut out, &tight(), &mut work).unwrap();
     for k in 0..p {
         assert!((beta[k] - f["beta"][k]).abs() < 1e-6 * f["beta"][k].abs().max(1.0), "{beta:?}");
     }
@@ -298,7 +308,7 @@ fn try_line(n: usize, m: usize, q: usize, x: &[f64], sx: &[f64], sy: &[f64], bet
     let (mut delta, mut cov) = (vec![0.0; n * m + 8], vec![0.0; 33 * 33]);
     let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
     let mut w = vec![0.0; work];
-    err_of(odr_fit(line, line_d, &data, beta, &mut out, &Options::default(), &mut w))
+    err_of(odr_fit(line, line_d, &data, beta, &mut out, &tight(), &mut w))
 }
 
 #[test]
@@ -344,7 +354,7 @@ fn given_a_model_that_gives_nan_when_odr_fit_then_non_finite_value() {
         &data,
         &mut beta,
         &mut out,
-        &Options::default(),
+        &tight(),
         &mut [0.0; 100],
     );
     assert_eq!(name_of(err_of(e)), "nonfinite");
@@ -355,11 +365,11 @@ fn given_bad_limits_when_odr_fixed_then_invalid_input() {
     let f = case("york");
     let n = 10;
     let data = OdrData { n, m: 1, q: 1, x: &f["x"], y: &f["y"], sigma_x: &f["sx"], sigma_y: &f["sy"] };
-    let mut run = |l: OdrLimits<'_, f64>| {
+    let run = |l: OdrLimits<'_, f64>| {
         let (mut delta, mut cov, mut beta) = (vec![0.0; n], vec![0.0; 4], vec![5.0, -0.5]);
         let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
         let mut w = vec![0.0; odr_work_len(n, 2, 1, 1)];
-        name_of(err_of(odr_fixed(line, line_d, &data, &l, &mut beta, &mut out, &Options::default(), &mut w)))
+        name_of(err_of(odr_fixed(line, line_d, &data, &l, &mut beta, &mut out, &tight(), &mut w)))
     };
     assert_eq!(run(OdrLimits { fixed: Some(&[true]), lower: None, upper: None }), "fixed");
     assert_eq!(run(OdrLimits { fixed: None, lower: Some(&[0.0]), upper: None }), "lower");
@@ -374,7 +384,7 @@ fn given_a_bad_covariance_list_when_odr_fit_cov_then_invalid_input() {
     let data = OdrDataCov { n: 3, m: 1, q: 1, x: &x, y: &x, cov: &cov };
     let (mut delta, mut c, mut beta) = ([0.0; 3], [0.0; 4], [0.0, 1.0]);
     let mut out = OdrOut { delta: &mut delta, cov: &mut c };
-    let e = odr_fit_cov(line, line_d, &data, &mut beta, &mut out, &Options::default(), &mut [0.0; 100]);
+    let e = odr_fit_cov(line, line_d, &data, &mut beta, &mut out, &tight(), &mut [0.0; 100]);
     assert_eq!(name_of(err_of(e)), "cov");
 }
 
