@@ -579,14 +579,13 @@ fn table_rows() -> Vec<Row> {
     ]
 }
 
-/// Smallest power of ten above `d`, as text (`1e-9` means: the difference is below 1e-9).
+/// The first of the classes 1e-14 .. 1e-6 that lies above `d`, as text.
 fn bound_text(d: f64) -> String {
-    let e = if d > 0.0 {
-        d.log10().floor() as i32 + 1
-    } else {
-        -16
-    };
-    format!("1e{}", e.max(-16))
+    let class = [1e-14, 1e-12, 1e-10, 1e-8, 1e-6]
+        .into_iter()
+        .find(|c| d < *c)
+        .expect("a difference below 1e-6");
+    format!("{class:e}")
 }
 
 fn page() -> String {
@@ -596,7 +595,7 @@ The table is made by the test `tests/odr_validation.rs` from `tests/data/odr.tsv
 ways to the minimum, both in mpmath at 80 digits (`tools/oracle/gen_odr.py`): the full sum over the \
 parameters and all corrections of x (or all curve parameters), and the reduced sum, where each point is \
 minimized first. The two ways agree to 1e-15 before the test starts. The last column is the largest relative \
-difference of the parameters and of S between this crate and both references (the next power of ten above it). \
+difference of the parameters and of S between this crate and both references (the first of 1e-14, 1e-12, 1e-10, 1e-8 and 1e-6 above it). \
 The standard deviations are the square roots of the diagonal of `out.cov` (from the given errors, not scaled).\n\n\
 | Problem | Kind | Points | Parameters | Standard deviations | S | Largest difference below |\n\
 |---|---|---|---|---|---|---|\n",
