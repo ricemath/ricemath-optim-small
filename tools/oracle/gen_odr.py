@@ -11,13 +11,12 @@ import pathlib
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 
 import mpmath as mp
 
 DPS = 80
-Num = Any
-Vec = list[Any]
+Num = mp.mpf
+Vec = list[mp.mpf]
 Rows = list[str]
 Model = Callable[[Vec, Vec], Vec]
 

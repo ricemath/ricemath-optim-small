@@ -2294,11 +2294,11 @@ The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-s
 
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues). For the inner workings (how the package finds its library, and the Rust core), read the [Python guide](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/python.md).
 
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
