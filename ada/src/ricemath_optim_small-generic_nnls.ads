@@ -38,7 +38,9 @@ package Ricemath_Optim_Small.Generic_Nnls with SPARK_Mode => Off is
       Work : in out L.Vector) return Outcome
    with
      Pre =>
-       A'First = 0 and then B'First = 0 and then X'First = 0
+       A'First = 0
+       and then B'First = 0
+       and then X'First = 0
        and then Work'First = 0;
    --  Row I is divided by Sigma (I), which has the units of B and is finite
    --  and above 0. Other rules as for Nnls.
@@ -51,8 +53,11 @@ package Ricemath_Optim_Small.Generic_Nnls with SPARK_Mode => Off is
       Work  : in out L.Vector) return Outcome
    with
      Pre =>
-       A'First = 0 and then B'First = 0 and then Sigma'First = 0
-       and then X'First = 0 and then Work'First = 0;
+       A'First = 0
+       and then B'First = 0
+       and then Sigma'First = 0
+       and then X'First = 0
+       and then Work'First = 0;
    --  Lower (J) <= X (J) <= Upper (J); a bound may be infinite. The limit
    --  is 3 N + 10 passes. Invalid_Input named lower for NaN or lower > upper.
    function Bounded_Least_Squares
@@ -64,8 +69,11 @@ package Ricemath_Optim_Small.Generic_Nnls with SPARK_Mode => Off is
       Work         : in out L.Vector) return Outcome
    with
      Pre =>
-       A'First = 0 and then B'First = 0 and then Lower'First = 0
-       and then Upper'First = 0 and then X'First = 0
+       A'First = 0
+       and then B'First = 0
+       and then Lower'First = 0
+       and then Upper'First = 0
+       and then X'First = 0
        and then Work'First = 0;
    --  Covariance N by N of the free unknowns (X (J) > 0) for the fixed
    --  free set, in Cov; the rows of unknowns at 0 are 0. Work holds 2 N N
@@ -80,7 +88,9 @@ package Ricemath_Optim_Small.Generic_Nnls with SPARK_Mode => Off is
       Result        : out L.Status)
    with
      Pre =>
-       A'First = 0 and then X'First = 0 and then Cov'First = 0
+       A'First = 0
+       and then X'First = 0
+       and then Cov'First = 0
        and then Work'First = 0;
    --  Nnls with the extra condition sum (X) = Total (0 or more, units of X),
    --  by one row of weight 1e6 |A|. Work holds Nnls_Work_Len (M + 1, N).
@@ -93,6 +103,8 @@ package Ricemath_Optim_Small.Generic_Nnls with SPARK_Mode => Off is
       Work  : in out L.Vector) return Outcome
    with
      Pre =>
-       A'First = 0 and then B'First = 0 and then X'First = 0
+       A'First = 0
+       and then B'First = 0
+       and then X'First = 0
        and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Nnls;
