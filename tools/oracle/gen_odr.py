@@ -39,7 +39,7 @@ def gradient(obj: Callable[[Vec], Num], v: Vec) -> Vec:
     return out
 
 
-def hessian(obj: Callable[[Vec], Num], v: Vec, g: Vec) -> mp.matrix:
+def hessian(obj: Callable[[Vec], Num], v: Vec, g: Vec) -> Num:
     """Return the symmetric Hessian of obj at v from differences of the gradient."""
     hh = mp.mpf(10) ** -20
     n = len(v)
