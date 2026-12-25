@@ -397,6 +397,56 @@ SEXP C_covariance(SEXP jac, SEXP mm, SEXP nn, SEXP cost, SEXP scaled) {
   return real_vec(cov, n * n);
 }
 
+/* NNLS family. kind: 0 nnls, 1 weighted (v1 = sigma), 2 bounded (v1 = lower, v2 = upper), 3 sum (v1 = total).
+ * The matrix comes as a flat row-major vector with m and n. Returns list(x, residual_norm, iterations, free_count). */
+SEXP C_nnls(SEXP kind, SEXP a, SEXP m, SEXP n, SEXP b, SEXP v1, SEXP v2) {
+  size_t la, lb, l1 = 0, l2 = 0;
+  size_t mm = as_size(m), nn = as_size(n);
+  int k = Rf_asInteger(kind);
+  double *pa = copy_real(a, &la);
+  double *pb = copy_real(b, &lb);
+  double *p1 = (k == 1 || k == 2) ? copy_real(v1, &l1) : NULL;
+  double *p2 = (k == 2) ? copy_real(v2, &l2) : NULL;
+  size_t wl = rm_optimsmall_nnls_work_len(k == 3 ? mm + 1 : mm, nn);
+  double *x = zeros(nn);
+  double *work = zeros(wl);
+  double rn = 0.0;
+  uint32_t it = 0;
+  size_t fc = 0;
+  detail_t d;
+  int32_t st;
+  if (k == 0) st = rm_optimsmall_nnls(pa, la, mm, nn, pb, lb, x, nn, work, wl, &rn, &it, &fc, &d);
+  else if (k == 1) st = rm_optimsmall_nnls_weighted(pa, la, mm, nn, pb, lb, p1, l1, x, nn, work, wl, &rn, &it, &fc, &d);
+  else if (k == 2) st = rm_optimsmall_bounded_least_squares(pa, la, mm, nn, pb, lb, p1, l1, p2, l2, x, nn, work, wl, &rn, &it, &fc, &d);
+  else st = rm_optimsmall_nnls_with_sum_constraint(pa, la, mm, nn, pb, lb, Rf_asReal(v1), x, nn, work, wl, &rn, &it, &fc, &d);
+  check(st, &d);
+  const char *names[4] = {"x", "residual_norm", "iterations", "free_count"};
+  SEXP vals[4];
+  vals[0] = PROTECT(real_vec(x, nn));
+  vals[1] = PROTECT(Rf_ScalarReal(rn));
+  vals[2] = PROTECT(Rf_ScalarInteger((int)it));
+  vals[3] = PROTECT(Rf_ScalarInteger((int)fc));
+  SEXP r = named_list(4, names, vals);
+  UNPROTECT(4);
+  return r;
+}
+
+/* Covariance of the free unknowns: a (flat row-major), m, n, x, residual_norm. Returns n*n row-major. */
+SEXP C_nnls_cov(SEXP a, SEXP m, SEXP n, SEXP x, SEXP rn) {
+  size_t la, lx;
+  size_t mm = as_size(m), nn = as_size(n);
+  double *pa = copy_real(a, &la);
+  double *px = copy_real(x, &lx);
+  double *cov = zeros(nn * nn);
+  double *work = zeros(2 * nn * nn);
+  detail_t d;
+  int32_t st = rm_optimsmall_nnls_covariance(pa, la, mm, nn, px, lx, Rf_asReal(rn), cov, nn * nn, work, 2 * nn * nn, &d);
+  check(st, &d);
+  return real_vec(cov, nn * nn);
+}
+
+SEXP C_nnls_work_len(SEXP m, SEXP n) { return Rf_ScalarReal((double)rm_optimsmall_nnls_work_len(as_size(m), as_size(n))); }
+
 /* Parameters of a curve code; an unknown code gets 4 and the library rejects it. */
 static size_t curve_params(uint32_t curve) { return curve == 1 ? 5 : curve == 2 ? 2 : 4; }
 
@@ -488,6 +538,9 @@ static const R_CallMethodDef calls[] = {
     {"C_jacobian", (DL_FUNC)&C_jacobian, 4},
     {"C_matrix", (DL_FUNC)&C_matrix, 4},
     {"C_covariance", (DL_FUNC)&C_covariance, 5},
+    {"C_nnls", (DL_FUNC)&C_nnls, 7},
+    {"C_nnls_cov", (DL_FUNC)&C_nnls_cov, 5},
+    {"C_nnls_work_len", (DL_FUNC)&C_nnls_work_len, 2},
     {NULL, NULL, 0}};
 
 void R_init_ricemathoptimsmall(DllInfo *dll) {

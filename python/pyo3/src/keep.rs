@@ -5,7 +5,9 @@ use core::sync::atomic::AtomicPtr;
 /// One pointer for each exported C function of the `capi` crate.
 #[used]
 #[rustfmt::skip]
-pub(crate) static KEEP: [AtomicPtr<()>; 80] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 91] = [
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bounded_least_squares as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bounded_least_squares_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_brent_min as *mut ()),
@@ -76,6 +78,15 @@ pub(crate) static KEEP: [AtomicPtr<()>; 80] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nelder_mead_bounded_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nelder_mead_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nelder_mead_work_len as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_covariance as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_covariance_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_weighted as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_weighted_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_with_sum_constraint as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_with_sum_constraint_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_nnls_work_len as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_options_default as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_options_default_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_powell as *mut ()),

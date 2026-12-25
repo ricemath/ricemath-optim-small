@@ -781,6 +781,61 @@ pub extern "C" fn rm_optimsmall_curve_work_len(curve: u32, m: usize) -> usize {
 pub extern "C" fn rm_optimsmall_lm_robust_work_len(m: usize, n: usize) -> usize {
     ricemath_optim_small::lm::lm_robust_work_len(m, n)
 }
+macro_rules! nnls_outcome {
+    ($r:ident,$inputs:ident,$res:ident,$it:ident,$free:ident) => {{
+        let o = $r.map_err(|e| fault_of(&e, $inputs))?;
+        // SAFETY: the export requires aligned writable outputs; null was rejected.
+        unsafe {
+            $res.write(o.residual_norm);
+            $it.write(o.iterations);
+            $free.write(o.free_count);
+        }
+        Ok(())
+    }};
+}
+macro_rules! nnls_plain {
+    ($name:ident,$t:ty) => { slice_export!($name,(a:*const $t,a_len:usize,m:usize,n:usize,b:*const $t,b_len:usize,x:*mut $t,x_len:usize,work:*mut $t,work_len:usize,out_residual_norm:*mut $t,out_iterations:*mut u32,out_free_count:*mut usize),detail,[],[a,b,x,work,out_residual_norm,out_iterations,out_free_count],inputs,{
+        let r = caught(|| ricemath_optim_small::nnls::nnls(slice_ref!(a,a_len),m,n,slice_ref!(b,b_len),slice_mut!(x,x_len),slice_mut!(work,work_len)))?;
+        nnls_outcome!(r,inputs,out_residual_norm,out_iterations,out_free_count)
+    }); };
+}
+macro_rules! nnls_sigma {
+    ($name:ident,$t:ty) => { slice_export!($name,(a:*const $t,a_len:usize,m:usize,n:usize,b:*const $t,b_len:usize,sigma:*const $t,sigma_len:usize,x:*mut $t,x_len:usize,work:*mut $t,work_len:usize,out_residual_norm:*mut $t,out_iterations:*mut u32,out_free_count:*mut usize),detail,[],[a,b,sigma,x,work,out_residual_norm,out_iterations,out_free_count],inputs,{
+        let r = caught(|| ricemath_optim_small::nnls::nnls_weighted(slice_ref!(a,a_len),m,n,slice_ref!(b,b_len),slice_ref!(sigma,sigma_len),slice_mut!(x,x_len),slice_mut!(work,work_len)))?;
+        nnls_outcome!(r,inputs,out_residual_norm,out_iterations,out_free_count)
+    }); };
+}
+macro_rules! nnls_bounded {
+    ($name:ident,$t:ty) => { slice_export!($name,(a:*const $t,a_len:usize,m:usize,n:usize,b:*const $t,b_len:usize,lower:*const $t,lower_len:usize,upper:*const $t,upper_len:usize,x:*mut $t,x_len:usize,work:*mut $t,work_len:usize,out_residual_norm:*mut $t,out_iterations:*mut u32,out_free_count:*mut usize),detail,[],[a,b,lower,upper,x,work,out_residual_norm,out_iterations,out_free_count],inputs,{
+        let r = caught(|| ricemath_optim_small::nnls::bounded_least_squares(slice_ref!(a,a_len),m,n,slice_ref!(b,b_len),slice_ref!(lower,lower_len),slice_ref!(upper,upper_len),slice_mut!(x,x_len),slice_mut!(work,work_len)))?;
+        nnls_outcome!(r,inputs,out_residual_norm,out_iterations,out_free_count)
+    }); };
+}
+macro_rules! nnls_cov {
+    ($name:ident,$t:ty) => { slice_export!($name,(a:*const $t,a_len:usize,m:usize,n:usize,x:*const $t,x_len:usize,residual_norm:$t,cov:*mut $t,cov_len:usize,work:*mut $t,work_len:usize),detail,[],[a,x,cov,work],inputs,{
+        let r = caught(|| ricemath_optim_small::nnls::nnls_covariance(slice_ref!(a,a_len),m,n,slice_ref!(x,x_len),residual_norm,slice_mut!(cov,cov_len),slice_mut!(work,work_len)))?;
+        emit!(unit,r,inputs)
+    }); };
+}
+macro_rules! nnls_sum {
+    ($name:ident,$t:ty) => { slice_export!($name,(a:*const $t,a_len:usize,m:usize,n:usize,b:*const $t,b_len:usize,total:$t,x:*mut $t,x_len:usize,work:*mut $t,work_len:usize,out_residual_norm:*mut $t,out_iterations:*mut u32,out_free_count:*mut usize),detail,[],[a,b,x,work,out_residual_norm,out_iterations,out_free_count],inputs,{
+        let r = caught(|| ricemath_optim_small::nnls::nnls_with_sum_constraint(slice_ref!(a,a_len),m,n,slice_ref!(b,b_len),total,slice_mut!(x,x_len),slice_mut!(work,work_len)))?;
+        nnls_outcome!(r,inputs,out_residual_norm,out_iterations,out_free_count)
+    }); };
+}
+macro_rules! nnls_pair {
+    ($($tt:tt)*) => { pair! { $($tt)* } };
+}
+nnls_pair! { nnls_plain,rm_optimsmall_nnls,rm_optimsmall_nnls_f32 }
+nnls_pair! { nnls_sigma,rm_optimsmall_nnls_weighted,rm_optimsmall_nnls_weighted_f32 }
+nnls_pair! { nnls_bounded,rm_optimsmall_bounded_least_squares,rm_optimsmall_bounded_least_squares_f32 }
+nnls_pair! { nnls_cov,rm_optimsmall_nnls_covariance,rm_optimsmall_nnls_covariance_f32 }
+nnls_pair! { nnls_sum,rm_optimsmall_nnls_with_sum_constraint,rm_optimsmall_nnls_with_sum_constraint_f32 }
+/// Returns the core NNLS workspace length for m rows and n unknowns; use m + 1 rows for the sum constraint.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_nnls_work_len(m: usize, n: usize) -> usize {
+    ricemath_optim_small::nnls::nnls_work_len(m, n)
+}
 #[cfg(test)]
 mod tests {
     use super::*;

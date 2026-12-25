@@ -283,6 +283,9 @@ sub argument {
         return ( 'size_t', scalar @{$array} ) if $mode eq '#';
         return ( "$t\[\]", @{$array} ? $array : [0] );
     }
+    return ( "$t*",     \$state->{rnorm} ) if $token eq 'rnorm';
+    return ( 'uint32*', \$state->{iters} ) if $token eq 'iters';
+    return ( 'size_t*', \$state->{free} )  if $token eq 'free';
     return ( 'uint32',  $values->{curve} ) if $token eq 'curve';
     return ( "$t*",     \$state->{sd} )    if $token eq 'sd';
     return ( "$t*",     \$state->{val} )   if $token eq 'val';
@@ -312,6 +315,7 @@ sub invoke {
         $single ? 'f*'    : 'd*',
         0, 0
     );
+    @{$state}{qw(rnorm iters free)} = ( 0, 0, 0 );
     my $output = $fields{$result} ? record_class( $result, $single )->new : undef;
     $state->{output} = $output;
     $state->{sd}     = 0;
@@ -334,6 +338,12 @@ sub invoke {
         map { $_ => $output->$_ } @{ $fields{$result} }
         }
         if $output;
+    return {
+        residual_norm => $state->{rnorm},
+        iterations    => $state->{iters},
+        free_count    => $state->{free}
+        }
+        if $result eq 'Nnls';
     return { value => $state->{val}, evaluations => $state->{evals} } if $result eq 'derivative';
     return [ $state->{val}, $state->{sd} ]                            if $result eq 'pair';
     return $state->{val}                                              if $result eq 'value';

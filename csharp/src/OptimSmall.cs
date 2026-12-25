@@ -737,6 +737,122 @@ public static unsafe partial class OptimSmall
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void UpJacF32(float* x, nuint n, float* o, nuint ol, nint ctx) => VecF32(true, x, n, o, ol, ctx);
 
+    /// <summary>Solves least squares with every unknown at least 0. The matrix a is row-major, m by n.</summary>
+    public static NnlsResult Nnls(ReadOnlySpan<double> a, int m, int n, ReadOnlySpan<double> b)
+    {
+        State? st = null;
+        var x = new double[Math.Max(0, n)];
+        var work = new double[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m)), (nuint)n)];
+        NativeDetail d = default;
+        double dd = default;
+        double r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (double* pa_ = a, pb_ = b, px_ = x, pw_ = work)
+        {
+            var pa = Nz(pa_, &dd);
+            var pb = Nz(pb_, &dd);
+            var px = Nz(px_, &dd);
+            var pw = Nz(pw_, &dd);
+            int s = Native.Nnls(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResult(x, r, it, (int)free);
+    }
+
+    /// <summary>Solves non-negative least squares with the error sigma of each row. The matrix a is row-major, m by n.</summary>
+    public static NnlsResult NnlsWeighted(ReadOnlySpan<double> a, int m, int n, ReadOnlySpan<double> b, ReadOnlySpan<double> sigma)
+    {
+        State? st = null;
+        var x = new double[Math.Max(0, n)];
+        var work = new double[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m)), (nuint)n)];
+        NativeDetail d = default;
+        double dd = default;
+        double r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (double* pa_ = a, pb_ = b, psigma_ = sigma, px_ = x, pw_ = work)
+        {
+            var pa = Nz(pa_, &dd);
+            var pb = Nz(pb_, &dd);
+            var psigma = Nz(psigma_, &dd);
+            var px = Nz(px_, &dd);
+            var pw = Nz(pw_, &dd);
+            int s = Native.NnlsWeighted(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, psigma, (nuint)sigma.Length, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResult(x, r, it, (int)free);
+    }
+
+    /// <summary>Solves least squares with a lower and an upper bound on each unknown. The matrix a is row-major, m by n.</summary>
+    public static NnlsResult BoundedLeastSquares(ReadOnlySpan<double> a, int m, int n, ReadOnlySpan<double> b, ReadOnlySpan<double> lower, ReadOnlySpan<double> upper)
+    {
+        State? st = null;
+        var x = new double[Math.Max(0, n)];
+        var work = new double[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m)), (nuint)n)];
+        NativeDetail d = default;
+        double dd = default;
+        double r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (double* pa_ = a, pb_ = b, plower_ = lower, pupper_ = upper, px_ = x, pw_ = work)
+        {
+            var pa = Nz(pa_, &dd);
+            var pb = Nz(pb_, &dd);
+            var plower = Nz(plower_, &dd);
+            var pupper = Nz(pupper_, &dd);
+            var px = Nz(px_, &dd);
+            var pw = Nz(pw_, &dd);
+            int s = Native.BoundedLeastSquares(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, plower, (nuint)lower.Length, pupper, (nuint)upper.Length, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResult(x, r, it, (int)free);
+    }
+
+    /// <summary>Solves non-negative least squares with the sum of the unknowns held at total. The matrix a is row-major, m by n.</summary>
+    public static NnlsResult NnlsWithSumConstraint(ReadOnlySpan<double> a, int m, int n, ReadOnlySpan<double> b, double total)
+    {
+        State? st = null;
+        var x = new double[Math.Max(0, n)];
+        var work = new double[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m) + 1), (nuint)n)];
+        NativeDetail d = default;
+        double dd = default;
+        double r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (double* pa_ = a, pb_ = b, px_ = x, pw_ = work)
+        {
+            var pa = Nz(pa_, &dd);
+            var pb = Nz(pb_, &dd);
+            var px = Nz(px_, &dd);
+            var pw = Nz(pw_, &dd);
+            int s = Native.NnlsWithSumConstraint(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, total, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResult(x, r, it, (int)free);
+    }
+
+    /// <summary>Returns the n by n covariance of the free unknowns of an NNLS fit; unknowns at 0 give zero rows and columns.</summary>
+    public static double[] NnlsCovariance(ReadOnlySpan<double> a, int m, int n, ReadOnlySpan<double> x, double residualNorm)
+    {
+        State? st = null;
+        int size = n is < 1 or > 64 ? 0 : n * n;
+        var cov = new double[size];
+        var work = new double[2 * size];
+        NativeDetail d = default;
+        double dd = default;
+        fixed (double* pa_ = a, px_ = x, pc_ = cov, pw_ = work)
+        {
+            var pa = Nz(pa_, &dd);
+            var px = Nz(px_, &dd);
+            var pc = Nz(pc_, &dd);
+            var pw = Nz(pw_, &dd);
+            int s = Native.NnlsCovariance(pa, (nuint)a.Length, (nuint)m, (nuint)n, px, (nuint)x.Length, residualNorm, pc, (nuint)cov.Length, pw, (nuint)work.Length, &d);
+            Finish(s, &d, st);
+        }
+        return cov;
+    }
+
     private static float* NzF32(float* p, float* dummy) => p == null ? dummy : p;
 
     /// <summary>Minimizes by golden-section search.</summary>
@@ -1294,5 +1410,121 @@ public static unsafe partial class OptimSmall
             h.Free();
         }
         return r;
+    }
+
+    /// <summary>Solves least squares with every unknown at least 0. The matrix a is row-major, m by n.</summary>
+    public static NnlsResultF32 Nnls(ReadOnlySpan<float> a, int m, int n, ReadOnlySpan<float> b)
+    {
+        State? st = null;
+        var x = new float[Math.Max(0, n)];
+        var work = new float[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m)), (nuint)n)];
+        NativeDetail d = default;
+        float dd = default;
+        float r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (float* pa_ = a, pb_ = b, px_ = x, pw_ = work)
+        {
+            var pa = NzF32(pa_, &dd);
+            var pb = NzF32(pb_, &dd);
+            var px = NzF32(px_, &dd);
+            var pw = NzF32(pw_, &dd);
+            int s = Native.NnlsF32(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResultF32(x, r, it, (int)free);
+    }
+
+    /// <summary>Solves non-negative least squares with the error sigma of each row. The matrix a is row-major, m by n.</summary>
+    public static NnlsResultF32 NnlsWeighted(ReadOnlySpan<float> a, int m, int n, ReadOnlySpan<float> b, ReadOnlySpan<float> sigma)
+    {
+        State? st = null;
+        var x = new float[Math.Max(0, n)];
+        var work = new float[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m)), (nuint)n)];
+        NativeDetail d = default;
+        float dd = default;
+        float r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (float* pa_ = a, pb_ = b, psigma_ = sigma, px_ = x, pw_ = work)
+        {
+            var pa = NzF32(pa_, &dd);
+            var pb = NzF32(pb_, &dd);
+            var psigma = NzF32(psigma_, &dd);
+            var px = NzF32(px_, &dd);
+            var pw = NzF32(pw_, &dd);
+            int s = Native.NnlsWeightedF32(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, psigma, (nuint)sigma.Length, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResultF32(x, r, it, (int)free);
+    }
+
+    /// <summary>Solves least squares with a lower and an upper bound on each unknown. The matrix a is row-major, m by n.</summary>
+    public static NnlsResultF32 BoundedLeastSquares(ReadOnlySpan<float> a, int m, int n, ReadOnlySpan<float> b, ReadOnlySpan<float> lower, ReadOnlySpan<float> upper)
+    {
+        State? st = null;
+        var x = new float[Math.Max(0, n)];
+        var work = new float[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m)), (nuint)n)];
+        NativeDetail d = default;
+        float dd = default;
+        float r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (float* pa_ = a, pb_ = b, plower_ = lower, pupper_ = upper, px_ = x, pw_ = work)
+        {
+            var pa = NzF32(pa_, &dd);
+            var pb = NzF32(pb_, &dd);
+            var plower = NzF32(plower_, &dd);
+            var pupper = NzF32(pupper_, &dd);
+            var px = NzF32(px_, &dd);
+            var pw = NzF32(pw_, &dd);
+            int s = Native.BoundedLeastSquaresF32(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, plower, (nuint)lower.Length, pupper, (nuint)upper.Length, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResultF32(x, r, it, (int)free);
+    }
+
+    /// <summary>Solves non-negative least squares with the sum of the unknowns held at total. The matrix a is row-major, m by n.</summary>
+    public static NnlsResultF32 NnlsWithSumConstraint(ReadOnlySpan<float> a, int m, int n, ReadOnlySpan<float> b, float total)
+    {
+        State? st = null;
+        var x = new float[Math.Max(0, n)];
+        var work = new float[n is < 1 or > 64 ? 0 : (int)Native.NnlsWorkLen((nuint)(Math.Max(0, m) + 1), (nuint)n)];
+        NativeDetail d = default;
+        float dd = default;
+        float r = default;
+        uint it = default;
+        nuint free = default;
+        fixed (float* pa_ = a, pb_ = b, px_ = x, pw_ = work)
+        {
+            var pa = NzF32(pa_, &dd);
+            var pb = NzF32(pb_, &dd);
+            var px = NzF32(px_, &dd);
+            var pw = NzF32(pw_, &dd);
+            int s = Native.NnlsWithSumConstraintF32(pa, (nuint)a.Length, (nuint)m, (nuint)n, pb, (nuint)b.Length, total, px, (nuint)x.Length, pw, (nuint)work.Length, &r, &it, &free, &d);
+            Finish(s, &d, st);
+        }
+        return new NnlsResultF32(x, r, it, (int)free);
+    }
+
+    /// <summary>Returns the n by n covariance of the free unknowns of an NNLS fit; unknowns at 0 give zero rows and columns.</summary>
+    public static float[] NnlsCovariance(ReadOnlySpan<float> a, int m, int n, ReadOnlySpan<float> x, float residualNorm)
+    {
+        State? st = null;
+        int size = n is < 1 or > 64 ? 0 : n * n;
+        var cov = new float[size];
+        var work = new float[2 * size];
+        NativeDetail d = default;
+        float dd = default;
+        fixed (float* pa_ = a, px_ = x, pc_ = cov, pw_ = work)
+        {
+            var pa = NzF32(pa_, &dd);
+            var px = NzF32(px_, &dd);
+            var pc = NzF32(pc_, &dd);
+            var pw = NzF32(pw_, &dd);
+            int s = Native.NnlsCovarianceF32(pa, (nuint)a.Length, (nuint)m, (nuint)n, px, (nuint)x.Length, residualNorm, pc, (nuint)cov.Length, pw, (nuint)work.Length, &d);
+            Finish(s, &d, st);
+        }
+        return cov;
     }
 }

@@ -214,6 +214,23 @@ Newest first. Only changes that an R user can see.
 
 The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
 
+## Least squares with limits
+
+These functions take the matrix `a` as an R matrix (`m` rows, `n` columns, `n` from 1 to 64). The C library gets it as a flat row-major vector. Each result is a list with `x`, `residual_norm`, `iterations` and `free_count`. R has the double form only.
+
+- `nnls(a, b)`: the best fit with every unknown at least 0.
+- `nnls_weighted(a, b, sigma)`: the same, with the error `sigma` of each row.
+- `bounded_least_squares(a, b, lower, upper)`: each unknown stays between its bounds.
+- `nnls_with_sum_constraint(a, b, total)`: the sum of the unknowns is held at `total`.
+- `nnls_covariance(a, x, residual_norm)`: the `n` by `n` covariance of the free unknowns. An unknown at 0 gives zeros.
+- `nnls_work_len(m, n)`: the work size of the C library. R makes the work space by itself.
+
+A bad input (for example a `NaN` in `a`) is an R error that starts with `status`.
+
+```r
+nnls(rbind(c(1, 0), c(0, 1)), c(1, -1))$x  # 1 0
+```
+
 ## Source
 
 The source is in the folder [r](https://github.com/ricemath/ricemath-optim-small/tree/main/r).

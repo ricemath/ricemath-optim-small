@@ -31,6 +31,7 @@ from ._errors import (
 )
 from ._functions import Bracket, Derivative, Minimum, Options, Scalar, Stop
 from ._native import LIB, LibraryNotFoundError
+from ._nnls import PUBLIC as _NNLS
 
 try:
     _native_pyo3 = importlib.import_module(f"{__name__}._native_pyo3")
@@ -42,6 +43,17 @@ else:
 # Each public name comes from the pyo3 module when it has it, else from the ctypes layer.
 _PUBLIC = {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
 
+nnls = _NNLS["nnls"]
+nnls_f32 = _NNLS["nnls_f32"]
+nnls_weighted = _NNLS["nnls_weighted"]
+nnls_weighted_f32 = _NNLS["nnls_weighted_f32"]
+bounded_least_squares = _NNLS["bounded_least_squares"]
+bounded_least_squares_f32 = _NNLS["bounded_least_squares_f32"]
+nnls_covariance = _NNLS["nnls_covariance"]
+nnls_covariance_f32 = _NNLS["nnls_covariance_f32"]
+nnls_with_sum_constraint = _NNLS["nnls_with_sum_constraint"]
+nnls_with_sum_constraint_f32 = _NNLS["nnls_with_sum_constraint_f32"]
+nnls_work_len = _NNLS["nnls_work_len"]
 bracket_min = _PUBLIC["bracket_min"]
 bracket_min_f32 = _PUBLIC["bracket_min_f32"]
 brent_min = _PUBLIC["brent_min"]
@@ -122,6 +134,8 @@ __all__ = [
     "Stop",
     "UnknownError",
     "__version__",
+    "bounded_least_squares",
+    "bounded_least_squares_f32",
     "bracket_min",
     "bracket_min_f32",
     "brent_min",
@@ -183,6 +197,15 @@ __all__ = [
     "nelder_mead_f32",
     "nelder_mead_work_len",
     "nelder_mead_work_len_f32",
+    "nnls",
+    "nnls_covariance",
+    "nnls_covariance_f32",
+    "nnls_f32",
+    "nnls_weighted",
+    "nnls_weighted_f32",
+    "nnls_with_sum_constraint",
+    "nnls_with_sum_constraint_f32",
+    "nnls_work_len",
     "options_default",
     "options_default_f32",
     "powell",

@@ -1762,6 +1762,302 @@ static int rm_thunk_lm_robust_work_len(const double *a, int single, rm_value *v,
     v->num = (double)rm_optimsmall_lm_robust_work_len((size_t)a[0], (size_t)a[1]);
     return 0;
 }
+static mxArray *rm_slice_nnls(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_nnls_f32((float *)mxGetData(v_a), len_a, v_m, v_n, (float *)mxGetData(v_b), len_b, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_work), len_work, (float *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_nnls((double *)mxGetData(v_a), len_a, v_m, v_n, (double *)mxGetData(v_b), len_b, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_work), len_work, (double *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_nnls_weighted(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        size_t len_sigma = mxGetNumberOfElements(a[4]);
+        mxArray *v_sigma = rm_copy(a[4], single);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_nnls_weighted_f32((float *)mxGetData(v_a), len_a, v_m, v_n, (float *)mxGetData(v_b), len_b, (float *)mxGetData(v_sigma), len_sigma, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_work), len_work, (float *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_sigma);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        size_t len_sigma = mxGetNumberOfElements(a[4]);
+        mxArray *v_sigma = rm_copy(a[4], single);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_nnls_weighted((double *)mxGetData(v_a), len_a, v_m, v_n, (double *)mxGetData(v_b), len_b, (double *)mxGetData(v_sigma), len_sigma, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_work), len_work, (double *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_sigma);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_bounded_least_squares(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        size_t len_lower = mxGetNumberOfElements(a[4]);
+        mxArray *v_lower = rm_copy(a[4], single);
+        size_t len_upper = mxGetNumberOfElements(a[5]);
+        mxArray *v_upper = rm_copy(a[5], single);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_bounded_least_squares_f32((float *)mxGetData(v_a), len_a, v_m, v_n, (float *)mxGetData(v_b), len_b, (float *)mxGetData(v_lower), len_lower, (float *)mxGetData(v_upper), len_upper, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_work), len_work, (float *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_lower);
+        mxDestroyArray(v_upper);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        size_t len_lower = mxGetNumberOfElements(a[4]);
+        mxArray *v_lower = rm_copy(a[4], single);
+        size_t len_upper = mxGetNumberOfElements(a[5]);
+        mxArray *v_upper = rm_copy(a[5], single);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_bounded_least_squares((double *)mxGetData(v_a), len_a, v_m, v_n, (double *)mxGetData(v_b), len_b, (double *)mxGetData(v_lower), len_lower, (double *)mxGetData(v_upper), len_upper, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_work), len_work, (double *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_lower);
+        mxDestroyArray(v_upper);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_nnls_covariance(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_x = mxGetNumberOfElements(a[3]);
+        mxArray *v_x = rm_copy(a[3], single);
+        float v_residual_norm = (float)mxGetScalar(a[4]);
+        size_t len_cov = v_n * v_n;
+        mxArray *v_cov = rm_buffer(len_cov, single);
+        size_t len_work = 2 * v_n * v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        *status = (int)rm_optimsmall_nnls_covariance_f32((float *)mxGetData(v_a), len_a, v_m, v_n, (float *)mxGetData(v_x), len_x, v_residual_norm, (float *)mxGetData(v_cov), len_cov, (float *)mxGetData(v_work), len_work, d);
+        mxArray *answer = v_cov;
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_x = mxGetNumberOfElements(a[3]);
+        mxArray *v_x = rm_copy(a[3], single);
+        double v_residual_norm = mxGetScalar(a[4]);
+        size_t len_cov = v_n * v_n;
+        mxArray *v_cov = rm_buffer(len_cov, single);
+        size_t len_work = 2 * v_n * v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        *status = (int)rm_optimsmall_nnls_covariance((double *)mxGetData(v_a), len_a, v_m, v_n, (double *)mxGetData(v_x), len_x, v_residual_norm, (double *)mxGetData(v_cov), len_cov, (double *)mxGetData(v_work), len_work, d);
+        mxArray *answer = v_cov;
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_nnls_with_sum_constraint(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        float v_total = (float)mxGetScalar(a[4]);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m + 1, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_nnls_with_sum_constraint_f32((float *)mxGetData(v_a), len_a, v_m, v_n, (float *)mxGetData(v_b), len_b, v_total, (float *)mxGetData(v_x), len_x, (float *)mxGetData(v_work), len_work, (float *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        size_t len_a = mxGetNumberOfElements(a[0]);
+        mxArray *v_a = rm_copy(a[0], single);
+        size_t v_m = (size_t)mxGetScalar(a[1]);
+        size_t v_n = (size_t)mxGetScalar(a[2]);
+        size_t len_b = mxGetNumberOfElements(a[3]);
+        mxArray *v_b = rm_copy(a[3], single);
+        double v_total = mxGetScalar(a[4]);
+        size_t len_x = v_n;
+        mxArray *v_x = rm_buffer(len_x, single);
+        size_t len_work = rm_optimsmall_nnls_work_len(v_m + 1, v_n);
+        mxArray *v_work = rm_buffer(len_work, single);
+        mxArray *v_out_residual_norm = rm_buffer(1, single);
+        uint32_t iterations = 0;
+        size_t free_count = 0;
+        *status = (int)rm_optimsmall_nnls_with_sum_constraint((double *)mxGetData(v_a), len_a, v_m, v_n, (double *)mxGetData(v_b), len_b, v_total, (double *)mxGetData(v_x), len_x, (double *)mxGetData(v_work), len_work, (double *)mxGetData(v_out_residual_norm), &iterations, &free_count, d);
+        const char *names[] = {"x", "residual_norm", "iterations", "free_count"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 4, names);
+        mxSetField(answer, 0, "x", v_x);
+        mxSetField(answer, 0, "residual_norm", v_out_residual_norm);
+        mxSetField(answer, 0, "iterations", rm_number((double)iterations, 0));
+        mxSetField(answer, 0, "free_count", rm_number((double)free_count, 0));
+        mxDestroyArray(v_a);
+        mxDestroyArray(v_b);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static int rm_thunk_nnls_work_len(const double *a, int single, rm_value *v,
+                      rm_optimsmall_error_detail *d)
+{
+    (void)a;
+    (void)d;
+    (void)single;
+    v->kind = RM_VAL_NUM;
+    v->num = (double)rm_optimsmall_nnls_work_len((size_t)a[0], (size_t)a[1]);
+    return 0;
+}
 static const rm_entry rm_table[] = {
     {"error_kind", "i", rm_thunk_error_kind, 1, 1},
     {"error_kind_name", "i", rm_thunk_error_kind_name, 1, 0},
@@ -1807,8 +2103,14 @@ static const rm_entry rm_table[] = {
     {"curve_half_response_u", "upp", NULL, 3, -1},
     {"curve_work_len", "uz", rm_thunk_curve_work_len, 2, 1},
     {"lm_robust_work_len", "zz", rm_thunk_lm_robust_work_len, 2, 1},
+    {"nnls", "pzzp", NULL, 4, -1},
+    {"nnls_weighted", "pzzpp", NULL, 5, -1},
+    {"bounded_least_squares", "pzzppp", NULL, 6, -1},
+    {"nnls_covariance", "pzzpd", NULL, 5, -1},
+    {"nnls_with_sum_constraint", "pzzpd", NULL, 5, -1},
+    {"nnls_work_len", "zz", rm_thunk_nnls_work_len, 2, 1},
 };
-#define RM_TABLE_LEN 44
+#define RM_TABLE_LEN 50
 static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     int *status, rm_optimsmall_error_detail *d)
 {
@@ -1916,6 +2218,21 @@ static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     }
     if (strcmp(name, "curve_half_response_u") == 0) {
         return rm_slice_curve_half_response_u(a, single, status, d);
+    }
+    if (strcmp(name, "nnls") == 0) {
+        return rm_slice_nnls(a, single, status, d);
+    }
+    if (strcmp(name, "nnls_weighted") == 0) {
+        return rm_slice_nnls_weighted(a, single, status, d);
+    }
+    if (strcmp(name, "bounded_least_squares") == 0) {
+        return rm_slice_bounded_least_squares(a, single, status, d);
+    }
+    if (strcmp(name, "nnls_covariance") == 0) {
+        return rm_slice_nnls_covariance(a, single, status, d);
+    }
+    if (strcmp(name, "nnls_with_sum_constraint") == 0) {
+        return rm_slice_nnls_with_sum_constraint(a, single, status, d);
     }
     return NULL;
 }

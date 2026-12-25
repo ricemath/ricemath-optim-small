@@ -82,3 +82,32 @@ test_that("input the library rejects gives an R error and the process goes on", 
   expect_error(cholesky_factor("a", 2), "status -1")
   expect_equal(optim_version(), optim_version())
 })
+
+# Given the reference file of tests/data, when nnls runs, then x and the residual agree; an invalid input is an error.
+test_that("nnls replays the reference cases", {
+  path <- file.path("..", "..", "..", "tests", "data", "nnls.tsv")
+  if (!file.exists(path)) skip("reference file not found")
+  num <- function(s) as.numeric(strsplit(s, ",")[[1]])
+  lines <- grep("^nnls\\t", readLines(path), value = TRUE)
+  expect_equal(length(lines), 80)
+  for (ln in lines) {
+    f <- strsplit(ln, "\t")[[1]]
+    m <- as.integer(f[3]); n <- as.integer(f[4])
+    a <- matrix(num(f[5]), m, n, byrow = TRUE)
+    r <- nnls(a, num(f[6]))
+    want <- num(f[8])
+    expect_true(all(abs(r$x - want) <= 1e-10 * (abs(want) + 1e-10 * max(1, abs(want)))), info = f[2])
+    expect_true(abs(r$residual_norm - as.numeric(f[10])) <= 1e-10 * as.numeric(f[10]) + 1e-9, info = f[2])
+  }
+})
+
+test_that("the other nnls functions work and bad input is an error", {
+  a <- rbind(c(1, 0), c(0, 1), c(1, 1))
+  cov <- nnls_covariance(a, c(1, 0), 2)
+  expect_equal(cov[1, 1], 1, tolerance = 1e-12)
+  expect_equal(sum(nnls_with_sum_constraint(a, c(0.9, 0.5, 1.2), 1)$x), 1, tolerance = 1e-5)
+  expect_true(all(nnls_weighted(a, c(1, 1, 2), c(1, 1, 1))$x >= 0))
+  expect_true(bounded_least_squares(a, c(1, 1, 2), c(0, 0), c(0.5, 5))$x[1] <= 0.5 + 1e-12)
+  expect_equal(nnls_work_len(3, 2), 20)
+  expect_error(nnls(rbind(c(1, NaN), c(0, 1)), c(1, 1)), "status")
+})

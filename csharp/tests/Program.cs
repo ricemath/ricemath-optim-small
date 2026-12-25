@@ -19,6 +19,7 @@ public static class Program
         Run("callback exception", CallbackException);
         Run("functions", Functions);
         Run("threads", Threads);
+        Run("nnls", Nnls);
         Run("curves", CurveTests.Replay);
         Console.WriteLine(failures == 0 ? "csharp tests ok" : $"csharp tests failed: {failures}");
         return failures == 0 ? 0 : 1;
@@ -159,6 +160,67 @@ public static class Program
         OptimSmall.CholeskyFactor(a, 2);
         OptimSmall.CholeskyFactor(af, 2);
         Check(Math.Abs(a[0] - af[0]) < 1e-6 && Math.Abs(a[2] - af[2]) < 1e-6, "f32 cholesky differs from f64");
+    }
+
+    private static double[] Nums(string s) => s.Split(',').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+
+    private static void Nnls()
+    {
+        int nn = 0;
+        int nb = 0;
+        foreach (string line in File.ReadLines("tests/data/nnls.tsv"))
+        {
+            string[] f = line.Split('\t');
+            if (f[0] != "nnls" && f[0] != "bounded")
+            {
+                continue;
+            }
+
+            int m = int.Parse(f[2], CultureInfo.InvariantCulture);
+            int n = int.Parse(f[3], CultureInfo.InvariantCulture);
+            double[] a = Nums(f[4]);
+            double[] b = Nums(f[5]);
+            double[] want = Nums(f[7]);
+            if (f[0] == "nnls")
+            {
+                var r = OptimSmall.Nnls(a, m, n, b);
+                double wr = double.Parse(f[9], CultureInfo.InvariantCulture);
+                double top = Math.Max(1.0, want.Max(Math.Abs));
+                for (int j = 0; j < n; j++)
+                {
+                    Check(Math.Abs(r.X[j] - want[j]) <= 1e-10 * (Math.Abs(want[j]) + (1e-10 * top)), $"{f[1]} x[{j}]");
+                }
+
+                Check(Math.Abs(r.ResidualNorm - wr) <= (1e-10 * wr) + 1e-9, f[1] + " residual");
+                nn++;
+            }
+            else
+            {
+                string[] bounds = f[6].Split(';');
+                var r = OptimSmall.BoundedLeastSquares(a, m, n, b, Nums(bounds[0]), Nums(bounds[1]));
+                for (int j = 0; j < n; j++)
+                {
+                    Check(Math.Abs(r.X[j] - want[j]) <= 1e-9 * (1 + Math.Abs(want[j])), $"{f[1]} x[{j}]");
+                }
+
+                nb++;
+            }
+        }
+
+        Check(nn == 80 && nb == 363, $"cases {nn} {nb}");
+        double[] a3 = { 1, 0, 0, 1, 1, 1 };
+        var cov = OptimSmall.NnlsCovariance(a3, 3, 2, new double[] { 1, 0 }, 2.0);
+        Check(Math.Abs(cov[0] - 1) < 1e-14 && cov[1] == 0 && cov[2] == 0 && cov[3] == 0, "covariance");
+        var sum = OptimSmall.NnlsWithSumConstraint(a3, 3, 2, new double[] { 0.9, 0.5, 1.2 }, 1.0);
+        Check(Math.Abs(sum.X[0] + sum.X[1] - 1.0) < 1e-6, "sum constraint");
+        var w = OptimSmall.NnlsWeighted(a3, 3, 2, new double[] { 1, 1, 2 }, new double[] { 1, 1, 1 });
+        Check(w.X[0] >= 0 && w.X[1] >= 0, "weighted");
+        var f32 = OptimSmall.Nnls(new float[] { 1, 0, 1, 1, 1, 2 }, 3, 2, new float[] { 4, 2, 1 });
+        Check(Math.Abs(f32.X[0] - (7f / 3f)) < 1e-5f && f32.X[1] == 0f, "f32");
+        var bad = Assert.Throws<OptimSmallException>(() => OptimSmall.Nnls(a3, 0, 2, new double[] { 1, 1 }));
+        Check(bad.Kind == ErrorKind.InvalidInput && bad.Field.Length > 0, "invalid input " + bad.Kind);
+        var big = Assert.Throws<OptimSmallException>(() => OptimSmall.Nnls(new double[130], 2, 65, new double[] { 1, 1 }));
+        Check(big.Kind == ErrorKind.InvalidInput, "n above 64");
     }
 
     private static void Errors()

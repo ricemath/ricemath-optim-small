@@ -35,7 +35,7 @@ Call every function with the package name `ricemath.optimsmall`, for example `ri
 
 ## Quick start
 
-One complete program. It gets four results and then shows an error (the last two lines). It is the file `matlab/examples/example.m`. The printed output follows it.
+One complete program. It gets several results and shows errors. It is the file `matlab/examples/example.m`. The printed output follows it.
 
 
 ```matlab
@@ -62,6 +62,11 @@ h = ricemath.optimsmall.curve_half_response(0, p);
 fprintf('curve_half_response = %.12g\n', h);
 [r, err] = ricemath.optimsmall.curve_value(9, p, 10);
 fprintf('curve error: empty = %d, kind = %s\n', isempty(r), err.kind_name);
+n = ricemath.optimsmall.nnls([1; 0; 1; 1; 1; 2], 3, 2, [4; 2; 1]);
+fprintf('nnls x = %.12g %.12g\n', n.x);
+fprintf('nnls free_count = %d\n', n.free_count);
+[r, err] = ricemath.optimsmall.nnls([1; 0; 1; 1; 1; 2], 3, 2, [4; 2]);
+fprintf('nnls error: empty = %d, kind = %s\n', isempty(r), err.kind_name);
 ```
 
 <!-- expected output of matlab/examples/example.m -->
@@ -75,6 +80,9 @@ curve_value = 1.05
 curve_inverse = 10
 curve_half_response = 10
 curve error: empty = 1, kind = invalid_input
+nnls x = 2.33333333333 0
+nnls free_count = 1
+nnls error: empty = 1, kind = invalid_input
 ```
 
 To catch an error, use the one-output form. It raises an error with an identifier:
@@ -130,6 +138,12 @@ Each function is in the package `ricemath.optimsmall`. Click a name to go to its
 | [`cholesky_inverse`](#cholesky_inverse) | Gives the inverse of a matrix from its factor. |
 | [`cholesky_logdet`](#cholesky_logdet) | Gives the logarithm of the determinant of a matrix from its factor. |
 | [`cholesky_rank1_update`](#cholesky_rank1_update) | Changes a factor when you add a rank-one term to its matrix. |
+| [`nnls`](#nnls) | Fits non-negative amounts to your measurements: every unknown is zero or above. |
+| [`nnls_weighted`](#nnls_weighted) | Does the same as `nnls` and gives each measurement a weight from its error `sigma`. |
+| [`bounded_least_squares`](#bounded_least_squares) | Fits unknowns that must stay between a lower and an upper limit. |
+| [`nnls_covariance`](#nnls_covariance) | Tells you how uncertain the amounts left above zero by `nnls` are. |
+| [`nnls_with_sum_constraint`](#nnls_with_sum_constraint) | Finds non-negative shares that add up to `total`. |
+| [`nnls_work_len`](#nnls_work_len) | Tells you how many spare numbers `nnls` needs. |
 | [`options_default`](#options_default) | Gives the default search settings. |
 | [`error_kind`](#error_kind) | Gives the kind number of an error code. |
 | [`error_kind_name`](#error_kind_name) | Gives the name of the error kind of an error code. |
@@ -746,6 +760,134 @@ cholesky_solve = -0.5 2
   - `ricemath:optimsmall:not_positive_definite`: the matrix is not positive definite. Make it symmetric with pivots above zero.
 - **Example:** `r = ricemath.optimsmall.cholesky_rank1_update(l, n, v)` with the arguments above. See Quick start for a full program.
 - **Method:** A rank-one update of the factor.
+
+### `nnls`
+
+**In plain words:** Fits non-negative amounts to your measurements. Use it when an unknown cannot be below zero, for example a mass or a share.
+
+- **Call:** `r = ricemath.optimsmall.nnls(a, m, n, b)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | real vector | matrix unit | The matrix in row order, `m` rows and `n` columns. | `m*n` finite elements. |
+| m, n | real scalars | count | Rows and columns. | Whole numbers, at least 1. |
+| b | real vector | result unit | The `m` measurements. | `m` finite elements. |
+
+- **Result:** A struct with the fields `x` (`n` amounts), `residual_norm` (the 2-norm of `a*x - b`, in the unit of `b`), `iterations` and `free_count` (the number of unknowns above zero). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a size that differs from `m` and `n`, or a value that is not finite). Correct the argument.
+  - `ricemath:optimsmall:iteration_limit`: the search used all its iterations. Raise the limit or scale the data.
+- **Example:** a call and its printed result (checked by `matlab/tests/test_docs.m`):
+
+```matlab
+n = ricemath.optimsmall.nnls([1; 0; 1; 1; 1; 2], 3, 2, [4; 2; 1]);
+```
+
+```text
+nnls free_count = 1
+```
+- **Method:** Lawson and Hanson active-set method.
+
+### `nnls_weighted`
+
+**In plain words:** Does the same as `nnls` and divides each row by its error `sigma`. Use it when the measurements have unequal errors.
+
+- **Call:** `r = ricemath.optimsmall.nnls_weighted(a, m, n, b, sigma)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | real vector | matrix unit | The matrix in row order, `m` rows and `n` columns. | `m*n` finite elements. |
+| m, n | real scalars | count | Rows and columns. | Whole numbers, at least 1. |
+| b | real vector | result unit | The `m` measurements. | `m` finite elements. |
+| sigma | real vector | result unit | The error of each measurement. | `m` elements, above 0. |
+
+- **Result:** A struct with the fields `x` (`n` amounts), `residual_norm` (the 2-norm of `a*x - b`, in the unit of `b`), `iterations` and `free_count` (the number of unknowns above zero). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a size that differs from `m` and `n`, or a value that is not finite). Correct the argument.
+  - `ricemath:optimsmall:iteration_limit`: the search used all its iterations. Raise the limit or scale the data.
+- **Example:** `r = ricemath.optimsmall.nnls_weighted([1; 0; 0; 1], 2, 2, [2; -1], [1; 2]);` gives `r.x` equal to `[2; 0]`.
+- **Method:** The same active-set method on rows divided by `sigma`.
+
+### `bounded_least_squares`
+
+**In plain words:** Fits unknowns that must stay between a lower and an upper limit.
+
+- **Call:** `r = ricemath.optimsmall.bounded_least_squares(a, m, n, b, lower, upper)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | real vector | matrix unit | The matrix in row order, `m` rows and `n` columns. | `m*n` finite elements. |
+| m, n | real scalars | count | Rows and columns. | Whole numbers, at least 1. |
+| b | real vector | result unit | The `m` measurements. | `m` finite elements. |
+| lower, upper | real vectors | unknown unit | The limits of each unknown. | `n` elements, `lower` not above `upper`. |
+
+- **Result:** A struct with the fields `x` (`n` amounts), `residual_norm` (the 2-norm of `a*x - b`, in the unit of `b`), `iterations` and `free_count` (the number of unknowns above zero). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a size that differs from `m` and `n`, or a value that is not finite). Correct the argument.
+  - `ricemath:optimsmall:iteration_limit`: the search used all its iterations. Raise the limit or scale the data.
+- **Example:** `r = ricemath.optimsmall.bounded_least_squares([1; 0; 0; 1], 2, 2, [3; 3], [0; 0], [2; 5]);` gives `r.x` equal to `[2; 3]`.
+- **Method:** Active-set method with a free, lower or upper state for each unknown.
+
+### `nnls_covariance`
+
+**In plain words:** Gives the uncertainty of the amounts that `nnls` left above zero, for a fixed free set. An unknown held at zero has no symmetric uncertainty.
+
+- **Call:** `c = ricemath.optimsmall.nnls_covariance(a, m, n, x, residual_norm)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | real vector | matrix unit | The matrix in row order, `m` rows and `n` columns. | `m*n` finite elements. |
+| m, n | real scalars | count | Rows and columns. | Whole numbers, at least 1. |
+| x | real vector | unknown unit | The result of `nnls`. | `n` elements. |
+| residual_norm | real scalar | result unit | From the `nnls` result. | Finite, not negative. |
+
+- **Result:** A column vector of `n*n` numbers in row order. Rows and columns of unknowns at zero are 0. The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a size that differs from `m` and `n`, or a value that is not finite). Correct the argument.
+- **Example:** `c = ricemath.optimsmall.nnls_covariance([1; 0; 0; 1; 1; 1], 3, 2, [1; 0], 2);` gives `c(1)` equal to 1.
+- **Method:** Inverse of the normal matrix of the free columns, scaled by the residual variance.
+
+### `nnls_with_sum_constraint`
+
+**In plain words:** Finds non-negative shares that add up to `total`.
+
+- **Call:** `r = ricemath.optimsmall.nnls_with_sum_constraint(a, m, n, b, total)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | real vector | matrix unit | The matrix in row order, `m` rows and `n` columns. | `m*n` finite elements. |
+| m, n | real scalars | count | Rows and columns. | Whole numbers, at least 1. |
+| b | real vector | result unit | The `m` measurements. | `m` finite elements. |
+| total | real scalar | unknown unit | The sum of the shares. | Finite, above 0. |
+
+- **Result:** A struct with the fields `x` (`n` amounts), `residual_norm` (the 2-norm of `a*x - b`, in the unit of `b`), `iterations` and `free_count` (the number of unknowns above zero). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a size that differs from `m` and `n`, or a value that is not finite). Correct the argument.
+  - `ricemath:optimsmall:iteration_limit`: the search used all its iterations. Raise the limit or scale the data.
+- **Example:** `r = ricemath.optimsmall.nnls_with_sum_constraint([1; 0; 0; 1], 2, 2, [1; 1], 2);` gives `r.x` equal to `[1; 1]`.
+- **Method:** NNLS on the table with one added heavy row for the sum.
+
+### `nnls_work_len`
+
+**In plain words:** Tells you how many spare numbers `nnls` needs. The MATLAB calls make their own work space, so you rarely call it.
+
+- **Call:** `k = ricemath.optimsmall.nnls_work_len(m, n)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| m, n | real scalars | count | Rows and columns. | Whole numbers, at least 1. |
+
+- **Result:** A number: `m*n + 2*m + 4*n`.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example a size that differs from `m` and `n`, or a value that is not finite). Correct the argument.
+- **Example:** `k = ricemath.optimsmall.nnls_work_len(3, 2);` gives 20.
+- **Method:** A formula.
 
 ### `options_default`
 

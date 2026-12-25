@@ -46,3 +46,10 @@ cases, 363 bounded cases. `tests/nnls.rs` checks x within 1e-10 relative (1e-9 f
   `nnls_covariance` (data errors) so no separate function was added.
 - `_f32` copies: the functions are generic in `T`; one `f32` test runs.
 - `capi/` and the language folders: later tasks.
+
+## Languages that have the functions now (task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-C-BINDINGS)
+
+- C library (`capi/`): all five functions and `nnls_work_len`, for `double` and `float`.
+- Python (ctypes), C#, Java, Perl, R: all of them. R has `double` only. Each language page lists its calls.
+- Not yet: MATLAB and Octave, Fortran, COBOL, Excel XLL. These folders have no NNLS call yet; a later task adds them.
+  The reason is the time limit of the run, not a limit of the language.
