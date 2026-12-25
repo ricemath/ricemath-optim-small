@@ -602,6 +602,200 @@ static mxArray *rm_slice_powell(const mxArray **a, int single, int *status,
         return answer;
     }
 }
+static mxArray *rm_slice_bfgs(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        rm_context ctx = {{a[0], NULL}, single, NULL};
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        rm_optimsmall_options_f32 options;
+        options.xtol_abs = (float)mxGetScalar(mxGetField(a[2], 0, "xtol_abs"));
+        options.xtol_rel = (float)mxGetScalar(mxGetField(a[2], 0, "xtol_rel"));
+        options.ftol_abs = (float)mxGetScalar(mxGetField(a[2], 0, "ftol_abs"));
+        options.ftol_rel = (float)mxGetScalar(mxGetField(a[2], 0, "ftol_rel"));
+        options.gtol = (float)mxGetScalar(mxGetField(a[2], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
+        size_t len_work = v_n * v_n + v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum_f32 result = {0};
+        *status = (int)rm_optimsmall_bfgs_f32(rm_cb_grad_f32, &ctx, (float *)mxGetData(v_x), len_x, &options, (float *)mxGetData(v_work), len_work, &result, d);
+        if (ctx.answer != NULL) {
+            mxDestroyArray(ctx.answer);
+        }
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number((double)result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        rm_context ctx = {{a[0], NULL}, single, NULL};
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        rm_optimsmall_options options;
+        options.xtol_abs = mxGetScalar(mxGetField(a[2], 0, "xtol_abs"));
+        options.xtol_rel = mxGetScalar(mxGetField(a[2], 0, "xtol_rel"));
+        options.ftol_abs = mxGetScalar(mxGetField(a[2], 0, "ftol_abs"));
+        options.ftol_rel = mxGetScalar(mxGetField(a[2], 0, "ftol_rel"));
+        options.gtol = mxGetScalar(mxGetField(a[2], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
+        size_t len_work = v_n * v_n + v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum result = {0};
+        *status = (int)rm_optimsmall_bfgs(rm_cb_grad, &ctx, (double *)mxGetData(v_x), len_x, &options, (double *)mxGetData(v_work), len_work, &result, d);
+        if (ctx.answer != NULL) {
+            mxDestroyArray(ctx.answer);
+        }
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number(result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_bfgs_fd(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        rm_context ctx = {{a[0], NULL}, single, NULL};
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        rm_optimsmall_options_f32 options;
+        options.xtol_abs = (float)mxGetScalar(mxGetField(a[2], 0, "xtol_abs"));
+        options.xtol_rel = (float)mxGetScalar(mxGetField(a[2], 0, "xtol_rel"));
+        options.ftol_abs = (float)mxGetScalar(mxGetField(a[2], 0, "ftol_abs"));
+        options.ftol_rel = (float)mxGetScalar(mxGetField(a[2], 0, "ftol_rel"));
+        options.gtol = (float)mxGetScalar(mxGetField(a[2], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
+        size_t len_work = v_n * v_n + v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum_f32 result = {0};
+        *status = (int)rm_optimsmall_bfgs_fd_f32(rm_cb_n_f32, &ctx, (float *)mxGetData(v_x), len_x, &options, (float *)mxGetData(v_work), len_work, &result, d);
+        if (ctx.answer != NULL) {
+            mxDestroyArray(ctx.answer);
+        }
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number((double)result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        rm_context ctx = {{a[0], NULL}, single, NULL};
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        rm_optimsmall_options options;
+        options.xtol_abs = mxGetScalar(mxGetField(a[2], 0, "xtol_abs"));
+        options.xtol_rel = mxGetScalar(mxGetField(a[2], 0, "xtol_rel"));
+        options.ftol_abs = mxGetScalar(mxGetField(a[2], 0, "ftol_abs"));
+        options.ftol_rel = mxGetScalar(mxGetField(a[2], 0, "ftol_rel"));
+        options.gtol = mxGetScalar(mxGetField(a[2], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[2], 0, "max_evals"));
+        size_t len_work = v_n * v_n + v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum result = {0};
+        *status = (int)rm_optimsmall_bfgs_fd(rm_cb_n, &ctx, (double *)mxGetData(v_x), len_x, &options, (double *)mxGetData(v_work), len_work, &result, d);
+        if (ctx.answer != NULL) {
+            mxDestroyArray(ctx.answer);
+        }
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number(result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
+static mxArray *rm_slice_lbfgs(const mxArray **a, int single, int *status,
+    rm_optimsmall_error_detail *d)
+{
+    if (single != 0) {
+        rm_context ctx = {{a[0], NULL}, single, NULL};
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t v_history = (size_t)mxGetScalar(a[2]);
+        rm_optimsmall_options_f32 options;
+        options.xtol_abs = (float)mxGetScalar(mxGetField(a[3], 0, "xtol_abs"));
+        options.xtol_rel = (float)mxGetScalar(mxGetField(a[3], 0, "xtol_rel"));
+        options.ftol_abs = (float)mxGetScalar(mxGetField(a[3], 0, "ftol_abs"));
+        options.ftol_rel = (float)mxGetScalar(mxGetField(a[3], 0, "ftol_rel"));
+        options.gtol = (float)mxGetScalar(mxGetField(a[3], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_evals"));
+        size_t len_work = v_n * v_n + v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum_f32 result = {0};
+        *status = (int)rm_optimsmall_lbfgs_f32(rm_cb_grad_f32, &ctx, (float *)mxGetData(v_x), len_x, v_history, &options, (float *)mxGetData(v_work), len_work, &result, d);
+        if (ctx.answer != NULL) {
+            mxDestroyArray(ctx.answer);
+        }
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number((double)result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+    else {
+        rm_context ctx = {{a[0], NULL}, single, NULL};
+        size_t len_x = mxGetNumberOfElements(a[1]);
+        mxArray *v_x = rm_copy(a[1], single);
+        size_t v_history = (size_t)mxGetScalar(a[2]);
+        rm_optimsmall_options options;
+        options.xtol_abs = mxGetScalar(mxGetField(a[3], 0, "xtol_abs"));
+        options.xtol_rel = mxGetScalar(mxGetField(a[3], 0, "xtol_rel"));
+        options.ftol_abs = mxGetScalar(mxGetField(a[3], 0, "ftol_abs"));
+        options.ftol_rel = mxGetScalar(mxGetField(a[3], 0, "ftol_rel"));
+        options.gtol = mxGetScalar(mxGetField(a[3], 0, "gtol"));
+        options.max_iter = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_iter"));
+        options.max_evals = (uint32_t)mxGetScalar(mxGetField(a[3], 0, "max_evals"));
+        size_t len_work = v_n * v_n + v_n;
+        mxArray *v_work = rm_buffer(len_work, single);
+        rm_optimsmall_minimum result = {0};
+        *status = (int)rm_optimsmall_lbfgs(rm_cb_grad, &ctx, (double *)mxGetData(v_x), len_x, v_history, &options, (double *)mxGetData(v_work), len_work, &result, d);
+        if (ctx.answer != NULL) {
+            mxDestroyArray(ctx.answer);
+        }
+        const char *names[] = {"value", "iterations", "evaluations", "jacobians", "stop"};
+        mxArray *answer = mxCreateStructMatrix(1, 1, 5, names);
+        mxSetField(answer, 0, "value", rm_number(result.value, single));
+        mxSetField(answer, 0, "iterations", rm_number((double)result.iterations, 0));
+        mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
+        mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
+        mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
+        mxDestroyArray(v_x);
+        mxDestroyArray(v_work);
+        return answer;
+    }
+}
 static mxArray *rm_slice_levenberg_marquardt(const mxArray **a, int single, int *status,
     rm_optimsmall_error_detail *d)
 {
@@ -756,6 +950,36 @@ static int rm_thunk_powell_work_len(const double *a, int single, rm_value *v,
     (void)single;
     v->kind = RM_VAL_NUM;
     v->num = (double)rm_optimsmall_powell_work_len((size_t)a[0]);
+    return 0;
+}
+static int rm_thunk_bfgs_work_len(const double *a, int single, rm_value *v,
+                      rm_optimsmall_error_detail *d)
+{
+    (void)a;
+    (void)d;
+    (void)single;
+    v->kind = RM_VAL_NUM;
+    v->num = (double)rm_optimsmall_bfgs_work_len((size_t)a[0]);
+    return 0;
+}
+static int rm_thunk_bfgs_fd_work_len(const double *a, int single, rm_value *v,
+                      rm_optimsmall_error_detail *d)
+{
+    (void)a;
+    (void)d;
+    (void)single;
+    v->kind = RM_VAL_NUM;
+    v->num = (double)rm_optimsmall_bfgs_fd_work_len((size_t)a[0]);
+    return 0;
+}
+static int rm_thunk_lbfgs_work_len(const double *a, int single, rm_value *v,
+                      rm_optimsmall_error_detail *d)
+{
+    (void)a;
+    (void)d;
+    (void)single;
+    v->kind = RM_VAL_NUM;
+    v->num = (double)rm_optimsmall_lbfgs_work_len((size_t)a[0], (size_t)a[1]);
     return 0;
 }
 static int rm_thunk_lm_work_len(const double *a, int single, rm_value *v,
@@ -1357,10 +1581,16 @@ static const rm_entry rm_table[] = {
     {"jacobian_fd", "cpp", NULL, 3, -1},
     {"nelder_mead", "cpo", NULL, 3, -1},
     {"powell", "cpo", NULL, 3, -1},
+    {"bfgs", "cpo", NULL, 3, -1},
+    {"bfgs_fd", "cpo", NULL, 3, -1},
+    {"lbfgs", "cpzo", NULL, 4, -1},
     {"levenberg_marquardt", "ccpzo", NULL, 5, -1},
     {"levenberg_marquardt_fd", "cpzo", NULL, 4, -1},
     {"nelder_mead_work_len", "z", rm_thunk_nelder_mead_work_len, 1, 1},
     {"powell_work_len", "z", rm_thunk_powell_work_len, 1, 1},
+    {"bfgs_work_len", "z", rm_thunk_bfgs_work_len, 1, 1},
+    {"bfgs_fd_work_len", "z", rm_thunk_bfgs_fd_work_len, 1, 1},
+    {"lbfgs_work_len", "zz", rm_thunk_lbfgs_work_len, 2, 1},
     {"lm_work_len", "zz", rm_thunk_lm_work_len, 2, 1},
     {"gradient_richardson", "cp", NULL, 2, -1},
     {"derivative_richardson", "cd", NULL, 2, -1},
@@ -1377,7 +1607,7 @@ static const rm_entry rm_table[] = {
     {"powell_bounded", "cpppo", NULL, 5, -1},
     {"lm_robust_work_len", "zz", rm_thunk_lm_robust_work_len, 2, 1},
 };
-#define RM_TABLE_LEN 33
+#define RM_TABLE_LEN 39
 static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     int *status, rm_optimsmall_error_detail *d)
 {
@@ -1410,6 +1640,15 @@ static mxArray *rm_slice_call(const char *name, const mxArray **a, int single,
     }
     if (strcmp(name, "powell") == 0) {
         return rm_slice_powell(a, single, status, d);
+    }
+    if (strcmp(name, "bfgs") == 0) {
+        return rm_slice_bfgs(a, single, status, d);
+    }
+    if (strcmp(name, "bfgs_fd") == 0) {
+        return rm_slice_bfgs_fd(a, single, status, d);
+    }
+    if (strcmp(name, "lbfgs") == 0) {
+        return rm_slice_lbfgs(a, single, status, d);
     }
     if (strcmp(name, "levenberg_marquardt") == 0) {
         return rm_slice_levenberg_marquardt(a, single, status, d);
