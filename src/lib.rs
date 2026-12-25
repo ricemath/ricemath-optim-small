@@ -70,6 +70,7 @@ mod outcome;
 
 pub mod golden;
 
+pub mod bfgs;
 pub mod bracket;
 pub mod brent;
 pub mod calibration;
@@ -78,6 +79,7 @@ pub mod diff;
 pub mod linalg;
 pub mod lm;
 pub mod nelder_mead;
+pub mod nnls;
 pub mod powell;
 
 pub use error::Error;
@@ -86,6 +88,7 @@ pub use options::Options;
 pub use outcome::{Bracket, Minimum, Scalar, Stop};
 
 // Root-level re-exports of the functions.
+pub use bfgs::{bfgs, bfgs_fd, bfgs_fd_work_len, bfgs_work_len, lbfgs, lbfgs_work_len};
 pub use bracket::bracket_min;
 pub use brent::brent_min;
 pub use covariance::covariance;

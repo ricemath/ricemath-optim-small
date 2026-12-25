@@ -9,6 +9,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | scipy (`scipy.optimize`) | 1.18.1 | BSD-3-Clause | documentation | route X values (`minimize_scalar` bounded, `minimize` Nelder-Mead and Powell, `least_squares` lm, `approx_fprime`); called only, source not read |
 | scipy.optimize reference page (https://docs.scipy.org/doc/scipy-1.18.0/reference/optimize.html, fetched 2026-12-15, sha256 7d60e82eb4a25a289e33dd36c53e873a692bb04694161209f43c702d55832bc0, copy `docs/sources/scipy-1.18.0-optimize.html`) | 1.18.0 | BSD-3-Clause | documentation | public-name crosswalk in `docs/sverif/report.md` (D1.12); documentation only, no code |
 | Kiefer (1953); Brent (1973, book); Nelder and Mead (1965); Lagarias, Reeds, Wright and Wright (1998); Powell (1964); Levenberg (1944); Marquardt (1963); Madsen, Nielsen and Tingleff (2004, lecture notes); Golub and Van Loan, Matrix Computations | as published | papers and books (cite, no text copied) | text | the methods; not read for the seed (`read: none`), not on the machine of the seed session |
+| Wikipedia, article "Limited-memory BFGS" | read 2026-12-24 | CC BY-SA 4.0 (text only; no code taken) | the BFGS and L-BFGS equations stated in the task text | `src/bfgs.rs`: equations only |
 
 The Rust code is written new from the mathematics: golden-section search, Brent's golden and parabolic
 steps, the downhill bracket search, the Nelder-Mead simplex operations, Powell's direction-set method, the
@@ -69,3 +70,5 @@ The saved copies preserve the pinned source files.
 | ricemath/ricemath-roots `.github/workflows/release-ci.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/release-ci.yml`; adapted for this library |
 | ricemath/ricemath-roots `.github/workflows/wheels.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/wheels.yml`; adapted for this library |
 | ricemath/ricemath-roots `.github/workflows/c-release.yml` | `15fc77b485c44db343662499f8178473234f911f` | Owner-authorized template copy (OPTIM-PLATFORM-TEMPLATE) | workflow | saved in `docs/sources/ci-template/c-release.yml`; adapted for this library |
+
+Lawson and Hanson (1974) and Stark and Parker (1995) were named by task OPTIM-NNLS-AND-BOUNDED-LEAST-SQUARES-RS and were not read; the code follows the steps written in that task text.
