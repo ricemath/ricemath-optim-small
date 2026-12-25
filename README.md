@@ -541,6 +541,10 @@ pub const fn bfgs_work_len(n: usize) -> usize
 ```
 
 - **Result:** n times n plus 7 times n. For n = 2 it is 18.
+- **Inputs:** `n`, the number of inputs (and for `lbfgs_work_len` `history`, the number of kept steps), both counts of type `usize`.
+- **Errors:** None. The function cannot fail; a huge value can overflow.
+- **Example:** n = 2 gives 18.
+- **Method:** It adds the sizes of the lists: n times n plus 7 times n.
 
 ### `bfgs_fd`
 
@@ -572,6 +576,10 @@ pub const fn bfgs_fd_work_len(n: usize) -> usize
 ```
 
 - **Result:** n times n plus 8 times n. For n = 2 it is 20.
+- **Inputs:** `n`, the number of inputs (and for `lbfgs_work_len` `history`, the number of kept steps), both counts of type `usize`.
+- **Errors:** None. The function cannot fail; a huge value can overflow.
+- **Example:** n = 2 gives 20.
+- **Method:** It adds the sizes of the lists: n times n plus 8 times n.
 
 ### `lbfgs`
 
@@ -604,6 +612,10 @@ pub const fn lbfgs_work_len(n: usize, history: usize) -> usize
 ```
 
 - **Result:** 2 times history times n, plus 2 times history, plus 6 times n. For n = 3 and history 5 it is 58.
+- **Inputs:** `n`, the number of inputs (and for `lbfgs_work_len` `history`, the number of kept steps), both counts of type `usize`.
+- **Errors:** None. The function cannot fail; a huge value can overflow.
+- **Example:** n = 3 and history 5 give 58.
+- **Method:** It adds the sizes of the lists: 2 times history times n, plus 2 times history, plus 6 times n.
 
 ### `levenberg_marquardt`
 
