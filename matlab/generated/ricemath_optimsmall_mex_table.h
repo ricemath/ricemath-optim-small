@@ -669,7 +669,8 @@ static mxArray *rm_slice_bfgs(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
         mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
-        mxDestroyArray(v_x);
+        (void)mxAddField(answer, "x");
+        mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
         return answer;
     }
@@ -699,7 +700,8 @@ static mxArray *rm_slice_bfgs(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
         mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
-        mxDestroyArray(v_x);
+        (void)mxAddField(answer, "x");
+        mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
         return answer;
     }
@@ -733,7 +735,8 @@ static mxArray *rm_slice_bfgs_fd(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
         mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
-        mxDestroyArray(v_x);
+        (void)mxAddField(answer, "x");
+        mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
         return answer;
     }
@@ -763,7 +766,8 @@ static mxArray *rm_slice_bfgs_fd(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
         mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
-        mxDestroyArray(v_x);
+        (void)mxAddField(answer, "x");
+        mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
         return answer;
     }
@@ -798,7 +802,8 @@ static mxArray *rm_slice_lbfgs(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
         mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
-        mxDestroyArray(v_x);
+        (void)mxAddField(answer, "x");
+        mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
         return answer;
     }
@@ -829,7 +834,8 @@ static mxArray *rm_slice_lbfgs(const mxArray **a, int single, int *status,
         mxSetField(answer, 0, "evaluations", rm_number((double)result.evaluations, 0));
         mxSetField(answer, 0, "jacobians", rm_number((double)result.jacobians, 0));
         mxSetField(answer, 0, "stop", rm_number((double)result.stop, 0));
-        mxDestroyArray(v_x);
+        (void)mxAddField(answer, "x");
+        mxSetField(answer, 0, "x", v_x);
         mxDestroyArray(v_work);
         return answer;
     }

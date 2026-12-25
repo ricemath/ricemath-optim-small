@@ -12,7 +12,7 @@
 %!      if i == j
 %!        ax = ax + (9 + i) * x(j);
 %!      else
-%!        ax = ax + x(j) / (1 + abs(i - j));
+%!        ax = ax + (1 / (1 + abs(i - j))) * x(j);
 %!      end
 %!    end
 %!    b = (1 - 2 * (mod(i - 1, 2) == 1)) * i / 3;

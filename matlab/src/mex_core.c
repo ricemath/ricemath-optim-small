@@ -114,10 +114,11 @@ static const mxArray *rm_callback_vg(void *data, const void *x, size_t n, mxArra
     mxArray *arg = rm_buffer(n, ctx->single);
     size_t width = ctx->single != 0 ? sizeof(float) : sizeof(double);
     (void)memcpy(mxGetData(arg), x, n * width);
-    mxArray *rhs[2] = {mxDuplicateArray(ctx->handles[0]), arg};
+    mxArray *rhs[3] = {mxDuplicateArray(ctx->handles[0]), arg,
+                       mxCreateDoubleScalar((double)n)};
     mxArray *lhs[2] = {NULL, NULL};
-    (void)mexCallMATLAB(2, lhs, 2, rhs, "feval");
-    for (int i = 0; i < 2; i++) {
+    (void)mexCallMATLAB(2, lhs, 3, rhs, "feval");
+    for (int i = 0; i < 3; i++) {
         mxDestroyArray(rhs[i]);
     }
     ctx->answer = lhs[0];

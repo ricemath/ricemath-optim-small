@@ -181,7 +181,7 @@ def slice_locals(name: str, plist: list, ins: dict, structs: dict, suffix: str) 
             args.append(f"({typ} *)mxGetData({var})")
             arrays.append(n)
             if not t.startswith("const") and n not in {"work", "v"} and not (
-                    n == "x" and not name.startswith(("powell", "nelder", "levenberg"))):
+                    n == "x" and not name.startswith(("powell", "nelder", "levenberg", "bfgs", "lbfgs"))):
                 outputs.append(n)
     lines += [f"        *status = (int){PREFIX}{name}{suffix}({', '.join(args)});"]
     if any(n == "ctx" for _, n in plist):

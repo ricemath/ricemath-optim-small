@@ -6,7 +6,11 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
     guarded = @Invoke;
     check = @Finish;
 
-    function value = Invoke(x, count)
+    function [value, grad] = Invoke(x, count)
+        if nargout > 1
+            [value, grad] = InvokeGrad(x, count);
+            return
+        end
         value = NaN(count, 1);
         if ~isempty(failure)
             return
@@ -18,6 +22,25 @@ function [guarded, check] = ricemath_optimsmall_guard(fun)
                 error('ricemath:optimsmall:callback', 'Callback result has invalid shape or type');
             end
             value = double(result(:));
+        catch err
+            failure = err;
+        end
+    end
+
+    function [value, grad] = InvokeGrad(x, count)
+        value = NaN;
+        grad = NaN(count, 1);
+        if ~isempty(failure)
+            return
+        end
+        try
+            [v, g] = fun(x);
+            if ~isnumeric(v) || ~isreal(v) || ~isscalar(v) || ~isnumeric(g) || ...
+                    ~isreal(g) || issparse(g) || numel(g) ~= count
+                error('ricemath:optimsmall:callback', 'Callback result has invalid shape or type');
+            end
+            value = double(v);
+            grad = double(g(:));
         catch err
             failure = err;
         end
