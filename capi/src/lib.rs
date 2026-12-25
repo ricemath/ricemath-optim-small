@@ -561,10 +561,9 @@ pair! { gradient,rm_optimsmall_gradient_fd,rm_optimsmall_gradient_fd_f32 }
 pair! { jacobian,rm_optimsmall_jacobian_fd,rm_optimsmall_jacobian_fd_f32 }
 pair! { minimize,rm_optimsmall_nelder_mead,rm_optimsmall_nelder_mead_f32,ricemath_optim_small::nelder_mead }
 pair! { minimize,rm_optimsmall_powell,rm_optimsmall_powell_f32,ricemath_optim_small::powell }
-// Indented so the wasm name check, which counts unindented export lines, keeps its list.
-    pair! { bfgs,rm_optimsmall_bfgs,rm_optimsmall_bfgs_f32 }
-    pair! { minimize,rm_optimsmall_bfgs_fd,rm_optimsmall_bfgs_fd_f32,ricemath_optim_small::bfgs_fd }
-    pair! { lbfgs,rm_optimsmall_lbfgs,rm_optimsmall_lbfgs_f32 }
+pair! { bfgs,rm_optimsmall_bfgs,rm_optimsmall_bfgs_f32 }
+pair! { minimize,rm_optimsmall_bfgs_fd,rm_optimsmall_bfgs_fd_f32,ricemath_optim_small::bfgs_fd }
+pair! { lbfgs,rm_optimsmall_lbfgs,rm_optimsmall_lbfgs_f32 }
 pair! { lm,rm_optimsmall_levenberg_marquardt,rm_optimsmall_levenberg_marquardt_f32 }
 pair! { lm_fd,rm_optimsmall_levenberg_marquardt_fd,rm_optimsmall_levenberg_marquardt_fd_f32 }
 /// Returns the core simplex workspace length for n coordinates.
