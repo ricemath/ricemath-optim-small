@@ -118,6 +118,12 @@ The table lists every function. Each name links to its section.
 | [`bfgs_fd_work_len`](#bfgs_fd_work_len) | Tells you how many spare numbers `bfgs_fd` needs. |
 | [`lbfgs`](#lbfgs) | Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. |
 | [`lbfgs_work_len`](#lbfgs_work_len) | Tells you how many spare numbers `lbfgs` needs. |
+| [`odr_fit`](#odr_fit) | Fits a model when both x and y have errors, and you can give the slopes of the model. |
+| [`odr_fit_cov`](#odr_fit_cov) | Fits a model when both x and y have errors that are linked, with one covariance matrix for each point. |
+| [`odr_fit_fd`](#odr_fit_fd) | Fits a model when both x and y have errors, and you cannot give the slopes of the model. |
+| [`odr_fit_implicit`](#odr_fit_implicit) | Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors. |
+| [`odr_fixed`](#odr_fixed) | Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds. |
+| [`odr_work_len`](#odr_work_len) | Tells you how many spare numbers the fits with errors in x and y need. |
 | [`levenberg_marquardt`](#levenberg_marquardt) | Fits a model to your measurements, when you can give the slopes of the model. |
 | [`levenberg_marquardt_fd`](#levenberg_marquardt_fd) | Fits a model to your measurements, when you cannot give the slopes of the model. |
 | [`lm_work_len`](#lm_work_len) | Tells you how many spare numbers the two fitting functions need. |
@@ -1055,6 +1061,96 @@ x = [1.00000, 1.00000]
 ```
 
 - **Method:** Forward and backward substitution with the factor `L`.
+
+### `odr_fit`
+
+- **In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
+- **Call:**
+
+```rust
+pub fn odr_fit<T, F, D>(model: F, deriv: D, data: &OdrData<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+```
+
+- **Inputs:** `model(x, beta, out)` writes the q model values at the m x values; `deriv(x, beta, g, xd)` writes `df/dbeta` (q by p) and `df/dx` (q by m), row by row; `data` holds n points with x, y and the standard deviations of both (0 is allowed when the errors do not make a singular matrix); `beta` is the start value (1 to 32 values; m and q at most 8; n q at least p); `out` holds the lists for the corrections (n m) and the covariance (p p); `work` of at least `odr_work_len(n, p, m, q)` numbers. Give a good start value.
+- **Result:** the best `beta`, the corrections of x in `out.delta`, the first-order covariance of `beta` in `out.cov`, and `OdrOutcome`: the sum of squares `s`, the degrees of freedom `n q - p`, `scale = s / dof` (multiply the covariance by it to scale it), the iterations and the reason for the stop.
+- **Errors:** an input is not valid, the model is not finite at the start, a matrix of a point is singular (the number of the point is given), or the search reaches `max_iter` or `max_evals`.
+- **Example:** for the line `b0 + b1 x` through the York data the answer is `b0 = 5.47991022` and `b1 = -0.48053341`, with `S = 11.866353194`.
+- **Method:** For each point it finds the true x that is nearest to the measured x in the metric of the errors, and then takes a damped Gauss-Newton step on `beta` with the sum of squares `S` of the points.
+
+### `odr_fit_cov`
+
+- **In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
+- **Call:**
+
+```rust
+pub fn odr_fit_cov<T, F, D>(model: F, deriv: D, data: &OdrDataCov<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+```
+
+- **Inputs:** as `odr_fit`, but `data.cov` holds for each point a symmetric matrix of side m + q (x first, then y) in squared units.
+- **Result:** as `odr_fit`.
+- **Errors:** as `odr_fit`; a bad matrix list gives an error named `cov`.
+- **Example:** for a line and a diagonal matrix with variances 0.01 for each point, the answer is the same as for `odr_fit` with the standard deviations 0.1.
+- **Method:** as `odr_fit`, with the blocks of the matrix instead of the standard deviations.
+
+### `odr_fit_fd`
+
+- **In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
+- **Call:**
+
+```rust
+pub fn odr_fit_fd<T, F>(model: F, data: &OdrData<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+```
+
+- **Inputs:** as `odr_fit` without `deriv`; the model must be smooth.
+- **Result:** as `odr_fit`.
+- **Errors:** as `odr_fit`.
+- **Example:** for the York data the answer agrees with `odr_fit` to about 6 places.
+- **Method:** as `odr_fit`, with the slopes from `jacobian_fd` on the joined vector of x and beta.
+
+### `odr_fit_implicit`
+
+- **In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
+- **Call:**
+
+```rust
+pub fn odr_fit_implicit<T, F, D>(model: F, deriv: D, data: &OdrData<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+```
+
+- **Inputs:** as `odr_fit`, but the model writes one value that is 0 on the curve, and there is no y (`data.y`, `data.sigma_y` and `data.q` are ignored). Give `sigma_x` for every x value and a start value near the answer.
+- **Result:** as `odr_fit`; the degrees of freedom are `n - p`.
+- **Errors:** as `odr_fit`; a point where the slope of the equation is 0 gives a singular matrix.
+- **Example:** for 5 points near the unit circle `(x - a)^2 + (y - b)^2 - r^2 = 0` from the start `(0.1, -0.1, 0.9)` the fit finds the circle.
+- **Method:** as `odr_fit` with y = 0, `Syy = 0` and `Sxy = 0`.
+
+### `odr_fixed`
+
+- **In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
+- **Call:**
+
+```rust
+pub fn odr_fixed<T, F, D>(model: F, deriv: D, data: &OdrData<'_, T>, limits: &OdrLimits<'_, T>, beta: &mut [T], out: &mut OdrOut<'_, T>, options: &Options<T>, work: &mut [T]) -> Result<OdrOutcome<T>, Error<T>>
+```
+
+- **Inputs:** as `odr_fit`, and `limits` with three optional parts: `fixed` (p flags), `lower` and `upper` (p values, no NaN, lower not above upper).
+- **Result:** as `odr_fit`; the degrees of freedom use the free parameters only and the covariance is 0 for the fixed ones.
+- **Errors:** as `odr_fit`; a bad part of `limits` gives an error named `fixed`, `lower` or `upper`.
+- **Example:** with the intercept fixed at 1 the fit of a line keeps `beta[0] = 1` and the degrees of freedom are n q - 1.
+- **Method:** as `odr_fit`; a parameter on its bound with a step that points outward is held, and a step is cut to the bounds.
+
+### `odr_work_len`
+
+- **In plain words:** Tells you how many spare numbers the fits with errors in x and y need.
+- **Call:**
+
+```rust
+pub const fn odr_work_len(n: usize, p: usize, m: usize, q: usize) -> usize
+```
+
+- **Inputs:** `n` points, `p` parameters, `m` x values and `q` y values of a point; whole numbers.
+- **Result:** the length of `work`: n m + 2 p p + 4 p + m m + 2 q q + 3 m q + 2 q p + 3 q + 2 m.
+- **Errors:** it does not fail; a huge value stops at the largest number.
+- **Example:** for n = 10, p = 2, m = 1 and q = 1 the answer is 41.
+- **Method:** It adds the sizes of the lists.
 
 ## Errors
 
