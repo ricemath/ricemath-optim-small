@@ -84,11 +84,16 @@ def _page_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
 def _doc_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
     errs = []
     heads = {norm(h, fset) for h in re.findall(r"^#+ +`?(\w+)", text, re.MULTILINE)}
+    sect = {norm(h, fset) for h in re.findall(r"^### +`?(\w+)", text, re.MULTILINE)}
+    if path in STRICT:  # a name in `code` words of the prose or a table also counts
+        plain = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        for span in re.findall(r"`([^`\n]+)`", plain):
+            heads |= {norm(w.removeprefix("rm_optimsmall_"), fset) for w in re.findall(r"\w+", span)}
     left = set()
     for line in re.findall(r"^Not in this language:(.*)$", text, re.MULTILINE):
         left |= {norm(t, fset) for t in re.findall(r"\w+", line)}
     for key, name in fset.items():
-        if key in heads and key in ref:
+        if key in heads and key in ref and (key in sect or path not in STRICT):
             if ref[key] not in text:
                 errs.append(f"{path}: plain words of {name} differ from {FUNCS}")
         elif key not in heads and key not in left:
