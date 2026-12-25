@@ -307,6 +307,66 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Call it after [levenberg_marquardt](#levenberg_marquardt) or [levenberg_marquardt_fd](#levenberg_marquardt_fd). Get the Jacobian from your own formulas or from [jacobian_fd](#jacobian_fd). It uses [cholesky_factor](#cholesky_factor) and [cholesky_solve](#cholesky_solve).
 
+## More ways to find slopes, fit and search within limits
+
+These seven functions are in the C library and in the COBOL binding (see the [COBOL page](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md)). Each example gives its real output.
+
+### derivative_richardson
+
+**In plain words:** Finds the slope of a rule with one input, at one point, with a method that is more exact than a plain difference. Use it to check a slope or to feed a method that needs a slope.
+
+**Inputs:** `f` (one number in, one out) and `x` (finite, in the units of the input). **Result:** the slope, in the units of the result per unit of the input, and the number of calls (4). **It fails when:** `x` or a value of `f` is not finite (kind 1 or 2).
+
+**Example:** for `f(x) = (x - 2)^2` at `x = 3.5` the answer is `3.000000` with 4 calls.
+
+### gradient_richardson
+
+**In plain words:** Finds the slopes of a rule with several inputs, at one point, with a method that is more exact than `gradient_fd`. Use it when `gradient_fd` is not exact enough.
+
+**Inputs:** as `gradient_fd`. **Result:** the slopes, in the units of the result per unit of each input. **It fails when:** `x` is empty or not finite, `g` is too short, or a value of `f` is not finite.
+
+**Example:** for `f(x) = x1^2 + x2^2 + x3^2` at `(0.1, -2.3, 4.7)` the answer is `0.200000 -4.600000 9.400000`.
+
+### hessian_fd
+
+**In plain words:** Finds how fast the slopes of a rule change, at one point. The answer is a square table with one row and one column for each input. Use it to see how sharp a valley is.
+
+**Inputs:** `f` and `x` as `gradient_fd`; the output table needs `n` times `n` places. **Result:** the table, row by row, and the number of calls. **It fails when:** `x` is empty or not finite, the table is too short, or a value of `f` is not finite.
+
+**Example:** for the same `f` at `(1, 1, 1)` the answer is the table `2 0 0 / 0 2 0 / 0 0 2`.
+
+### levenberg_marquardt_weighted
+
+**In plain words:** Fits a model to measurements when some measurements are more sure than others. Each measurement gets a weight. A high weight makes the fit follow that measurement more.
+
+**Inputs:** as `levenberg_marquardt`, plus one weight for each measurement (zero or more, finite). **Result:** the fitted values and the cost. **It fails when:** the weights list does not have `m` places (kind 1).
+
+**Example:** fit the line `a + b t` to 6 measurements with the weights `1 2 1 4 2 1`, from the start `(0, 0)`. The answer is `a = 0.9617` and `b = 2.0161`.
+
+### levenberg_marquardt_robust
+
+**In plain words:** Fits a model to measurements when a few measurements are wrong. A loss rule makes the large misses count less, so a wrong measurement pulls the fit less.
+
+**Inputs:** as `levenberg_marquardt`, plus `loss` (0 linear, 1 soft L1, 2 Huber, 3 Cauchy, 4 arctan) and `f_scale` (above 0, in the units of the residual). **Result:** the fitted values and the value of the loss. **It fails when:** `loss` is not 0 to 4 or `f_scale` is not above 0 (kind 1).
+
+**Example:** fit `a exp(b k)` to 8 measurements, two of them wrong by 2, with the Huber loss and `f_scale` 0.1, from `(1, -0.1)`. The answer is `a = 2.0940` and `b = -0.5046`.
+
+### nelder_mead_bounded
+
+**In plain words:** Finds the lowest point of a rule with several inputs when each input must stay between a lower and an upper limit. It needs no slopes.
+
+**Inputs:** as `nelder_mead`, plus `lower` and `upper`, one limit for each input, in the units of that input. **Result:** the lowest point inside the limits and its value. **It fails when:** the start is outside the limits, a lower limit is not below its upper limit, or a limit is not finite or is missing (kind 1).
+
+**Example:** for `f = (x1 - 1)^2 + (x2 + 2)^2 + (x3 - 0.5)^2` with the limits `-4 -1 -4` and `0.8 4 4`, from `(0, 0, 0)`, the answer is `0.8000 -1.0000 0.5000` with value `1.0400`.
+
+### powell_bounded
+
+**In plain words:** Finds the lowest point of a rule with several inputs when each input must stay between a lower and an upper limit. It needs no slopes. It often needs fewer calls than `nelder_mead_bounded` on smooth rules.
+
+**Inputs, result and errors:** as `nelder_mead_bounded`.
+
+**Example:** the same rule, limits and start give `0.8000 -1.0000 0.5000` with value `1.0400`.
+
 ## Calibration curves for assays
 
 These functions turn a table of instrument readings into a calibration curve and read concentrations back from it. They are in `ricemath_optim_small::calibration`. The `Curve` value chooses one of three kinds:
@@ -513,6 +573,8 @@ The concentration `x` is in the units of your data. The parameter `ln c` is the 
 **More detail:** The [gradient](https://en.wikipedia.org/wiki/Gradient) holds the slope of `f` along each input. The function finds slope `j` with a central difference: `(f(x + h*e_j) - f(x - h*e_j)) / (2*h)`, where `e_j` moves only input `j`. The step is `h = cbrt(EPSILON) * |x[j]|`, or `cbrt(EPSILON)` when `x[j]` is 0. The cube root of the [machine precision](https://en.wikipedia.org/wiki/Machine_epsilon) balances two errors: the rounding error of the subtraction and the error of the formula. Each input costs 2 calls of `f`. The function puts `x` back to its bits before it returns.
 
 **How it fits:** Use it to check slopes that you wrote by hand, or when you need the slope of a rule that gives one number. For a rule that gives a list of residuals, use [jacobian_fd](#jacobian_fd). To fit residuals, call [levenberg_marquardt_fd](#levenberg_marquardt_fd), which finds slopes by itself.
+
+**In Ada:** the package has the functions `Gradient_FD`, `Gradient_Richardson`, `Derivative_Richardson` and `Hessian_FD` (units: result units per input unit; `Hessian_FD`: per unit of input i times unit of input j). For `x**2 + y**3` at `[2.0, 1.0]`, `Gradient_FD` gives 4 evaluations and slopes `3.99999999996333` and `3.00000000008250`, `Gradient_Richardson` gives 8 evaluations and `4.00000000000000` and `2.99999999999993`, and `Hessian_FD` gives 9 evaluations with `2.0` and `6.0` on the diagonal. An empty or not finite `x`, a short output list or a value that is not finite is an error. The Ada page also has `Covariance_Unscaled`, `Standard_Errors`, `Correlation` and `Levenberg_Marquardt_Robust`, with units, errors and one example each.
 
 ### jacobian_fd
 

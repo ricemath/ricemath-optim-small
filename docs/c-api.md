@@ -920,15 +920,26 @@ The tests compare the Rust results with values that a separate program made in 7
 
 Prebuilt C archives are on the releases page: https://github.com/ricemath/ricemath-optim-small/releases
 
-Each archive is named `ricemath-optim-small-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+Each normal archive is named `ricemath-optim-small-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`. An archive for a fixed processor level has the level at the end: `ricemath-optim-small-capi-<version>-<target>-<level>.tar.gz`.
 
-These targets are supported:
+| Archive | Target | Level | Use |
+| --- | --- | --- | --- |
+| `ricemath-optim-small-capi-<version>-x86_64-unknown-linux-gnu` | `x86_64-unknown-linux-gnu` | baseline | Normal and recommended |
+| `ricemath-optim-small-capi-<version>-aarch64-unknown-linux-gnu` | `aarch64-unknown-linux-gnu` | baseline | Normal and recommended |
+| `ricemath-optim-small-capi-<version>-x86_64-apple-darwin` | `x86_64-apple-darwin` | baseline | Normal and recommended |
+| `ricemath-optim-small-capi-<version>-aarch64-apple-darwin` | `aarch64-apple-darwin` | baseline | Normal and recommended |
+| `ricemath-optim-small-capi-<version>-x86_64-pc-windows-msvc` | `x86_64-pc-windows-msvc` | baseline | Normal and recommended |
+| `ricemath-optim-small-capi-<version>-aarch64-pc-windows-msvc` | `aarch64-pc-windows-msvc` | baseline | Normal and recommended |
+| `ricemath-optim-small-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v3` | `x86_64-unknown-linux-gnu` | x86-64-v3 | Only for a processor with this level |
+| `ricemath-optim-small-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v4` | `x86_64-unknown-linux-gnu` | x86-64-v4 | Only for a processor with this level |
+| `ricemath-optim-small-capi-<version>-x86_64-pc-windows-msvc-x86-64-v3` | `x86_64-pc-windows-msvc` | x86-64-v3 | Only for a processor with this level |
+| `ricemath-optim-small-capi-<version>-x86_64-pc-windows-msvc-x86-64-v4` | `x86_64-pc-windows-msvc` | x86-64-v4 | Only for a processor with this level |
 
-- `x86_64-unknown-linux-gnu`
-- `aarch64-unknown-linux-gnu`
-- `x86_64-apple-darwin`
-- `aarch64-apple-darwin`
-- `x86_64-pc-windows-msvc`
+Use the normal (baseline) archive unless you know that your processor has a higher level. Each level build turns off fused multiply-add, so the results equal the baseline results bit for bit. The release workflow replays the reference results with each level library before it packs the archive. When the build runner has no processor with level `x86-64-v4`, the archive is built and not run. The release text then lists it as `<target> <level>: built and not run`.
+
+To see the level of a processor on Linux, run `/lib64/ld-linux-x86-64.so.2 --help`. The list at the end of the output shows lines such as `x86-64-v3 (supported, searched)`.
+
+A program stops on a processor that is below the level of its archive: the processor gives an illegal-instruction error. Do not use a level archive on a processor that you did not check.
 
 Each archive holds `include/ricemath_optimsmall.h`, the shared library, the static library, and the license files.
 

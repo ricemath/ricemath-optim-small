@@ -3,8 +3,11 @@
 ## Unreleased
 
 - Calibration curves in the C library, C# and Java: `rm_optimsmall_curve_*` (11 functions, each with an `_f32` form except `curve_work_len`), `OptimSmall.Curve*` in C# and Java. Also in Python (ctypes), Perl, MATLAB and Octave, R and Fortran. The Excel add-in has no worksheet form of them.
+- C library downloads: new archive for Windows on ARM64 and archives for the fixed processor levels x86-64-v3 and x86-64-v4 (Linux and Windows x86-64); the normal archives stay baseline.
+- COBOL: the ten C library functions `bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded` and `powell_bounded` are tested against the reference data (through the adapter `cobol/shim/rmcobol_shim.c`); the gate runs all tests of `cobol/`; new user page `cobol/README.md`.
 - Rust: calibration curves in `ricemath_optim_small::calibration`: four- and five-parameter logistic and Michaelis-Menten curves with derivatives, start values, a weighted fit, parameter covariance, the inverse with its uncertainty and the half-response concentration.
 - Go: the 11 calibration curve functions (`CurveValue`, `CurveFit`, `CurveInverse` and others) for four- and five-parameter logistic and Michaelis-Menten curves.
+- Ada: `Gradient_FD`, `Gradient_Richardson`, `Derivative_Richardson`, `Hessian_FD`, `Covariance_Unscaled`, `Standard_Errors`, `Correlation` and `Levenberg_Marquardt_Robust`, tested against the reference tables.
 - Ada: the 11 calibration curve functions in `Generic_Calibration` (`Curve_Value`, `Curve_Fit`, `Curve_Inverse` and others), with a weighted `Levenberg_Marquardt_Weighted` and `Generic_Covariance`.
 - WebAssembly and JavaScript: the 11 calibration curve functions (`curveValue`, `curveFit`, `curveInverse` and others).
 - Excel add-in: the 11 calibration curve custom functions for four- and five-parameter logistic and Michaelis-Menten curves.

@@ -20,4 +20,30 @@ package Ricemath_Optim_Small.Generic_Covariance with SPARK_Mode => Off is
       Work   : L.Vector;
       Result : out L.Status)
    with Pre => Jac'First = 0 and then Cov'First = 0 and then Work'First = 0;
+   --  Formula: (J^T J)^-1, the covariance with s^2 = 1. Same arguments,
+   --  units and errors as Covariance, without Cost.
+   procedure Covariance_Unscaled
+     (Jac    : L.Vector;
+      M, N   : Natural;
+      Cov    : in out L.Vector;
+      Work   : L.Vector;
+      Result : out L.Status)
+   with Pre => Jac'First = 0 and then Cov'First = 0 and then Work'First = 0;
+   --  Formula: se_i = sqrt (cov_ii). Cov is N by N row-major, Se receives N
+   --  values. Units: those of the parameter. Errors: Invalid_Input (cov
+   --  length, se length, then cov diagonal not finite or negative), before
+   --  any write.
+   procedure Standard_Errors
+     (Cov : L.Vector; N : Natural; Se : in out L.Vector; Result : out L.Status)
+   with Pre => Cov'First = 0 and then Se'First = 0;
+   --  Formula: corr_ij = cov_ij / sqrt (cov_ii cov_jj), diagonal 1. Cov is
+   --  N by N, Corr receives N N values. Unitless. Errors: Invalid_Input
+   --  (cov, corr, then cov diagonal not finite or not positive), before any
+   --  write.
+   procedure Correlation
+     (Cov    : L.Vector;
+      N      : Natural;
+      Corr   : in out L.Vector;
+      Result : out L.Status)
+   with Pre => Cov'First = 0 and then Corr'First = 0;
 end Ricemath_Optim_Small.Generic_Covariance;

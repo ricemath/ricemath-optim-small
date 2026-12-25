@@ -23,7 +23,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck dotnet fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cobc cppcheck dotnet fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -37,6 +37,32 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
+
+step "no tracked scratch, build or binary file (self-test first)"
+scratch_bad() {
+  local f
+  while IFS= read -r f; do
+    case "$f" in
+      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc) printf '%s\n' "$f" ;;
+    esac
+  done
+}
+[ -n "$(printf 'perl/blib/arch/.exists\n' | scratch_bad)" ] || fail "scratch check self-test: a perl/blib file must be flagged"
+[ -z "$(printf 'lib/rice.rs\n' | scratch_bad)" ] || fail "scratch check self-test: a source file must pass"
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  tracked_files=$(git ls-files)
+else
+  # A copy without git: its own files, bash only, and target/ is left out.
+  tracked_files=""
+  shopt -s globstar dotglob nullglob
+  for f in **; do
+    case "$f" in .git|.git/*|target|target/*) continue ;; esac
+    if [ -f "$f" ]; then tracked_files="$tracked_files$f"$'\n'; fi
+  done
+  shopt -u globstar dotglob nullglob
+fi
+bad_files=$(printf '%s\n' "$tracked_files" | scratch_bad)
+[ -z "$bad_files" ] || fail "tracked scratch, build or binary file (git rm it and ignore it): $bad_files"
 
 step "workflow actions are pinned by full commit hash"
 uses_line='^[[:space:]]*(-[[:space:]]+)?uses:'
@@ -417,6 +443,11 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "COBOL: build and run all tests of cobol/ over the C library (GnuCOBOL 3 or later)"
+cobc_major=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\.[0-9].*/\1/p')
+test "${cobc_major:-0}" -ge 3 || fail "required cobc is GnuCOBOL 3 or later"
+sh cobol/run_tests.sh target/release
 
 step "Java: Maven metadata matches Cargo and has Central fields"
 python3 -I - <<'PY_POM'

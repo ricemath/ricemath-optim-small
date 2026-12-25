@@ -53,6 +53,8 @@ package body Ricemath_Optim_Small.Generic_Floats is
    is (Real (C_Expm1 (Long_Float (V))));
    function Log1p (V : Real) return Real
    is (Real (C_Log1p (Long_Float (V))));
+   function Atan (V : Real) return Real
+   is (if Is_Nan (V) then V else Real (Math64.Arctan (Long_Float (V))));
    function Hypot (X, Y : Real) return Real is
       A : constant Long_Float := abs Long_Float (X);
       B : constant Long_Float := abs Long_Float (Y);

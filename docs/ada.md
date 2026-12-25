@@ -239,8 +239,38 @@ x = 2.500000, error = invalid input y: the signal is outside the two plateaus
 ### `Curve_Half_Response_U`
 **In plain words:** Gives the half-response concentration and its standard uncertainty.
 **Ada call:** `Cal.Curve_Half_Response_U (Cal.Logistic_4, P, Cov)` Units: those of `X`. **Result:** `Pair_Result` with `Value` and `Sd`. **Errors:** `p` or `cov` is not valid. **Example:** `R := Cal.Curve_Half_Response_U (Cal.Logistic_4, P, Cov);`
+### `Gradient_FD`
+**In plain words:** Finds the slopes of a rule with several inputs, at one point. Use it to check a slope or to feed a method that needs slopes.
+**Ada call:** `Dif.Gradient_FD (Objective'Access, X, G)` Units: objective units per unit of each input. **Result:** the number of evaluations (2 times the length of `X`); `G` holds one slope per input and `X` is put back. **Errors:** `x` is empty or holds a number that is not finite, `g` is too short, or a sampled value is not finite. **Example:** `Dif.Gradient_FD` on `x**2 + y**3` at `[2.0, 1.0]` gives 4 evaluations and `G = [3.99999999996333, 3.00000000008250]`.
+### `Gradient_Richardson`
+**In plain words:** As `Gradient_FD`, with one Richardson step for a more exact slope. It costs twice as many evaluations.
+**Ada call:** `Dif.Gradient_Richardson (Objective'Access, X, G)` Units: as `Gradient_FD`. **Result:** the number of evaluations (4 times the length of `X`); `G` holds one slope per input. **Errors:** as `Gradient_FD`. **Example:** The same rule and point give 8 evaluations and `G = [4.00000000000000, 2.99999999999993]`.
+### `Derivative_Richardson`
+**In plain words:** Finds the slope of a rule with one input, by one Richardson step.
+**Ada call:** `Dif.Derivative_Richardson (Cube'Access, X)` Units: function units per unit of `X`. **Result:** `Derivative_Result` with `Value` and `Evaluations` (4). **Errors:** `x` is not finite, or a sampled value is not finite. **Example:** For `x**3` at `2.0` the result is 4 evaluations and `Value = 12.0000000000000`.
+### `Hessian_FD`
+**In plain words:** Finds the table of second slopes (the Hessian) of a rule with several inputs, at one point.
+**Ada call:** `Dif.Hessian_FD (Objective'Access, X, Hess)` Units: objective units per unit of input i times unit of input j. **Result:** the number of evaluations, 1 + 2 n + 4 n (n - 1) / 2; `Hess` holds the n by n table row by row and is symmetric; `X` is put back. **Errors:** `x` is empty or holds a number that is not finite, `hess` has less than n times n places, or a sampled value is not finite. **Example:** For `x**2 + y**3` at `[2.0, 1.0]` the result is 9 evaluations, with `Hess (0) = 2.0` and `Hess (3) = 6.0`.
+### `Covariance_Unscaled`
+**In plain words:** Gives the table of error bars of a fit without the scale of the residuals. It is the inverse of J transposed times J.
+**Ada call:** `Cv.Covariance_Unscaled (Jac, M, N, Cov, Work, Status)` Units: parameter times parameter, per unit of residual variance. **Result:** `Cov` holds the N by N table. `Work` needs N times N plus N places. **Errors:** `n` is 0, `m` is not above `n`, `jac`, `cov` or `work` is too short, or the matrix is not positive definite. **Example:** For `Jac = [1, 0, 1, 1, 1, 2]` (3 by 2) `Cov (0) = 0.833333333333334`, `Cov (1) = -0.5` and `Cov (3) = 0.5`.
+### `Standard_Errors`
+**In plain words:** Gives the standard error of each parameter: the square root of each diagonal entry of the covariance.
+**Ada call:** `Cv.Standard_Errors (Cov, N, Se, Status)` Units: the units of the parameter. **Result:** `Se` holds N values. **Errors:** `n` is 0, `cov` or `se` is too short, or a diagonal entry is negative or not finite. Nothing is written then. **Example:** For `Cov = [4, 1, 1, 9]` the result is `Se = [2.0, 3.0]`. With `N = 3` the error is `invalid input cov: must have at least n * n elements`.
+### `Correlation`
+**In plain words:** Gives the correlation of each pair of parameters, from the covariance. The diagonal is 1.
+**Ada call:** `Cv.Correlation (Cov, N, Corr, Status)` Units: no units. **Result:** `Corr` holds the N by N table. **Errors:** `n` is 0, `cov` or `corr` is too short, or a diagonal entry is not above 0 or not finite. Nothing is written then. **Example:** For `Cov = [4, 1, 1, 9]` the entry `Corr (1)` is `0.166666666666667`.
+### `Robust_Work_Len`
+**In plain words:** Tells you how many spare numbers `Levenberg_Marquardt_Robust` needs. Call it before you make the `work` list.
+**Ada call:** `Lm.Robust_Work_Len (M, N)` Units: entries. **Result:** the length of `work`: the length for `Lm.Work_Len`, plus 2 times m, plus n. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Lm.Robust_Work_Len (8, 2);` is 64.
+### `Levenberg_Marquardt_Robust`
+**In plain words:** Fits a model to your measurements when a few measurements are far off. A loss (`Soft_L1`, `Huber`, `Cauchy` or `Arctan`) gives them less weight. `Linear` is the plain fit.
+**Ada call:** `Lm.Levenberg_Marquardt_Robust (Residual'Access, Jacobian'Access, Huber, F_Scale, X, M, Options, Work)` Units: `F_Scale` has the units of the residuals. **Result:** as `Levenberg_Marquardt`: the robust cost, the passes, the evaluations and Jacobians, and the reason for the stop. **Errors:** as `Levenberg_Marquardt`, or `work` is shorter than `Robust_Work_Len`, or `f_scale` is not finite or not above 0. **Example:** For the data `[1.0, 1.1, 0.9, 9.0]`, one parameter, `Huber` and `F_Scale = 1.0`, the start `0.0` gives `X (0) = 1.33333332783969`. With `F_Scale = 0.0` the error is `invalid input f_scale: must be finite and positive`.
 
 ## Release notes
+
+### Unreleased
+- Eight functions: `Gradient_FD`, `Gradient_Richardson`, `Derivative_Richardson`, `Hessian_FD` (package `Generic_Diff`), `Covariance_Unscaled`, `Standard_Errors`, `Correlation` and `Levenberg_Marquardt_Robust`.
 
 ### 0.1.1 (2026-12-15)
 - First release of the Ada package `ricemath_optim_small`.

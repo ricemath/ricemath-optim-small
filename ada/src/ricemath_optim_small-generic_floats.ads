@@ -38,6 +38,8 @@ package Ricemath_Optim_Small.Generic_Floats with SPARK_Mode => Off is
    --  exp (V) - 1 from the C library in Long_Float, rounded to Real.
    function Log1p (V : Real) return Real;
    --  ln (1 + V) from the C library in Long_Float, rounded to Real.
+   function Atan (V : Real) return Real;
+   --  Arc tangent, computed in Long_Float then rounded (as libm::atan).
    function Hypot (X, Y : Real) return Real;
    --  sqrt (X*X + Y*Y) in Long_Float without overflow, rounded to Real.
    function Is_Nan (V : Real) return Boolean
