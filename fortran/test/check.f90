@@ -19,6 +19,7 @@ program check
   call test_errors()
   call test_fit()
   call test_single()
+  call test_bfgs()
 
   print '(a,i0,a,i0,a)', 'fortran: ', replayed, ' fixture rows replayed, ', failures, ' failures'
   if (replayed < 70) then
@@ -454,6 +455,98 @@ contains
       1_c_int32_t, 1.0_c_float, x2, n2, n3, o, work, rm_lm_robust_work_len(n3, n2), mn, d)
     call expect(st == RM_OK .and. near(x2(2), 3.0_c_float, tol), 'levenberg_marquardt_robust_f32')
   end subroutine test_single
+
+  ! ---- BFGS and L-BFGS: the quadratic rows of tests/data/bfgs.tsv and one invalid input ----
+  subroutine test_bfgs()
+    character(len=4096) :: line, path
+    character(len=32) :: key
+    integer :: u, ios, stat, n, t1, t2, t3, t4, rows
+    type(rm_error_detail) :: d
+    type(rm_options) :: o
+    type(rm_minimum) :: mn
+    real(c_double) :: x(32), want(32), wk(4096)
+    real(c_double) :: tol
+    integer(c_int32_t) :: st
+    call get_environment_variable('RM_BFGS_DATA', path, status=stat)
+    if (stat /= 0) path = '../tests/data/bfgs.tsv'
+    open (newunit=u, file=trim(path), status='old', action='read', iostat=ios)
+    if (ios /= 0) then
+      print '(2a)', 'cannot open ', trim(path)
+      failures = failures + 1
+      return
+    end if
+    st = rm_options_default(o, d)
+    o%gtol = 1.0e-11_c_double
+    rows = 0
+    do
+      read (u, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      if (len_trim(line) == 0 .or. line(1:1) == '#') cycle
+      t1 = index(line, achar(9))
+      t2 = t1 + index(line(t1 + 1:), achar(9))
+      t3 = t2 + index(line(t2 + 1:), achar(9))
+      t4 = t3 + index(line(t3 + 1:), achar(9))
+      if (line(1:t1 - 1) /= 'bfgs' .or. line(t1 + 1:t2 - 1) /= 'quadratic') cycle
+      read (line(t2 + 1:t3 - 1), *) n
+      read (line(t3 + 1:t4 - 1), *) want(1:n)
+      rows = rows + 1
+      write (key, '(a,i0)') 'quadratic n=', n
+      x = 0.0_c_double
+      st = rm_bfgs(c_funloc(quad_grad), c_null_ptr, x, int(n, c_size_t), o, wk, rm_bfgs_work_len(int(n, c_size_t)), mn, d)
+      call expect(st == RM_OK .and. maxval(abs(x(1:n) - want(1:n))) < 1.0e-9_c_double, 'bfgs '//trim(key))
+      x = 0.0_c_double
+      st = rm_lbfgs(c_funloc(quad_grad), c_null_ptr, x, int(n, c_size_t), 40_c_size_t, o, wk, &
+        rm_lbfgs_work_len(int(n, c_size_t), 40_c_size_t), mn, d)
+      call expect(st == RM_OK .and. maxval(abs(x(1:n) - want(1:n))) < 1.0e-9_c_double, 'lbfgs '//trim(key))
+      if (n == 5) then
+        o%gtol = 1.0e-6_c_double
+        x = 0.0_c_double
+        st = rm_bfgs_fd(c_funloc(quad_value), c_null_ptr, x, 5_c_size_t, o, wk, rm_bfgs_fd_work_len(5_c_size_t), mn, d)
+        call expect(st == RM_OK .and. maxval(abs(x(1:5) - want(1:5))) < 1.0e-6_c_double, 'bfgs_fd '//trim(key))
+        call expect(mn%evaluations == mn%jacobians * 11, 'bfgs_fd evaluation count')
+        o%gtol = 1.0e-11_c_double
+      end if
+    end do
+    close (u)
+    call expect(rows >= 20, 'bfgs reference rows read')
+    ! invalid input: a work list that is too short
+    x = 0.0_c_double
+    st = rm_bfgs(c_funloc(quad_grad), c_null_ptr, x, 3_c_size_t, o, wk, 5_c_size_t, mn, d)
+    call expect(rm_optimsmall_error_kind(st) == RM_INVALID_INPUT, 'bfgs short work is rejected')
+    st = rm_lbfgs(c_funloc(quad_grad), c_null_ptr, x, 3_c_size_t, 0_c_size_t, o, wk, 100_c_size_t, mn, d)
+    call expect(rm_optimsmall_error_kind(st) == RM_INVALID_INPUT, 'lbfgs zero history is rejected')
+    ! single precision: n = 4 quadratic to 1e-4
+    call test_bfgs_single()
+  end subroutine test_bfgs
+
+  subroutine test_bfgs_single()
+    type(rm_error_detail) :: d
+    type(rm_options_f32) :: o
+    type(rm_minimum_f32) :: mn
+    real(c_float) :: x(4), y(4), wk(512)
+    real(c_double) :: xd(4), wd(512), g(4)
+    type(rm_options) :: od
+    type(rm_minimum) :: md
+    integer(c_int32_t) :: st
+    ! the double result is the reference for the float run
+    st = rm_options_default(od, d)
+    od%gtol = 1.0e-12_c_double
+    xd = 0.0_c_double
+    st = rm_bfgs(c_funloc(quad_grad), c_null_ptr, xd, 4_c_size_t, od, wd, rm_bfgs_work_len(4_c_size_t), md, d)
+    st = rm_options_default_f32(o, d)
+    o%gtol = 1.0e-4_c_float
+    x = 0.0_c_float
+    st = rm_bfgs_f32(c_funloc(quad_grad_f32), c_null_ptr, x, 4_c_size_t, o, wk, rm_bfgs_work_len(4_c_size_t), mn, d)
+    call expect(st == RM_OK .and. maxval(abs(real(x, c_double) - xd)) < 1.0e-4_c_double, 'bfgs_f32')
+    y = 0.0_c_float
+    st = rm_bfgs_fd_f32(c_funloc(quad_value_f32), c_null_ptr, y, 4_c_size_t, o, wk, rm_bfgs_fd_work_len(4_c_size_t), mn, d)
+    call expect(st == RM_OK .and. maxval(abs(real(y, c_double) - xd)) < 1.0e-3_c_double, 'bfgs_fd_f32')
+    y = 0.0_c_float
+    st = rm_lbfgs_f32(c_funloc(quad_grad_f32), c_null_ptr, y, 4_c_size_t, 10_c_size_t, o, wk, &
+      rm_lbfgs_work_len(4_c_size_t, 10_c_size_t), mn, d)
+    call expect(st == RM_OK .and. maxval(abs(real(y, c_double) - xd)) < 1.0e-4_c_double, 'lbfgs_f32')
+    g = 0.0_c_double
+  end subroutine test_bfgs_single
 
   function near(got, want, tol) result(ok)
     real(c_float), intent(in) :: got, want, tol
