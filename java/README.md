@@ -307,7 +307,7 @@ OptimSmall.Minimum m = OptimSmall.bfgs((v, g) -> { g[0] = 2 * v[0]; g[1] = 2 * v
 // x is (0, 0) within 1e-9
 ```
 
-Not in this language: lm_work_len nelder_mead_work_len powell_work_len
+Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len
 
 These C functions have no Java method, for these reasons:
 
@@ -320,6 +320,26 @@ These C functions have no Java method, for these reasons:
 - `rm_optimsmall_lbfgs_work_len`: Java makes the work space by itself.
 - `rm_optimsmall_lm_work_len`: Java makes the work space by itself.
 - `rm_optimsmall_lm_robust_work_len`: Java makes the work space by itself.
+- `rm_optimsmall_nnls_work_len`: Java makes the work space by itself.
+
+## Least squares with limits
+
+These methods take the matrix `a` as a flat row-major array with `m` rows and `n` columns (`n` from 1 to 64). Each has a `float[]` form. The result is `NnlsResult` (`NnlsResultF32`): `x`, `residualNorm`, `iterations` and `freeCount`.
+
+- `nnls(a, m, n, b)` (`rm_optimsmall_nnls`): the best fit with every unknown at least 0.
+- `nnlsWeighted(a, m, n, b, sigma)` (`rm_optimsmall_nnls_weighted`): the same, with the error `sigma` of each row.
+- `boundedLeastSquares(a, m, n, b, lower, upper)` (`rm_optimsmall_bounded_least_squares`): each unknown between its bounds.
+- `nnlsWithSumConstraint(a, m, n, b, total)` (`rm_optimsmall_nnls_with_sum_constraint`): the sum of the unknowns is held at `total`.
+- `nnlsCovariance(a, m, n, x, residualNorm)` (`rm_optimsmall_nnls_covariance`): the `n` by `n` covariance of the free unknowns, row by row. An unknown at 0 gives zeros.
+
+Errors: `OptimSmallException` with kind `INVALID_INPUT` and the name of the input. There are no callbacks.
+
+```java
+OptimSmall.NnlsResult r = OptimSmall.nnls(new double[] {1, 0, 0, 1}, 2, 2, new double[] {1, -1});
+System.out.println(r.x()[0] + " " + r.x()[1] + " " + r.residualNorm());
+```
+
+Output: `1.0 0.0 1.0`.
 
 ## Release notes
 

@@ -279,4 +279,48 @@ internal static unsafe partial class Native
     [LibraryImport(Library, EntryPoint = "rm_optimsmall_lm_robust_work_len")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial nuint LmRobustWorkLen(nuint m, nuint n);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Nnls(double* a, nuint a_len, nuint m, nuint n, double* b, nuint b_len, double* x, nuint x_len, double* work, nuint work_len, double* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsF32(float* a, nuint a_len, nuint m, nuint n, float* b, nuint b_len, float* x, nuint x_len, float* work, nuint work_len, float* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_weighted")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsWeighted(double* a, nuint a_len, nuint m, nuint n, double* b, nuint b_len, double* sigma, nuint sigma_len, double* x, nuint x_len, double* work, nuint work_len, double* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_weighted_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsWeightedF32(float* a, nuint a_len, nuint m, nuint n, float* b, nuint b_len, float* sigma, nuint sigma_len, float* x, nuint x_len, float* work, nuint work_len, float* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bounded_least_squares")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BoundedLeastSquares(double* a, nuint a_len, nuint m, nuint n, double* b, nuint b_len, double* lower, nuint lower_len, double* upper, nuint upper_len, double* x, nuint x_len, double* work, nuint work_len, double* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_bounded_least_squares_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int BoundedLeastSquaresF32(float* a, nuint a_len, nuint m, nuint n, float* b, nuint b_len, float* lower, nuint lower_len, float* upper, nuint upper_len, float* x, nuint x_len, float* work, nuint work_len, float* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_with_sum_constraint")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsWithSumConstraint(double* a, nuint a_len, nuint m, nuint n, double* b, nuint b_len, double total, double* x, nuint x_len, double* work, nuint work_len, double* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_with_sum_constraint_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsWithSumConstraintF32(float* a, nuint a_len, nuint m, nuint n, float* b, nuint b_len, float total, float* x, nuint x_len, float* work, nuint work_len, float* out_residual_norm, uint* out_iterations, nuint* out_free_count, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_covariance")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsCovariance(double* a, nuint a_len, nuint m, nuint n, double* x, nuint x_len, double residual_norm, double* cov, nuint cov_len, double* work, nuint work_len, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_covariance_f32")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int NnlsCovarianceF32(float* a, nuint a_len, nuint m, nuint n, float* x, nuint x_len, float residual_norm, float* cov, nuint cov_len, float* work, nuint work_len, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_nnls_work_len")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial nuint NnlsWorkLen(nuint m, nuint n);
 }

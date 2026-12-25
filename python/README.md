@@ -86,6 +86,7 @@ Click a name to read its section.
 - **Slopes:** [`gradient_fd`](#gradient_fd), [`gradient_richardson`](#gradient_richardson), [`derivative_richardson`](#derivative_richardson), [`hessian_fd`](#hessian_fd), [`jacobian_fd`](#jacobian_fd)
 - **Matrices with Cholesky factors:** [`cholesky_factor`](#cholesky_factor), [`cholesky_solve`](#cholesky_solve), [`cholesky_inverse`](#cholesky_inverse), [`cholesky_logdet`](#cholesky_logdet), [`cholesky_rank1_update`](#cholesky_rank1_update)
 - **Calibration curves:** [`curve_work_len`](#curve_work_len), [`curve_value`](#curve_value), [`curve_gradient`](#curve_gradient), [`curve_start`](#curve_start), [`curve_fit`](#curve_fit), [`curve_covariance`](#curve_covariance), [`curve_value_u`](#curve_value_u), [`curve_inverse`](#curve_inverse), [`curve_inverse_u`](#curve_inverse_u), [`curve_half_response`](#curve_half_response), [`curve_half_response_u`](#curve_half_response_u)
+- **Least squares with limits:** [`nnls`](#nnls), [`nnls_weighted`](#nnls_weighted), [`bounded_least_squares`](#bounded_least_squares), [`nnls_covariance`](#nnls_covariance), [`nnls_with_sum_constraint`](#nnls_with_sum_constraint), [`nnls_work_len`](#nnls_work_len)
 
 ## Settings
 
@@ -2007,6 +2008,220 @@ False
 ```
 
 - **Method:** It uses the first-order rule.
+
+## Least squares with limits
+
+These functions take a matrix as a list of rows or as a NumPy 2-D array. They return the unknowns and the residual norm.
+
+### `nnls`
+
+- **In plain words:** Finds the unknowns `x`, none below 0, that fit `a x = b` best in the least-squares sense. The call is like `scipy.optimize.nnls`: change one import line.
+- **Call:** `def nnls(a: object, b: object) -> tuple[object, float]`
+  The `_f32` form is `nnls_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | ``a`` | 2-D array or list of rows | units of `b` per unknown | The matrix, `m` rows and `n` columns. NumPy arrays work. The C library gets it row by row. | `n` from 1 to 64; `m` at least 1; finite. |
+  | ``b`` | sequence of float | data units | The `m` measured values. | Finite. |
+
+- **Result:** `(x, residual_norm)`. `x` has `n` numbers (a NumPy array when `b` is one). `residual_norm` is the length of `b - a x`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `n` is 0 or more than 64, `a` has rows of different lengths, or a number is not finite. To correct it: fix the named input.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+x, rnorm = optim.nnls([[1.0, 0.0], [0.0, 1.0]], [1.0, -1.0])
+print(x, rnorm)
+```
+
+Output:
+
+```text
+[1.0, 0.0] 1.0
+```
+
+- **Method:** It finds the best fit with every unknown at least 0, by an active-set method. It does not use a library.
+
+### `nnls_weighted`
+
+- **In plain words:** The same as `nnls`, when each measurement has its own error `sigma`. Each row is divided by its `sigma` first.
+- **Call:** `def nnls_weighted(a: object, b: object, sigma: object) -> tuple[object, float]`
+  The `_f32` form is `nnls_weighted_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | ``a`` | 2-D array or list of rows | units of `b` per unknown | The matrix, `m` rows and `n` columns. NumPy arrays work. The C library gets it row by row. | `n` from 1 to 64; `m` at least 1; finite. |
+  | ``b`` | sequence of float | data units | The `m` measured values. | Finite. |
+  | ``sigma`` | sequence of float | data units | The error of each of the `m` measurements. | Above 0 and finite. |
+
+- **Result:** `(x, residual_norm)` for the scaled problem.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `sigma` is 0 or less, or any size is wrong. To correct it: fix the named input.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+x, rnorm = optim.nnls_weighted([[1.0], [1.0]], [1.0, 3.0], [1.0, 1.0])
+print(x, round(rnorm, 6))
+```
+
+Output:
+
+```text
+[2.0] 1.414214
+```
+
+- **Method:** It finds the best fit with every unknown at least 0, by an active-set method. It does not use a library.
+
+### `bounded_least_squares`
+
+- **In plain words:** Finds the unknowns that fit `a x = b` best, each between its own lower and upper bound.
+- **Call:** `def bounded_least_squares(a: object, b: object, lower: object, upper: object) -> tuple[object, float]`
+  The `_f32` form is `bounded_least_squares_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | ``a`` | 2-D array or list of rows | units of `b` per unknown | The matrix, `m` rows and `n` columns. NumPy arrays work. The C library gets it row by row. | `n` from 1 to 64; `m` at least 1; finite. |
+  | ``b`` | sequence of float | data units | The `m` measured values. | Finite. |
+  | ``lower`` | sequence of float | unknown units | The lower bound of each unknown. | Not above `upper`. |
+  | ``upper`` | sequence of float | unknown units | The upper bound of each unknown. | A bound may be infinite. |
+
+- **Result:** `(x, residual_norm)`.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): a bound is not valid (lower above upper) or any size is wrong. To correct it: fix the named input.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+x, rnorm = optim.bounded_least_squares([[1.0], [1.0]], [4.0, 4.0], [0.0], [3.0])
+print(x, round(rnorm, 6))
+```
+
+Output:
+
+```text
+[3.0] 1.414214
+```
+
+- **Method:** It moves the unknowns to their bounds and releases them in turn, as in `nnls`.
+
+### `nnls_covariance`
+
+- **In plain words:** Gives the covariance of the free unknowns of an `nnls` fit. An unknown at 0 gets a row and column of zeros.
+- **Call:** `def nnls_covariance(a: object, x: object, residual_norm: float) -> object`
+  The `_f32` form is `nnls_covariance_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | ``a`` | 2-D array or list of rows | units of `b` per unknown | The matrix, `m` rows and `n` columns. NumPy arrays work. The C library gets it row by row. | `n` from 1 to 64; `m` at least 1; finite. |
+  | ``x`` | sequence of float | unknown units | The result of `nnls`. | Each at least 0. |
+  | ``residual_norm`` | float | data units | The residual norm from the fit. | Finite and at least 0. |
+
+- **Result:** The `n` by `n` covariance, a list of rows (a NumPy array when `a` is one).
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): the sizes do not agree or the free columns are dependent. To correct it: fix the named input.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+cov = optim.nnls_covariance([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [1.0, 0.0], 2.0)
+print([[round(v, 6) for v in row] for row in cov])
+```
+
+Output:
+
+```text
+[[1.0, 0.0], [0.0, 0.0]]
+```
+
+- **Method:** It inverts the normal matrix of the free columns and scales it by the residual variance. Near a bound the true spread is cut off; use a Monte Carlo run for that case.
+
+### `nnls_with_sum_constraint`
+
+- **In plain words:** The same as `nnls`, with the sum of the unknowns held at `total`.
+- **Call:** `def nnls_with_sum_constraint(a: object, b: object, total: float) -> tuple[object, float]`
+  The `_f32` form is `nnls_with_sum_constraint_f32`. It has the same arguments and calculates in 32-bit numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | ``a`` | 2-D array or list of rows | units of `b` per unknown | The matrix, `m` rows and `n` columns. NumPy arrays work. The C library gets it row by row. | `n` from 1 to 64; `m` at least 1; finite. |
+  | ``b`` | sequence of float | data units | The `m` measured values. | Finite. |
+  | ``total`` | float | unknown units | The wanted sum of the unknowns. | Finite. |
+
+- **Result:** `(x, residual_norm)`. The sum holds to 1e-6 relative.
+- **Errors:**
+
+  - `InvalidInputError` (also `ValueError`): `total` is not finite or any size is wrong. To correct it: fix the named input.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+x, rnorm = optim.nnls_with_sum_constraint(
+    [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [0.9, 0.5, 1.2], 1.0
+)
+print(round(sum(x), 4))
+```
+
+Output:
+
+```text
+1.0
+```
+
+- **Method:** It adds a heavily weighted row of ones for the sum.
+
+### `nnls_work_len`
+
+- **In plain words:** Gives the work length that the C call needs.
+- **Call:** `def nnls_work_len(m: int, n: int) -> int`
+  The `_f32` form is not needed: the length counts numbers.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `m` | int | count | The number of rows. | At least 1. |
+  | `n` | int | count | The number of unknowns. | 1 to 64. |
+
+- **Result:** `m n + 2 m + 4 n`.
+- **Errors:**
+
+  - None.
+
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+print(optim.nnls_work_len(3, 2))
+```
+
+Output:
+
+```text
+20
+```
+
+- **Method:** It is a sum of products.
 
 ## Errors
 

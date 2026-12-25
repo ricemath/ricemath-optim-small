@@ -151,6 +151,28 @@ public final class OptimSmall {
     }
 
     /**
+     * The result of a non-negative or bounded least-squares fit.
+     *
+     * @param x the unknowns
+     * @param residualNorm the length of b - A x
+     * @param iterations the passes that were made
+     * @param freeCount the number of unknowns that are not at a bound
+     */
+    public record NnlsResult(double[] x, double residualNorm, int iterations, int freeCount) {
+    }
+
+    /**
+     * The result of a non-negative or bounded least-squares fit (f32 form).
+     *
+     * @param x the unknowns
+     * @param residualNorm the length of b - A x
+     * @param iterations the passes that were made
+     * @param freeCount the number of unknowns that are not at a bound
+     */
+    public record NnlsResultF32(float[] x, float residualNorm, int iterations, int freeCount) {
+    }
+
+    /**
      * The result of a search on an interval.
      *
      * @param x the point of the minimum
@@ -874,6 +896,215 @@ public final class OptimSmall {
             }
             return c.read(cov, n * n);
         }
+    }
+
+    private static NnlsResult nnlsCall(boolean f32, String name, double[] a, int m, int n, double[] b,
+                                       double[][] extra, Double total) {
+        try (Call c = new Call(f32)) {
+            int rows = total == null ? m : m + 1;
+            long workLen = n < 1 || n > 64 || m < 0 ? 0L : (Long) Native.invoke("rm_optimsmall_nnls_work_len",
+                ValueLayout.JAVA_LONG, (long) rows, (long) n);
+            MemorySegment x = c.out(Math.max(0, n));
+            MemorySegment work = c.out(workLen);
+            MemorySegment r = c.out(1);
+            MemorySegment it = c.bytes(4);
+            MemorySegment free = c.bytes(8);
+            java.util.List<Object> args = new java.util.ArrayList<>();
+            args.add(c.in(a));
+            args.add((long) a.length);
+            args.add((long) m);
+            args.add((long) n);
+            args.add(c.in(b));
+            args.add((long) b.length);
+            for (double[] e : extra) {
+                args.add(c.in(e));
+                args.add((long) e.length);
+            }
+            if (total != null) {
+                args.add(c.num(total));
+            }
+            args.add(x);
+            args.add((long) Math.max(0, n));
+            args.add(work);
+            args.add(workLen);
+            args.add(r);
+            args.add(it);
+            args.add(free);
+            c.run(name, args.toArray());
+            return new NnlsResult(c.read(x, Math.max(0, n)), c.value(r, 0), it.get(ValueLayout.JAVA_INT, 0),
+                (int) free.get(ValueLayout.JAVA_LONG, 0));
+        }
+    }
+
+    private static NnlsResultF32 nnlsF32(String name, float[] a, int m, int n, float[] b, double[][] extra,
+                                         Double total) {
+        NnlsResult r = nnlsCall(true, name, toD(a), m, n, toD(b), extra, total);
+        float[] x = new float[r.x().length];
+        fromD(r.x(), x);
+        return new NnlsResultF32(x, (float) r.residualNorm(), r.iterations(), r.freeCount());
+    }
+
+    private static double[] nnlsCov(boolean f32, double[] a, int m, int n, double[] x, double residualNorm) {
+        try (Call c = new Call(f32)) {
+            int size = n < 1 || n > 64 ? 0 : n * n;
+            MemorySegment cov = c.out(size);
+            MemorySegment work = c.out(2L * size);
+            c.run("nnls_covariance", c.in(a), (long) a.length, (long) m, (long) n, c.in(x), (long) x.length,
+                c.num(residualNorm), cov, (long) size, work, 2L * size);
+            return c.read(cov, size);
+        }
+    }
+
+    /**
+     * Returns the covariance of the free unknowns of a non-negative fit; an unknown at 0 gives zeros.
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param x the unknowns of the fit
+     * @param residualNorm the residual norm of the fit
+     * @return the covariance, n by n, row by row
+     * @throws OptimSmallException when an input is invalid or the free columns are dependent
+     */
+    public static double[] nnlsCovariance(double[] a, int m, int n, double[] x, double residualNorm) {
+        return nnlsCov(false, a, m, n, x, residualNorm);
+    }
+
+    /**
+     * Returns the covariance of the free unknowns of a non-negative fit (f32 form).
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param x the unknowns of the fit
+     * @param residualNorm the residual norm of the fit
+     * @return the covariance, n by n, row by row
+     * @throws OptimSmallException when an input is invalid or the free columns are dependent
+     */
+    public static float[] nnlsCovariance(float[] a, int m, int n, float[] x, float residualNorm) {
+        float[] r = new float[n < 1 || n > 64 ? 0 : n * n];
+        fromD(nnlsCov(true, toD(a), m, n, toD(x), residualNorm), r);
+        return r;
+    }
+
+    /**
+     * Solves least squares with every unknown at least 0.
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResult nnls(double[] a, int m, int n, double[] b) {
+        return nnlsCall(false, "nnls", a, m, n, b, new double[][] {}, null);
+    }
+
+    /**
+     * Solves least squares with every unknown at least 0. (f32 form)
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResultF32 nnls(float[] a, int m, int n, float[] b) {
+        return nnlsF32("nnls", a, m, n, b, new double[][] {}, null);
+    }
+
+    /**
+     * Solves non-negative least squares with the error sigma of each row.
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @param sigma the sigma values, one per row
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResult nnlsWeighted(double[] a, int m, int n, double[] b, double[] sigma) {
+        return nnlsCall(false, "nnls_weighted", a, m, n, b, new double[][] {sigma}, null);
+    }
+
+    /**
+     * Solves non-negative least squares with the error sigma of each row. (f32 form)
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @param sigma the sigma values, one per row
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResultF32 nnlsWeighted(float[] a, int m, int n, float[] b, float[] sigma) {
+        return nnlsF32("nnls_weighted", a, m, n, b, new double[][] {toD(sigma)}, null);
+    }
+
+    /**
+     * Solves least squares with a lower and an upper bound on each unknown.
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @param lower the lower values, one per unknown
+     * @param upper the upper values, one per unknown
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResult boundedLeastSquares(double[] a, int m, int n, double[] b, double[] lower, double[] upper) {
+        return nnlsCall(false, "bounded_least_squares", a, m, n, b, new double[][] {lower, upper}, null);
+    }
+
+    /**
+     * Solves least squares with a lower and an upper bound on each unknown. (f32 form)
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @param lower the lower values, one per unknown
+     * @param upper the upper values, one per unknown
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResultF32 boundedLeastSquares(float[] a, int m, int n, float[] b, float[] lower, float[] upper) {
+        return nnlsF32("bounded_least_squares", a, m, n, b, new double[][] {toD(lower), toD(upper)}, null);
+    }
+
+    /**
+     * Solves non-negative least squares with the sum of the unknowns held at total.
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @param total the wanted sum of the unknowns
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResult nnlsWithSumConstraint(double[] a, int m, int n, double[] b, double total) {
+        return nnlsCall(false, "nnls_with_sum_constraint", a, m, n, b, new double[][] {}, total);
+    }
+
+    /**
+     * Solves non-negative least squares with the sum of the unknowns held at total. (f32 form)
+     *
+     * @param a the matrix, m by n, row by row
+     * @param m the number of rows
+     * @param n the number of unknowns, 1 to 64
+     * @param b the m measured values
+     * @param total the wanted sum of the unknowns
+     * @return the unknowns and the residual norm
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static NnlsResultF32 nnlsWithSumConstraint(float[] a, int m, int n, float[] b, float total) {
+        return nnlsF32("nnls_with_sum_constraint", a, m, n, b, new double[][] {}, (double) total);
     }
 
     private static double[] vectorOut(boolean f32, String name, double[] cov, int n, int count) {

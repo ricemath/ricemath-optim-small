@@ -126,6 +126,12 @@ Each name links to its section. Every function has a `_f32` form for single prec
 | [`cholesky_logdet`](#cholesky_logdet) | Gives the logarithm of the determinant of a matrix that you split. |
 | [`cholesky_inverse`](#cholesky_inverse) | Gives the inverse of a matrix that you split. |
 | [`cholesky_rank1_update`](#cholesky_rank1_update) | Updates a factor when you add one outer product to the matrix. |
+| [`nnls`](#nnls) | Finds the best fit of a linear model when every unknown must be at least 0. |
+| [`nnls_weighted`](#nnls_weighted) | Finds the same fit when each row has its own error. |
+| [`bounded_least_squares`](#bounded_least_squares) | Finds the best fit of a linear model when each unknown stays between a lower and an upper bound. |
+| [`nnls_covariance`](#nnls_covariance) | Gives the covariance of the free unknowns of a non-negative fit. |
+| [`nnls_with_sum_constraint`](#nnls_with_sum_constraint) | Finds the non-negative fit when the unknowns must add up to a given total. |
+| [`nnls_work_len`](#nnls_work_len) | Tells you how many spare numbers the non-negative fits need. |
 
 ### `golden`
 
@@ -1492,6 +1498,84 @@ Each name links to its section. Every function has a `_f32` form for single prec
   ```
 
 - **Method:** It rotates the factor column by column, so it does not factor the whole matrix again.
+
+### `nnls`
+
+- **In plain words:** Finds the best fit of a linear model when every unknown must be at least 0.
+
+- **Call:** `nnls(a, m, n, b, x, work)`. The single precision call is `nnls_f32`, with the same arguments.
+
+- **Inputs:** `a`: flat row-major array ref of `m` rows and `n` columns; `b`: `m` numbers; `x`: `n` numbers for the result; `work`: spare numbers (`nnls_work_len(m, n)`; for the sum constraint `nnls_work_len(m + 1, n)`); other arguments as named in the call. `n` is 1 to 64.
+
+- **Result:** Hash ref: `residual_norm`, `iterations` and `free_count`. The unknowns are written into `x`.
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::`InvalidInput`: a size or value is wrong.
+
+### `nnls_weighted`
+
+- **In plain words:** Finds the same fit when each row has its own error.
+
+- **Call:** `nnls_weighted(a, m, n, b, sigma, x, work)`. The single precision call is `nnls_weighted_f32`, with the same arguments.
+
+- **Inputs:** `a`: flat row-major array ref of `m` rows and `n` columns; `b`: `m` numbers; `x`: `n` numbers for the result; `work`: spare numbers (`nnls_work_len(m, n)`; for the sum constraint `nnls_work_len(m + 1, n)`); other arguments as named in the call. `n` is 1 to 64.
+
+- **Result:** Hash ref: `residual_norm`, `iterations` and `free_count`. The unknowns are written into `x`.
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::`InvalidInput`: a size or value is wrong.
+
+### `bounded_least_squares`
+
+- **In plain words:** Finds the best fit of a linear model when each unknown stays between a lower and an upper bound.
+
+- **Call:** `bounded_least_squares(a, m, n, b, lower, upper, x, work)`. The single precision call is `bounded_least_squares_f32`, with the same arguments.
+
+- **Inputs:** `a`: flat row-major array ref of `m` rows and `n` columns; `b`: `m` numbers; `x`: `n` numbers for the result; `work`: spare numbers (`nnls_work_len(m, n)`; for the sum constraint `nnls_work_len(m + 1, n)`); other arguments as named in the call. `n` is 1 to 64.
+
+- **Result:** Hash ref: `residual_norm`, `iterations` and `free_count`. The unknowns are written into `x`.
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::`InvalidInput`: a size or value is wrong.
+
+### `nnls_covariance`
+
+- **In plain words:** Gives the covariance of the free unknowns of a non-negative fit.
+
+- **Call:** `nnls_covariance(a, m, n, x, residual_norm, cov, work)`. The single precision call is `nnls_covariance_f32`, with the same arguments.
+
+- **Inputs:** `a`: flat row-major array ref of `m` rows and `n` columns; `x`: the fitted unknowns; `residual_norm`: the residual norm of the fit; `cov` and `work`: spare arrays (`n*n` and `2*n*n` numbers).
+
+- **Result:** Nothing. The covariance is written into `cov` (`n*n` numbers). An unknown at 0 gets zeros.
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::`InvalidInput`: a size is wrong or the free columns depend on each other.
+
+### `nnls_with_sum_constraint`
+
+- **In plain words:** Finds the non-negative fit when the unknowns must add up to a given total.
+
+- **Call:** `nnls_with_sum_constraint(a, m, n, b, total, x, work)`. The single precision call is `nnls_with_sum_constraint_f32`, with the same arguments.
+
+- **Inputs:** `a`: flat row-major array ref of `m` rows and `n` columns; `b`: `m` numbers; `x`: `n` numbers for the result; `work`: spare numbers (`nnls_work_len(m, n)`; for the sum constraint `nnls_work_len(m + 1, n)`); other arguments as named in the call. `n` is 1 to 64.
+
+- **Result:** Hash ref: `residual_norm`, `iterations` and `free_count`. The unknowns are written into `x`.
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::`InvalidInput`: a size or value is wrong.
+
+### `nnls_work_len`
+
+- **In plain words:** Tells you how many spare numbers the non-negative fits need.
+
+- **Call:** `nnls_work_len(m, n)`. The single precision call is `nnls_work_len_f32`, with the same arguments.
+
+- **Inputs:** `m`: rows; `n`: unknowns (1 to 64).
+
+- **Result:** A whole number: the length of `work`, `m*n + 2*m + 4*n`.
+
+- **Errors:**
+  - `Math::RiceMath::OptimSmall::Error::This function gives no error.
 
 ## Errors
 

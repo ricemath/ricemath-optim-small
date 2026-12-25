@@ -21,3 +21,8 @@ h = ricemath.optimsmall.curve_half_response(0, p);
 fprintf('curve_half_response = %.12g\n', h);
 [r, err] = ricemath.optimsmall.curve_value(9, p, 10);
 fprintf('curve error: empty = %d, kind = %s\n', isempty(r), err.kind_name);
+n = ricemath.optimsmall.nnls([1; 0; 1; 1; 1; 2], 3, 2, [4; 2; 1]);
+fprintf('nnls x = %.12g %.12g\n', n.x);
+fprintf('nnls free_count = %d\n', n.free_count);
+[r, err] = ricemath.optimsmall.nnls([1; 0; 1; 1; 1; 2], 3, 2, [4; 2]);
+fprintf('nnls error: empty = %d, kind = %s\n', isempty(r), err.kind_name);

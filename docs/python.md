@@ -132,6 +132,12 @@ precisions call the same unsuffixed C function.
 | `bfgs_work_len`, `bfgs_work_len_f32` | `rm_optimsmall_bfgs_work_len` | int workspace element count |
 | `bfgs_fd_work_len`, `bfgs_fd_work_len_f32` | `rm_optimsmall_bfgs_fd_work_len` | int workspace element count |
 | `lbfgs_work_len`, `lbfgs_work_len_f32` | `rm_optimsmall_lbfgs_work_len` | int workspace element count |
+| `nnls`, `nnls_f32` | `rm_optimsmall_nnls`, `rm_optimsmall_nnls_f32` | x and residual norm; a is a list of rows or a NumPy 2-D array; as scipy.optimize.nnls |
+| `nnls_weighted`, `nnls_weighted_f32` | `rm_optimsmall_nnls_weighted`, `rm_optimsmall_nnls_weighted_f32` | x and residual norm; rows divided by sigma |
+| `bounded_least_squares`, `bounded_least_squares_f32` | `rm_optimsmall_bounded_least_squares`, `rm_optimsmall_bounded_least_squares_f32` | x and residual norm; lower and upper bounds |
+| `nnls_covariance`, `nnls_covariance_f32` | `rm_optimsmall_nnls_covariance`, `rm_optimsmall_nnls_covariance_f32` | n by n covariance of the free unknowns |
+| `nnls_with_sum_constraint`, `nnls_with_sum_constraint_f32` | `rm_optimsmall_nnls_with_sum_constraint`, `rm_optimsmall_nnls_with_sum_constraint_f32` | x and residual norm; sum held at total |
+| `nnls_work_len` | `rm_optimsmall_nnls_work_len` | int workspace element count |
 | `Curve` | curve codes of `rm_optimsmall_curve_*` | IntEnum: `LOGISTIC4` 0, `LOGISTIC5` 1, `MICHAELIS_MENTEN` 2 |
 | `curve_value` | `rm_optimsmall_curve_value` | float response at concentration x |
 | `curve_gradient` | `rm_optimsmall_curve_gradient` | float response; writes the slopes for the parameters into `grad` |

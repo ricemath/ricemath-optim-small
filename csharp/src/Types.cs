@@ -45,6 +45,12 @@ public readonly record struct Minimum(double Value, uint Iterations, uint Evalua
 /// <summary>The result of a search on several variables (f32).</summary>
 public readonly record struct MinimumF32(float Value, uint Iterations, uint Evaluations, uint Jacobians, StopReason Stop);
 
+/// <summary>The unknowns of a NNLS or bounded fit, the residual norm, the passes and the number of free unknowns.</summary>
+public readonly record struct NnlsResult(double[] X, double ResidualNorm, uint Iterations, int FreeCount);
+
+/// <summary>The float form of <see cref="NnlsResult"/>.</summary>
+public readonly record struct NnlsResultF32(float[] X, float ResidualNorm, uint Iterations, int FreeCount);
+
 /// <summary>Numbers and the count of function evaluations that made them.</summary>
 public readonly record struct Evaluated<T>(T[] Values, int Evaluations);
 

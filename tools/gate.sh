@@ -485,7 +485,7 @@ mkdir -p target/java/main target/java/test target/java/doc
 javac --release 22 -Xlint:all -Werror -d target/java/main $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp target/java/main -d target/java/test $(find java/src/test/java -name '*.java' | sort)
 step "Java: tests (plain programs with a main)"
-for t in CoverageTest ReplayTest ErrorTest ThreadsTest BfgsTest CurveTest; do
+for t in CoverageTest ReplayTest ErrorTest ThreadsTest BfgsTest NnlsTest CurveTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.optim-small.lib="$PWD/target/release/libricemath_optim_small_capi.so" \
     -cp target/java/main:target/java/test "com.ricemath.optimsmall.$t"
 done
@@ -511,7 +511,7 @@ jar --create --file target/java/optim-small.jar -C target/java/main . -C target/
 mkdir -p target/java/tmp
 (
   unset RICEMATH_OPTIM_SMALL_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
-  for t in CoverageTest ReplayTest ErrorTest ThreadsTest CurveTest; do
+  for t in CoverageTest ReplayTest ErrorTest ThreadsTest NnlsTest CurveTest; do
     java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
       -cp target/java/optim-small.jar:target/java/test "com.ricemath.optimsmall.$t"
   done
@@ -577,7 +577,9 @@ for name, pattern in checks.items():
 if "<dependency " in spec:
     sys.exit("nupkg: the package must have no dependency")
 PY_NUPKG
-  env -u RICEMATH_OPTIM_SMALL_LIB dotnet build csharp/package-tests/PackageTests.csproj --configfile csharp/package-tests/nuget.config -p:PackageVersion="$version" -warnaserror --nologo -v q
+  # A private package folder: a same-version package in the global cache must not stand in for the new one.
+  rm -rf target/nuget-cache
+  env -u RICEMATH_OPTIM_SMALL_LIB NUGET_PACKAGES="$PWD/target/nuget-cache" dotnet build csharp/package-tests/PackageTests.csproj --configfile csharp/package-tests/nuget.config -p:PackageVersion="$version" -warnaserror --nologo -v q
   env -u RICEMATH_OPTIM_SMALL_LIB dotnet target/csharp/PackageTests/bin/Debug/net10.0/PackageTests.dll
 )
 
