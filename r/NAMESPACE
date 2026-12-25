@@ -5,4 +5,5 @@ export(optim_version, optim_options, golden, brent_min, bracket_min,
        correlation, gradient_fd, gradient_richardson, derivative_richardson,
        hessian_fd, jacobian_fd, nelder_mead, powell, nelder_mead_bounded,
        powell_bounded, levenberg_marquardt, levenberg_marquardt_fd,
-       levenberg_marquardt_weighted, levenberg_marquardt_robust)
+       levenberg_marquardt_weighted, levenberg_marquardt_robust, nnls, nnls_weighted, bounded_least_squares,
+       nnls_covariance, nnls_with_sum_constraint, nnls_work_len)

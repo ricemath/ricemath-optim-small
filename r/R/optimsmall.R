@@ -208,3 +208,19 @@ standard_errors <- function(cov, n) .Call(C_matrix, 3L, cov, n, NULL)
 #' @rdname covariance_tools
 #' @export
 correlation <- function(cov, n) .Call(C_matrix, 4L, cov, n, NULL)
+
+# Least squares with non-negative or bounded unknowns. `a` is an m by n R matrix; it crosses
+# the C boundary as a flat row-major vector. Each result has x and residual_norm first, as SciPy nnls.
+.nnls_flat <- function(a) {
+  if (!is.matrix(a) || !is.numeric(a)) stop("status -1: a must be a numeric matrix")
+  as.vector(t(a))
+}
+nnls <- function(a, b) .Call(C_nnls, 0L, .nnls_flat(a), nrow(a), ncol(a), b, NULL, NULL)
+nnls_weighted <- function(a, b, sigma) .Call(C_nnls, 1L, .nnls_flat(a), nrow(a), ncol(a), b, sigma, NULL)
+bounded_least_squares <- function(a, b, lower, upper) .Call(C_nnls, 2L, .nnls_flat(a), nrow(a), ncol(a), b, lower, upper)
+nnls_with_sum_constraint <- function(a, b, total) .Call(C_nnls, 3L, .nnls_flat(a), nrow(a), ncol(a), b, total, NULL)
+nnls_covariance <- function(a, x, residual_norm) {
+  n <- ncol(a)
+  matrix(.Call(C_nnls_cov, .nnls_flat(a), nrow(a), n, x, residual_norm), n, n, byrow = TRUE)
+}
+nnls_work_len <- function(m, n) .Call(C_nnls_work_len, m, n)
