@@ -220,6 +220,114 @@ The library is small. It uses no extra memory by itself, so it also runs on smal
 
 **How it fits:** Call it before [powell](#powell), with `n` equal to the length of `x`. [nelder_mead_work_len](#nelder_mead_work_len) does the same for [nelder_mead](#nelder_mead).
 
+### bfgs
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+**Inputs:**
+- `f`: your rule. It takes the point and a list `g`, writes the slopes into `g`, and gives the value.
+- `x`: the start point. It must hold at least one number, and each number must be finite. The best point replaces it.
+- `options`: the search settings. Set `gtol` (the largest slope that you accept) to use the slope test. Each tolerance must be finite and at least 0.
+- `work`: spare numbers. It must hold at least `bfgs_work_len(n)` numbers. After the call the first n times n numbers hold `H`, an estimate of the inverse of the second-derivative table. It is only an estimate: do not use it as an error bar.
+
+**Result:** the best value, the number of iterations, the number of calls of `f` (also the number of slope calls) and the reason for the stop. The best point is in `x`.
+
+**It fails when:** `x` is empty or not finite, an option is not valid, or `work` is too short. It also fails when the value or a slope at the start is not finite, when the search reaches `max_iter` or `max_evals`, or when the line search fails, for example for a rule that has no lowest value. The best point is still in `x`.
+
+**Method:** It steps along `-H g` and picks the step length by a line search with the strong Wolfe conditions. After each step it updates `H` from the change of the point and of the slope.
+
+**More detail:** [BFGS](https://en.wikipedia.org/wiki/Broyden%E2%80%93Fletcher%E2%80%93Goldfarb%E2%80%93Shanno_algorithm) starts with `H` equal to the identity. With `s` the step and `y` the change of the slope, it sets `H = (I - rho s y^T) H (I - rho y s^T) + rho s s^T` with `rho = 1 / (y^T s)`. A pair with `y^T s` too small is left out.
+
+**Example:** for `f(x) = (x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)` with `gtol = 1e-10` the answer is `x = (1, 3)`.
+
+**How it fits:** Call [bfgs_work_len](#bfgs_work_len) to size `work`. Use [bfgs_fd](#bfgs_fd) when you have no slopes and [lbfgs](#lbfgs) for many inputs. [powell](#powell) needs no slopes but more calls.
+
+### bfgs_work_len
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+**Inputs:**
+- `n`: the number of inputs of your rule. A whole number.
+
+**Result:** the length of `work`, equal to n times n plus 7 times n.
+
+**It fails when:** it does not fail. For a very large `n` the sum can overflow.
+
+**Method:** It adds the table `H` and seven lists of n numbers.
+
+**Example:** for n = 2 the answer is 18.
+
+**How it fits:** Call it before [bfgs](#bfgs). [bfgs_fd_work_len](#bfgs_fd_work_len) adds room for the difference slopes.
+
+### bfgs_fd
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+**Inputs:** as `bfgs`, but `f` takes only the point and gives the value. `work` must hold at least `bfgs_fd_work_len(n)` numbers.
+
+**Result:** as `bfgs`. The number of evaluations counts every call of `f`: one slope costs 2 n + 1 calls.
+
+**It fails when:** as `bfgs`. A difference sample that is not finite counts as a value that is too large.
+
+**Method:** As `bfgs`, with the slopes of [gradient_fd](#gradient_fd). The result cannot be better than the difference error: set `gtol` to about 1e-6 for f64, not lower.
+
+**Example:** for `f(x) = (x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)` with `gtol = 1e-6` the answer is `x = (1, 3)` to 5 places.
+
+**How it fits:** Call [bfgs_fd_work_len](#bfgs_fd_work_len) to size `work`. Give the slopes to [bfgs](#bfgs) when you can.
+
+### bfgs_fd_work_len
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+**Inputs:**
+- `n`: the number of inputs of your rule. A whole number.
+
+**Result:** the length of `work`, equal to n times n plus 8 times n.
+
+**It fails when:** it does not fail. For a very large `n` the sum can overflow.
+
+**Method:** It is the length for `bfgs` plus one list of n numbers for the difference step.
+
+**Example:** for n = 2 the answer is 20.
+
+**How it fits:** Call it before [bfgs_fd](#bfgs_fd).
+
+### lbfgs
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+**Inputs:** as `bfgs`, plus `history`: how many past steps to keep, at least 1 (5 to 20 is usual). `work` must hold at least `lbfgs_work_len(n, history)` numbers.
+
+**Result:** as `bfgs`, without `H`.
+
+**It fails when:** as `bfgs`, and when `history` is 0.
+
+**Method:** It builds the direction from the last `history` pairs of step and slope change by the two-loop recursion, and uses the same line search as `bfgs`.
+
+**More detail:** [L-BFGS](https://en.wikipedia.org/wiki/Limited-memory_BFGS) with `history` at least the number of iterations gives the same steps as `bfgs` on a quadratic rule, up to rounding.
+
+**Example:** for `f(x) = (x1 - 1)^2 + (x2 - 3)^2` from `(0, 0)`, `history` 5 and `gtol = 1e-10` the answer is `x = (1, 3)`.
+
+**How it fits:** Call [lbfgs_work_len](#lbfgs_work_len) to size `work`. Use [bfgs](#bfgs) for a few inputs.
+
+### lbfgs_work_len
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+**Inputs:**
+- `n`: the number of inputs of your rule. A whole number.
+- `history`: the number of past steps to keep.
+
+**Result:** the length of `work`, equal to 2 times history times n, plus 2 times history, plus 6 times n.
+
+**It fails when:** it does not fail. For very large numbers the sum can overflow.
+
+**Method:** It adds the lists of steps and slope changes, their weights and six lists of n numbers.
+
+**Example:** for n = 3 and history 5 the answer is 58.
+
+**How it fits:** Call it before [lbfgs](#lbfgs).
+
 ## Fitting a model to measurements
 
 ### levenberg_marquardt

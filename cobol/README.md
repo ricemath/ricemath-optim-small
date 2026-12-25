@@ -400,6 +400,7 @@ Result: `b` is replaced by the solution.
 Also in the library, and tested in `cobol/tests/check.cob`: `cholesky_logdet`, `cholesky_inverse`, `cholesky_rank1_update`, `covariance_unscaled`, `standard_errors` and `correlation`. Each has the same form as `cholesky_solve`, with a table in and a table or a number out.
 
 Not in this language: the 32-bit forms of the added functions (`bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded`, `powell_bounded`): the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only. The calibration curve functions are not in the C library, so they are not in this language.
+Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
 
 ## Release notes
 

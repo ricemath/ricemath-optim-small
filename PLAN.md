@@ -141,8 +141,7 @@ rows without a dependency run in parallel without conflicts.
 ## Later (not 0.1)
 
 LP and QP (owner decision on Clarabel), BOBYQA and other trust-region methods from the paper, general
-constraints beyond box bounds for the n-D methods, quasi-Newton methods (BFGS, L-BFGS) with a caller
-gradient, a scaled (MINPACK-style) trust region for least squares, calculator pages, additional language
+constraints beyond box bounds for the n-D methods, a scaled (MINPACK-style) trust region for least squares, calculator pages, additional language
 bindings beyond those already delivered, the platform matrix.
 
 ## Not measured or not done in the seed
