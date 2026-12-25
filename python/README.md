@@ -1348,7 +1348,7 @@ These functions take a matrix as a list of rows or as a NumPy 2-D array. They re
 ### `nnls`
 
 - **In plain words:** Finds the unknowns `x`, none below 0, that fit `a x = b` best in the least-squares sense. The call is like `scipy.optimize.nnls`: change one import line.
-- **Call:** `def nnls(a: Any, b: Any) -> tuple[Any, float]`
+- **Call:** `def nnls(a: object, b: object) -> tuple[object, float]`
   The `_f32` form is `nnls_f32`. It has the same arguments and calculates in 32-bit numbers.
 - **Inputs:**
 
@@ -1382,7 +1382,7 @@ Output:
 ### `nnls_weighted`
 
 - **In plain words:** The same as `nnls`, when each measurement has its own error `sigma`. Each row is divided by its `sigma` first.
-- **Call:** `def nnls_weighted(a: Any, b: Any, sigma: Any) -> tuple[Any, float]`
+- **Call:** `def nnls_weighted(a: object, b: object, sigma: object) -> tuple[object, float]`
   The `_f32` form is `nnls_weighted_f32`. It has the same arguments and calculates in 32-bit numbers.
 - **Inputs:**
 
@@ -1417,7 +1417,7 @@ Output:
 ### `bounded_least_squares`
 
 - **In plain words:** Finds the unknowns that fit `a x = b` best, each between its own lower and upper bound.
-- **Call:** `def bounded_least_squares(a: Any, b: Any, lower: Any, upper: Any) -> tuple[Any, float]`
+- **Call:** `def bounded_least_squares(a: object, b: object, lower: object, upper: object) -> tuple[object, float]`
   The `_f32` form is `bounded_least_squares_f32`. It has the same arguments and calculates in 32-bit numbers.
 - **Inputs:**
 
@@ -1453,7 +1453,7 @@ Output:
 ### `nnls_covariance`
 
 - **In plain words:** Gives the covariance of the free unknowns of an `nnls` fit. An unknown at 0 gets a row and column of zeros.
-- **Call:** `def nnls_covariance(a: Any, x: Any, residual_norm: float) -> Any`
+- **Call:** `def nnls_covariance(a: object, x: object, residual_norm: float) -> object`
   The `_f32` form is `nnls_covariance_f32`. It has the same arguments and calculates in 32-bit numbers.
 - **Inputs:**
 
@@ -1488,7 +1488,7 @@ Output:
 ### `nnls_with_sum_constraint`
 
 - **In plain words:** The same as `nnls`, with the sum of the unknowns held at `total`.
-- **Call:** `def nnls_with_sum_constraint(a: Any, b: Any, total: float) -> tuple[Any, float]`
+- **Call:** `def nnls_with_sum_constraint(a: object, b: object, total: float) -> tuple[object, float]`
   The `_f32` form is `nnls_with_sum_constraint_f32`. It has the same arguments and calculates in 32-bit numbers.
 - **Inputs:**
 
@@ -1508,7 +1508,9 @@ Output:
 ```python
 import pyrmathoptimsmall as optim
 
-x, rnorm = optim.nnls_with_sum_constraint([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [0.9, 0.5, 1.2], 1.0)
+x, rnorm = optim.nnls_with_sum_constraint(
+    [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [0.9, 0.5, 1.2], 1.0
+)
 print(round(sum(x), 4))
 ```
 

@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 import ctypes as c
+import importlib
 import inspect
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from . import _native
 from ._errors import check
@@ -16,11 +17,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 
-def _lib(name: str, *, single: bool) -> Any:
+def _lib(name: str, *, single: bool) -> object:
     return getattr(_native.LIB, "rm_optimsmall_" + name + ("_f32" if single else ""))
 
 
-def _rows(a: Any) -> list[list[float]]:
+def _rows(a: object) -> list[list[float]]:
     """Read a 2-D NumPy array or a sequence of rows into a list of lists."""
     rows = a.tolist() if hasattr(a, "tolist") else [list(r) for r in a]
     if any(len(r) != len(rows[0]) for r in rows):
@@ -29,26 +30,29 @@ def _rows(a: Any) -> list[list[float]]:
     return rows
 
 
-def _vector(v: Any) -> list[float]:
+def _vector(v: object) -> list[float]:
     return [float(e) for e in (v.tolist() if hasattr(v, "tolist") else v)]
 
 
-def _array(t: type, values: Sequence[float]) -> Any:
+def _array(t: type, values: Sequence[float]) -> object:
     return (t * len(values))(*values)
 
 
-def _like(a: Any, values: list) -> Any:
+def _like(a: object, values: list) -> object:
     """Give a NumPy array back when the input was one, else a list."""
     if hasattr(a, "tolist"):
-        import numpy
-
-        return numpy.asarray(values)
+        return importlib.import_module("numpy").asarray(values)
     return values
 
 
 def _call(
-    name: str, a: Any, b: Any, extra: tuple[list[float], ...], single: bool, tail: tuple = ()
+    name: str,
+    problem: tuple[object, object, tuple[list[float], ...]],
+    tail: tuple = (),
+    *,
+    single: bool,
 ) -> tuple[list[float], float]:
+    a, b, extra = problem
     t = c.c_float if single else c.c_double
     rows = _rows(a)
     m, n = len(rows), len(rows[0]) if rows else 0
@@ -60,7 +64,7 @@ def _call(
     keep = [_array(t, flat), _array(t, bv), *(_array(t, e) for e in extra)]
     a_c, b_c, *e_c = keep
     z = c.c_size_t
-    arrays: list[Any] = [a_c, z(len(flat)), z(m), z(n), b_c, z(len(bv))]
+    arrays: list[object] = [a_c, z(len(flat)), z(m), z(n), b_c, z(len(bv))]
     for e, ec in zip(extra, e_c, strict=True):
         arrays += [ec, z(len(e))]
     arrays += [*tail, x, z(n), work, z(len(work))]
@@ -88,14 +92,14 @@ def _signature(names: list[str]) -> inspect.Signature:
 
 
 def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> Callable:
-    def function(a: Any, b: Any, *extra: Any) -> tuple[Any, float]:
+    def function(a: object, b: object, *extra: object) -> tuple[object, float]:
         if len(extra) != extra_count:
             message = f"{name} takes {extra_count + 2} arguments"
             raise TypeError(message)
         t = c.c_float if single else c.c_double
         tail = (t(float(extra[0])),) if total else ()
         vectors = () if total else tuple(_vector(e) for e in extra)
-        x, norm = _call(name, a, b, vectors, single, tail)
+        x, norm = _call(name, (a, b, vectors), tail, single=single)
         return _like(b, x), norm
 
     function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
@@ -104,7 +108,7 @@ def _make(name: str, *, single: bool, extra_count: int, total: bool = False) -> 
     return function
 
 
-def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:
+def _covariance(a: object, x: object, residual_norm: float, *, single: bool) -> object:
     t = c.c_float if single else c.c_double
     rows = _rows(a)
     m, n = len(rows), len(rows[0]) if rows else 0
@@ -116,8 +120,20 @@ def _covariance(a: Any, x: Any, residual_norm: float, *, single: bool) -> Any:
     function.restype = c.c_int32
     detail = _native.Detail()
     z = c.c_size_t
-    code = function(flat, z(len(flat)), z(m), z(n), xs, z(len(xs)), t(float(residual_norm)), cov,
-                    z(len(cov)), work, z(len(work)), c.byref(detail))
+    code = function(
+        flat,
+        z(len(flat)),
+        z(m),
+        z(n),
+        xs,
+        z(len(xs)),
+        t(float(residual_norm)),
+        cov,
+        z(len(cov)),
+        work,
+        z(len(work)),
+        c.byref(detail),
+    )
     check(code, detail)
     values = [[cov[i * n + j] for j in range(n)] for i in range(n)]
     return _like(a, values)
@@ -143,7 +159,7 @@ for _single in (False, True):
         _f = _make(_name, single=_single, extra_count=_count, total=_total)
         PUBLIC[_f.__name__] = _f
 
-    def _cov(a: Any, x: Any, residual_norm: float, *, _s: bool = _single) -> Any:
+    def _cov(a: object, x: object, residual_norm: float, *, _s: bool = _single) -> object:
         return _covariance(a, x, residual_norm, single=_s)
 
     _cov.__name__ = _cov.__qualname__ = "nnls_covariance" + ("_f32" if _single else "")
