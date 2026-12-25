@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
-Not in this language: bfgs, bfgs_fd, lbfgs, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len (the C library does not have them yet; a later task adds them).
-
 
 
 ## Install
@@ -97,6 +95,12 @@ Each function is in the package `ricemath.optimsmall`. Click a name to go to its
 | [`powell`](#powell) | Finds the inputs that give the lowest value, when your rule has a few inputs and you cannot give its slopes. |
 | [`powell_bounded`](#powell_bounded) | Does the same as `powell` and keeps every point between a lower and an upper limit. |
 | [`powell_work_len`](#powell_work_len) | Tells you how many spare numbers `powell` needs. |
+| [`bfgs`](#bfgs) | Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. |
+| [`bfgs_work_len`](#bfgs_work_len) | Tells you how many spare numbers `bfgs` needs. |
+| [`bfgs_fd`](#bfgs_fd) | Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. |
+| [`bfgs_fd_work_len`](#bfgs_fd_work_len) | Tells you how many spare numbers `bfgs_fd` needs. |
+| [`lbfgs`](#lbfgs) | Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. |
+| [`lbfgs_work_len`](#lbfgs_work_len) | Tells you how many spare numbers `lbfgs` needs. |
 | [`levenberg_marquardt`](#levenberg_marquardt) | Fits a model to your measurements, when you can give the slopes of the model. |
 | [`levenberg_marquardt_fd`](#levenberg_marquardt_fd) | Fits a model to your measurements, when you cannot give the slopes of the model. |
 | [`levenberg_marquardt_weighted`](#levenberg_marquardt_weighted) | Fits a model to your measurements and gives each residual a weight. |
@@ -312,6 +316,124 @@ golden x = 0.999999998574
   - `ricemath:optimsmall:invalid_input`: an argument is not valid (for example `a` equals `b`). Correct the argument.
 - **Example:** `k = ricemath.optimsmall.powell_work_len(n)` with the arguments above. See Quick start for a full program.
 - **Method:** Adds the sizes of the direction table, the start point, the new direction and a trial point.
+
+### `bfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule, when you can give the slopes. It needs far fewer calls than a method without slopes.
+
+- **Call:** `r = ricemath.optimsmall.bfgs(f, x, options)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | function handle | result unit | Your rule: takes a column vector `x` and returns the value and the slope column `g`: `[v, g] = f(x)`. | Finite value and `g` of the size of `x`. |
+| x | real column vector | unit of the input | The start point. | At least 1 element, all finite. |
+| options | struct | none | Search settings. Set `gtol`: the default 0 is not useful. | Tolerances finite, at least 0. |
+
+- **Result:** A struct with the fields `x` (the best point), `value`, `iterations`, `evaluations`, `jacobians` and `stop` (a code for the stop reason). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: `x` is empty or not finite, an option is not valid, or `history` is 0. Correct the argument.
+  - `ricemath:optimsmall:non_finite_value`: the value or a slope at the start is not finite. Check the rule and the start point.
+  - `ricemath:optimsmall:iteration_limit`: the search used all `max_iter` or `max_evals`, or the line search failed. Raise the limit or move the start. The best result is in `err.best` (two-output form).
+  - An error in your rule is raised again after the native call returns.
+- **Example:** `r = ricemath.optimsmall.bfgs(f, x, options)` with the arguments above. See Quick start for a full program.
+- **Method:** Quasi-Newton search with a line search that keeps the strong Wolfe conditions.
+
+### `bfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `k = ricemath.optimsmall.bfgs_work_len(n)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| n | real scalar | count | The size. | Whole number, at least 1. |
+
+- **Result:** A real scalar: the work length of `bfgs`. The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid. Correct the argument.
+- **Example:** `k = ricemath.optimsmall.bfgs_work_len(n)` with the arguments above. See Quick start for a full program.
+- **Method:** Quasi-Newton search with a line search that keeps the strong Wolfe conditions.
+
+### `bfgs_fd`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule when you cannot give the slopes. The library finds the slopes by central differences.
+
+- **Call:** `r = ricemath.optimsmall.bfgs_fd(f, x, options)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | function handle | result unit | Your rule: takes a column vector and returns one real number. | Finite scalar. |
+| x | real column vector | unit of the input | The start point. | At least 1 element, all finite. |
+| options | struct | none | Search settings. Set `gtol` to about 1e-6, not lower. | Tolerances finite, at least 0. |
+
+- **Result:** A struct with the fields `x` (the best point), `value`, `iterations`, `evaluations`, `jacobians` and `stop` (a code for the stop reason). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: `x` is empty or not finite, an option is not valid, or `history` is 0. Correct the argument.
+  - `ricemath:optimsmall:non_finite_value`: the value or a slope at the start is not finite. Check the rule and the start point.
+  - `ricemath:optimsmall:iteration_limit`: the search used all `max_iter` or `max_evals`, or the line search failed. Raise the limit or move the start. The best result is in `err.best` (two-output form).
+  - An error in your rule is raised again after the native call returns.
+- **Example:** `r = ricemath.optimsmall.bfgs_fd(f, x, options)` with the arguments above. See Quick start for a full program.
+- **Method:** Quasi-Newton search with a line search that keeps the strong Wolfe conditions.
+
+### `bfgs_fd_work_len`
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+- **Call:** `k = ricemath.optimsmall.bfgs_fd_work_len(n)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| n | real scalar | count | The size. | Whole number, at least 1. |
+
+- **Result:** A real scalar: the work length of `bfgs_fd`. The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid. Correct the argument.
+- **Example:** `k = ricemath.optimsmall.bfgs_fd_work_len(n)` with the arguments above. See Quick start for a full program.
+- **Method:** Quasi-Newton search with a line search that keeps the strong Wolfe conditions.
+
+### `lbfgs`
+
+**In plain words:** Finds the inputs that give the lowest value of a smooth rule with many inputs, when you can give the slopes. It keeps only the last few steps, so it needs little memory.
+
+- **Call:** `r = ricemath.optimsmall.lbfgs(f, x, history, options)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| f | function handle | result unit | As for `bfgs`: `[v, g] = f(x)`. | Finite value and `g` of the size of `x`. |
+| x | real column vector | unit of the input | The start point. | At least 1 element, all finite. |
+| history | real scalar | count | How many past steps to keep. | Whole number, at least 1. |
+| options | struct | none | Search settings. Set `gtol`. | Tolerances finite, at least 0. |
+
+- **Result:** A struct with the fields `x` (the best point), `value`, `iterations`, `evaluations`, `jacobians` and `stop` (a code for the stop reason). The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: `x` is empty or not finite, an option is not valid, or `history` is 0. Correct the argument.
+  - `ricemath:optimsmall:non_finite_value`: the value or a slope at the start is not finite. Check the rule and the start point.
+  - `ricemath:optimsmall:iteration_limit`: the search used all `max_iter` or `max_evals`, or the line search failed. Raise the limit or move the start. The best result is in `err.best` (two-output form).
+  - An error in your rule is raised again after the native call returns.
+- **Example:** `r = ricemath.optimsmall.lbfgs(f, x, history, options)` with the arguments above. See Quick start for a full program.
+- **Method:** Quasi-Newton search with a line search that keeps the strong Wolfe conditions.
+
+### `lbfgs_work_len`
+
+**In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
+
+- **Call:** `k = ricemath.optimsmall.lbfgs_work_len(n, history)`. For `single` (`f32`), pass `single` inputs or add `'single'` as the last argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| n, history | real scalars | count | The size and the number of past steps. | Whole numbers, at least 1. |
+
+- **Result:** A real scalar: the work length of `lbfgs`. The class is `double`, or `single` for `single` inputs.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid. Correct the argument.
+- **Example:** `k = ricemath.optimsmall.lbfgs_work_len(n, history)` with the arguments above. See Quick start for a full program.
+- **Method:** Quasi-Newton search with a line search that keeps the strong Wolfe conditions.
 
 ### `levenberg_marquardt`
 
