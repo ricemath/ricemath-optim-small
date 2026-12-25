@@ -21,7 +21,7 @@ jar --create --file out/ricemath-optim-small.jar -C out/classes .
 
 Put `out/ricemath-optim-small.jar` on your class path. Start Java with `-Dricemath.optim-small.lib=<path of the C library>`; the library is in `target/release/`.
 
-When the package is on Maven Central, this command installs it. Add this dependency; its jar includes the C library.
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
