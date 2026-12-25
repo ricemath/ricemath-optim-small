@@ -610,7 +610,7 @@ Output: `1.0 0.0 1.0`.
 
 ## Release notes
 
-Version 0.1: the first Java package. It has every function of the library in the f64 and the f32 form.
+Version 0.1: the first Java package. It has the functions of the library in the f64 and the f32 form, except the work-length functions (see "Not in this language").
 
 More: [the Java directory on GitHub](https://github.com/ricemath/ricemath-optim-small/tree/main/java)
 

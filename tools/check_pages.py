@@ -164,6 +164,13 @@ def self_test() -> None:
     ok["go/README.md"] = good["go/README.md"].replace(
         "\n" + MARKER, f"\n{TECH}\n\nPLAN.md and mutants.\n\n{MARKER}")
     assert not check(ok, lib), check(ok, lib)
+    strict = good.copy()  # a STRICT page: a name in `code` of the prose counts as documented
+    strict["r/README.md"] = good["go/README.md"].replace(
+        "Not in this language: h", "Also `h(x)` and `g_two`.")
+    assert not check(strict, lib), check(strict, lib)
+    strict["r/README.md"] = strict["r/README.md"].replace("`h(x)`", "h(x)")
+    errs = check(strict, lib)
+    assert any("r/README.md" in e and "function h" in e for e in errs), errs
     print("check_pages self-test: ok")
 
 
