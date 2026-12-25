@@ -361,6 +361,164 @@ These C functions have no C# method, for these reasons:
 - `rm_optimsmall_lm_robust_work_len`: C# makes the work space by itself.
 - `rm_optimsmall_nnls_work_len`: C# makes the work space by itself.
 
+### CurveValue
+
+**In plain words:** Gives the response of the curve at one concentration.
+
+```csharp
+double CurveValue(Curve curve, ReadOnlySpan<double> p, double x)
+```
+
+**Inputs:** `curve`; `p`, the parameters in the order above (finite; `b` not 0; `g` above 0); `x`, the concentration (above 0; for Michaelis-Menten 0 or more).
+
+**Result:** the response, in the units of your readings.
+
+**It fails when:** `p` has the wrong length or a value that is not valid, or `x` is out of range.
+
+```csharp
+OptimSmall.CurveValue(Curve.Logistic4, new double[] { 2.0, 1.5, 0.0, 0.0 }, 1.0); // 1.0
+```
+
+### CurveGradient
+
+**In plain words:** Gives the response and its slope with respect to each parameter.
+
+```csharp
+double CurveGradient(Curve curve, ReadOnlySpan<double> p, double x, Span<double> grad)
+```
+
+**Inputs:** the inputs of [curve_value](#curve_value), and `grad`, a list of at least as many numbers as the curve has parameters.
+
+**Result:** the response; `grad` holds one slope per parameter, in the order of `p`.
+
+**It fails when:** the inputs of [curve_value](#curve_value) are not valid, or `grad` is too short.
+
+### CurveStart
+
+**In plain words:** Finds start values for a fit from the data itself.
+
+```csharp
+void CurveStart(Curve curve, ReadOnlySpan<double> x, ReadOnlySpan<double> y, Span<double> p)
+```
+
+**Inputs:** `curve`; `x` and `y`, the concentrations and the readings (the same length, at least as many points as parameters, finite); `p`, the output list.
+
+**Result:** `p` holds the start values. For the logistic curves the plateaus come from the readings at the smallest and the largest concentration, and the slope and `ln c` from a line through the scaled readings. For Michaelis-Menten they come from a line through `1 / y` against `1 / x`. `g` starts at 1.
+
+**It fails when:** the data is not valid, `p` is too short, or the data has no curve in it (the two end readings are equal, or all Michaelis-Menten readings are 0). The error names `y`.
+
+### CurveWorkLen
+
+**In plain words:** Tells how many spare numbers [curve_fit](#curve_fit) and [curve_covariance](#curve_covariance) need for `m` points.
+
+```csharp
+int CurveWorkLen(Curve curve, int m)
+```
+
+**Inputs:** `curve`; `m`, the number of points.
+
+**Result:** the length of the `work` list.
+
+**It fails when:** it does not fail.
+
+### CurveFit
+
+**In plain words:** Fits the curve to your readings by weighted least squares.
+
+```csharp
+Minimum CurveFit(Curve curve, ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> weights, Span<double> p, Options options)
+```
+
+**Inputs:** `curve`; `x` and `y` (see [curve_start](#curve_start)); `weights`, one per point, finite and at least 0 (use `1 / s^2` for a reading with standard deviation `s`, or all 1); `p`, the start values, replaced by the best values; `options`; `work`, at least `curve_work_len(curve, m)` numbers.
+
+**Result:** the final cost (half the weighted sum of squared residuals) and the usual counts. The parameters are in `p`.
+
+**It fails when:** the data, the weights, `p`, the options or `work` are not valid; the start values give a response that is not finite; or the search reaches its limit (the best values are in `p`).
+
+### CurveCovariance
+
+**In plain words:** Gives the error bars of the fitted parameters.
+
+```csharp
+double[] CurveCovariance(Curve curve, ReadOnlySpan<double> x, ReadOnlySpan<double> weights, ReadOnlySpan<double> p, double cost)
+```
+
+**Inputs:** `curve`; `x`; `weights`; `p`, the fitted values; `cost`, the cost that [curve_fit](#curve_fit) returned; `cov`, at least `n * n` numbers; `work`.
+
+**Result:** `cov` holds the `n` by `n` covariance matrix, row by row. The square roots of its diagonal are the standard errors.
+
+**It fails when:** an input is not valid, there are not more points than parameters, or the data cannot tell two parameters apart.
+
+### CurveValueU
+
+**In plain words:** Gives the response of the fitted curve and its standard uncertainty.
+
+```csharp
+(double Value, double Sd) CurveValueU(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> cov, double x)
+```
+
+**Inputs:** the inputs of [curve_value](#curve_value), and `cov` with at least `n * n` finite numbers.
+
+**Result:** the response and `sqrt(g^T cov g)`, where `g` is the list of slopes. It is the uncertainty of the curve, not of a new reading.
+
+**It fails when:** the inputs of [curve_value](#curve_value) are not valid or `cov` is too short.
+
+### CurveInverse
+
+**In plain words:** Gives the concentration that makes a given reading.
+
+```csharp
+double CurveInverse(Curve curve, ReadOnlySpan<double> p, double y)
+```
+
+**Inputs:** `curve`; `p`; `y`, the reading. It must lie strictly between the two plateaus.
+
+**Result:** the concentration, in the units of `x`.
+
+**It fails when:** `p` is not valid, `y` is not finite, or `y` is on or outside a plateau. The error names `y`. There is no number for such a reading.
+
+### CurveInverseU
+
+**In plain words:** Gives the concentration for a reading and its standard uncertainty.
+
+```csharp
+(double Value, double Sd) CurveInverseU(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> cov, double y, double sigmaY)
+```
+
+**Inputs:** the inputs of [curve_inverse](#curve_inverse), `cov` from [curve_covariance](#curve_covariance), and `sigma_y`, the standard uncertainty of the reading (finite, 0 or more).
+
+**Result:** the concentration and its standard uncertainty. The rule is first order: `var(x) = (dx/dp)^T cov (dx/dp) + (sigma_y / f'(x))^2`. It is poor near a plateau.
+
+**It fails when:** the inputs of [curve_inverse](#curve_inverse) are not valid, `cov` is too short or `sigma_y` is not valid.
+
+### CurveHalfResponse
+
+**In plain words:** Gives the concentration where the curve is half way between its two plateaus.
+
+```csharp
+double CurveHalfResponse(Curve curve, ReadOnlySpan<double> p)
+```
+
+**Inputs:** `curve`; `p`.
+
+**Result:** the concentration, always above 0. It is `c` for the four-parameter curve, `km` for Michaelis-Menten and `exp(ln c + ln(2^(1/g) - 1) / b)` for the five-parameter curve.
+
+**It fails when:** `p` is not valid or the two plateaus are equal.
+
+### CurveHalfResponseU
+
+**In plain words:** Gives the half-response concentration and its standard uncertainty.
+
+```csharp
+(double Value, double Sd) CurveHalfResponseU(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> cov)
+```
+
+**Inputs:** the inputs of [curve_half_response](#curve_half_response), and `cov`.
+
+**Result:** the concentration and `x * sqrt(h^T cov h)`, where `h` holds the slopes of `ln x` with respect to the parameters.
+
+**It fails when:** the inputs of [curve_half_response](#curve_half_response) are not valid or `cov` is too short.
+
 ## Least squares with limits
 
 These methods take a matrix `a` as a flat row-major span with `m` rows and `n` columns (`n` from 1 to 64). Each has a `float` form (`rm_optimsmall_*_f32`). The result is `NnlsResult` (`NnlsResultF32`): `X`, `ResidualNorm`, `Iterations` and `FreeCount`.

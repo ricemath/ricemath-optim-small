@@ -1071,6 +1071,133 @@ int main(void) {
 - **Method:** It solves with the triangle forward, and then with its mirror backward.
 - **Single precision:** `rm_optimsmall_cholesky_solve_f32` takes `float`.
 
+### `nnls`
+
+**In plain words:** Finds the best non-negative amounts `x` so that `A x` is close to `b`. Use it for shares of components, activities or mixing fractions.
+
+- **Call:** `int32_t rm_optimsmall_nnls(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);`
+
+**Inputs:**
+- `a`: the table of the model, `m` rows and `n` columns, stored row by row. It needs `m` times `n` numbers, all finite.
+- `m`: the number of measurements. It must be at least 1.
+- `n`: the number of unknowns. It must be from 1 to 64.
+- `b`: the `m` measurements, all finite.
+- `x`: the output, `n` numbers.
+- `work`: spare numbers. It needs `nnls_work_len(m, n)` = `m * n + 2 * m + 4 * n`. After the call its first `n` numbers are the dual vector `w = A'(b - A x)`.
+
+**Result:** `x`, and the outcome with `residual_norm`, `iterations` and `free_count`. The conditions hold: `x >= 0`, `w <= 0` where `x` is 0, `w = 0` where `x > 0`.
+
+**It fails when:** `m` is 0, `n` is 0 or more than 64, a list is too short, a value is not finite, the free columns are dependent (`InvalidInput`), or `3 n` passes do not converge (`IterationLimit`).
+
+- **Example:**
+
+```c
+#include "ricemath_optimsmall.h"
+#include <stdio.h>
+
+int main(void) {
+    double a[6] = {1, 0, 1, 1, 1, 2};
+    double b[3] = {4, 2, 1};
+    double x[2] = {0, 0};
+    double work[20];
+    double residual_norm = 0;
+    uint32_t iterations = 0;
+    size_t free_count = 0;
+    int32_t status = rm_optimsmall_nnls(a, 6, 3, 2, b, 3, x, 2, work, 20,
+                                        &residual_norm, &iterations, &free_count, NULL);
+    printf("%d %.6f %.6f %.6f\n", (int)status, x[0], x[1], residual_norm);
+    return 0;
+}
+```
+
+```text
+0 2.333333 0.000000 2.160247
+```
+
+### `nnls_weighted`
+
+**In plain words:** Like [nnls](#nnls), when each measurement has its own standard deviation.
+
+- **Call:** `int32_t rm_optimsmall_nnls_weighted(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, const double * sigma, size_t sigma_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);`
+
+**Inputs:**
+- `a`: the table of the model, `m` rows and `n` columns, stored row by row. It needs `m` times `n` numbers, all finite.
+- `m`: the number of measurements. It must be at least 1.
+- `n`: the number of unknowns. It must be from 1 to 64.
+- `b`: the `m` measurements, all finite.
+- `sigma`: `m` standard deviations, each finite and above 0.
+- `x`, `work`: as for [nnls](#nnls).
+
+**Result:** As [nnls](#nnls), for the rows scaled by `1 / sigma`. `residual_norm` is the square root of chi-square.
+
+**It fails when:** As [nnls](#nnls), or `sigma` is short, not finite or not above 0.
+
+### `bounded_least_squares`
+
+**In plain words:** Finds the best amounts `x` with `lower <= x <= upper` for each unknown. A bound may be infinite.
+
+- **Call:** `int32_t rm_optimsmall_bounded_least_squares(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, const double * lower, size_t lower_len, const double * upper, size_t upper_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);`
+
+**Inputs:**
+- `a`: the table of the model, `m` rows and `n` columns, stored row by row. It needs `m` times `n` numbers, all finite.
+- `m`: the number of measurements. It must be at least 1.
+- `n`: the number of unknowns. It must be from 1 to 64.
+- `b`: the `m` measurements, all finite.
+- `lower`, `upper`: `n` bounds each; `lower <= upper`, no NaN.
+- `x`, `work`: as for [nnls](#nnls). After the call `work[..n]` is `w = A'(b - A x)`.
+
+**Result:** `x` and the outcome. With `g = -w`: `g >= 0` at a lower bound, `g <= 0` at an upper bound, `g = 0` between.
+
+**It fails when:** As [nnls](#nnls), or a bound is NaN or `lower > upper`, or `3 n + 10` passes do not converge.
+
+### `nnls_covariance`
+
+**In plain words:** Gives the uncertainty of the amounts that [nnls](#nnls) left above zero. This is the covariance for a fixed free set: an unknown held at zero has no symmetric uncertainty, and near a bound the true spread is cut off. For that case repeat the fit on noisy copies of the data (Monte Carlo).
+
+- **Call:** `int32_t rm_optimsmall_nnls_covariance(const double * a, size_t a_len, size_t m, size_t n, const double * x, size_t x_len, double residual_norm, double * cov, size_t cov_len, double * work, size_t work_len, rm_optimsmall_error_detail * detail);`
+
+**Inputs:**
+- `a`, `m`, `n`: as for [nnls](#nnls).
+- `x`: the result of [nnls](#nnls).
+- `residual_norm`: from the outcome; finite, not negative.
+- `cov`: output, `n` times `n` numbers; rows and columns of unknowns at zero are 0.
+- `work`: `2 * n * n` numbers.
+
+**Result:** `cov = s^2 (A_P' A_P)^-1` for the free set `P` (`x > 0`), `s^2 = residual_norm^2 / (m - |P|)`.
+
+**It fails when:** `m` is not more than the number of free unknowns, a list is too short, a value is not finite, or `A_P' A_P` is singular.
+
+### `nnls_with_sum_constraint`
+
+**In plain words:** Finds non-negative shares that add up to `total`.
+
+- **Call:** `int32_t rm_optimsmall_nnls_with_sum_constraint(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double total, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);`
+
+**Inputs:**
+- `a`: the table of the model, `m` rows and `n` columns, stored row by row. It needs `m` times `n` numbers, all finite.
+- `m`: the number of measurements. It must be at least 1.
+- `n`: the number of unknowns. It must be from 1 to 64.
+- `b`: the `m` measurements, all finite.
+- `total`: the sum, finite, not negative.
+- `x`: output. `work`: `nnls_work_len(m + 1, n)` numbers.
+
+**Result:** `x` and the outcome of the problem with one more row. The sum holds to about 1e-6 relative, not exactly.
+
+**It fails when:** As [nnls](#nnls), or `total` is not finite or is negative.
+
+### `nnls_work_len`
+
+**In plain words:** Tells how many spare numbers [nnls](#nnls) needs for `m` rows and `n` columns.
+
+- **Call:** `size_t rm_optimsmall_nnls_work_len(size_t m, size_t n);`
+
+**Inputs:**
+- `m`, `n`: the sizes.
+
+**Result:** `m * n + 2 * m + 4 * n`.
+
+**It fails when:** it does not fail.
+
 ### Calibration curves
 
 **In plain words:** Fit a calibration curve to readings of an assay, and read back the concentration that a signal came from. The curve code `curve` is 0 for the four-parameter logistic, 1 for the five-parameter logistic and 2 for the Michaelis-Menten curve. The parameters are `[a, b, ln c, d]`, `[a, b, ln c, d, g]` and `[vmax, ln km]`. Each function also has an `_f32` form that takes `float`.
