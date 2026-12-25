@@ -11,44 +11,41 @@ import pathlib
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import mpmath as mp
 
 DPS = 80
-Vec = list[mp.mpf]
+Num = Any
+Vec = list[Any]
 Rows = list[str]
 Model = Callable[[Vec, Vec], Vec]
 
 
-def half(n: int) -> mp.mpf:
-    """Return n / 2 as an mpf."""
-    return mp.mpf(n) / 2
-
-
-def num(text: str) -> mp.mpf:
+def num(text: str) -> Num:
     """Return the mpf of a decimal text."""
     return mp.mpf(text)
 
 
-def gradient(obj: Callable[[Vec], mp.mpf], v: Vec) -> Vec:
+def gradient(obj: Callable[[Vec], Num], v: Vec) -> Vec:
     """Return the gradient of obj at v by central differences with step 1e-28."""
     h = mp.mpf(10) ** -28
     out = []
     for k in range(len(v)):
-        a, b = list(v), list(v)
+        a, b = v.copy(), v.copy()
         a[k] += h
         b[k] -= h
         out.append((obj(a) - obj(b)) / (2 * h))
     return out
 
 
-def hessian(obj: Callable[[Vec], mp.mpf], v: Vec, g: Vec) -> mp.matrix:
+def hessian(obj: Callable[[Vec], Num], v: Vec, g: Vec) -> Any:
     """Return the symmetric Hessian of obj at v from differences of the gradient."""
     hh = mp.mpf(10) ** -20
     n = len(v)
     hess = mp.matrix(n, n)
     for k in range(n):
-        w = list(v)
+        w = v.copy()
         w[k] += hh
         gk = gradient(obj, w)
         for r in range(n):
@@ -56,7 +53,7 @@ def hessian(obj: Callable[[Vec], mp.mpf], v: Vec, g: Vec) -> mp.matrix:
     return (hess + hess.T) / 2
 
 
-def newton_step(obj: Callable[[Vec], mp.mpf], v: Vec, g: Vec) -> Vec:
+def newton_step(obj: Callable[[Vec], Num], v: Vec, g: Vec) -> Vec:
     """Return v after one damped Newton step that does not raise obj."""
     hess = hessian(obj, v, g)
     f0 = obj(v)
@@ -74,17 +71,17 @@ def newton_step(obj: Callable[[Vec], mp.mpf], v: Vec, g: Vec) -> Vec:
     return v
 
 
-def solve_min(obj: Callable[[Vec], mp.mpf], z0: Vec, free: list[bool]) -> Vec:
+def solve_min(obj: Callable[[Vec], Num], z0: Vec, free: list[bool]) -> Vec:
     """Minimize obj(z) over the free components of z by damped Newton; return z."""
     idx = [i for i in range(len(z0)) if free[i]]
 
     def sub(v: Vec) -> Vec:
-        w = list(z0)
+        w = z0.copy()
         for k, i in enumerate(idx):
             w[i] = v[k]
         return w
 
-    def part(v: Vec) -> mp.mpf:
+    def part(v: Vec) -> Num:
         return obj(sub(v))
 
     v = [z0[i] for i in idx]
@@ -108,7 +105,7 @@ class Problem:
     q: int
 
 
-def explicit_obj(pr: Problem, p: int, z: Vec) -> mp.mpf:
+def explicit_obj(pr: Problem, p: int, z: Vec) -> Num:
     """Return the full sum at z = (beta, corrections); the error of x is minus the correction."""
     m, q = pr.m, pr.q
     tot = mp.mpf(0)
@@ -127,7 +124,7 @@ def explicit(pr: Problem, beta0: Vec, free_beta: list[bool]) -> tuple[Vec, mp.mp
     p = len(beta0)
     nd = len(pr.x)
 
-    def obj(z: Vec) -> mp.mpf:
+    def obj(z: Vec) -> Num:
         return explicit_obj(pr, p, z)
 
     z = solve_min(obj, [*beta0, *([mp.mpf(0)] * nd)], [*free_beta, *([True] * nd)])
@@ -145,10 +142,10 @@ def diag_cinv(sx: Vec, sy: Vec, m: int, q: int) -> list[list[Vec]]:
 
 def fmt(v: Vec) -> str:
     """Return the values with 25 digits, comma separated."""
-    return ",".join(mp.nstr(t, 25) for t in v)
+    return ",".join(str(mp.nstr(t, 25)) for t in v)
 
 
-def emit(name: str, **kw: object) -> Rows:
+def emit(name: str, **kw: Any) -> Rows:
     """Return the rows `name<TAB>field<TAB>values`."""
     return [f"{name}\t{k}\t{v if isinstance(v, str) else fmt(v)}" for k, v in kw.items()]
 
@@ -241,27 +238,27 @@ def two_response_rows() -> Rows:
     )
 
 
-def circle(b: Vec, t: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
+def circle(b: Vec, t: Num) -> tuple[Num, Num]:
     """Return the point at angle t of the circle with centre (b0, b1) and radius b2."""
     return b[0] + b[2] * mp.cos(t), b[1] + b[2] * mp.sin(t)
 
 
-def ellipse(b: Vec, t: mp.mpf) -> tuple[mp.mpf, mp.mpf]:
+def ellipse(b: Vec, t: Num) -> tuple[Num, Num]:
     """Return the point at angle t of the axis-parallel ellipse (centre b0, b1; axes b2, b3)."""
     return b[0] + b[2] * mp.cos(t), b[1] + b[3] * mp.sin(t)
 
 
 def implicit(
-    curve: Callable[[Vec, mp.mpf], tuple[mp.mpf, mp.mpf]],
+    curve: Callable[[Vec, Num], tuple[Num, Num]],
     pts: Vec,
-    sx: mp.mpf,
+    sx: Num,
     start: tuple[Vec, Vec],
-) -> tuple[Vec, mp.mpf]:
+) -> tuple[Vec, Num]:
     """Return beta and the minimum over beta and one curve parameter per point."""
     b0, t0 = start
     p, n = len(b0), len(pts) // 2
 
-    def obj(z: Vec) -> mp.mpf:
+    def obj(z: Vec) -> Num:
         tot = mp.mpf(0)
         for i in range(n):
             px, py = curve(z[:p], z[p + i])
@@ -306,21 +303,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = DPS
-    head = (
-        f"# gen_odr.py 1.0; date {args.date}; Python {sys.version.split()[0]}; "
-        f"mpmath {mp.__version__}; precision {DPS} digits; values printed with 25 digits"
-    )
-    lines = [
-        head,
-        "case\tfield\tvalues",
-        *york_rows(),
-        *expo_rows(),
-        *two_response_rows(),
-        *curve_rows(),
-    ]
-    dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data/odr.tsv"
-    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with mp.workdps(DPS):
+        head = (
+            f"# gen_odr.py 1.0; date {args.date}; Python {sys.version.split()[0]}; "
+            f"mpmath {mp.__version__}; precision {DPS} digits; values printed with 25 digits"
+        )
+        lines = [
+            head,
+            "case\tfield\tvalues",
+            *york_rows(),
+            *expo_rows(),
+            *two_response_rows(),
+            *curve_rows(),
+        ]
+        dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data/odr.tsv"
+        dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
