@@ -360,6 +360,63 @@
       }
     },
     {
+      "id": "BFGS_WORK_LEN",
+      "name": "BFGS_WORK_LEN",
+      "description": "Returns the workspace length for BFGS with a gradient.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BFGS_FD_WORK_LEN",
+      "name": "BFGS_FD_WORK_LEN",
+      "description": "Returns the workspace length for BFGS with a difference gradient.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LBFGS_WORK_LEN",
+      "name": "LBFGS_WORK_LEN",
+      "description": "Returns the workspace length for limited-memory BFGS.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Dimensionless parameter count, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "history",
+          "description": "Dimensionless count of kept step pairs, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "CURVE_VALUE",
       "name": "CURVE_VALUE",
       "description": "Computes the value of a calibration curve at x.",

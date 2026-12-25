@@ -113,13 +113,16 @@ await test("Given workspace dimensions, when called, then counts and invalid inp
     "lm_robust_work_len",
     "nelder_mead_work_len",
     "powell_work_len",
+    "bfgs_work_len",
+    "bfgs_fd_work_len",
+    "lbfgs_work_len",
   ]) {
     for (const n of [0, 1, 2, 100]) {
-      const args = name.startsWith("lm_") ? [n + 1, n] : [n];
+      const args = name.startsWith("lm_") ? [n + 1, n] : name === "lbfgs_work_len" ? [n, 3] : [n];
       assert.equal(invoke(name, args), module.f64.call(name, args)[0]);
     }
     for (const n of [-1, 1.5, NaN, Infinity, 2 ** 32]) {
-      assert.throws((): unknown => invoke(name, name.startsWith("lm_") ? [n, 1] : [n]), /#NUM!/);
+      assert.throws((): unknown => invoke(name, name.startsWith("lm_") || name === "lbfgs_work_len" ? [n, 1] : [n]), /#NUM!/);
     }
   }
 });

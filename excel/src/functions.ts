@@ -215,6 +215,39 @@ export function powell_work_len(n: number): number | string {
   return call((): number | string => count(engine().f64.powellWorkLen(workspaceDimension(n))));
 }
 
+/**
+ * Returns the workspace length for BFGS with a gradient.
+ * @customfunction BFGS_WORK_LEN
+ * @param n Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function bfgs_work_len(n: number): number | string {
+  return call((): number | string => count(engine().f64.bfgsWorkLen(workspaceDimension(n))));
+}
+
+/**
+ * Returns the workspace length for BFGS with a difference gradient.
+ * @customfunction BFGS_FD_WORK_LEN
+ * @param n Dimensionless parameter count, integer 0..4294967295; dimension arithmetic must fit usize.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function bfgs_fd_work_len(n: number): number | string {
+  return call((): number | string => count(engine().f64.bfgsFdWorkLen(workspaceDimension(n))));
+}
+
+/**
+ * Returns the workspace length for limited-memory BFGS.
+ * @customfunction LBFGS_WORK_LEN
+ * @param n Dimensionless parameter count, integer 0..4294967295.
+ * @param history Dimensionless count of kept step pairs, integer 0..4294967295.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function lbfgs_work_len(n: number, history: number): number | string {
+  return call((): number | string =>
+    count(engine().f64.lbfgsWorkLen(workspaceDimension(n), workspaceDimension(history))),
+  );
+}
+
 const FIT_OPTIONS = {
   xtol_abs: 1e-13,
   xtol_rel: 1e-13,
