@@ -11,18 +11,25 @@ Each result is a value. An error is a value too. The packages are generic: use `
 
 ## Install
 
-With Alire:
-
-```sh
-alr with ricemath_optim_small
-```
-
-From a clone of the repository:
+The package is not on the Alire index yet, so `alr with ricemath_optim_small` does not work. Use a copy of this repository:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-optim-small
+```
+
+With Alire, add the crate from the copy. The crate name is the `name` in `ada/alire.toml`. Run this in your own crate:
+
+```sh
+alr with ricemath_optim_small --use=<path of the copy>/ada
+```
+
+Or build with the project file in `ada/` and `gprbuild`:
+
+```sh
 gprbuild -P ricemath-optim-small/ada/ricemath_optim_small.gpr
 ```
+
+When the library is in the Alire index, `alr with` works without `--use`.
 
 ## Use
 

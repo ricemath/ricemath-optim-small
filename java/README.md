@@ -10,7 +10,18 @@ You give it a rule that calculates a number. It tries many inputs and tells you 
 
 ## Install
 
-You need Java 22 or newer. Add this dependency; its jar includes the C library.
+You need Java 22 or newer. The package is not on Maven Central yet. Until then, build it from the source:
+
+```sh
+cargo build --release -p ricemath-optim-small-capi
+mkdir -p out/classes
+javac --release 22 -d out/classes $(find java/src/main/java -name '*.java')
+jar --create --file out/ricemath-optim-small.jar -C out/classes .
+```
+
+Put `out/ricemath-optim-small.jar` on your class path. Start Java with `-Dricemath.optim-small.lib=<path of the C library>`; the library is in `target/release/`.
+
+When the package is on Maven Central, this command installs it. Add this dependency; its jar includes the C library.
 
 Maven:
 
