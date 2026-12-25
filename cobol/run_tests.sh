@@ -13,6 +13,9 @@ cobc -x -free -fstatic-call -I copybooks -o "$out/check" tests/check.cob tests/c
 cobc -x -free -fstatic-call -I copybooks -o "$out/extra" tests/extra.cob tests/callbacks2.cob \
   shim/rmcobol_shim.c "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
 "$out/extra"
+cobc -x -free -fstatic-call -I copybooks -o "$out/bfgs" tests/bfgs.cob tests/callbacks3.cob \
+  "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
+"$out/bfgs"
 cobc -x -free -fstatic-call -I copybooks -o "$out/example" examples/example.cob \
   shim/rmcobol_shim.c "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
 "$out/example" > "$out/example.out"
