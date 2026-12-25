@@ -85,7 +85,7 @@ pub struct OdrDataCov<'a, T> {
 }
 
 /// A mask of fixed parameters and bounds, for [`odr_fixed`]. Each part is optional.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct OdrLimits<'a, T> {
     /// `true` keeps the parameter at its start value (length `p`).
     pub fixed: Option<&'a [bool]>,
@@ -783,7 +783,7 @@ where
     F: FnMut(&[T], &[T], &mut [T]),
     D: FnMut(&[T], &[T], &mut [T], &mut [T]),
 {
-    odr_fixed(model, &mut deriv, data, &OdrLimits::default(), beta, out, options, work)
+    odr_fixed(model, &mut deriv, data, &OdrLimits { fixed: None, lower: None, upper: None }, beta, out, options, work)
 }
 
 /// Fits a model with errors in x and in y, with a full covariance matrix for each point.
