@@ -2,6 +2,7 @@ package optimsmall
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -286,4 +287,15 @@ func TestNnlsInvalidInput(t *testing.T) {
 	if name(err) != "m" {
 		t.Error("cov m")
 	}
+}
+
+func ExampleNnls() {
+	a := []float64{1, 0, 1, 1, 1, 2}
+	b := []float64{4, 2, 1}
+	x := make([]float64, 2)
+	work := make([]float64, NnlsWorkLen(3, 2))
+	out, err := Nnls(a, 3, 2, b, x, work)
+	fmt.Printf("x = %.4f %.4f, residual = %.4f, error = %v\n", x[0], x[1], out.ResidualNorm, err)
+	// Output:
+	// x = 2.3333 0.0000, residual = 2.1602, error = <nil>
 }
