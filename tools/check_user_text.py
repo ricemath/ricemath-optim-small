@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that the text a user reads has no work-process words.
 
 Scans the pages a user reads: README.md, CHANGELOG.md, */README.md, docs/*.md,
