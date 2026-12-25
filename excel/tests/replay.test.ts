@@ -122,7 +122,11 @@ await test("Given workspace dimensions, when called, then counts and invalid inp
       assert.equal(invoke(name, args), module.f64.call(name, args)[0]);
     }
     for (const n of [-1, 1.5, NaN, Infinity, 2 ** 32]) {
-      assert.throws((): unknown => invoke(name, name.startsWith("lm_") || name === "lbfgs_work_len" ? [n, 1] : [n]), /#NUM!/);
+      assert.throws(
+        (): unknown =>
+          invoke(name, name.startsWith("lm_") || name === "lbfgs_work_len" ? [n, 1] : [n]),
+        /#NUM!/,
+      );
     }
   }
 });
