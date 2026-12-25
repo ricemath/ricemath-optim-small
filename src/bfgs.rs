@@ -66,6 +66,11 @@ struct Probe<'a, T> {
 
 type Node<T> = (T, T, T);
 
+/// `a <= b`; false when one is NaN.
+fn le<T: Float>(a: T, b: T) -> bool {
+    a <= b
+}
+
 fn dot<T: Float>(a: &[T], b: &[T]) -> T {
     a.iter().zip(b).fold(T::ZERO, |s, (u, v)| s + *u * *v)
 }
@@ -141,7 +146,7 @@ fn wolfe<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
         calls += 1;
         let node = set_probe(f, pr, a, xn, gn, counts);
         let (_, v, d) = node;
-        if !(v <= limit(a)) || (v >= lo.1 && lo.0 > T::ZERO) {
+        if !le(v, limit(a)) || (v >= lo.1 && lo.0 > T::ZERO) {
             break (lo, node);
         }
         if d.abs() <= slope {
@@ -161,7 +166,7 @@ fn wolfe<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
         let a = interpolate(lo, hi);
         let node = set_probe(f, pr, a, xn, gn, counts);
         let (_, v, d) = node;
-        if !(v <= limit(a)) || v >= lo.1 {
+        if !le(v, limit(a)) || v >= lo.1 {
             hi = node;
         } else {
             if d.abs() <= slope {
@@ -320,7 +325,7 @@ impl<T: Float> Memory<'_, T> {
 
     fn update(&mut self, s: &[T], y: &[T]) {
         let sy = dot(s, y);
-        let skip = !(sy > T::EPSILON * dot(y, y).sqrt() * dot(s, s).sqrt());
+        let skip = le(sy, T::EPSILON * dot(y, y).sqrt() * dot(s, s).sqrt()) || sy.is_nan();
         if skip {
             return;
         }
@@ -347,6 +352,24 @@ impl<T: Float> Memory<'_, T> {
                 *updates = updates.saturating_add(1);
             }
         }
+    }
+}
+
+/// `p = -g`; returns `g^T p`.
+fn steepest<T: Float>(p: &mut [T], g: &[T]) -> T {
+    for (pi, gi) in p.iter_mut().zip(g.iter()) {
+        *pi = -*gi;
+    }
+    -dot(g, g)
+}
+
+/// `s = xn - x`, `y = gn - g`.
+fn differences<T: Float>(s: &mut [T], y: &mut [T], xs: (&[T], &[T]), gs: (&[T], &[T])) {
+    for (si, (a, b)) in s.iter_mut().zip(xs.1.iter().zip(xs.0)) {
+        *si = *a - *b;
+    }
+    for (yi, (a, b)) in y.iter_mut().zip(gs.1.iter().zip(gs.0)) {
+        *yi = *a - *b;
     }
 }
 
@@ -415,13 +438,10 @@ fn run<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
         iterations += 1;
         mem.direction(g, p);
         let mut d0 = dot(g, p);
-        if !(d0 < T::ZERO) {
+        if !le(d0, -T::MIN_POSITIVE) {
             mem.reset();
             fresh = true;
-            for (pi, gi) in p.iter_mut().zip(g.iter()) {
-                *pi = -*gi;
-            }
-            d0 = -dot(g, g);
+            d0 = steepest(p, g);
         }
         let found = loop {
             let a0 = if fresh {
@@ -436,23 +456,12 @@ fn run<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
             }
             mem.reset();
             fresh = true;
-            for (pi, gi) in p.iter_mut().zip(g.iter()) {
-                *pi = -*gi;
-            }
-            d0 = -dot(g, g);
+            d0 = steepest(p, g);
         };
         let Some((_, fnew)) = found else {
             return Err(limit(x, fx, iterations, &counts));
         };
-        for (((si, yi), (xi, xni)), (gi, gni)) in s
-            .iter_mut()
-            .zip(y.iter_mut())
-            .zip(x.iter().zip(xn.iter()))
-            .zip(g.iter().zip(gn.iter()))
-        {
-            *si = *xni - *xi;
-            *yi = *gni - *gi;
-        }
+        differences(s, y, (x, xn), (g, gn));
         mem.update(s, y);
         fresh = false;
         let df = (fx - fnew).abs();
@@ -552,12 +561,6 @@ pub const fn lbfgs_work_len(n: usize, history: usize) -> usize {
     2 * history * n + 2 * history + 6 * n
 }
 
-fn take<'a, T>(w: &mut &'a mut [T], len: usize) -> &'a mut [T] {
-    let (a, b) = core::mem::take(w).split_at_mut(len);
-    *w = b;
-    a
-}
-
 fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
     f: &mut F,
     x: &mut [T],
@@ -573,22 +576,17 @@ fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
             "must hold at least bfgs_work_len(n) values",
         ));
     }
-    let mut w = work;
-    let h = take(&mut w, n * n);
-    let mut mem = Memory::Full {
-        h,
-        hy: take(&mut w, n),
-        updates: 1,
-    };
+    let (h, w) = work.split_at_mut(n * n);
+    let (hy, w) = w.split_at_mut(n);
+    let (g, w) = w.split_at_mut(n);
+    let (gn, w) = w.split_at_mut(n);
+    let (p, w) = w.split_at_mut(n);
+    let (xn, w) = w.split_at_mut(n);
+    let (s, w) = w.split_at_mut(n);
+    let (y, _) = w.split_at_mut(n);
+    let mut mem = Memory::Full { h, hy, updates: 1 };
     mem.reset();
-    let v = Vectors {
-        g: take(&mut w, n),
-        gn: take(&mut w, n),
-        p: take(&mut w, n),
-        xn: take(&mut w, n),
-        s: take(&mut w, n),
-        y: take(&mut w, n),
-    };
+    let v = Vectors { g, gn, p, xn, s, y };
     run(f, x, options, &mut mem, v, cost)
 }
 
@@ -794,25 +792,27 @@ pub fn lbfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
             "must hold at least lbfgs_work_len(n, history) values",
         ));
     }
-    let mut w = work;
+    let (ps, w) = work.split_at_mut(history * n);
+    let (py, w) = w.split_at_mut(history * n);
+    let (rho, w) = w.split_at_mut(history);
+    let (alpha, w) = w.split_at_mut(history);
     let pairs = Pairs {
-        s: take(&mut w, history * n),
-        y: take(&mut w, history * n),
-        rho: take(&mut w, history),
-        alpha: take(&mut w, history),
+        s: ps,
+        y: py,
+        rho,
+        alpha,
         n,
         m: history,
         count: 0,
         newest: history - 1,
     };
-    let v = Vectors {
-        g: take(&mut w, n),
-        gn: take(&mut w, n),
-        p: take(&mut w, n),
-        xn: take(&mut w, n),
-        s: take(&mut w, n),
-        y: take(&mut w, n),
-    };
+    let (g, w) = w.split_at_mut(n);
+    let (gn, w) = w.split_at_mut(n);
+    let (p, w) = w.split_at_mut(n);
+    let (xn, w) = w.split_at_mut(n);
+    let (s, w) = w.split_at_mut(n);
+    let (y, _) = w.split_at_mut(n);
+    let v = Vectors { g, gn, p, xn, s, y };
     let mut mem = Memory::Limited(pairs);
     run(&mut f, x, options, &mut mem, v, 1)
 }
