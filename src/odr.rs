@@ -205,28 +205,35 @@ pub const fn odr_work_len(n: usize, p: usize, m: usize, q: usize) -> usize {
         .saturating_add(point)
 }
 
-fn take<'a, T>(w: &mut &'a mut [T], len: usize) -> &'a mut [T] {
-    let all = core::mem::take(w);
-    let (a, b) = all.split_at_mut(len.min(all.len()));
-    *w = b;
-    a
+/// The rest of the work memory; each `take` cuts a piece from the front.
+struct Arena<'a, T> {
+    rest: &'a mut [T],
 }
 
-fn split_point<'a, T>(w: &mut &'a mut [T], m: usize, q: usize, p: usize) -> Scr<'a, T> {
+impl<'a, T> Arena<'a, T> {
+    fn take(&mut self, len: usize) -> &'a mut [T] {
+        let all = core::mem::take(&mut self.rest);
+        let (a, b) = all.split_at_mut(len.min(all.len()));
+        self.rest = b;
+        a
+    }
+}
+
+fn split_point<'a, T>(w: &mut Arena<'a, T>, m: usize, q: usize, p: usize) -> Scr<'a, T> {
     Scr {
-        sxx: take(w, m * m),
-        syy: take(w, q * q),
-        sxy: take(w, m * q),
-        xd: take(w, q * m),
-        gm: take(w, q * p),
-        wg: take(w, q * p),
-        om: take(w, q * q),
-        u: take(w, q),
-        v: take(w, q),
-        fv: take(w, q),
-        xt: take(w, m),
-        dn: take(w, m),
-        k: take(w, m * q),
+        sxx: w.take(m * m),
+        syy: w.take(q * q),
+        sxy: w.take(m * q),
+        xd: w.take(q * m),
+        gm: w.take(q * p),
+        wg: w.take(q * p),
+        om: w.take(q * q),
+        u: w.take(q),
+        v: w.take(q),
+        fv: w.take(q),
+        xt: w.take(m),
+        dn: w.take(m),
+        k: w.take(m * q),
     }
 }
 
@@ -243,7 +250,11 @@ fn fill_cov<T: Float>(pr: &Prob<'_, T>, i: usize, s: &mut Scr<'_, T>) {
                 put(s.sxx, a * m + a, v * v);
             }
             for b in 0..q {
-                let v = if pr.implicit { T::ZERO } else { at(sy, i * q + b) };
+                let v = if pr.implicit {
+                    T::ZERO
+                } else {
+                    at(sy, i * q + b)
+                };
                 put(s.syy, b * q + b, v * v);
             }
         }
@@ -318,12 +329,22 @@ where
     (cb.0)(s.xt, beta, s.fv);
     (cb.1)(&mut cb.0, s.xt, beta, s.gm, s.xd);
     *evals += 1;
-    let bad = s.fv.iter().chain(s.gm.iter()).chain(s.xd.iter()).any(|v| !v.is_finite());
+    let bad =
+        s.fv.iter()
+            .chain(s.gm.iter())
+            .chain(s.xd.iter())
+            .any(|v| !v.is_finite());
     if bad {
-        return Err(Error::NonFiniteValue { evaluations: *evals });
+        return Err(Error::NonFiniteValue {
+            evaluations: *evals,
+        });
     }
     for b in 0..q {
-        let y = if pr.implicit { T::ZERO } else { at(pr.y, i * q + b) };
+        let y = if pr.implicit {
+            T::ZERO
+        } else {
+            at(pr.y, i * q + b)
+        };
         let mut t = y - at(s.fv, b);
         for a in 0..m {
             t = t + at(s.xd, b * m + a) * at(delta, a);
@@ -451,16 +472,24 @@ impl<T: Float> Lim<'_, T> {
     }
 
     fn lo(&self, i: usize) -> T {
-        self.lower.and_then(|f| f.get(i)).copied().unwrap_or(-T::INFINITY)
+        self.lower
+            .and_then(|f| f.get(i))
+            .copied()
+            .unwrap_or(-T::INFINITY)
     }
 
     fn hi(&self, i: usize) -> T {
-        self.upper.and_then(|f| f.get(i)).copied().unwrap_or(T::INFINITY)
+        self.upper
+            .and_then(|f| f.get(i))
+            .copied()
+            .unwrap_or(T::INFINITY)
     }
 
     /// A parameter that cannot move now: fixed, or at a bound with the step pointing out.
     fn frozen(&self, i: usize, beta: T, g: T) -> bool {
-        self.is_fixed(i) || (beta <= self.lo(i) && g < T::ZERO) || (beta >= self.hi(i) && g > T::ZERO)
+        self.is_fixed(i)
+            || (beta <= self.lo(i) && g < T::ZERO)
+            || (beta >= self.hi(i) && g > T::ZERO)
     }
 
     fn clamp(&self, i: usize, v: T) -> T {
@@ -481,7 +510,13 @@ struct Mem<'a, T> {
 
 /// Writes the damped system with frozen rows as identity rows and solves it.
 /// Returns `false` when the matrix is not positive definite.
-fn damped_step<T: Float>(mem: &mut Mem<'_, T>, p: usize, lambda: T, lim: &Lim<'_, T>, beta: &[T]) -> bool {
+fn damped_step<T: Float>(
+    mem: &mut Mem<'_, T>,
+    p: usize,
+    lambda: T,
+    lim: &Lim<'_, T>,
+    beta: &[T],
+) -> bool {
     for i in 0..p {
         let frozen = lim.frozen(i, at(beta, i), at(mem.g, i));
         for j in 0..p {
@@ -576,10 +611,16 @@ fn check_limits<T: Float>(p: usize, lim: &Lim<'_, T>) -> Result<(), Error<T>> {
     if lim.fixed.is_some_and(|f| f.len() != p) {
         return Err(invalid("fixed", "must have p values"));
     }
-    if lim.lower.is_some_and(|f| f.len() != p || f.iter().any(|v| v.is_nan())) {
+    if lim
+        .lower
+        .is_some_and(|f| f.len() != p || f.iter().any(|v| v.is_nan()))
+    {
         return Err(invalid("lower", "must have p values, none NaN"));
     }
-    if lim.upper.is_some_and(|f| f.len() != p || f.iter().any(|v| v.is_nan())) {
+    if lim
+        .upper
+        .is_some_and(|f| f.len() != p || f.iter().any(|v| v.is_nan()))
+    {
         return Err(invalid("upper", "must have p values, none NaN"));
     }
     if (0..p).any(|i| lim.lo(i) > lim.hi(i)) {
@@ -603,21 +644,93 @@ fn check_data<T: Float>(pr: &Prob<'_, T>) -> Result<(), Error<T>> {
     match pr.errs {
         Errs::Sigma(sx, sy) => {
             if !finite_nonneg(sx, n * m) {
-                return Err(invalid("sigma_x", "must have n m finite values, at least 0"));
+                return Err(invalid(
+                    "sigma_x",
+                    "must have n m finite values, at least 0",
+                ));
             }
             if !pr.implicit && !finite_nonneg(sy, n * q) {
-                return Err(invalid("sigma_y", "must have n q finite values, at least 0"));
+                return Err(invalid(
+                    "sigma_y",
+                    "must have n q finite values, at least 0",
+                ));
             }
         }
         Errs::Full(c) => {
             let side = m + q;
             let diag_ok = (0..n * side).all(|r| at(c, r * side + r % side) >= T::ZERO);
             if c.len() != n * side * side || c.iter().any(|v| !v.is_finite()) || !diag_ok {
-                return Err(invalid("cov", "must have n (m+q)^2 finite values, diagonal at least 0"));
+                return Err(invalid(
+                    "cov",
+                    "must have n (m+q)^2 finite values, diagonal at least 0",
+                ));
             }
         }
     }
     Ok(())
+}
+
+/// The scalars that change in the loop.
+struct Ctl<T> {
+    sum: T,
+    lambda: T,
+    evals: u32,
+}
+
+/// One damped step. `Some(stop)` ends the loop.
+fn try_step<T, F, D>(
+    pr: &Prob<'_, T>,
+    cb: &mut (F, D),
+    lim: &Lim<'_, T>,
+    state: (&mut [T], &mut [T]),
+    mem: &mut Mem<'_, T>,
+    s: &mut Scr<'_, T>,
+    ctl: &mut Ctl<T>,
+    options: &Options<T>,
+) -> Result<Option<Stop>, Error<T>>
+where
+    T: Float,
+    F: FnMut(&[T], &[T], &mut [T]),
+    D: FnMut(&mut F, &[T], &[T], &mut [T], &mut [T]),
+{
+    let (beta, delta) = state;
+    let p = pr.p;
+    let ten = T::from_f64(10.0);
+    if !damped_step(mem, p, ctl.lambda, lim, beta) {
+        ctl.lambda = ctl.lambda * ten;
+        return Ok(None);
+    }
+    let bmax = beta.iter().fold(T::ZERO, |acc, v| acc.max(v.abs()));
+    let mut smax = T::ZERO;
+    for i in 0..p {
+        put(mem.bt, i, lim.clamp(i, at(beta, i) + at(mem.step, i)));
+        smax = smax.max((at(mem.bt, i) - at(beta, i)).abs());
+    }
+    if smax <= options.x_tolerance(bmax) {
+        return Ok(Some(Stop::SmallStep));
+    }
+    mem.dtrial.copy_from_slice(delta);
+    let trial = total(pr, mem.bt, mem.dtrial, s, cb, &mut ctl.evals, None);
+    let sn = trial.ok().filter(|v| v.is_finite()).unwrap_or(T::INFINITY);
+    if sn > ctl.sum {
+        ctl.lambda = ctl.lambda * ten;
+        return Ok((ctl.lambda > T::from_f64(1e30)).then_some(Stop::Tolerance));
+    }
+    let small = ctl.sum - sn <= options.f_tolerance(ctl.sum);
+    beta.copy_from_slice(mem.bt);
+    delta.copy_from_slice(mem.dtrial);
+    ctl.sum = sn;
+    ctl.lambda = (ctl.lambda / ten).max(T::from_f64(1e-30));
+    total(
+        pr,
+        beta,
+        delta,
+        s,
+        cb,
+        &mut ctl.evals,
+        Some((&mut *mem.a, &mut *mem.g)),
+    )?;
+    Ok(small.then_some(Stop::Tolerance))
 }
 
 /// The Levenberg-Marquardt loop on beta.
@@ -637,15 +750,15 @@ where
 {
     let free = check(pr, beta, out, lim, options, work.len())?;
     let (n, p, m, q) = (pr.n, pr.p, pr.m, pr.q);
-    let mut w = work;
+    let mut w = Arena { rest: work };
     let mut mem = Mem {
-        dtrial: take(&mut w, n * m),
-        a: take(&mut w, p * p),
-        l: take(&mut w, p * p),
-        g: take(&mut w, p),
-        step: take(&mut w, p),
-        bt: take(&mut w, p),
-        rhs: take(&mut w, p),
+        dtrial: w.take(n * m),
+        a: w.take(p * p),
+        l: w.take(p * p),
+        g: w.take(p),
+        step: w.take(p),
+        bt: w.take(p),
+        rhs: w.take(p),
     };
     let mut s = split_point(&mut w, m, q, p);
     let delta = out.delta.get_mut(..n * m).unwrap_or(&mut []);
@@ -654,7 +767,15 @@ where
         *b = lim.clamp(i, *b);
     }
     let mut evals = 0_u32;
-    let mut sum = total(pr, beta, delta, &mut s, cb, &mut evals, Some((&mut *mem.a, &mut *mem.g)))?;
+    let mut sum = total(
+        pr,
+        beta,
+        delta,
+        &mut s,
+        cb,
+        &mut evals,
+        Some((&mut *mem.a, &mut *mem.g)),
+    )?;
     if !sum.is_finite() {
         return Err(Error::NonFiniteValue { evaluations: evals });
     }
@@ -668,50 +789,53 @@ where
             break Stop::Gradient;
         }
         if iterations >= options.max_iter || evals >= options.max_evals {
-            return Err(Error::IterationLimit { x: T::NAN, value: sum, iterations, evaluations: evals });
+            return Err(Error::IterationLimit {
+                x: T::NAN,
+                value: sum,
+                iterations,
+                evaluations: evals,
+            });
         }
         iterations += 1;
-        if !damped_step(&mut mem, p, lambda, lim, beta) {
-            lambda = lambda * T::from_f64(10.0);
-            continue;
-        }
-        let bmax = beta.iter().fold(T::ZERO, |acc, v| acc.max(v.abs()));
-        let mut smax = T::ZERO;
-        for i in 0..p {
-            put(mem.bt, i, lim.clamp(i, at(beta, i) + at(mem.step, i)));
-            smax = smax.max((at(mem.bt, i) - at(beta, i)).abs());
-        }
-        if smax <= options.x_tolerance(bmax) {
-            break Stop::SmallStep;
-        }
-        mem.dtrial.copy_from_slice(delta);
-        let trial = total(pr, mem.bt, mem.dtrial, &mut s, cb, &mut evals, None);
-        let sn = trial.ok().filter(|v| v.is_finite()).unwrap_or(T::INFINITY);
-        if sn <= sum {
-            let small = sum - sn <= options.f_tolerance(sum);
-            beta.copy_from_slice(mem.bt);
-            delta.copy_from_slice(mem.dtrial);
-            sum = sn;
-            lambda = (lambda / T::from_f64(10.0)).max(T::from_f64(1e-30));
-            total(pr, beta, delta, &mut s, cb, &mut evals, Some((&mut *mem.a, &mut *mem.g)))?;
-            if small {
-                break Stop::Tolerance;
-            }
-        } else {
-            lambda = lambda * T::from_f64(10.0);
-            if lambda > T::from_f64(1e30) {
-                break Stop::Tolerance;
-            }
+        let mut ctl = Ctl { sum, lambda, evals };
+        let flow = try_step(
+            pr,
+            cb,
+            lim,
+            (beta, delta),
+            &mut mem,
+            &mut s,
+            &mut ctl,
+            options,
+        )?;
+        (sum, lambda, evals) = (ctl.sum, ctl.lambda, ctl.evals);
+        if let Some(stop) = flow {
+            break stop;
         }
     };
     finish_cov(&mut mem, p, lim, out.cov);
     let dof = n * q - free;
-    let scale = if dof == 0 { T::NAN } else { sum / T::from_len(dof) };
-    Ok(OdrOutcome { s: sum, dof, scale, iterations, evaluations: evals, stop })
+    let scale = if dof == 0 {
+        T::NAN
+    } else {
+        sum / T::from_len(dof)
+    };
+    Ok(OdrOutcome {
+        s: sum,
+        dof,
+        scale,
+        iterations,
+        evaluations: evals,
+        stop,
+    })
 }
 
 fn no_limits<'a, T>() -> Lim<'a, T> {
-    Lim { fixed: None, lower: None, upper: None }
+    Lim {
+        fixed: None,
+        lower: None,
+        upper: None,
+    }
 }
 
 /// Fits a model with errors in x and in y, when you can give the derivatives. Use it for a
@@ -783,7 +907,20 @@ where
     F: FnMut(&[T], &[T], &mut [T]),
     D: FnMut(&[T], &[T], &mut [T], &mut [T]),
 {
-    odr_fixed(model, &mut deriv, data, &OdrLimits { fixed: None, lower: None, upper: None }, beta, out, options, work)
+    odr_fixed(
+        model,
+        &mut deriv,
+        data,
+        &OdrLimits {
+            fixed: None,
+            lower: None,
+            upper: None,
+        },
+        beta,
+        out,
+        options,
+        work,
+    )
 }
 
 /// Fits a model with errors in x and in y, with a full covariance matrix for each point.
@@ -848,7 +985,10 @@ where
         errs: Errs::Full(data.cov),
         implicit: false,
     };
-    let mut cb = (model, |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd));
+    let mut cb = (
+        model,
+        |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd),
+    );
     run(&pr, &mut cb, &no_limits(), beta, out, options, work)
 }
 
@@ -917,14 +1057,18 @@ fn fd_deriv<T: Float, F: FnMut(&[T], &[T], &mut [T])>(
     let mut z = [T::ZERO; MAX_M + MAX_P];
     let mut jac = [T::ZERO; MAX_Q * (MAX_M + MAX_P)];
     let (mut r0, mut wk) = ([T::ZERO; MAX_Q], [T::ZERO; MAX_Q]);
-    let (Some(zv), Some(r0v), Some(jv), Some(wv)) =
-        (z.get_mut(..m + p), r0.get_mut(..q), jac.get_mut(..q * (m + p)), wk.get_mut(..q))
-    else {
+    let (Some(zv), Some(r0v), Some(jv), Some(wv)) = (
+        z.get_mut(..m + p),
+        r0.get_mut(..q),
+        jac.get_mut(..q * (m + p)),
+        wk.get_mut(..q),
+    ) else {
         return;
     };
     zv.get_mut(..m).unwrap_or(&mut []).copy_from_slice(x);
     zv.get_mut(m..).unwrap_or(&mut []).copy_from_slice(beta);
-    let mut call = |v: &[T], r: &mut [T]| f(v.get(..m).unwrap_or(&[]), v.get(m..).unwrap_or(&[]), r);
+    let mut call =
+        |v: &[T], r: &mut [T]| f(v.get(..m).unwrap_or(&[]), v.get(m..).unwrap_or(&[]), r);
     call(zv, r0v);
     if jacobian_fd(&mut call, zv, r0v, jv, wv).is_err() {
         g.fill(T::NAN);
@@ -1011,7 +1155,10 @@ where
     D: FnMut(&[T], &[T], &mut [T], &mut [T]),
 {
     let pr = sigma_prob(data, beta.len(), true);
-    let mut cb = (model, |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd));
+    let mut cb = (
+        model,
+        |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd),
+    );
     run(&pr, &mut cb, &no_limits(), beta, out, options, work)
 }
 
@@ -1073,7 +1220,14 @@ where
     D: FnMut(&[T], &[T], &mut [T], &mut [T]),
 {
     let pr = sigma_prob(data, beta.len(), false);
-    let lim = Lim { fixed: limits.fixed, lower: limits.lower, upper: limits.upper };
-    let mut cb = (model, |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd));
+    let lim = Lim {
+        fixed: limits.fixed,
+        lower: limits.lower,
+        upper: limits.upper,
+    };
+    let mut cb = (
+        model,
+        |_: &mut F, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]| deriv(x, b, g, xd),
+    );
     run(&pr, &mut cb, &lim, beta, out, options, work)
 }
