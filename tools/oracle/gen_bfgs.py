@@ -9,7 +9,7 @@ DPS = 70
 
 
 def matrix(n: int) -> "mp.matrix":
-    """The symmetric positive definite matrix: A_ii = 10 + i, A_ij = 1 / (1 + |i - j|)."""
+    """Return the symmetric positive definite matrix: A_ii = 10 + i, A_ij = 1 / (1 + |i - j|)."""
     a = mp.matrix(n, n)
     for i in range(n):
         for j in range(n):
@@ -18,7 +18,7 @@ def matrix(n: int) -> "mp.matrix":
 
 
 def rhs(n: int) -> "mp.matrix":
-    """The right side: b_i = (-1)^i (i + 1) / 3."""
+    """Return the right side: b_i = (-1)^i (i + 1) / 3."""
     return mp.matrix([(-1) ** i * mp.mpf(i + 1) / 3 for i in range(n)])
 
 
@@ -31,9 +31,7 @@ def rows() -> list[str]:
         value = (x.T * a * x)[0] / 2 - (b.T * x)[0]
         text = ",".join(mp.nstr(v, 25) for v in x)
         out.append(f"bfgs\tquadratic\t{n}\t{text}\t{mp.nstr(value, 25)}")
-    for n in (2, 100):
-        out.append(f"bfgs\trosenbrock\t{n}\t{','.join(['1'] * n)}\t0")
-    return out
+    return [*out, *(f"bfgs\trosenbrock\t{n}\t{','.join(['1'] * n)}\t0" for n in (2, 100))]
 
 
 if __name__ == "__main__":

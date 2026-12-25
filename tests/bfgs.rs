@@ -12,27 +12,33 @@ const DATA: &str = include_str!("data/bfgs.tsv");
 fn quad<T: Float>(n: usize, v: &[T], g: &mut [T]) -> T {
     let c = T::from_f64;
     let mut value = T::ZERO;
-    for i in 0..n {
+    for (i, gi) in g.iter_mut().enumerate().take(n) {
         let mut ax = T::ZERO;
-        for j in 0..n {
+        for (j, vj) in v.iter().enumerate() {
             let a = if i == j {
-                c(10.0 + i as f64)
+                c(10.0 + num(i))
             } else {
-                c(1.0 / (1.0 + i.abs_diff(j) as f64))
+                c(1.0 / (1.0 + num(i.abs_diff(j))))
             };
-            ax = ax + a * v[j];
+            ax = ax + a * *vj;
         }
         let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let b = c(sign * (i as f64 + 1.0) / 3.0);
-        g[i] = ax - b;
-        value = value + v[i] * (c(0.5) * ax - b);
+        let b = c(sign * (num(i) + 1.0) / 3.0);
+        *gi = ax - b;
+        value = value + v.get(i).copied().unwrap_or(T::ZERO) * (c(0.5) * ax - b);
     }
     value
 }
 
+fn num(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
+
 fn rosen<T: Float>(v: &[T], g: &mut [T]) -> T {
     let c = T::from_f64;
-    g.iter_mut().for_each(|x| *x = T::ZERO);
+    for x in g.iter_mut() {
+        *x = T::ZERO;
+    }
     let mut value = T::ZERO;
     for i in 0..v.len() - 1 {
         let (a, b) = (v[i], v[i + 1]);
