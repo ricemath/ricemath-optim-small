@@ -1,7 +1,7 @@
 //! Curve fits with errors in x and in y (orthogonal distance regression), also called total
 //! least squares.
 //!
-//! Row `OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS`; tests are in `tests/odr.rs`, the reference
+//! Tests are in `tests/odr.rs`, the reference
 //! values come from `tools/oracle/gen_odr.py` (mpmath, full sum minimized over beta and all
 //! corrections).
 //!

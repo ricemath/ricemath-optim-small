@@ -19,15 +19,15 @@ citations:
   - source: "W. E. Deming, Statistical Adjustment of Data, 1943"
     locator: missing
     read: via
-    via: "the task text OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS, which states the equations and calls them derived; the book was not read"
+    via: "the work text for this function, which states the equations and calls them derived; the book was not read"
   - source: "D. York and others, Am. J. Phys. 72, 367, 2004"
     locator: missing
     read: via
-    via: "the task text OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS, which states the equations and calls them derived; the paper was not read"
+    via: "the work text for this function, which states the equations and calls them derived; the paper was not read"
   - source: "The equations of the formula line (derived in the task text by linear least squares with a constraint)"
     locator: missing
     read: via
-    via: "the task text OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-RS (derived)"
+    via: "the work text for this function (derived)"
 validation:
   - route: O
     what: "mpmath at 80 digits: the minimum of the full sum over beta and all corrections (York line, expo, two responses with correlated errors, scaled units, one fixed parameter, one active bound) and over beta and one curve parameter per point (circle, ellipse) (tools/oracle/gen_odr.py)"
