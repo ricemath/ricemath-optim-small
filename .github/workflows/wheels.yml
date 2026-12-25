@@ -180,7 +180,9 @@ jobs:
           python -m pip install "maturin>=1.7,<2" pytest
           cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
           mkdir -p python/"$LIB_PYTHON_PACKAGE"/_lib
-          cp target/release/lib*.so target/release/lib*.dylib target/release/*.dll python/"$LIB_PYTHON_PACKAGE"/_lib/ 2>/dev/null || cp target/release/lib*.dylib python/"$LIB_PYTHON_PACKAGE"/_lib/ 2>/dev/null || cp target/release/*.dll python/"$LIB_PYTHON_PACKAGE"/_lib/ 2>/dev/null || cp target/release/lib*.so python/"$LIB_PYTHON_PACKAGE"/_lib/
+          for f in target/release/lib*.so target/release/lib*.dylib target/release/*.dll; do
+            if [ -f "$f" ]; then cp "$f" python/"$LIB_PYTHON_PACKAGE"/_lib/; fi
+          done
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
       - name: Test the wheel with the replay and four threads
         shell: bash
