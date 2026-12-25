@@ -4,6 +4,7 @@
    the library then answers with a status: no error crosses the C call. */
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
 
 typedef void (*rmcob_vec)(const double *x, size_t n, double *out, size_t out_len, void *user);
 
@@ -50,15 +51,24 @@ static double rmcob_fn_1(double x, void *ctx)
     return rmcob_fn_n(&x, 1, ctx);
 }
 
+void *rmcob_fn_n_ptr(void);
+void *rmcob_fn_1_ptr(void);
+
 /* Function pointers for the C library: CALL "rmcob_fn_n_ptr" RETURNING a POINTER. */
 void *rmcob_fn_n_ptr(void)
 {
-    return (void *)rmcob_fn_n;
+    double (*fn)(const double *, size_t, void *) = rmcob_fn_n;
+    void *out = NULL;
+    (void)memcpy(&out, &fn, sizeof out);
+    return out;
 }
 
 void *rmcob_fn_1_ptr(void)
 {
-    return (void *)rmcob_fn_1;
+    double (*fn)(double, void *) = rmcob_fn_1;
+    void *out = NULL;
+    (void)memcpy(&out, &fn, sizeof out);
+    return out;
 }
 
 void *rmcob_fn_grad_ptr(void)
