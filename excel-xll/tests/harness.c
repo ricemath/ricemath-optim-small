@@ -11,7 +11,7 @@
 #include "xll_abi.h"
 #include "ricemath_optimsmall.h"
 #include "docs.h"
-static unsigned registrations[13];
+static unsigned registrations[udf_count];
 static unsigned frees;
 static unsigned coercions;
 static int failures;
@@ -20,7 +20,7 @@ const char *const names[] = {
 #include "udf_list.h"
 #undef UDF
 };
-static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$"};
+static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$", "QQBBQ$", "QQBBQQ$", "QQBBQB$", "QQBBQQQ$", "QBQBB$", "QBQBQBB$", "QBQB$", "QBQBQ$", "QBQBQQBB$", "QBQQQBQB$"};
 void check(int ok) { if (!ok) { ++failures; puts("FAIL: harness assertion"); } }
 static int equal_text(const XLOPER12 *value, const char *text) {
     size_t length = strlen(text);
@@ -36,7 +36,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     if (fn == xlCoerce && count == 2 && args[1]->val.w == xltypeMulti) { ++coercions; *result = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count != 11) { return 1; }
     int found = 0;
-    for (size_t i = 0; i < 13; ++i) {
+    for (size_t i = 0; i < udf_count; ++i) {
         if (equal_text(args[3], names[i])) {
             ++registrations[i]; found = 1; check(equal_text(args[2], types[i]));
             check(equal_text(args[6], "ricemath optimsmall"));
@@ -218,7 +218,7 @@ int main(int argc, char **argv) {
     if (module == NULL) { printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     int (WINAPI *open_addin)(void); FARPROC proc = symbol(module, "xlAutoOpen"); memcpy((void *)&open_addin, (const void *)&proc, sizeof(proc));
     if (open_addin == NULL) { return 1; } check(open_addin() == 1);
-    for (size_t i = 0; i < 13; ++i) { check(registrations[i] == 1); }
+    for (size_t i = 0; i < udf_count; ++i) { check(registrations[i] == 1); }
     const double matrix[] = {4, 2, 2, 3}; double factor[] = {4, 2, 2, 3};
     double rhs[] = {2, 5}; double inverse[4]; double determinant = 0;
     check(rm_optimsmall_cholesky_factor(factor, 4, 2, NULL) == 0);
@@ -247,8 +247,9 @@ int main(int argc, char **argv) {
     compare(three(&input, 2, &other), inverse, 4); check(three(&input, 0, &other)->val.err == xlerrNum);
     replay(module, argv[2]);
     if (failures == 0) { replay_examples(module); }
+    reference_check(module, argc > 5 ? argv[5] : "tests/data/nnls.tsv", argc > 6 ? argv[6] : "tests/data/calibration_curves.tsv");
     if (failures == 0) { check(docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md")); }
     check(coercions > 0 && frees > 0);
-    check(FreeLibrary(module) != 0); printf("XLL: thirteen registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
+    check(FreeLibrary(module) != 0); printf("XLL: 23 registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
     return failures == 0 ? 0 : 1;
 }

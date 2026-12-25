@@ -39,7 +39,7 @@ def gradient(obj: Callable[[Vec], Num], v: Vec) -> Vec:
     return out
 
 
-def hessian(obj: Callable[[Vec], Num], v: Vec, g: Vec) -> Any:
+def hessian(obj: Callable[[Vec], Num], v: Vec, g: Vec) -> mp.matrix:
     """Return the symmetric Hessian of obj at v from differences of the gradient."""
     hh = mp.mpf(10) ** -20
     n = len(v)
@@ -152,7 +152,7 @@ def fmt(v: Vec) -> str:
     return ",".join(str(mp.nstr(t, 25)) for t in v)
 
 
-def emit(name: str, **kw: Any) -> Rows:
+def emit(name: str, **kw: str | Vec) -> Rows:
     """Return the rows `name<TAB>field<TAB>values`."""
     return [
         f"{name}\t{k}\t{v if isinstance(v, str) else fmt(v)}" for k, v in kw.items()
