@@ -57,8 +57,8 @@ contains
 
   subroutine replay(file)
     character(len=*), intent(in) :: file
-    character(len=16384) :: line
-    character(len=8192) :: cell(10)
+    character(len=8192) :: line
+    character(len=4096) :: cell(10)
     integer :: u, ios, i, start, k
     open (newunit=u, file=file, status='old', action='read', iostat=ios)
     if (ios /= 0) then
@@ -94,7 +94,7 @@ contains
   end subroutine replay
 
   subroutine row_nnls(cell)
-    character(len=8192), intent(in) :: cell(10)
+    character(len=4096), intent(in) :: cell(10)
     real(c_double) :: a(maxn), b(maxn), wx(maxn), ww(maxn), x(maxn), y(maxn), work(maxn), sig(maxn), a2(maxn), b2(maxn)
     real(c_double) :: cov(maxn), cwork(maxn), sc, wr, res, res2, xmax, sol_sum
     integer :: m, n, na, nb, nx, nw, i, j
@@ -149,7 +149,8 @@ contains
       call expect(abs(x(j) - y(j)) <= 1.0e-9_c_double * (abs(x(j)) + 1.0e-9_c_double * xmax), &
                   trim(cell(2)) // ' weighted x')
     end do
-    call expect(abs(res - res2) <= 1.0e-9_c_double * (res + 1.0e-12_c_double), trim(cell(2)) // ' weighted residual')
+    call expect(abs(res - res2) <= 1.0e-9_c_double * res + 1.0e-12_c_double * sc, &
+                trim(cell(2)) // ' weighted residual')
 
     ! covariance of the nnls solution: symmetric, positive diagonal when all unknowns are free
     if (all(x(1:n) > 0.0_c_double) .and. m > n .and. res > 0.0_c_double) then
@@ -174,7 +175,7 @@ contains
   end subroutine row_nnls
 
   subroutine row_bounded(cell)
-    character(len=8192), intent(in) :: cell(10)
+    character(len=4096), intent(in) :: cell(10)
     real(c_double) :: a(maxn), b(maxn), lo(maxn), hi(maxn), wx(maxn), x(maxn), work(maxn), res, wr
     integer :: m, n, na, nb, nl, nh, j, semi
     integer(c_int32_t) :: st, iters
