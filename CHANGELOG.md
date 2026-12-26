@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI: `tools/gate.sh` and `release-ci.yml` test the unpacked crate package; tests that read files outside the package or start python3 are left out of it (`check_fn_docs`, `check_lints`, `doc_examples`, `validation_report`, `validation_report_coverage`, `language_coverage`, `odr_nist`, `odr_validation`, `platform_template`, `bibliography`, `capi/tests/c_release_workflow`) and still run in the gate and on the native systems.
 - CI: the GitHub gate runs for pushes to `main`, `dev-*` and `release/**`, for tags and for pull requests. A newer push stops the older run of the same branch.
 - Repository: the compiled Fortran module files (`fortran/**/*.mod`, `*.smod`) are no longer tracked by git; `tools/gate.sh` rejects them and `.gitignore` ignores them. The Fortran step builds them under `fortran/build/`.
 - JavaScript with WebAssembly: `odrFit`, `odrFitCov`, `odrFitFd`, `odrFitImplicit`, `odrFixed` and `odrWorkLen` (`wasm/tests/odr.mjs`, npm page `wasm/js/README.md`).
