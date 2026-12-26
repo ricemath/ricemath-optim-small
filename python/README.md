@@ -1064,7 +1064,7 @@ b0 = 5.480, b1 = -0.481, S = 11.87
 ### `odr_fit_cov`
 
 - **In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
-- **Call:** `def odr_fit_cov(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, err_cov: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. Each matrix has side `m + q`, in squared units. The result and errors are as for `odr_fit`.
+- **Call:** `def odr_fit_cov(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, err_cov: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. Each matrix has side `m + q`, in squared units. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fit_cov_f32`.
 - **Inputs:** As for `odr_fit`; the call line lists the arguments.
 - **Result:** `OdrResult`, as for `odr_fit`.
 - **Errors:** As for `odr_fit`.
@@ -1076,7 +1076,7 @@ b0 = 5.480, b1 = -0.481, S = 11.87
 ### `odr_fit_fd`
 
 - **In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
-- **Call:** `def odr_fit_fd(model: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. The result and errors are as for `odr_fit`.
+- **Call:** `def odr_fit_fd(model: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fit_fd_f32`.
 - **Inputs:** As for `odr_fit`; the call line lists the arguments.
 - **Result:** `OdrResult`, as for `odr_fit`.
 - **Errors:** As for `odr_fit`.
@@ -1088,7 +1088,7 @@ b0 = 5.480, b1 = -0.481, S = 11.87
 ### `odr_fit_implicit`
 
 - **In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
-- **Call:** `def odr_fit_implicit(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, sigma_x: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 2) -> OdrResult`. The model gives one value that is 0 on the curve. The result and errors are as for `odr_fit`.
+- **Call:** `def odr_fit_implicit(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, sigma_x: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 2) -> OdrResult`. The model gives one value that is 0 on the curve. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fit_implicit_f32`.
 - **Inputs:** As for `odr_fit`; the call line lists the arguments.
 - **Result:** `OdrResult`, as for `odr_fit`.
 - **Errors:** As for `odr_fit`.
@@ -1100,7 +1100,7 @@ b0 = 5.480, b1 = -0.481, S = 11.87
 ### `odr_fixed`
 
 - **In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
-- **Call:** `def odr_fixed(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], fixed_mask: Sequence[bool] = (), lower: Sequence[float] = (), upper: Sequence[float] = (), options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. An empty part is not used. The result and errors are as for `odr_fit`.
+- **Call:** `def odr_fixed(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], fixed_mask: Sequence[bool] = (), lower: Sequence[float] = (), upper: Sequence[float] = (), options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. An empty part is not used. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fixed_f32`.
 - **Inputs:** As for `odr_fit`; the call line lists the arguments.
 - **Result:** `OdrResult`, as for `odr_fit`.
 - **Errors:** As for `odr_fit`.
