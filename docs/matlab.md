@@ -148,6 +148,8 @@ Each function is in the package `ricemath.optimsmall`. Click a name to go to its
 | [`nnls_covariance`](#nnls_covariance) | Tells you how uncertain the amounts left above zero by `nnls` are. |
 | [`nnls_with_sum_constraint`](#nnls_with_sum_constraint) | Finds non-negative shares that add up to `total`. |
 | [`nnls_work_len`](#nnls_work_len) | Tells you how many spare numbers `nnls` needs. |
+| [`odr_fit_model`](#odr_fit_model) | Fits a fixed model to points that have an error in x and in y. |
+| [`odr_work_len`](#odr_work_len) | Tells you how many spare numbers the ODR fits need. |
 | [`options_default`](#options_default) | Gives the default search settings. |
 | [`error_kind`](#error_kind) | Gives the kind number of an error code. |
 | [`error_kind_name`](#error_kind_name) | Gives the name of the error kind of an error code. |
@@ -1263,6 +1265,30 @@ The test data holds 1,014 rows: 545 for `f64` and 469 for `f32`, with 120 rows t
 - The calls, the arguments and the error identifiers are the same.
 
 
+### `odr_fit_model`
+
+**In plain words:** Fits a straight line, a polynomial, an exponential, a power law or a circle to points that have an error in x and in y (orthogonal distance regression).
+
+- **Call:** `r = ricemath.optimsmall.odr_fit_model(model, n, x, y, sigma_x, sigma_y, beta, delta, cov, options)`. The model number is 0 for the line, 1 for the polynomial (degree 0 to 5), 2 for `a exp(b x)`, 3 for `a x^b` and 4 for the circle.
+- **Inputs:** `n` is the number of points. `x` and `y` hold the points. `sigma_x` and `sigma_y` are the errors, in the units of x and y. `beta` holds the start values. `delta` (`n` times the x dimension) and `cov` (`p` times `p`) are lists of the size of the result. `options` comes from `options_default`.
+- **Result:** A struct with `s`, `scale`, `dof`, `iterations`, `evaluations`, `stop`, and the lists `beta` (fitted values), `delta` (corrections of x) and `cov` (covariance of `beta`).
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: a size does not fit or there are too many parameters. Correct the argument.
+- **Example:** `r = ricemath.optimsmall.odr_fit_model(0, 10, x, y, sx, sy, [5; -0.5], zeros(10, 1), zeros(4, 1), o)` gives `beta` near `[5.4799; -0.4805]` for the york case of `tests/data/odr.tsv`; `matlab/tests/test_odr.m` checks it.
+- **Method:** Orthogonal distance regression by the Rust core.
+
+### `odr_work_len`
+
+**In plain words:** Tells you how many spare numbers the ODR fits need.
+
+- **Call:** `k = ricemath.optimsmall.odr_work_len(n, p, m, q)`.
+- **Inputs:** `n` points, `p` parameters, `m` x values and `q` y values for each point. All are whole numbers, at least 1.
+- **Result:** A real scalar: the work length.
+- **Errors:**
+  - `ricemath:optimsmall:invalid_input`: an argument is not valid. Correct the argument.
+- **Example:** `k = ricemath.optimsmall.odr_work_len(10, 2, 1, 1)` gives a positive number.
+- **Method:** Adds the sizes of the work tables.
+
 ## Release notes
 
 Newest first. Only changes that a user of this page can see.
@@ -1290,4 +1316,4 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. The model of these functions is a callback that returns a vector and takes two arguments, and the MEX gateway adapts only scalar and vector callbacks. Use `odr_fit_model` for the fixed models.
