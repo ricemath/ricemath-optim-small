@@ -29,31 +29,11 @@ package Ricemath_Optim_Small.Generic_Odr with SPARK_Mode => Off is
             Error : Types.Error_Type;
       end case;
    end record;
-   --  Data with standard deviations: N points, M x values and Q y values
-   --  of a point. X and Sigma_X hold N M values, Y and Sigma_Y hold N Q.
-   type Data_Type
-     (N, M, Q : Natural; Len_X, Len_Y, Len_Sx, Len_Sy : Natural)
-   is record
-      X       : Vector (0 .. Len_X - 1);
-      Y       : Vector (0 .. Len_Y - 1);
-      Sigma_X : Vector (0 .. Len_Sx - 1);
-      Sigma_Y : Vector (0 .. Len_Sy - 1);
-   end record;
-   --  Data with one covariance matrix of side M + Q for each point, in
-   --  the order [Sxx Sxy; Sxy' Syy].
-   type Data_Cov_Type (N, M, Q : Natural; Len_X, Len_Y, Len_C : Natural)
-   is record
-      X   : Vector (0 .. Len_X - 1);
-      Y   : Vector (0 .. Len_Y - 1);
-      Cov : Vector (0 .. Len_C - 1);
-   end record;
-   --  Fixed flags, lower and upper bounds, each of length P; a part of
-   --  length 0 means none.
-   type Limits_Type (Len_F, Len_L, Len_U : Natural) is record
-      Fixed : Flags (0 .. Len_F - 1);
-      Lower : Vector (0 .. Len_L - 1);
-      Upper : Vector (0 .. Len_U - 1);
-   end record;
+   --  Data: N points, M x values and Q y values of a point. X and Sigma_X
+   --  hold N M values, Y and Sigma_Y hold N Q values, row by row. With a
+   --  covariance (Odr_Fit_Cov), Blocks holds one symmetric matrix of side
+   --  M + Q for each point, in the order [Sxx Sxy; Sxy' Syy]. Fixed, Lower
+   --  and Upper of Odr_Fixed have P values each, or length 0 for none.
    --  Model (X, Beta, Out_V) writes the Q values. Deriv (X, Beta, G, Xd)
    --  writes G = df/dbeta (Q by P) and Xd = df/dx (Q by M), row by row,
    --  at the true point. Every vector starts at index 0.
@@ -64,7 +44,7 @@ package Ricemath_Optim_Small.Generic_Odr with SPARK_Mode => Off is
    --  Formula: n m + 2 p p + 4 p + m m + 2 q q + 3 m q + 2 q p + 3 q
    --  + 2 m. Units: entries. Errors: none.
    function Work_Len (N, P, M, Q : Natural) return Long_Long_Integer;
-   --  Fits Beta (in place) with analytic derivatives. Delta (N M values)
+   --  Fits Beta (in place) with analytic derivatives. Shift (N M values)
    --  gets the corrections of x and Cov (P P values) the covariance A^-1
    --  (NaN when singular). Errors: Invalid_Input (beta, m, q, n, x, y,
    --  sigma_x, sigma_y, delta, cov, work or an option),
@@ -73,62 +53,68 @@ package Ricemath_Optim_Small.Generic_Odr with SPARK_Mode => Off is
    function Odr_Fit
      (Model   : Model_Access;
       Deriv   : Deriv_Access;
-      Data    : Data_Type;
+      N, M, Q : Natural;
+      X, Y, Sigma_X, Sigma_Y : Vector;
       Beta    : in out Vector;
-      Delta   : out Vector;
+      Shift   : out Vector;
       Cov     : out Vector;
       Options : Types.Options_Type;
       Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Delta'First = 0
+   with Pre => Beta'First = 0 and then Shift'First = 0
      and then Cov'First = 0 and then Work'First = 0;
    --  As Odr_Fit with a full covariance matrix for each point.
    function Odr_Fit_Cov
      (Model   : Model_Access;
       Deriv   : Deriv_Access;
-      Data    : Data_Cov_Type;
+      N, M, Q : Natural;
+      X, Y, Blocks : Vector;
       Beta    : in out Vector;
-      Delta   : out Vector;
+      Shift   : out Vector;
       Cov     : out Vector;
       Options : Types.Options_Type;
       Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Delta'First = 0
+   with Pre => Beta'First = 0 and then Shift'First = 0
      and then Cov'First = 0 and then Work'First = 0;
    --  As Odr_Fit with forward differences instead of Deriv.
    function Odr_Fit_FD
      (Model   : Model_Access;
-      Data    : Data_Type;
+      N, M, Q : Natural;
+      X, Y, Sigma_X, Sigma_Y : Vector;
       Beta    : in out Vector;
-      Delta   : out Vector;
+      Shift   : out Vector;
       Cov     : out Vector;
       Options : Types.Options_Type;
       Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Delta'First = 0
+   with Pre => Beta'First = 0 and then Shift'First = 0
      and then Cov'First = 0 and then Work'First = 0;
    --  As Odr_Fit for an implicit model f (x, beta) = 0: Q is 1 and Y and
    --  Sigma_Y are ignored.
    function Odr_Fit_Implicit
      (Model   : Model_Access;
       Deriv   : Deriv_Access;
-      Data    : Data_Type;
+      N, M, Q : Natural;
+      X, Y, Sigma_X, Sigma_Y : Vector;
       Beta    : in out Vector;
-      Delta   : out Vector;
+      Shift   : out Vector;
       Cov     : out Vector;
       Options : Types.Options_Type;
       Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Delta'First = 0
+   with Pre => Beta'First = 0 and then Shift'First = 0
      and then Cov'First = 0 and then Work'First = 0;
    --  As Odr_Fit with fixed parameters and bounds. Errors also:
    --  Invalid_Input (fixed, lower, upper).
    function Odr_Fixed
      (Model   : Model_Access;
       Deriv   : Deriv_Access;
-      Data    : Data_Type;
-      Limits  : Limits_Type;
+      N, M, Q : Natural;
+      X, Y, Sigma_X, Sigma_Y : Vector;
+      Fixed   : Flags;
+      Lower, Upper : Vector;
       Beta    : in out Vector;
-      Delta   : out Vector;
+      Shift   : out Vector;
       Cov     : out Vector;
       Options : Types.Options_Type;
       Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Delta'First = 0
+   with Pre => Beta'First = 0 and then Shift'First = 0
      and then Cov'First = 0 and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Odr;
