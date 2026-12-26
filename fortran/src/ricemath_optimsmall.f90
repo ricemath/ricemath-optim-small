@@ -1289,7 +1289,8 @@ module ricemath_optimsmall
       integer(c_int32_t) :: r
     end function
     function rm_odr_fixed(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
-        fixed, fixed_len, lower, lower_len, upper, upper_len, beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        fixed, fixed_len, lower, lower_len, upper, upper_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
         bind(C, name="rm_optimsmall_odr_fixed") result(r)
       import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
       type(c_funptr), value :: model, deriv
@@ -1460,7 +1461,8 @@ module ricemath_optimsmall
       integer(c_int32_t) :: r
     end function
     function rm_odr_fixed_f32(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
-        fixed, fixed_len, lower, lower_len, upper, upper_len, beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        fixed, fixed_len, lower, lower_len, upper, upper_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
         bind(C, name="rm_optimsmall_odr_fixed_f32") result(r)
       import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
       type(c_funptr), value :: model, deriv
@@ -1554,7 +1556,9 @@ module ricemath_optimsmall
   public :: rm_nnls_with_sum_constraint
   public :: rm_error_kind_name, rm_version
 
-  public :: rm_odr_fit, rm_odr_fit_implicit, rm_odr_fit_fd, rm_odr_fit_cov, rm_odr_fixed, rm_odr_fit_model, rm_odr_fit_f32, rm_odr_fit_implicit_f32, rm_odr_fit_fd_f32, rm_odr_fit_cov_f32, rm_odr_fixed_f32, rm_odr_fit_model_f32, rm_odr_work_len
+  public :: rm_odr_fit, rm_odr_fit_implicit, rm_odr_fit_fd, rm_odr_fit_cov, rm_odr_fixed, rm_odr_fit_model
+  public :: rm_odr_fit_f32, rm_odr_fit_implicit_f32, rm_odr_fit_fd_f32, rm_odr_fit_cov_f32
+  public :: rm_odr_fixed_f32, rm_odr_fit_model_f32, rm_odr_work_len
 
 contains
 
