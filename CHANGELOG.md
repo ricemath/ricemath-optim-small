@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI: the GitHub gate runs for pushes to `main`, `dev-*` and `release/**` and for tags and pull requests only; task branches are not gated on GitHub, and a newer push cancels the older run of the same branch.
 - JavaScript with WebAssembly: `odrFit`, `odrFitCov`, `odrFitFd`, `odrFitImplicit`, `odrFixed` and `odrWorkLen` (`wasm/tests/odr.mjs`, npm page `wasm/js/README.md`).
 - Go and Ada (native ports): `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` (Go `OdrFit` and others; Ada package `Generic_Odr`), tested against `tests/data/odr.tsv`.
 - Excel add-in: the six `ODR_` functions for the fixed models straight line, polynomial to degree 5, exponential, power law and circle (`excel/tests/odr.test.ts`).
