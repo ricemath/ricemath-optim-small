@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI: the GitHub gate runs for pushes to `main`, `dev-*` and `release/**`, for tags and for pull requests. A newer push stops the older run of the same branch.
 - Repository: the compiled Fortran module files (`fortran/**/*.mod`, `*.smod`) are no longer tracked by git; `tools/gate.sh` rejects them and `.gitignore` ignores them. The Fortran step builds them under `fortran/build/`.
 - JavaScript with WebAssembly: `odrFit`, `odrFitCov`, `odrFitFd`, `odrFitImplicit`, `odrFixed` and `odrWorkLen` (`wasm/tests/odr.mjs`, npm page `wasm/js/README.md`).
 - Go and Ada (native ports): `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` (Go `OdrFit` and others; Ada package `Generic_Odr`), tested against `tests/data/odr.tsv`.
