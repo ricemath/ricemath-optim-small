@@ -23,3 +23,6 @@ perl/pm_to_blib
 perl/MYMETA.*
 python/build/
 obj/
+# Fortran module files: compiled by fpm into fortran/build/ (ignored there); never committed.
+/fortran/**/*.mod
+/fortran/**/*.smod

@@ -43,12 +43,15 @@ scratch_bad() {
   local f
   while IFS= read -r f; do
     case "$f" in
-      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc) printf '%s\n' "$f" ;;
+      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc|fortran/*.mod|fortran/*.smod) printf '%s\n' "$f" ;;
     esac
   done
 }
 [ -n "$(printf 'perl/blib/arch/.exists\n' | scratch_bad)" ] || fail "scratch check self-test: a perl/blib file must be flagged"
+[ -n "$(printf 'fortran/ricemath_optimsmall.mod\n' | scratch_bad)" ] || fail "scratch check self-test: a Fortran module file must be flagged"
+[ -n "$(printf 'fortran/sub/thing.smod\n' | scratch_bad)" ] || fail "scratch check self-test: a Fortran submodule file must be flagged"
 [ -z "$(printf 'lib/rice.rs\n' | scratch_bad)" ] || fail "scratch check self-test: a source file must pass"
+[ -z "$(printf 'go/go.mod\n' | scratch_bad)" ] || fail "scratch check self-test: go/go.mod must pass"
 if git rev-parse --git-dir >/dev/null 2>&1; then
   tracked_files=$(git ls-files)
 else
