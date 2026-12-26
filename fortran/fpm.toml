@@ -26,3 +26,8 @@ main = "curves.f90"
 name = "nnls"
 source-dir = "test"
 main = "nnls.f90"
+
+[[test]]
+name = "odr"
+source-dir = "test"
+main = "odr.f90"

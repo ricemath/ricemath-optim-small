@@ -165,6 +165,7 @@ contains
     st = rm_odr_fit_model(99_c_int32_t, int(n, c_size_t), x, int(n, c_size_t), y, int(n, c_size_t), sx, &
                           int(n, c_size_t), sy, int(n, c_size_t), beta, 2_c_size_t, delta, int(n, c_size_t), &
                           cov, 4_c_size_t, o, work, 2000_c_size_t, out, d)
+    print *, st, d%code, d%expected, d%found, d%field(1:8)
     call expect(st == RM_INVALID_INPUT, 'invalid model number')
   end subroutine test_invalid
 
