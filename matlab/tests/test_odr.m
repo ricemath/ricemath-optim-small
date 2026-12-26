@@ -26,7 +26,8 @@
 %!test
 %! % Given the york data, when odr_fit_model runs the line, then s and beta match the reference.
 %! f = york();
-%! r = ricemath.optimsmall.odr_fit_model(0, 10, f.x, f.y, f.sx, f.sy, f.start, zeros(10, 1), zeros(4, 1), tight());
+%! r = ricemath.optimsmall.odr_fit_model(0, 10, f.x, f.y, f.sx, f.sy, f.start, ...
+%!                                        zeros(10, 1), zeros(4, 1), tight());
 %! assert(r.s, f.s, 1e-6 * f.s);
 %! assert(r.beta, f.beta, 1e-6);
 %! assert(r.dof, 8);
@@ -38,7 +39,8 @@
 %! f = york();
 %! caught = false;
 %! try
-%!   ricemath.optimsmall.odr_fit_model(0, 10, f.x, f.y, f.sx, f.sy, ones(40, 1), zeros(10, 1), zeros(1600, 1), tight());
+%!   ricemath.optimsmall.odr_fit_model(0, 10, f.x, f.y, f.sx, f.sy, ones(40, 1), ...
+%!                                     zeros(10, 1), zeros(1600, 1), tight());
 %! catch err
 %!   caught = strcmp(err.identifier, 'ricemath:optimsmall:invalid_input');
 %! end
