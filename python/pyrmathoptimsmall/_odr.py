@@ -82,7 +82,7 @@ def _callbacks(model: Callable | None, deriv: Callable | None, t: Dyn, held: lis
     def run(out: Dyn, n: int, body: Callable[[], Sequence[float]]) -> None:
         try:
             fill(out, body(), n)
-        except BaseException as error:  # noqa: BLE001 (the error must not cross the C call)
+        except BaseException as error:
             held.append(error)
             for i in range(n):
                 out[i] = float("nan")
@@ -107,7 +107,7 @@ def _callbacks(model: Callable | None, deriv: Callable | None, t: Dyn, held: lis
     return keep
 
 
-def _run(  # noqa: PLR0913
+def _run(
     name: str,
     model: Callable | None,
     deriv: Callable | None,
@@ -138,11 +138,10 @@ def _run(  # noqa: PLR0913
     args: list[Dyn] = [*lead, None, z(n), z(m), z(q)]
     for arr, ln in zip(arrays, lens, strict=True):
         args += [arr, z(ln)]
-    if limits is not None:
-        for arr in limits:
-            args += [arr, z(len(arr))]
+    for arr, ln in limits or ():
+        args += [arr, z(ln)]
     args += [keep_beta, z(p), delta, z(len(delta)), cov, z(len(cov))]
-    args += [_functions._options(options, single=single), work, z(len(work)), c.byref(out)]  # noqa: SLF001
+    args += [_functions._options(options, single=single), work, z(len(work)), c.byref(out)]
     function = getattr(_native.LIB, f"rm_optimsmall_{name}" + ("_f32" if single else ""))
     function.restype = c.c_int32
     code = function(*args, c.byref(detail))
@@ -154,7 +153,7 @@ def _run(  # noqa: PLR0913
                      out.iterations, out.evaluations, _functions.Stop(out.stop))
 
 
-def _make(name: str, *, single: bool) -> Callable:
+def _make(*, single: bool) -> Callable:
     suffix = "_f32" if single else ""
 
     def fit(model: Callable, deriv: Callable, x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn,
@@ -186,10 +185,18 @@ def _make(name: str, *, single: bool) -> Callable:
               upper: Sequence[float] = (), options: object = None, *, m: int = 1, q: int = 1) -> OdrResult:
         """Like `odr_fit`, with fixed parameters and bounds; an empty part is not used."""
         n = len(_flat(x)) // m
-        mask = (c.c_uint8 * len(fixed_mask))(*[1 if v else 0 for v in fixed_mask])
-        lo, hi = (t_ * len(v))(*v) for t_, v in ((c.c_float if single else c.c_double, lower),) * 1 for v in (lower,)
+        t = c.c_float if single else c.c_double
+        mask = (c.c_uint8 * max(len(fixed_mask), 1))(*[1 if v else 0 for v in fixed_mask])
+        lo = (t * max(len(lower), 1))(*lower)
+        hi = (t * max(len(upper), 1))(*upper)
+        sizes = (len(fixed_mask), len(lower), len(upper))
         return _run("odr_fixed", model, deriv, (x, y, n, m, q), (sigma_x, sigma_y), beta0, options,
-                    (mask, lo, hi), single=single)
+                    ((mask, sizes[0]), (lo, sizes[1]), (hi, sizes[2])), single=single)
 
-    del fixed
-    return {"odr_fit": fit, "odr_fit_implicit": fit_implicit, "odr_fit_fd": fit_fd, "odr_fit_cov": fit_cov}  # type: ignore[return-value]
+    names = {"odr_fit": fit, "odr_fit_implicit": fit_implicit, "odr_fit_fd": fit_fd,
+             "odr_fit_cov": fit_cov, "odr_fixed": fixed}
+    return {name + suffix: f for name, f in names.items()}
+
+
+PUBLIC: dict[str, Callable] = {**_make(single=False), **_make(single=True)}
+PUBLIC["odr_work_len"] = work_len
