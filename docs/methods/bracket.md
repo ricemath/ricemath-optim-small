@@ -3,12 +3,14 @@
 ## bracket_min
 
 Derivation: suppose f is continuous on the finite interval with endpoints
-a and c, and b is strictly between them with f(b) < min(f(a),f(c)). The
-extreme value theorem supplies a minimizer on that closed interval. Its
-value is <= f(b), so neither endpoint can minimize; at least one minimizer
-is interior and hence a local minimum. With non-strict inequalities a
-minimum still exists on the closed interval, but an interior local minimum
-is not guaranteed (an endpoint can tie b). No unimodality is inferred.
+a and c, with b strictly between them and f(b)<=min(f(a),f(c)). The
+extreme value theorem supplies a minimum M on that closed interval.
+If M=f(b), b itself is an interior minimizer. If M<f(b), neither
+endpoint can attain M, since both endpoint values are >=f(b). Thus a
+minimizer is interior in either case and is a local minimum. This covers
+ties as well as strict inequalities. It requires distinct finite points
+and continuity; a tuple containing nonfinite points or values does not
+establish those hypotheses. No unimodality is inferred.
 
 Definition of the search: validate finite distinct a,b and all options.
 The first raw f(a) must be finite. Map later nonfinite values to positive

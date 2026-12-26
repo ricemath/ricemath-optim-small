@@ -26,7 +26,7 @@ only if |p| < |q e_old/2| and q(lo-x) < p < q(hi-x).
 Otherwise choose e toward the farther endpoint (hi if x < mid, lo otherwise)
 and d=g e. For an accepted parabolic point within t2 of either endpoint,
 use a displacement t1 toward mid. Enforce minimum displacement t1 in the
-sign of d (positive for zero). Evaluate the trial, mapping nonfinite to
+sign of d (negative for zero). Evaluate the trial, mapping nonfinite to
 positive infinity. If fu <= fx, move the opposite endpoint to old x and
 shift (v,w,x) to (w,x,u). Otherwise move the endpoint on u's side to u;
 replace w if fu <= fw or w=x, else v if fu <= fv or v=x or v=w.

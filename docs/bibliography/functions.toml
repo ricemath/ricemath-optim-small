@@ -13,38 +13,35 @@ kind = "definition"
 method = "docs/methods/bfgs.md#lbfgs_work_len"
 
 ["bfgs"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/bfgs.md#bfgs"
 refs = [
-  { work = "wikipedia-lbfgs", locator = "missing", read = "via", via = "ask-text", role = "formula" },
-  { work = "ask-text", locator = "missing", read = "none", role = "constants" },
+  { work = "wikipedia-lbfgs", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["bfgs_fd"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/bfgs.md#bfgs_fd"
 refs = [
-  { work = "wikipedia-lbfgs", locator = "missing", read = "via", via = "ask-text", role = "formula" },
-  { work = "ask-text", locator = "missing", read = "none", role = "constants" },
+  { work = "wikipedia-lbfgs", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["lbfgs"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/bfgs.md#lbfgs"
 refs = [
-  { work = "wikipedia-lbfgs", locator = "missing", read = "via", via = "ask-text", role = "formula" },
-  { work = "ask-text", locator = "missing", read = "none", role = "constants" },
+  { work = "wikipedia-lbfgs", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["bracket_min"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/bracket.md#bracket_min"
 
 ["brent_min"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/brent.md#brent_min"
 refs = [
-  { work = "brent1973", locator = "missing", read = "none", role = "algorithm" },
+  { work = "brent1973", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["curve_value"]
@@ -88,7 +85,7 @@ kind = "algorithm"
 method = "docs/methods/calibration.md#curve_start"
 
 ["curve_fit"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/calibration.md#curve_fit"
 refs = [
   { work = "levenberg1944", locator = "missing", read = "none", role = "see-also" },
@@ -136,10 +133,10 @@ kind = "derived"
 method = "docs/methods/diff.md#derivative_richardson"
 
 ["golden"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/golden.md#golden"
 refs = [
-  { work = "kiefer1953", locator = "missing", read = "none", role = "formula" },
+  { work = "kiefer1953", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["cholesky_factor"]
@@ -165,7 +162,7 @@ kind = "derived"
 method = "docs/methods/linalg.md#cholesky_inverse"
 
 ["cholesky_rank1_update"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/linalg.md#cholesky_rank1_update"
 
 ["lm_work_len"]
@@ -177,38 +174,38 @@ kind = "definition"
 method = "docs/methods/lm.md#lm_robust_work_len"
 
 ["levenberg_marquardt"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lm.md#levenberg_marquardt"
 refs = [
-  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
-  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
-  { work = "madsen2004", locator = "missing", read = "none", role = "algorithm" },
+  { work = "levenberg1944", locator = "missing", read = "none", role = "see-also" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "see-also" },
+  { work = "madsen2004", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["levenberg_marquardt_fd"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lm.md#levenberg_marquardt_fd"
 refs = [
-  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
-  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
-  { work = "madsen2004", locator = "missing", read = "none", role = "algorithm" },
+  { work = "levenberg1944", locator = "missing", read = "none", role = "see-also" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "see-also" },
+  { work = "madsen2004", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["levenberg_marquardt_weighted"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lm.md#levenberg_marquardt_weighted"
 refs = [
-  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
-  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
-  { work = "madsen2004", locator = "missing", read = "none", role = "algorithm" },
+  { work = "levenberg1944", locator = "missing", read = "none", role = "see-also" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "see-also" },
+  { work = "madsen2004", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["levenberg_marquardt_robust"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/lm.md#levenberg_marquardt_robust"
 refs = [
-  { work = "levenberg1944", locator = "missing", read = "none", role = "formula" },
-  { work = "marquardt1963", locator = "missing", read = "none", role = "formula" },
+  { work = "levenberg1944", locator = "missing", read = "none", role = "see-also" },
+  { work = "marquardt1963", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nelder_mead_work_len"]
@@ -216,18 +213,18 @@ kind = "definition"
 method = "docs/methods/nelder_mead.md#nelder_mead_work_len"
 
 ["nelder_mead"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/nelder_mead.md#nelder_mead"
 refs = [
-  { work = "nelder1965", locator = "missing", read = "none", role = "formula" },
+  { work = "nelder1965", locator = "missing", read = "none", role = "see-also" },
   { work = "lagarias1998", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nelder_mead_bounded"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/nelder_mead.md#nelder_mead_bounded"
 refs = [
-  { work = "nelder1965", locator = "missing", read = "none", role = "formula" },
+  { work = "nelder1965", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nnls_work_len"]
@@ -235,36 +232,36 @@ kind = "definition"
 method = "docs/methods/nnls.md#nnls_work_len"
 
 ["nnls"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/nnls.md#nnls"
 refs = [
-  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+  { work = "lawson1974", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nnls_weighted"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/nnls.md#nnls_weighted"
 refs = [
-  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+  { work = "lawson1974", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nnls_with_sum_constraint"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/nnls.md#nnls_with_sum_constraint"
 refs = [
-  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+  { work = "lawson1974", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["bounded_least_squares"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/nnls.md#bounded_least_squares"
 refs = [
-  { work = "lawson1974", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
-  { work = "stark1995", locator = "missing", read = "via", via = "ask-text", role = "algorithm" },
+  { work = "lawson1974", locator = "missing", read = "none", role = "see-also" },
+  { work = "stark1995", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["nnls_covariance"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/nnls.md#nnls_covariance"
 
 ["Options::x_tolerance"]
@@ -284,15 +281,15 @@ kind = "definition"
 method = "docs/methods/powell.md#powell_work_len"
 
 ["powell"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/powell.md#powell"
 refs = [
-  { work = "powell1964", locator = "missing", read = "none", role = "formula" },
+  { work = "powell1964", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["powell_bounded"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/powell.md#powell_bounded"
 refs = [
-  { work = "powell1964", locator = "missing", read = "none", role = "formula" },
+  { work = "powell1964", locator = "missing", read = "none", role = "see-also" },
 ]
