@@ -148,7 +148,13 @@ const XLL_EXCEPTIONS: &[(&str, &str)] = &[
     ),
 ];
 /// COBOL calls the C functions directly (tests and page); it has no exception.
-const COBOL_EXCEPTIONS: &[(&str, &str)] = &[];
+const COBOL_EXCEPTIONS: &[(&str, &str)] = &[
+    ("odr_fit", "needs a callback; COBOL offers the fixed models of odr_fit_model"),
+    ("odr_fit_cov", "needs a callback; COBOL offers the fixed models of odr_fit_model"),
+    ("odr_fit_fd", "needs a callback; COBOL offers the fixed models of odr_fit_model"),
+    ("odr_fit_implicit", "needs a callback; COBOL offers the fixed models of odr_fit_model"),
+    ("odr_fixed", "needs a callback; COBOL offers the fixed models of odr_fit_model"),
+];
 
 fn check(label: &str, files: &[(&str, &[&str])], exceptions: &[(&str, &str)]) {
     let text = folder_text(files);
