@@ -783,30 +783,39 @@ macro_rules! odr_data {
         ricemath_optim_small::OdrData { n:$n, m:$m, q:$q, x:slice_ref!($x,$x_len), y:slice_ref!($y,$y_len), sigma_x:slice_ref!($sx,$sx_len), sigma_y:slice_ref!($sy,$sy_len) }
     };
 }
-macro_rules! odr_shape {
-    ($name:ident,$t:ty,$method:path,$deriv:tt) => { odr_shape!(@go $name,$t,$method,$deriv); };
-    (@go $name:ident,$t:ty,$method:path,true) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+macro_rules! odr_fit {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
         // SAFETY: options is readable and aligned by the export contract; null was rejected.
         let options = unsafe { *options };
         let options = options_of(&options);
         let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
         let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
-        let result = caught(|| $method(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
-        emit_odr!(result,inputs,out)
-    }); };
-    (@go $name:ident,$t:ty,$method:path,false) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
-        // SAFETY: options is readable and aligned by the export contract; null was rejected.
-        let options = unsafe { *options };
-        let options = options_of(&options);
-        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
-        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
-        let result = caught(|| $method(callback_odr!(model,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        let result = caught(|| ricemath_optim_small::odr_fit(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
         emit_odr!(result,inputs,out)
     }); };
 }
-macro_rules! odr_fit { ($name:ident,$t:ty) => { odr_shape!($name,$t,ricemath_optim_small::odr_fit,true); }; }
-macro_rules! odr_fit_implicit { ($name:ident,$t:ty) => { odr_shape!($name,$t,ricemath_optim_small::odr_fit_implicit,true); }; }
-macro_rules! odr_fit_fd { ($name:ident,$t:ty) => { odr_shape!($name,$t,ricemath_optim_small::odr_fit_fd,false); }; }
+macro_rules! odr_fit_implicit {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fit_implicit(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+macro_rules! odr_fit_fd {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fit_fd(callback_odr!(model,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
 macro_rules! odr_fit_cov {
     ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,err_cov:*const $t,err_cov_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,err_cov,beta,delta,cov,options,work,out],inputs,{
         // SAFETY: options is readable and aligned by the export contract; null was rejected.
