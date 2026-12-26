@@ -64,9 +64,6 @@ jobs:
       - name: Build the C library
         if: hashFiles('capi/tests/smoke.c') != ''
         run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
-
-        if: hashFiles('capi/tests/smoke.c') != ''
-        run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
       - name: C smoke test on Linux and macOS
         if: hashFiles('capi/tests/smoke.c') != '' && runner.os != 'Windows'
         run: |

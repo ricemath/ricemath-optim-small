@@ -22,17 +22,29 @@ fn each_job_tests_the_unpacked_package() {
     for name in ["native", "musl", "emulated"] {
         let j = job(name);
         assert!(!j.is_empty(), "job {name} is missing");
-        assert!(j.contains("cargo package --no-verify --allow-dirty --locked"), "{name}");
+        assert!(
+            j.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}"
+        );
         assert!(j.contains("tar -xzf"), "{name}");
-        assert!(j.contains("package-test") || j.contains("cross test"), "{name}");
-        assert!(j.contains("$LIB_CRATE\"-") || j.contains("${LIB_CRATE}-"), "{name}");
+        assert!(
+            j.contains("package-test") || j.contains("cross test"),
+            "{name}"
+        );
+        assert!(
+            j.contains("$LIB_CRATE\"-") || j.contains("${LIB_CRATE}-"),
+            "{name}"
+        );
     }
 }
 
 #[test]
 fn native_and_alpine_check_for_exactly_one_crate_file() {
     for name in ["native", "musl"] {
-        assert!(job(name).contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(name).contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
 }
 
