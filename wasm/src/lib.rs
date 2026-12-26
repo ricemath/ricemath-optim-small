@@ -279,9 +279,9 @@ fn odr_sample_args(kind: u32) -> Vec<f64> {
     a.extend([3.0, if implicit { 2.0 } else { 1.0 }, 1.0]);
     let x: &[f64] = if implicit { &[1.0, 2.1, 2.0, 3.9, 3.0, 6.2] } else { &[1.0, 2.0, 3.0] };
     let y: &[f64] = if implicit { &[0.0, 0.0, 0.0] } else { &[2.1, 3.9, 6.2] };
-    for list in [x, y] { a.push(list.len() as f64); a.extend(list); }
+    for list in [x, y] { a.push(integer(list.len())); a.extend(list); }
     if kind == 1 { a.extend([12.0, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01]); } else {
-        a.push(x.len() as f64); a.extend(x.iter().map(|_| 0.1)); a.push(y.len() as f64); a.extend(y.iter().map(|_| 0.1));
+        a.push(integer(x.len())); a.extend(x.iter().map(|_| 0.1)); a.push(integer(y.len())); a.extend(y.iter().map(|_| 0.1));
     }
     if kind == 4 { a.extend([0.0, 1.0, 0.0, 1.0, 10.0]); }
     a.extend([0.001, 0.001, 0.0001, 0.0001, 0.0, 10_000.0, 100_000.0, 1.5]);
@@ -374,11 +374,14 @@ mod tests {
             return x * x;
         }
         if slot >= 4 {
-            // SAFETY: the pair frames of pair_call() are live and uniquely borrowed; the head gives the sizes.
             let base = usize::try_from(x.to_bits()).unwrap_or(0) as *mut f64;
+            // SAFETY: pair_call() passes the address of a live frame of at least four values.
             let head = unsafe { core::slice::from_raw_parts(base, 4) };
-            let sizes: Vec<usize> = head.iter().map(|v| *v as usize).collect();
-            let frame = unsafe { core::slice::from_raw_parts_mut(base.add(4), sizes.iter().sum()) };
+            let sizes: Vec<usize> = head.iter().map(|v| v.to_string().parse().unwrap_or(0)).collect();
+            let total: usize = sizes.iter().sum();
+            // SAFETY: the frame holds the four head values and `total` more, uniquely borrowed by the caller.
+            let tail = base.wrapping_add(4);
+            let frame = unsafe { core::slice::from_raw_parts_mut(tail, total) };
             let (a, rest) = frame.split_at_mut(sizes[0]);
             let (b, rest) = rest.split_at_mut(sizes[1]);
             let (o1, o2) = rest.split_at_mut(sizes[2]);
