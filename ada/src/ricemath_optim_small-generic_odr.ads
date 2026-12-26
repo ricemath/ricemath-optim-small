@@ -43,7 +43,7 @@ package Ricemath_Optim_Small.Generic_Odr with SPARK_Mode => Off is
      not null access procedure (X, Beta : Vector; G, Xd : out Vector);
    --  Formula: n m + 2 p p + 4 p + m m + 2 q q + 3 m q + 2 q p + 3 q
    --  + 2 m. Units: entries. Errors: none.
-   function Work_Len (N, P, M, Q : Natural) return Long_Long_Integer;
+   function Odr_Work_Len (N, P, M, Q : Natural) return Long_Long_Integer;
    --  Fits Beta (in place) with analytic derivatives. Shift (N M values)
    --  gets the corrections of x and Cov (P P values) the covariance A^-1
    --  (NaN when singular). Errors: Invalid_Input (beta, m, q, n, x, y,

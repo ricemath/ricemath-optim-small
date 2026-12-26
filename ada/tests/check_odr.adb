@@ -159,11 +159,12 @@ package body Check_Odr is
          Shift  : L.Vector (0 .. N - 1);
          Cov    : L.Vector (0 .. 3);
          Work   :
-           constant L.Vector (0 .. Natural (O.Work_Len (N, 2, 1, 1)) - 1) :=
+           constant L.Vector
+                      (0 .. Natural (O.Odr_Work_Len (N, 2, 1, 1)) - 1) :=
              [others => 0.0];
          Fit    : O.Fit_Result;
       begin
-         Assert (O.Work_Len (10, 2, 1, 1) = 41, "work length");
+         Assert (O.Odr_Work_Len (10, 2, 1, 1) = 41, "work length");
          for Use_Fd in Boolean loop
             Beta := Field_Of ("york", "start");
             if Use_Fd then
@@ -218,7 +219,7 @@ package body Check_Odr is
             Sh : L.Vector (0 .. Nx - 1);
             Wk :
               constant L.Vector
-                         (0 .. Natural (O.Work_Len (Nx, 2, 1, 1)) - 1) :=
+                         (0 .. Natural (O.Odr_Work_Len (Nx, 2, 1, 1)) - 1) :=
                 [others => 0.0];
          begin
             Beta := Field_Of ("expo", "start");
@@ -257,7 +258,7 @@ package body Check_Odr is
             Cc : L.Vector (0 .. 8);
             Wk :
               constant L.Vector
-                         (0 .. Natural (O.Work_Len (Np, 3, 2, 1)) - 1) :=
+                         (0 .. Natural (O.Odr_Work_Len (Np, 3, 2, 1)) - 1) :=
                 [others => 0.0];
          begin
             Fit :=

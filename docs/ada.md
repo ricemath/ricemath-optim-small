@@ -308,6 +308,25 @@ Errors: `Invalid_Input` names the input (`m`, `n`, `a`, `b`, `work`, `sigma`, `l
 **In plain words:** Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` list.
 **Ada call:** `Bfgs.Lbfgs_Work_Len (N, History)` Units: entries. **Result:** the length of `work`, as `Long_Long_Integer`. **Errors:** it does not fail. **Example:** `Size : constant Long_Long_Integer := Bfgs.Lbfgs_Work_Len (N, History);`
 
+### `Odr_Fit`
+**In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
+**Ada call:** `Odr.Odr_Fit (Line'Access, Line_D'Access, N, 1, 1, X, Y, Sigma_X, Sigma_Y, Beta, Shift, Cov, Options, Work)` Units: those of x and y; `Sigma_X` and `Sigma_Y` have the units of x and y. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds `S` (the sum of squares), `Dof` (`n q - p`), `Scale` (`S / Dof`), `Iterations`, `Evaluations` and `Stop`; `Beta` holds the best values, `Shift` the corrections of x and `Cov` the covariance of `Beta`. **Errors:** `Invalid_Input` (the name tells which input), `Not_Positive_Definite` (`Column` is the point), `Non_Finite_Value`, `Iteration_Limit`. The callbacks must not raise an exception that you do not handle. **Example:** `Answer := Odr.Odr_Fit (...);` as in `ada/tests/check_odr.adb`.
+### `Odr_Fit_Cov`
+**In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
+**Ada call:** `Odr.Odr_Fit_Cov (Line'Access, Line_D'Access, N, 1, 1, X, Y, Blocks, Beta, Shift, Cov, Options, Work)` `Blocks` holds `n` matrices of side `m + q`. Units: those of x and y; `Sigma_X` and `Sigma_Y` have the units of x and y. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds `S` (the sum of squares), `Dof` (`n q - p`), `Scale` (`S / Dof`), `Iterations`, `Evaluations` and `Stop`; `Beta` holds the best values, `Shift` the corrections of x and `Cov` the covariance of `Beta`. **Errors:** `Invalid_Input` (the name tells which input), `Not_Positive_Definite` (`Column` is the point), `Non_Finite_Value`, `Iteration_Limit`. The callbacks must not raise an exception that you do not handle. **Example:** `Answer := Odr.Odr_Fit_Cov (...);` as in `ada/tests/check_odr.adb`.
+### `Odr_Fit_FD`
+**In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
+**Ada call:** `Odr.Odr_Fit_FD (Line'Access, N, 1, 1, X, Y, Sigma_X, Sigma_Y, Beta, Shift, Cov, Options, Work)` Units: those of x and y; `Sigma_X` and `Sigma_Y` have the units of x and y. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds `S` (the sum of squares), `Dof` (`n q - p`), `Scale` (`S / Dof`), `Iterations`, `Evaluations` and `Stop`; `Beta` holds the best values, `Shift` the corrections of x and `Cov` the covariance of `Beta`. **Errors:** `Invalid_Input` (the name tells which input), `Not_Positive_Definite` (`Column` is the point), `Non_Finite_Value`, `Iteration_Limit`. The callbacks must not raise an exception that you do not handle. **Example:** `Answer := Odr.Odr_Fit_FD (...);` as in `ada/tests/check_odr.adb`.
+### `Odr_Fit_Implicit`
+**In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
+**Ada call:** `Odr.Odr_Fit_Implicit (Circle'Access, Circle_D'Access, N, 2, 1, X, Y, Sigma_X, Sigma_Y, Beta, Shift, Cov, Options, Work)` `Y` and `Sigma_Y` are ignored (pass empty lists). Units: those of x and y; `Sigma_X` and `Sigma_Y` have the units of x and y. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds `S` (the sum of squares), `Dof` (`n q - p`), `Scale` (`S / Dof`), `Iterations`, `Evaluations` and `Stop`; `Beta` holds the best values, `Shift` the corrections of x and `Cov` the covariance of `Beta`. **Errors:** `Invalid_Input` (the name tells which input), `Not_Positive_Definite` (`Column` is the point), `Non_Finite_Value`, `Iteration_Limit`. The callbacks must not raise an exception that you do not handle. **Example:** `Answer := Odr.Odr_Fit_Implicit (...);` as in `ada/tests/check_odr.adb`.
+### `Odr_Fixed`
+**In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
+**Ada call:** `Odr.Odr_Fixed (Line'Access, Line_D'Access, N, 1, 1, X, Y, Sigma_X, Sigma_Y, Fixed, Lower, Upper, Beta, Shift, Cov, Options, Work)` `Fixed`, `Lower` and `Upper` have `p` values each, or no value for none. Units: those of x and y; `Sigma_X` and `Sigma_Y` have the units of x and y. **Result:** a record `Fit_Result`: when `Ok` is true, `Item` holds `S` (the sum of squares), `Dof` (`n q - p`), `Scale` (`S / Dof`), `Iterations`, `Evaluations` and `Stop`; `Beta` holds the best values, `Shift` the corrections of x and `Cov` the covariance of `Beta`. **Errors:** `Invalid_Input` (the name tells which input), `Not_Positive_Definite` (`Column` is the point), `Non_Finite_Value`, `Iteration_Limit`. The callbacks must not raise an exception that you do not handle. **Example:** `Answer := Odr.Odr_Fixed (...);` as in `ada/tests/check_odr.adb`.
+### `Odr_Work_Len`
+**In plain words:** Tells you how many spare numbers the fits with errors in x and y need.
+**Ada call:** `Odr.Odr_Work_Len (N, P, M, Q)` Units: entries. **Result:** the length of `Work`, as `Long_Long_Integer`: `n m + 2 p p + 4 p + m m + 2 q q + 3 m q + 2 q p + 3 q + 2 m`. **Errors:** it does not fail. **Example:** `Odr.Odr_Work_Len (10, 2, 1, 1)` is 41.
+
 ## Release notes
 
 ### Unreleased
@@ -326,4 +345,3 @@ MIT or Apache-2.0, at your option.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).

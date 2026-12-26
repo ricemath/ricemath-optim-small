@@ -8,7 +8,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
    Max_M    : constant := 8;
    Max_Q    : constant := 8;
    Inner    : constant := 50;
-   function Work_Len (N, P, M, Q : Natural) return Long_Long_Integer
+   function Odr_Work_Len (N, P, M, Q : Natural) return Long_Long_Integer
    is (Long_Long_Integer'Min
          (Long_Long_Integer (N)
           * Long_Long_Integer (M)
@@ -163,7 +163,8 @@ package body Ricemath_Optim_Small.Generic_Odr is
       if not V.Ok then
          return (Ok => False, Error => V.Error);
       end if;
-      if Long_Long_Integer (Work_Length) < Work_Len (Pr.N, Pr.P, Pr.M, Pr.Q)
+      if Long_Long_Integer (Work_Length)
+        < Odr_Work_Len (Pr.N, Pr.P, Pr.M, Pr.Q)
       then
          return Bad ("work", "shorter than odr_work_len");
       end if;
