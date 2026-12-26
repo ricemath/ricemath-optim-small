@@ -89,7 +89,8 @@ func inf[T Float]() T {
 
 func nan[T Float]() T {
 	z := T(0)
-	return z / z
+	w := z
+	return z / w
 }
 
 // OdrWorkLen returns n*m + 2*p*p + 4*p + m*m + 2*q*q + 3*m*q + 2*q*p + 3*q + 2*m scalars, saturating at maximum int; no errors.
@@ -392,14 +393,14 @@ func (pr *odrProb[T]) checkData() error {
 	return nil
 }
 
-func (lim odrLim[T]) check(p int) error {
-	if lim.fixed != nil && len(lim.fixed) != p {
+func (l odrLim[T]) check(p int) error {
+	if l.fixed != nil && len(l.fixed) != p {
 		return odrInvalid("fixed", "must have p values")
 	}
 	for _, c := range [2]struct {
 		name string
 		v    []T
-	}{{"lower", lim.lower}, {"upper", lim.upper}} {
+	}{{"lower", l.lower}, {"upper", l.upper}} {
 		if c.v == nil {
 			continue
 		}
@@ -412,7 +413,7 @@ func (lim odrLim[T]) check(p int) error {
 		}
 	}
 	for i := 0; i < p; i++ {
-		if lim.lo(i) > lim.hi(i) {
+		if l.lo(i) > l.hi(i) {
 			return odrInvalid("lower", "must not exceed upper")
 		}
 	}
