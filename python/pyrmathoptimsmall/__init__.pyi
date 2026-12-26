@@ -86,11 +86,19 @@ FnVec: TypeAlias = Callable[[tuple[float, ...], list[float]], None]
 def options_default() -> Options: ...
 def options_default_f32() -> Options: ...
 def golden(f: Fn1, a: float, b: float, options: Options | None = None) -> Scalar: ...
-def golden_f32(f: Fn1, a: float, b: float, options: Options | None = None) -> Scalar: ...
-def bracket_min(f: Fn1, a: float, b: float, options: Options | None = None) -> Bracket: ...
-def bracket_min_f32(f: Fn1, a: float, b: float, options: Options | None = None) -> Bracket: ...
+def golden_f32(
+    f: Fn1, a: float, b: float, options: Options | None = None
+) -> Scalar: ...
+def bracket_min(
+    f: Fn1, a: float, b: float, options: Options | None = None
+) -> Bracket: ...
+def bracket_min_f32(
+    f: Fn1, a: float, b: float, options: Options | None = None
+) -> Bracket: ...
 def brent_min(f: Fn1, a: float, b: float, options: Options | None = None) -> Scalar: ...
-def brent_min_f32(f: Fn1, a: float, b: float, options: Options | None = None) -> Scalar: ...
+def brent_min_f32(
+    f: Fn1, a: float, b: float, options: Options | None = None
+) -> Scalar: ...
 def gradient_richardson(f: FnN, x: Sequence[float], g: list[float]) -> int: ...
 def gradient_richardson_f32(f: FnN, x: Sequence[float], g: list[float]) -> int: ...
 def derivative_richardson(f: Fn1, x: float) -> Derivative: ...
@@ -149,7 +157,9 @@ def bfgs_fd_work_len(n: int) -> int: ...
 def lbfgs_work_len(n: int, history: int) -> int: ...
 def bfgs_f32(f: FnGrad, x: _B, options: Options, work: _B) -> Minimum: ...
 def bfgs_fd_f32(f: FnN, x: _B, options: Options, work: _B) -> Minimum: ...
-def lbfgs_f32(f: FnGrad, x: _B, history: int, options: Options, work: _B) -> Minimum: ...
+def lbfgs_f32(
+    f: FnGrad, x: _B, history: int, options: Options, work: _B
+) -> Minimum: ...
 def bfgs_work_len_f32(n: int) -> int: ...
 def bfgs_fd_work_len_f32(n: int) -> int: ...
 def lbfgs_work_len_f32(n: int, history: int) -> int: ...
@@ -215,18 +225,24 @@ def nelder_mead_bounded_f32(
 ) -> Minimum: ...
 def powell(f: FnN, x: _B, options: Options, work: _B) -> Minimum: ...
 def powell_f32(f: FnN, x: _B, options: Options, work: _B) -> Minimum: ...
-def powell_bounded(f: FnN, x: _B, lower: _V, upper: _V, options: Options, work: _B) -> Minimum: ...
+def powell_bounded(
+    f: FnN, x: _B, lower: _V, upper: _V, options: Options, work: _B
+) -> Minimum: ...
 def powell_bounded_f32(
     f: FnN, x: _B, lower: _V, upper: _V, options: Options, work: _B
 ) -> Minimum: ...
 def nnls(a: Dyn, b: Dyn) -> tuple[Dyn, float]: ...
 def nnls_weighted(a: Dyn, b: Dyn, sigma: Dyn) -> tuple[Dyn, float]: ...
-def bounded_least_squares(a: Dyn, b: Dyn, lower: Dyn, upper: Dyn) -> tuple[Dyn, float]: ...
+def bounded_least_squares(
+    a: Dyn, b: Dyn, lower: Dyn, upper: Dyn
+) -> tuple[Dyn, float]: ...
 def nnls_covariance(a: Dyn, x: Dyn, residual_norm: float) -> Dyn: ...
 def nnls_with_sum_constraint(a: Dyn, b: Dyn, total: float) -> tuple[Dyn, float]: ...
 def nnls_f32(a: Dyn, b: Dyn) -> tuple[Dyn, float]: ...
 def nnls_weighted_f32(a: Dyn, b: Dyn, sigma: Dyn) -> tuple[Dyn, float]: ...
-def bounded_least_squares_f32(a: Dyn, b: Dyn, lower: Dyn, upper: Dyn) -> tuple[Dyn, float]: ...
+def bounded_least_squares_f32(
+    a: Dyn, b: Dyn, lower: Dyn, upper: Dyn
+) -> tuple[Dyn, float]: ...
 def nnls_covariance_f32(a: Dyn, x: Dyn, residual_norm: float) -> Dyn: ...
 def nnls_with_sum_constraint_f32(a: Dyn, b: Dyn, total: float) -> tuple[Dyn, float]: ...
 def nnls_work_len(m: int, n: int) -> int: ...
@@ -238,7 +254,9 @@ class Curve(enum.IntEnum):
 
 def curve_work_len(curve: int, m: int) -> int: ...
 def curve_value(curve: int, p: _V, x: float, *, single: bool = False) -> float: ...
-def curve_gradient(curve: int, p: _V, x: float, grad: _B, *, single: bool = False) -> float: ...
+def curve_gradient(
+    curve: int, p: _V, x: float, grad: _B, *, single: bool = False
+) -> float: ...
 def curve_start(curve: int, x: _V, y: _V, p: _B, *, single: bool = False) -> None: ...
 def curve_fit(
     curve: int,
@@ -262,3 +280,143 @@ def curve_half_response(curve: int, p: _V, *, single: bool = False) -> float: ..
 def curve_half_response_u(
     curve: int, p: _V, cov: _V, *, single: bool = False
 ) -> tuple[float, float]: ...
+
+@dataclass(frozen=True)
+class OdrResult:
+    beta: list[float]
+    delta: list[float]
+    cov: list[float]
+    s: float
+    dof: int
+    scale: float
+    iterations: int
+    evaluations: int
+    stop: Stop
+
+def odr_work_len(n: int, p: int, m: int, q: int) -> int: ...
+def odr_fit(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_implicit(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    sigma_x: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 2,
+) -> OdrResult: ...
+def odr_fit_fd(
+    model: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_cov(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    err_cov: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fixed(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    fixed_mask: Sequence[bool] = (),
+    lower: Sequence[float] = (),
+    upper: Sequence[float] = (),
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_implicit_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    sigma_x: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 2,
+) -> OdrResult: ...
+def odr_fit_fd_f32(
+    model: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_cov_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    err_cov: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fixed_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    fixed_mask: Sequence[bool] = (),
+    lower: Sequence[float] = (),
+    upper: Sequence[float] = (),
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
