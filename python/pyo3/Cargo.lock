@@ -127,6 +127,7 @@ dependencies = [
 name = "ricemath-optim-small-capi"
 version = "0.1.2"
 dependencies = [
+ "libm",
  "ricemath-optim-small",
 ]
 
