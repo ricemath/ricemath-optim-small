@@ -234,10 +234,9 @@ def _make_one(name: str, *, single: bool) -> Callable:
         )
         for p in names
     ]
-    params += [
-        inspect.Parameter("m", inspect.Parameter.KEYWORD_ONLY, default=m0),
-        inspect.Parameter("q", inspect.Parameter.KEYWORD_ONLY, default=q0),
-    ]
+    params.append(inspect.Parameter("m", inspect.Parameter.KEYWORD_ONLY, default=m0))
+    if name != "odr_fit_implicit":
+        params.append(inspect.Parameter("q", inspect.Parameter.KEYWORD_ONLY, default=q0))
     signature = inspect.Signature(params)
     uses_deriv = "deriv" in names
 
@@ -245,7 +244,7 @@ def _make_one(name: str, *, single: bool) -> Callable:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         a = bound.arguments
-        spec = _spec(name, a, int(a["m"]), int(a["q"]), single=single)
+        spec = _spec(name, a, int(a["m"]), int(a.get("q", q0)), single=single)
         return _run(name, a["model"], a["deriv"] if uses_deriv else None, spec)
 
     new_name = name + ("_f32" if single else "")
