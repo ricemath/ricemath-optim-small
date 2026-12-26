@@ -553,4 +553,17 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+### Fit with errors in both axes
+
+**In plain words:** Fits a model to points that have an error in x and in y (orthogonal distance regression).
+
+The plain call is `OdrFitModel(model, n, x, y, sigmaX, sigmaY, beta, options)`. `model` is `OdrModel.Line`, `Polynomial` (degree 0 to 5, from the length of `beta`), `Exponential` (a exp(b x)), `Power` (a x^b) or `Circle` (x holds the pairs (x, y); y holds zeros). `sigmaX` and `sigmaY` are the errors, in the units of x and y. `beta` holds the start values and the fitted values after the call. The result is `OdrResult`: the sum of squares `S`, `Scale`, `Dof`, `Iterations`, `Evaluations`, `Stop`, the corrections `Delta` of x and the covariance `Cov` of `beta`, row by row. This is the C function `rm_optimsmall_odr_fit_model`.
+
+`OdrFit(model, deriv, n, m, q, x, y, sigmaX, sigmaY, beta, options)` (`rm_optimsmall_odr_fit`) takes the model as a function `FnOdr` that fills the `q` values of one point, and its derivatives as `FnOdrDeriv`. `OdrFitFd` (`rm_optimsmall_odr_fit_fd`) needs no derivatives. `OdrFitCov` (`rm_optimsmall_odr_fit_cov`) takes the covariance of the errors of each point. `OdrFitImplicit` (`rm_optimsmall_odr_fit_implicit`) fits a model that is zero on the curve. `OdrFixed` (`rm_optimsmall_odr_fixed`) keeps some parameters fixed and takes bounds. `OdrWorkLen` (`rm_optimsmall_odr_work_len`) gives the work length; the other methods make the work space by themselves. Each fit method has an `F32` form that takes `float`. An invalid input throws `OptimSmallException`. An exception in a model is held, the C call ends with NaN values, and the exception is thrown again after the call.
+
+```csharp
+var beta = new double[] { 5.0, -0.5 };
+OdrResult r = OptimSmall.OdrFitModel(OdrModel.Line, x.Length, x, y, sx, sy, beta,
+    new Options(1e-14, 1e-14, 0.0, 1e-15, 1e-15, 200, 100000));
+// beta is (5.4799, -0.4805) for the york case of tests/data/odr.tsv
+```
