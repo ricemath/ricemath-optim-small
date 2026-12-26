@@ -5,70 +5,29 @@ mod common;
 use ricemath_optim_small::{Options, golden};
 
 #[test]
-fn given_named_methods_when_register_is_complete_then_derivations_are_present() {
-    for (text, names, marker) in [
-        (
-            include_str!("../docs/methods/golden.md"),
-            "golden",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/bracket.md"),
-            "bracket_min",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/brent.md"),
-            "brent_min",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/bfgs.md"),
-            "bfgs bfgs_fd lbfgs",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/lm.md"),
-            "levenberg_marquardt levenberg_marquardt_fd levenberg_marquardt_weighted levenberg_marquardt_robust",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/calibration.md"),
-            "curve_fit",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/nnls.md"),
-            "nnls nnls_weighted nnls_covariance nnls_with_sum_constraint bounded_least_squares",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/linalg.md"),
-            "cholesky_rank1_update",
-            "Derivation:",
-        ),
-        (
-            include_str!("../docs/methods/nelder_mead.md"),
-            "nelder_mead nelder_mead_bounded",
-            "Definition:",
-        ),
-        (
-            include_str!("../docs/methods/powell.md"),
-            "powell powell_bounded",
-            "Definition:",
-        ),
-    ] {
-        for name in names.split_whitespace() {
-            let heading = format!("## {name}\n");
-            let section = text
-                .split_once(&heading)
-                .unwrap()
-                .1
-                .split("\n## ")
-                .next()
-                .unwrap();
-            assert!(section.contains(marker), "{name}");
-        }
+fn given_named_methods_when_register_is_complete_then_rustdoc_reports_complete() {
+    let sources = concat!(
+        include_str!("../src/golden.rs"),
+        include_str!("../src/bracket.rs"),
+        include_str!("../src/brent.rs"),
+        include_str!("../src/bfgs.rs"),
+        include_str!("../src/lm.rs"),
+        include_str!("../src/calibration.rs"),
+        include_str!("../src/nnls.rs"),
+        include_str!("../src/linalg.rs"),
+        include_str!("../src/nelder_mead.rs"),
+        include_str!("../src/powell.rs"),
+    );
+    let names = "golden bracket_min brent_min bfgs bfgs_fd lbfgs levenberg_marquardt \
+        levenberg_marquardt_fd levenberg_marquardt_weighted levenberg_marquardt_robust \
+        curve_fit nnls nnls_weighted nnls_covariance nnls_with_sum_constraint \
+        bounded_least_squares cholesky_rank1_update nelder_mead nelder_mead_bounded \
+        powell powell_bounded";
+    for name in names.split_whitespace() {
+        let signature = format!("pub fn {name}<");
+        let before = sources.split_once(&signature).unwrap().0;
+        let references = before.rsplit_once("/// # References\n").unwrap().1;
+        assert!(references.contains("/// - Status: complete."), "{name}");
     }
 }
 
