@@ -55,7 +55,8 @@ No external work was read for this derivation.
 ## bfgs_fd
 
 Derivation: Taylor expansion at x in coordinate j gives
-f(x+h e_j)=f+h f_j+h^2 f_jj/2+h^3 f_jjj/6+O(h^4), and the
+f(x+h e_j)=f+h f_j+h^2 f_jj/2+h^3 f_jjj/6
++h^4 f_jjjj/24+O(h^5), and the
 corresponding expansion at -h. Subtract and divide by 2h to obtain
 (f(x+h e_j)-f(x-h e_j))/(2h)=f_j+h^2 f_jjj/6+O(h^4)
 (with sufficient smoothness). Roundoff scales as eps/h, so balancing it
