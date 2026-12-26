@@ -652,4 +652,24 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+### `odr_fit_model` and `odr_work_len`
+
+**In plain words:** Fits a fixed model when both x and y have errors (orthogonal distance regression). The model number is 0 for a line, 1 for a polynomial (to degree 5), 2 for `a exp(b x)`, 3 for `a x^b` and 4 for a circle. `rm_optimsmall_odr_work_len` gives the size of `work`.
+
+**Inputs:** `x`, `y`, `sigma_x` and `sigma_y` hold one value for each point, in the units of x and y. `beta` is the start value and receives the result.
+
+**Result:** `RM-ODR` (copybook `RMSTRUCT`) with `RM-ODR-S` (the sum of squares), `RM-ODR-DOF` and the counts.
+
+**Errors:** A bad input, such as an unknown model number, gives kind 1 in `rm_optimsmall_error_kind`.
+
+The functions that take a model as a callback (`odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit` and `odr_fixed`) are not offered in COBOL: the fixed models cover the common cases.
+
+```cobol
+CALL "rm_optimsmall_odr_fit_model" USING BY VALUE MODEL N BY REFERENCE X-GRP BY VALUE N
+    BY REFERENCE Y-GRP BY VALUE N BY REFERENCE SX-GRP BY VALUE N BY REFERENCE SY-GRP BY VALUE N
+    BY REFERENCE BETA-GRP BY VALUE N2 BY REFERENCE DELTA-GRP BY VALUE N BY REFERENCE COV-GRP
+    BY VALUE N4 BY REFERENCE RM-OPTIONS W-GRP BY VALUE WLEN BY REFERENCE RM-ODR RM-ERROR-DETAIL
+    RETURNING ST
+```
+
+Tests: `cobol/tests/odr.cob` replays the york case of `tests/data/odr.tsv` in place and calls the function with an invalid model number.

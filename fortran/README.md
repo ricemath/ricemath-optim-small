@@ -431,4 +431,18 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+### `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`, `odr_work_len`
+
+**In plain words:** Fits a model when both x and y have errors (orthogonal distance regression). `rm_odr_fit` takes the model and its slopes as `bind(C)` procedures; `rm_odr_fit_fd` needs only the model; `rm_odr_fit_cov` takes a full error covariance for each point; `rm_odr_fit_implicit` fits an implicit model; `rm_odr_fixed` holds some parameters fixed and gives bounds; `rm_odr_fit_model` uses a fixed model by number (0 line, 1 polynomial, 2 `a exp(b x)`, 3 `a x^b`, 4 circle) and needs no procedure. `rm_odr_work_len(n, p, m, q)` is the size of `work`. Each has an `_f32` form.
+
+**Inputs:** `x`, `y`, `sigma_x` and `sigma_y` hold one row for each point, in the units of x and y. `beta` is the start value and receives the result. `delta` has `n * m` items, `cov` has `p * p` items.
+
+**Result:** An `rm_odr` with `s` (the sum of squares), `scale`, `dof`, `iterations`, `evaluations` and `stop`. The status is 0 for success.
+
+**Errors:** A bad input gives `RM_INVALID_INPUT`; the number of the argument is in the status divided by 256. No error crosses the call.
+
+```fortran
+st = rm_odr_fit_model(0_c_int32_t, n, x, n, y, n, sx, n, sy, n, beta, 2_c_size_t, delta, n, cov, 4_c_size_t, options, work, work_len, out, detail)
+```
+
+Tests: `fortran/test/odr.f90` replays the york case of `tests/data/odr.tsv` in place with the tolerances of `tests/odr.rs` and calls `rm_odr_fit_model` with an invalid model number.
