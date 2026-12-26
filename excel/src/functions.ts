@@ -555,3 +555,25 @@ export function nnls_work_len(m: number, n: number): number | string {
     count(engine().f64.nnlsWorkLen(workspaceDimension(m), workspaceDimension(n))),
   );
 }
+
+/**
+ * Returns the workspace length of the fits with errors in x and y.
+ * @customfunction ODR_WORK_LEN
+ * @param n Dimensionless number of points, integer 0..4294967295.
+ * @param p Dimensionless number of parameters, integer 0..4294967295.
+ * @param m Dimensionless number of x values of a point, integer 0..4294967295.
+ * @param q Dimensionless number of y values of a point, integer 0..4294967295.
+ * @returns Dimensionless entry count, or decimal digit text above 2^53.
+ */
+export function odr_work_len(n: number, p: number, m: number, q: number): number | string {
+  return call((): number | string =>
+    count(
+      engine().f64.odrWorkLen(
+        workspaceDimension(n),
+        workspaceDimension(p),
+        workspaceDimension(m),
+        workspaceDimension(q),
+      ),
+    ),
+  );
+}

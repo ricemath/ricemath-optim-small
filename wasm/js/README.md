@@ -104,6 +104,8 @@ const fromModule = await load(module);
 | `standardErrors`, `correlation` | `n, cov` | Calculate standard errors or correlations from a covariance matrix. |
 | `nelderMeadWorkLen`, `powellWorkLen` | `n` | Give the work length of the Rust function. |
 | `lmWorkLen`, `lmRobustWorkLen` | `m, n` | Give the work length of the Rust function. |
+| `odrFit`, `odrFitCov`, `odrFitFd`, `odrFitImplicit`, `odrFixed` | see the sections below | Fit a model with errors in x and in y (orthogonal distance regression). |
+| `odrWorkLen` | `n, p, m, q` | Give the work length of the Rust function. |
 | `call` | `name, args, callbacks?` | Make a raw call by function name. |
 
 Matrices are row-major lists (row after row in one list). `options` has seven fields, and all are required: `xtol_abs`, `xtol_rel`, `ftol_abs`, `ftol_rel`, `gtol`, `max_iter` and `max_evals`. `loss` is `linear`, `softL1`, `huber`, `cauchy`, `arctan` or its number. The functions `residual` and `jacobian` get `(x, out)`. They must fill `out`.
@@ -127,6 +129,12 @@ In the sections below, `m` is the loaded module. Each example starts with the li
 - [`jacobianFd`](#jacobianfd)
 - [`choleskyFactor`](#choleskyfactor)
 - [`choleskySolve`](#choleskysolve)
+- [`odrFit`](#odrfit)
+- [`odrFitCov`](#odrfitcov)
+- [`odrFitFd`](#odrfitfd)
+- [`odrFitImplicit`](#odrfitimplicit)
+- [`odrFixed`](#odrfixed)
+- [`odrWorkLen`](#odrworklen)
 
 ### `bracketMin`
 
@@ -985,6 +993,141 @@ console.log(m.f64.lbfgsWorkLen(3, 5));
 58
 ```
 
+### `odrFit`
+
+**In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
+
+- **Call:** `m.f64.odrFit(model, deriv, n, m, q, x, y, sigmaX, sigmaY, options, beta)`
+- **Inputs:** `model(x, beta, out)` writes the `q` model values at the `m` x values into `out`. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `n` is the number of points, `m` the x values and `q` the y values of a point (at most 8 each). `x` and `y` are lists of `n*m` and `n*q` numbers, row by row. `sigmaX` and `sigmaY` are the standard deviations, with the same sizes (0 is allowed). `options` has all seven fields. `beta` is the start list (1 to 32 numbers; `n*q` at least `p`). Give a good start value.
+- **Result:** An object: `beta` (the best parameters), `delta` (the corrections of x, `n*m` numbers), `cov` (the first-order covariance of `beta`, `p*p` numbers), `s` (the sum of squares), `dof` (degrees of freedom), `scale` (`s/dof`; multiply `cov` by it to scale it), `iterations`, `evaluations` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value`, `not_positive_definite` (the matrix of a point is singular) and `iteration_limit` (`values` holds the best result). An error thrown in `model` or `deriv` passes to your code unchanged; it never crosses into the module.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-12, xtol_rel: 1e-12, ftol_abs: 0, ftol_rel: 1e-14, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const model = (x, b, out) => { out[0] = b[0] + b[1] * x[0]; };
+const deriv = (x, b, g, xd) => { g[0] = 1; g[1] = x[0]; xd[0] = b[1]; };
+const x = [0, 1, 2, 3, 4], y = [1, 3, 5, 7, 9], sx = [0.1, 0.1, 0.1, 0.1, 0.1], sy = [0.2, 0.2, 0.2, 0.2, 0.2];
+const r = m.f64.odrFit(model, deriv, 5, 1, 1, x, y, sx, sy, options, [0, 1]);
+console.log(r.beta.map((v) => v.toFixed(4)).join(' '), r.dof);
+```
+
+```text
+1.0000 2.0000 3
+```
+
+### `odrFitCov`
+
+**In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
+
+- **Call:** `m.f64.odrFitCov(model, deriv, n, m, q, x, y, cov, options, beta)`
+- **Inputs:** As `odrFit`, but `cov` replaces `sigmaX` and `sigmaY`: for each point it holds a symmetric matrix of side `m+q` (x first, then y) in squared units, row by row. `model(x, beta, out)` writes the `q` model values at the `m` x values into `out`. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `n` is the number of points, `m` the x values and `q` the y values of a point (at most 8 each). `x` and `y` are lists of `n*m` and `n*q` numbers, row by row. `sigmaX` and `sigmaY` are the standard deviations, with the same sizes (0 is allowed). `options` has all seven fields. `beta` is the start list (1 to 32 numbers; `n*q` at least `p`).
+- **Result:** An object: `beta` (the best parameters), `delta` (the corrections of x, `n*m` numbers), `cov` (the first-order covariance of `beta`, `p*p` numbers), `s` (the sum of squares), `dof` (degrees of freedom), `scale` (`s/dof`; multiply `cov` by it to scale it), `iterations`, `evaluations` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value`, `not_positive_definite` (the matrix of a point is singular) and `iteration_limit` (`values` holds the best result). An error thrown in `model` or `deriv` passes to your code unchanged; it never crosses into the module.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-12, xtol_rel: 1e-12, ftol_abs: 0, ftol_rel: 1e-14, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const model = (x, b, out) => { out[0] = b[0] + b[1] * x[0]; };
+const deriv = (x, b, g, xd) => { g[0] = 1; g[1] = x[0]; xd[0] = b[1]; };
+const x = [0, 1, 2, 3, 4], y = [1, 3, 5, 7, 9], sx = [0.1, 0.1, 0.1, 0.1, 0.1], sy = [0.2, 0.2, 0.2, 0.2, 0.2];
+const cov = [];
+for (let i = 0; i < 5; i += 1) cov.push(0.01, 0, 0, 0.04);
+const r = m.f64.odrFitCov(model, deriv, 5, 1, 1, x, y, cov, options, [0, 1]);
+console.log(r.beta.map((v) => v.toFixed(4)).join(' '));
+```
+
+```text
+1.0000 2.0000
+```
+
+### `odrFitFd`
+
+**In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
+
+- **Call:** `m.f64.odrFitFd(model, n, m, q, x, y, sigmaX, sigmaY, options, beta)`
+- **Inputs:** As `odrFit`, without `deriv`. The model must be smooth. `model(x, beta, out)` writes the `q` model values at the `m` x values into `out`. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `n` is the number of points, `m` the x values and `q` the y values of a point (at most 8 each). `x` and `y` are lists of `n*m` and `n*q` numbers, row by row. `sigmaX` and `sigmaY` are the standard deviations, with the same sizes (0 is allowed). `options` has all seven fields. `beta` is the start list (1 to 32 numbers; `n*q` at least `p`).
+- **Result:** An object: `beta` (the best parameters), `delta` (the corrections of x, `n*m` numbers), `cov` (the first-order covariance of `beta`, `p*p` numbers), `s` (the sum of squares), `dof` (degrees of freedom), `scale` (`s/dof`; multiply `cov` by it to scale it), `iterations`, `evaluations` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value`, `not_positive_definite` (the matrix of a point is singular) and `iteration_limit` (`values` holds the best result). An error thrown in `model` or `deriv` passes to your code unchanged; it never crosses into the module.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-12, xtol_rel: 1e-12, ftol_abs: 0, ftol_rel: 1e-14, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const model = (x, b, out) => { out[0] = b[0] + b[1] * x[0]; };
+const deriv = (x, b, g, xd) => { g[0] = 1; g[1] = x[0]; xd[0] = b[1]; };
+const x = [0, 1, 2, 3, 4], y = [1, 3, 5, 7, 9], sx = [0.1, 0.1, 0.1, 0.1, 0.1], sy = [0.2, 0.2, 0.2, 0.2, 0.2];
+const r = m.f64.odrFitFd(model, 5, 1, 1, x, y, sx, sy, options, [0, 1]);
+console.log(r.beta.map((v) => v.toFixed(4)).join(' '));
+```
+
+```text
+1.0000 2.0000
+```
+
+### `odrFitImplicit`
+
+**In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
+
+- **Call:** `m.f64.odrFitImplicit(model, deriv, n, m, q, x, y, sigmaX, sigmaY, options, beta)`
+- **Inputs:** As `odrFit`, but `model` writes one value that is 0 on the curve, `q` is 1, and `y` and `sigmaY` are ignored (pass empty lists). Give `sigmaX` for every x value. `model(x, beta, out)` writes the `q` model values at the `m` x values into `out`. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `n` is the number of points, `m` the x values and `q` the y values of a point (at most 8 each). `x` and `y` are lists of `n*m` and `n*q` numbers, row by row. `sigmaX` and `sigmaY` are the standard deviations, with the same sizes (0 is allowed). `options` has all seven fields. `beta` is the start list (1 to 32 numbers; `n*q` at least `p`).
+- **Result:** An object: `beta` (the best parameters), `delta` (the corrections of x, `n*m` numbers), `cov` (the first-order covariance of `beta`, `p*p` numbers), `s` (the sum of squares), `dof` (degrees of freedom), `scale` (`s/dof`; multiply `cov` by it to scale it), `iterations`, `evaluations` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value`, `not_positive_definite` (the matrix of a point is singular) and `iteration_limit` (`values` holds the best result). An error thrown in `model` or `deriv` passes to your code unchanged; it never crosses into the module.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-12, xtol_rel: 1e-12, ftol_abs: 0, ftol_rel: 1e-14, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const model = (x, b, out) => { out[0] = x[0] * x[0] + x[1] * x[1] - b[0] * b[0]; };
+const deriv = (x, b, g, xd) => { g[0] = -2 * b[0]; xd[0] = 2 * x[0]; xd[1] = 2 * x[1]; };
+const points = [1, 0, 0, 1.02, -0.99, 0, 0, -1.01, 0.71, 0.7];
+const r = m.f64.odrFitImplicit(model, deriv, 5, 2, 1, points, [], points.map(() => 0.02), [], options, [0.8]);
+console.log(r.beta[0].toFixed(3), r.dof);
+```
+
+```text
+1.003 4
+```
+
+### `odrFixed`
+
+**In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
+
+- **Call:** `m.f64.odrFixed(model, deriv, n, m, q, x, y, sigmaX, sigmaY, fixed, lower, upper, options, beta)`
+- **Inputs:** As `odrFit`, and three lists that can be empty: `fixed` (`p` booleans; `true` keeps the start value), `lower` and `upper` (`p` numbers each, none NaN; use `-Infinity` and `Infinity` for no bound). `model(x, beta, out)` writes the `q` model values at the `m` x values into `out`. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `n` is the number of points, `m` the x values and `q` the y values of a point (at most 8 each). `x` and `y` are lists of `n*m` and `n*q` numbers, row by row. `sigmaX` and `sigmaY` are the standard deviations, with the same sizes (0 is allowed). `options` has all seven fields. `beta` is the start list (1 to 32 numbers; `n*q` at least `p`).
+- **Result:** An object: `beta` (the best parameters), `delta` (the corrections of x, `n*m` numbers), `cov` (the first-order covariance of `beta`, `p*p` numbers), `s` (the sum of squares), `dof` (degrees of freedom), `scale` (`s/dof`; multiply `cov` by it to scale it), `iterations`, `evaluations` and `stop`.
+- **Errors:** `invalid_input` (`input` names the argument), `non_finite_value`, `not_positive_definite` (the matrix of a point is singular) and `iteration_limit` (`values` holds the best result). An error thrown in `model` or `deriv` passes to your code unchanged; it never crosses into the module.
+- **Example:**
+
+```js
+const options = { xtol_abs: 1e-12, xtol_rel: 1e-12, ftol_abs: 0, ftol_rel: 1e-14, gtol: 0, max_iter: 1000, max_evals: 10000 };
+const model = (x, b, out) => { out[0] = b[0] + b[1] * x[0]; };
+const deriv = (x, b, g, xd) => { g[0] = 1; g[1] = x[0]; xd[0] = b[1]; };
+const x = [0, 1, 2, 3, 4], y = [1, 3, 5, 7, 9], sx = [0.1, 0.1, 0.1, 0.1, 0.1], sy = [0.2, 0.2, 0.2, 0.2, 0.2];
+const r = m.f64.odrFixed(model, deriv, 5, 1, 1, x, y, sx, sy, [true, false], [], [], options, [1, 1]);
+console.log(r.beta.map((v) => v.toFixed(4)).join(' '), r.dof);
+```
+
+```text
+1.0000 2.0000 4
+```
+
+### `odrWorkLen`
+
+**In plain words:** Tells you how many spare numbers the fits with errors in x and y need. The wrapper makes the work list itself, so you rarely need this.
+
+- **Call:** `m.f64.odrWorkLen(n, p, m, q)`
+- **Inputs:** `n` points, `p` parameters, `m` x values and `q` y values of a point; whole numbers.
+- **Result:** `number`: the length of the work list, a count of numbers.
+- **Errors:** None.
+- **Example:**
+
+```js
+console.log(m.f64.odrWorkLen(5, 2, 1, 1));
+```
+
+```text
+36
+```
+
 ## Errors
 
 A failed call throws `OptimSmallError`, which extends `Error`. It has these fields:
@@ -1046,4 +1189,3 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
