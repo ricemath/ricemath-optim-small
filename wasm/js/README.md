@@ -1089,7 +1089,7 @@ console.log(r.beta[0].toFixed(3), r.dof);
 
 ### `odrFixed`
 
-**In plain words:** Fits as `odrFit`, with some parameters held fixed and with lower and upper bounds.
+**In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
 
 - **Call:** `m.f64.odrFixed(model, deriv, n, m, q, x, y, sigmaX, sigmaY, fixed, lower, upper, options, beta)`
 - **Inputs:** As `odrFit`, and three lists that can be empty: `fixed` (`p` booleans; `true` keeps the start value), `lower` and `upper` (`p` numbers each, none NaN; use `-Infinity` and `Infinity` for no bound). `model(x, beta, out)` writes the `q` model values at the `m` x values into `out`. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `n` is the number of points, `m` the x values and `q` the y values of a point (at most 8 each). `x` and `y` are lists of `n*m` and `n*q` numbers, row by row. `sigmaX` and `sigmaY` are the standard deviations, with the same sizes (0 is allowed). `options` has all seven fields. `beta` is the start list (1 to 32 numbers; `n*q` at least `p`).
