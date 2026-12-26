@@ -3,7 +3,6 @@ package optimsmall
 import (
 	"errors"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -12,10 +11,7 @@ import (
 // odrCase reads the reference file of the Rust tests in place; the first case york fills the gaps.
 func odrCase(t *testing.T, name string) map[string][]float64 {
 	t.Helper()
-	raw, err := os.ReadFile("../tests/data/odr.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	raw := repoFile(t, "tests/data/odr.tsv")
 	out := map[string][]float64{}
 	for _, base := range []string{"york", name} {
 		for _, l := range strings.Split(string(raw), "\n") {
