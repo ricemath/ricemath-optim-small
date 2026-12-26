@@ -3,9 +3,10 @@
 ## Unreleased
 
 - JavaScript with WebAssembly: `odrFit`, `odrFitCov`, `odrFitFd`, `odrFitImplicit`, `odrFixed` and `odrWorkLen` (`wasm/tests/odr.mjs`, npm page `wasm/js/README.md`).
-- Go and Ada (native ports): `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` (Go `OdrFit` and others; Ada package `Generic_Odr`), tested against `tests/data/odr.tsv`; the Excel add-in does not have them yet.
+- Go and Ada (native ports): `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` (Go `OdrFit` and others; Ada package `Generic_Odr`), tested against `tests/data/odr.tsv`.
+- Excel add-in: the six `ODR_` functions for the fixed models straight line, polynomial to degree 5, exponential, power law and circle (`excel/tests/odr.test.ts`).
 - Rust: validation of the fits with errors in x and in y: 9 problems with two independent oracle minima (`docs/pages/validation-odr.md`) and five NIST StRD sets with x error 0 (`docs/pages/validation-odr-nist.md`) and the guide `docs/pages/move-from-scipy-odr.md`; no change in `src/`.
-- Rust: `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` fit a model with errors in x and in y (orthogonal distance regression); the other languages do not have them yet.
+- Rust: `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` and `odr_work_len` fit a model with errors in x and in y (orthogonal distance regression).
 - Fortran, Excel XLL and COBOL: `nnls`, `nnls_weighted`, `bounded_least_squares` and `nnls_with_sum_constraint` in all three; `curve_covariance`, `curve_fit`, `curve_inverse` and `curve_half_response` (with the `_U` forms) in the XLL; `curve_start`, `curve_covariance`, `curve_inverse_u` and `curve_half_response_u` in COBOL; a test `tests/language_coverage.rs` reads the C header and names each function that a folder lacks.
 - C library, C#, Java, Python, Perl, MATLAB and Octave, R, Fortran and COBOL: `bfgs`, `bfgs_fd`, `lbfgs` and the three work-size functions; the Excel XLL does not offer them (see `docs/excel-xll.md`).
 - Go, Ada, and JavaScript with WebAssembly: `bfgs`, `bfgs_fd`, `lbfgs` and the three work-size functions (native ports in Go and Ada); the Excel add-in does not offer them.

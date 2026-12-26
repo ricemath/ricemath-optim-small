@@ -5,7 +5,7 @@ Module `ricemath_optim_small::odr` (`src/odr.rs`), spec `spec/odr.yaml`, tests `
 existing function was changed. `capi/` and the other language folders are not changed except one line
 "Not in this language" in each page. The next tasks for the other languages read the signatures below.
 
-Languages that have the functions now: Rust, Go (`go/odr.go`), Ada (`Generic_Odr`) and JavaScript with WebAssembly (`odrFit` and the others, function numbers 52 to 57 of `wasm/src/lib.rs`; the test is `wasm/tests/odr.mjs`). The Excel add-in does not have them yet. The C library and the languages that use it are not changed.
+Languages that have the functions now: Rust, Go (`go/odr.go`), Ada (`Generic_Odr`) and JavaScript with WebAssembly (`odrFit` and the others, function numbers 52 to 57 of `wasm/src/lib.rs`; the test is `wasm/tests/odr.mjs`). The Excel add-in offers the six `ODR_` functions for the fixed models straight line, polynomial to degree 5, exponential, power law and circle (`excel/src/odr.ts`, test `excel/tests/odr.test.ts`); a cell cannot hold a model callback. The C library and the languages that use it are not changed.
 
 ## Signatures
 
