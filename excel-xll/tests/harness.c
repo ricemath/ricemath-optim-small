@@ -20,7 +20,7 @@ const char *const names[] = {
 #include "udf_list.h"
 #undef UDF
 };
-static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$", "QQBBQ$", "QQBBQQ$", "QQBBQB$", "QQBBQQQ$", "QBQBB$", "QBQBQBB$", "QBQB$", "QBQBQ$", "QBQBQQBB$", "QBQQQBQB$"};
+static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$", "QQBBQ$", "QQBBQQ$", "QQBBQB$", "QQBBQQQ$", "QBQBB$", "QBQBQBB$", "QBQB$", "QBQBQ$", "QBQBQQBB$", "QBQQQBQB$", "QBQQQQBQB$"};
 void check(int ok) { if (!ok) { ++failures; puts("FAIL: harness assertion"); } }
 static int equal_text(const XLOPER12 *value, const char *text) {
     size_t length = strlen(text);
