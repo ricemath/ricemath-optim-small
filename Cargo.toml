@@ -13,9 +13,12 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
-    # Left out: tests that check the repository (documents, tools), not the crate's functions.
+    # Left out: tests that read a file outside the package or start python3 (documents, tools,
+    # other folders), not the crate's functions; with the support files that only they use.
     "!/tests/check_fn_docs.rs", "!/tests/check_lints.rs", "!/tests/doc_examples.rs",
-    "!/tests/validation_report.rs",
+    "!/tests/validation_report.rs", "!/tests/validation_report_coverage.rs",
+    "!/tests/report_extra/**", "!/tests/language_coverage.rs", "!/tests/odr_nist.rs",
+    "!/tests/odr_validation.rs", "!/tests/platform_template.rs", "!/tests/bibliography/**",
 ]
 
 [lib]
