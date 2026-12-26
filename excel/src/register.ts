@@ -42,6 +42,7 @@ export const registrations = {
   NNLS_COVARIANCE: functions.nnls_covariance,
   NNLS_WITH_SUM_CONSTRAINT: functions.nnls_with_sum_constraint,
   NNLS_WORK_LEN: functions.nnls_work_len,
+  ODR_WORK_LEN: functions.odr_work_len,
   ODR_LINE: odr.odr_line,
   ODR_POLYNOMIAL: odr.odr_polynomial,
   ODR_EXPONENTIAL: odr.odr_exponential,

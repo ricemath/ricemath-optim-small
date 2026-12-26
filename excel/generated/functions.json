@@ -928,9 +928,44 @@
       }
     },
     {
+      "id": "ODR_WORK_LEN",
+      "name": "ODR_WORK_LEN",
+      "description": "Returns the workspace length of the fits with errors in x and y.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Dimensionless number of points, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Dimensionless number of parameters, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "m",
+          "description": "Dimensionless number of x values of a point, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Dimensionless number of y values of a point, integer 0..4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "ODR_LINE",
       "name": "ODR_LINE",
-      "description": "The x range, n numbers, and the three ranges of the same size as it. */ function columns( x: number[][], y: number[][], sx: number[][], sy: number[][], ): { n: number; x: number[]; y: number[]; sx: number[]; sy: number[] } { const xs = x.flat(); const n = xs.length; if (n < 1) throw invalid(\"x\", \"range is too short\"); return { n, x: xs, y: exact(y, n, \"y\"), sx: exact(sx, n, \"sigma_x\"), sy: exact(sy, n, \"sigma_y\") }; }  /** Result as a column: the parameters, their standard errors from the given errors, S, and the degrees of freedom. */ function table(r: { beta: readonly number[]; cov: readonly number[]; s: number; dof: number; }): number[][] { const p = r.beta.length; const errors = r.beta.map((_: number, k: number): number => Math.sqrt(r.cov[k * p + k] ?? NaN)); return column([...r.beta, ...errors, r.s, r.dof]); }  function fit( d: { n: number; x: number[]; y: number[]; sx: number[]; sy: number[] }, model: Model, deriv: Deriv, start: number[], ): number[][] { return table( engine().f64.odrFit(model, deriv, d.n, 1, 1, d.x, d.y, d.sx, d.sy, options, start), ); }  /** Intercept and slope of the least-squares line of y on x: the start of a fit. */ function leastSquaresLine(x: number[], y: number[]): [number, number] { const n = x.length; const mx = x.reduce((a: number, v: number): number => a + v, 0) / n; const my = y.reduce((a: number, v: number): number => a + v, 0) / n; let sxx = 0; let sxy = 0; for (const [i, v] of x.entries()) { sxx += (v - mx) * (v - mx); sxy += (v - mx) * ((y[i] ?? NaN) - my); } if (!(sxx > 0)) throw invalid(\"x\", \"needs two different values\"); return [my - (sxy / sxx) * mx, sxy / sxx]; }  /** Fits a straight line y = b0 + b1 x when both x and y have errors.",
+      "description": "The x range, n numbers, and the three ranges of the same size as it. */ function columns( x: number[][], y: number[][], sx: number[][], sy: number[][], ): { n: number; x: number[]; y: number[]; sx: number[]; sy: number[] } { const xs = x.flat(); const n = xs.length; if (n < 1) throw invalid(\"x\", \"range is too short\"); return { n, x: xs, y: exact(y, n, \"y\"), sx: exact(sx, n, \"sigma_x\"), sy: exact(sy, n, \"sigma_y\"), }; }  /** Result as a column: the parameters, their standard errors, S, and the degrees of freedom. */ function table(r: { beta: readonly number[]; cov: readonly number[]; s: number; dof: number; }): number[][] { const p = r.beta.length; const errors = r.beta.map((_: number, k: number): number => Math.sqrt(r.cov[k * p + k] ?? NaN)); return column([...r.beta, ...errors, r.s, r.dof]); }  function fit( d: { n: number; x: number[]; y: number[]; sx: number[]; sy: number[] }, model: Model, deriv: Deriv, start: number[], ): number[][] { return table(engine().f64.odrFit(model, deriv, d.n, 1, 1, d.x, d.y, d.sx, d.sy, options, start)); }  /** Intercept and slope of the least-squares line of y on x: the start of a fit. */ function leastSquaresLine(x: number[], y: number[]): [number, number] { const n = x.length; const mx = x.reduce((a: number, v: number): number => a + v, 0) / n; const my = y.reduce((a: number, v: number): number => a + v, 0) / n; let sxx = 0; let sxy = 0; for (const [i, v] of x.entries()) { sxx += (v - mx) * (v - mx); sxy += (v - mx) * ((y[i] ?? NaN) - my); } if (!(sxx > 0)) throw invalid(\"x\", \"needs two different values\"); return [my - (sxy / sxx) * mx, sxy / sxx]; }  /** Fits a straight line y = b0 + b1 x when both x and y have errors.",
       "parameters": [
         {
           "name": "x",

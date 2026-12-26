@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { load } from "../../wasm/js/optim-small.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
+import * as odr from "../src/odr.ts";
 
 const path = process.argv[2];
 if (!path)
@@ -78,6 +79,28 @@ const rows: [string, () => Cell][] = [
         [[4], [2], [1]],
         [[0], [0]],
         [[1], [1]],
+      ),
+  ],
+  ["=OPTIMSMALL.ODR_WORK_LEN(10,2,1,1)", (): Cell => functions.odr_work_len(10, 2, 1, 1)],
+  [
+    "=OPTIMSMALL.ODR_LINE({0;1;2;3;4},{1.1;2.9;5.2;6.8;9.1},{0.1;0.1;0.1;0.1;0.1},{0.2;0.2;0.2;0.2;0.2})",
+    (): Cell =>
+      odr.odr_line(
+        [[0], [1], [2], [3], [4]],
+        [[1.1], [2.9], [5.2], [6.8], [9.1]],
+        [[0.1], [0.1], [0.1], [0.1], [0.1]],
+        [[0.2], [0.2], [0.2], [0.2], [0.2]],
+      ),
+  ],
+  [
+    "=OPTIMSMALL.ODR_POLYNOMIAL(6,{0;1;2},{1;2;3},{0.1;0.1;0.1},{0.1;0.1;0.1})",
+    (): Cell =>
+      odr.odr_polynomial(
+        6,
+        [[0], [1], [2]],
+        [[1], [2], [3]],
+        [[0.1], [0.1], [0.1]],
+        [[0.1], [0.1], [0.1]],
       ),
   ],
 ];
