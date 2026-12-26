@@ -77,7 +77,7 @@ public final class OdrTest {
 
         float[] bf = {5.0f, -0.5f};
         OptimSmall.odrFitModel(OptimSmall.ODR_LINE, n, toF(x), toF(y), toF(sx), toF(sy), bf,
-            new OptimSmall.Options(0, 0, 0, 0, 0, 0, 0));
+            new OptimSmall.Options(1e-6, 1e-6, 0.0, 1e-6, 1e-6, 200, 100000));
         check(Math.abs(bf[0] - want[0]) <= 1e-2 * Math.abs(want[0]), "odrFitModel f32 beta " + bf[0]);
 
         beta = f.get("start").clone();
