@@ -38,14 +38,18 @@ fn error_row<T: Float>(row: &[&str]) -> bool {
     }
     assert_eq!(before, (bits(&l), bits(&v)));
     assert!(out.iter().all(|x| x.is_nan()));
+    true
 }
-fn replay<T: Float>(data: &str) {
+/// Replays the rows and returns how many ran on this pointer width.
+fn replay<T: Float>(data: &str) -> usize {
+    let mut ran = 0;
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
         if row[0] == "error" {
-            error_row::<T>(&row);
+            ran += usize::from(error_row::<T>(&row));
             continue;
         }
+        ran += 1;
         let input: Vec<_> = row[2].split(';').collect();
         let n: usize = input[0].parse().unwrap();
         let l = numbers::<T>(input[1]);
