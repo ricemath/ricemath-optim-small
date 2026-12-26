@@ -34,8 +34,13 @@ def line_d(x: list[float], b: list[float]) -> tuple[list[float], list[float]]:
 def tight() -> optim.Options:
     """Tight tolerances of the Rust test."""
     return optim.Options(
-        xtol_abs=1e-14, xtol_rel=1e-14, ftol_abs=0.0, ftol_rel=1e-15, gtol=1e-15,
-        max_iter=200, max_evals=100000,
+        xtol_abs=1e-14,
+        xtol_rel=1e-14,
+        ftol_abs=0.0,
+        ftol_rel=1e-15,
+        gtol=1e-15,
+        max_iter=200,
+        max_evals=100000,
     )
 
 

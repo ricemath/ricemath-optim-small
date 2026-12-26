@@ -95,9 +95,7 @@ def _run_body(held: list, out: Dyn, n: int, body: Callable[[], Dyn]) -> None:
             out[i] = float("nan")
 
 
-def _callbacks(
-    model: Callable | None, deriv: Callable | None, t: Dyn, held: list
-) -> tuple:
+def _callbacks(model: Callable | None, deriv: Callable | None, t: Dyn, held: list) -> tuple:
     """Wrap the Python functions as C callbacks that catch every Python error."""
     vec = c.POINTER(t)
     z = c.c_size_t
@@ -167,9 +165,7 @@ def _run(
         z(len(work)),
         c.byref(out),
     ]
-    function = getattr(
-        _native.LIB, f"rm_optimsmall_{name}" + ("_f32" if single else "")
-    )
+    function = getattr(_native.LIB, f"rm_optimsmall_{name}" + ("_f32" if single else ""))
     code = function(*args, c.byref(detail))
     errors_held = [e for e in held if isinstance(e, BaseException)]
     if errors_held:
@@ -313,9 +309,7 @@ def _make(*, single: bool) -> dict[str, Callable]:
         """Like `odr_fit`, with fixed parameters and bounds; an empty part is not used."""
         n = len(_flat(x)) // m
         t = c.c_float if single else c.c_double
-        mask = (c.c_uint8 * max(len(fixed_mask), 1))(
-            *[1 if v else 0 for v in fixed_mask]
-        )
+        mask = (c.c_uint8 * max(len(fixed_mask), 1))(*[1 if v else 0 for v in fixed_mask])
         lo = (t * max(len(lower), 1))(*lower)
         hi = (t * max(len(upper), 1))(*upper)
         sizes = (len(fixed_mask), len(lower), len(upper))
