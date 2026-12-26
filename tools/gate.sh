@@ -624,6 +624,9 @@ cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p r
 step "WebAssembly: npm page wasm/js/README.md, its example and links"
 node --test wasm/tests/readme.mjs
 
+step "WebAssembly: fits with errors in x and y against tests/data/odr.tsv"
+WASM_FILE=target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm node --test wasm/tests/odr.mjs
+
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 WASM_FILE=target/wasm32-unknown-unknown/release/ricemath_optim_small_wasm.wasm
 if [ -f "$WASM_FILE" ]; then

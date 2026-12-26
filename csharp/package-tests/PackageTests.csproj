@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="../tests/Program.cs" />
     <Compile Include="../tests/CurveTests.cs" />
+    <Compile Include="../tests/OdrTests.cs" />
     <PackageReference Include="RiceMath.OptimSmall" Version="$(PackageVersion)" />
   </ItemGroup>
 

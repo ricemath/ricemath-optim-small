@@ -35,6 +35,13 @@ export interface NnlsResult {
   readonly x: readonly number[];
   readonly dual: readonly number[];
 }
+/** Model of a fit with errors in x and y: writes the q values into `out`. Derivatives: writes `df/dbeta` (q by p) into `g` and `df/dx` (q by m) into `xd`. */
+export type OdrModel = (x: number[], beta: number[], out: Float64Array) => void;
+export type OdrDeriv = (x: number[], beta: number[], g: Float64Array, xd: Float64Array) => void;
+export interface OdrResult {
+  readonly s: number; readonly scale: number; readonly dof: number; readonly iterations: number; readonly evaluations: number; readonly stop: number;
+  readonly beta: readonly number[]; readonly delta: readonly number[]; readonly cov: readonly number[];
+}
 export interface ValueSd { readonly value: number; readonly sd: number }
 export interface Rank1{ readonly factor: readonly number[]; readonly v: readonly number[] }
 
@@ -73,6 +80,12 @@ export interface Functions {
   bfgsWorkLen(n: number): Count;
   bfgsFdWorkLen(n: number): Count;
   lbfgsWorkLen(n: number, history: number): Count;
+  odrFit(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, options: Options, beta: Numbers): OdrResult;
+  odrFitCov(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, cov: Numbers, options: Options, beta: Numbers): OdrResult;
+  odrFitFd(model: OdrModel, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, options: Options, beta: Numbers): OdrResult;
+  odrFitImplicit(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, options: Options, beta: Numbers): OdrResult;
+  odrFixed(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, fixed: ArrayLike<boolean>, lower: Numbers, upper: Numbers, options: Options, beta: Numbers): OdrResult;
+  odrWorkLen(n: number, p: number, m: number, q: number): Count;
   powellBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
   curveValue(curve: CurveName, p: Numbers, x: number): number;
   curveGradient(curve: CurveName, p: Numbers, x: number): ValueGradient;
