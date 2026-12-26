@@ -195,51 +195,118 @@ helpers! { minimum [T: Float] (r: Result<core_api::Minimum<T>, core_api::Error<T
 /// Calls the host with a frame of two inputs and two outputs: `[la, lb, lo1, lo2, a.., b.., o1.., o2..]`.
 fn pair_call<T: Float>(slot: u32, a: &[T], b: &[T], o1: &mut [T], o2: &mut [T]) {
     let count = |n: usize| f64::from(u32::try_from(n).unwrap_or(0));
-    let mut frame = vec![count(a.len()), count(b.len()), count(o1.len()), count(o2.len())];
+    let mut frame = vec![
+        count(a.len()),
+        count(b.len()),
+        count(o1.len()),
+        count(o2.len()),
+    ];
     append(&mut frame, a);
     append(&mut frame, b);
     let start = frame.len();
     frame.resize(start + o1.len() + o2.len(), 0.0);
-    host(slot, f64::from_bits(u64::try_from(frame.as_mut_ptr() as usize).unwrap_or(0)));
-    for (to, from) in o1.iter_mut().chain(o2.iter_mut()).zip(frame.iter().skip(start)) {
+    host(
+        slot,
+        f64::from_bits(u64::try_from(frame.as_mut_ptr() as usize).unwrap_or(0)),
+    );
+    for (to, from) in o1
+        .iter_mut()
+        .chain(o2.iter_mut())
+        .zip(frame.iter().skip(start))
+    {
         *to = T::from_f64(*from);
     }
 }
 /// Function numbers of the fits with errors in both axes: 0 fit, 1 fit with covariance, 2 finite
 /// differences, 3 implicit, 4 fixed or bounded.
-fn odr_dispatch<T: Float>(kind: u32, p: &mut Reader<'_>, inputs: &[&str], out: &mut Vec<f64>) -> Result<(), Fault> {
+fn odr_dispatch<T: Float>(
+    kind: u32,
+    p: &mut Reader<'_>,
+    inputs: &[&str],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
     let model = p.uint()?;
     let deriv = if kind == 2 { 0 } else { p.uint()? };
     let (n, m, q) = (p.len()?, p.len()?, p.len()?);
     let (x, y) = (p.slice::<T>()?, p.slice::<T>()?);
-    let (sx, sy) = if kind == 1 { (Vec::new(), Vec::new()) } else { (p.slice::<T>()?, p.slice::<T>()?) };
-    let cov = if kind == 1 { p.slice::<T>()? } else { Vec::new() };
-    let (fixed, lower, upper) = if kind == 4 { (p.slice::<T>()?, p.slice::<T>()?, p.slice::<T>()?) } else { (Vec::new(), Vec::new(), Vec::new()) };
+    let (sx, sy) = if kind == 1 {
+        (Vec::new(), Vec::new())
+    } else {
+        (p.slice::<T>()?, p.slice::<T>()?)
+    };
+    let cov = if kind == 1 {
+        p.slice::<T>()?
+    } else {
+        Vec::new()
+    };
+    let (fixed, lower, upper) = if kind == 4 {
+        (p.slice::<T>()?, p.slice::<T>()?, p.slice::<T>()?)
+    } else {
+        (Vec::new(), Vec::new(), Vec::new())
+    };
     let o = p.options::<T>()?;
     let mut beta = p.rest::<T>();
     let mut delta = zeros::<T>(n.checked_mul(m).ok_or_else(bad)?)?;
     let mut covb = zeros::<T>(square(beta.len())?)?;
     let mut work = zeros::<T>(core_api::odr_work_len(n, beta.len(), m, q))?;
-    let data = core_api::OdrData { n, m, q, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
-    let full = core_api::OdrDataCov { n, m, q, x: &x, y: &y, cov: &cov };
+    let data = core_api::OdrData {
+        n,
+        m,
+        q,
+        x: &x,
+        y: &y,
+        sigma_x: &sx,
+        sigma_y: &sy,
+    };
+    let full = core_api::OdrDataCov {
+        n,
+        m,
+        q,
+        x: &x,
+        y: &y,
+        cov: &cov,
+    };
     let mask: Vec<bool> = fixed.iter().map(|v| *v != T::ZERO).collect();
-    let limits = core_api::OdrLimits { fixed: (!mask.is_empty()).then_some(&mask[..]), lower: (!lower.is_empty()).then_some(&lower[..]), upper: (!upper.is_empty()).then_some(&upper[..]) };
-    let mut o_out = core_api::OdrOut { delta: &mut delta, cov: &mut covb };
+    let limits = core_api::OdrLimits {
+        fixed: (!mask.is_empty()).then_some(&mask[..]),
+        lower: (!lower.is_empty()).then_some(&lower[..]),
+        upper: (!upper.is_empty()).then_some(&upper[..]),
+    };
+    let mut o_out = core_api::OdrOut {
+        delta: &mut delta,
+        cov: &mut covb,
+    };
     let model_fn = |a: &[T], b: &[T], r: &mut [T]| pair_call(model, a, b, r, &mut []);
     let deriv_fn = |a: &[T], b: &[T], g: &mut [T], xd: &mut [T]| pair_call(deriv, a, b, g, xd);
     let result = match kind {
-        0 => core_api::odr_fit(model_fn, deriv_fn, &data, &mut beta, &mut o_out, &o, &mut work),
-        1 => core_api::odr_fit_cov(model_fn, deriv_fn, &full, &mut beta, &mut o_out, &o, &mut work),
+        0 => core_api::odr_fit(
+            model_fn, deriv_fn, &data, &mut beta, &mut o_out, &o, &mut work,
+        ),
+        1 => core_api::odr_fit_cov(
+            model_fn, deriv_fn, &full, &mut beta, &mut o_out, &o, &mut work,
+        ),
         2 => core_api::odr_fit_fd(model_fn, &data, &mut beta, &mut o_out, &o, &mut work),
-        3 => core_api::odr_fit_implicit(model_fn, deriv_fn, &data, &mut beta, &mut o_out, &o, &mut work),
-        _ => core_api::odr_fixed(model_fn, deriv_fn, &data, &limits, &mut beta, &mut o_out, &o, &mut work),
+        3 => core_api::odr_fit_implicit(
+            model_fn, deriv_fn, &data, &mut beta, &mut o_out, &o, &mut work,
+        ),
+        _ => core_api::odr_fixed(
+            model_fn, deriv_fn, &data, &limits, &mut beta, &mut o_out, &o, &mut work,
+        ),
     };
     let head = |out: &mut Vec<f64>, s: f64, scale: f64, dof: u32, it: u32, ev: u32, stop: i32| {
         out.extend([s, scale]);
         counts!(out; dof, it, ev, stop, u32::try_from(beta.len()).unwrap_or(0), u32::try_from(delta.len()).unwrap_or(0));
     };
     match result {
-        Ok(r) => head(out, r.s.to_f64(), r.scale.to_f64(), u32::try_from(r.dof).unwrap_or(0), r.iterations, r.evaluations, c::stop_code(r.stop)),
+        Ok(r) => head(
+            out,
+            r.s.to_f64(),
+            r.scale.to_f64(),
+            u32::try_from(r.dof).unwrap_or(0),
+            r.iterations,
+            r.evaluations,
+            c::stop_code(r.stop),
+        ),
         Err(e) => {
             if let Some((_, value, it, ev)) = c::limit_of(&e) {
                 head(out, value.to_f64(), f64::NAN, 0, it, ev, 4);
@@ -275,15 +342,37 @@ fn odr_sample_deriv<T: Float>(x: &[T], b: &[T], g: &mut [T], xd: &mut [T]) {
 fn odr_sample_args(kind: u32) -> Vec<f64> {
     let implicit = kind == 3;
     let mut a = vec![4.0];
-    if kind != 2 { a.push(5.0); }
-    a.extend([3.0, if implicit { 2.0 } else { 1.0 }, 1.0]);
-    let x: &[f64] = if implicit { &[1.0, 2.1, 2.0, 3.9, 3.0, 6.2] } else { &[1.0, 2.0, 3.0] };
-    let y: &[f64] = if implicit { &[0.0, 0.0, 0.0] } else { &[2.1, 3.9, 6.2] };
-    for list in [x, y] { a.push(integer(list.len())); a.extend(list); }
-    if kind == 1 { a.extend([12.0, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01]); } else {
-        a.push(integer(x.len())); a.extend(x.iter().map(|_| 0.1)); a.push(integer(y.len())); a.extend(y.iter().map(|_| 0.1));
+    if kind != 2 {
+        a.push(5.0);
     }
-    if kind == 4 { a.extend([0.0, 1.0, 0.0, 1.0, 10.0]); }
+    a.extend([3.0, if implicit { 2.0 } else { 1.0 }, 1.0]);
+    let x: &[f64] = if implicit {
+        &[1.0, 2.1, 2.0, 3.9, 3.0, 6.2]
+    } else {
+        &[1.0, 2.0, 3.0]
+    };
+    let y: &[f64] = if implicit {
+        &[0.0, 0.0, 0.0]
+    } else {
+        &[2.1, 3.9, 6.2]
+    };
+    for list in [x, y] {
+        a.push(integer(list.len()));
+        a.extend(list);
+    }
+    if kind == 1 {
+        a.extend([
+            12.0, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01,
+        ]);
+    } else {
+        a.push(integer(x.len()));
+        a.extend(x.iter().map(|_| 0.1));
+        a.push(integer(y.len()));
+        a.extend(y.iter().map(|_| 0.1));
+    }
+    if kind == 4 {
+        a.extend([0.0, 1.0, 0.0, 1.0, 10.0]);
+    }
     a.extend([0.001, 0.001, 0.0001, 0.0001, 0.0, 10_000.0, 100_000.0, 1.5]);
     a
 }
@@ -291,23 +380,60 @@ fn odr_sample_args(kind: u32) -> Vec<f64> {
 fn odr_sample<T: Float>(kind: u32) -> Result<Vec<f64>, core_api::Error<T>> {
     let args = odr_sample_args(kind);
     let mut r = Reader(&args);
-    let _ = r.uint(); let _ = if kind == 2 { Ok(0) } else { r.uint() };
+    let _ = r.uint();
+    let _ = if kind == 2 { Ok(0) } else { r.uint() };
     let mut out = Vec::new();
     // The sample runs the same core call as the dispatcher, so the direct check only differs by the host frame.
     let (n, m, q) = (3, if kind == 3 { 2 } else { 1 }, 1);
     let t = |v: &[f64]| -> Vec<T> { v.iter().map(|a| T::from_f64(*a)).collect() };
-    let (x, y) = if kind == 3 { (t(&[1.0, 2.1, 2.0, 3.9, 3.0, 6.2]), t(&[0.0; 3])) } else { (t(&[1.0, 2.0, 3.0]), t(&[2.1, 3.9, 6.2])) };
-    let sx = t(&vec![0.1; x.len()]); let sy = t(&[0.1; 3]);
-    let cov = t(&[0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01]);
-    let mut o = Options::<T>::default(); o.xtol_abs = T::from_f64(0.001); o.xtol_rel = T::from_f64(0.001); o.ftol_abs = T::from_f64(0.0001); o.ftol_rel = T::from_f64(0.0001); o.gtol = T::ZERO; o.max_iter = 10_000; o.max_evals = 100_000;
+    let (x, y) = if kind == 3 {
+        (t(&[1.0, 2.1, 2.0, 3.9, 3.0, 6.2]), t(&[0.0; 3]))
+    } else {
+        (t(&[1.0, 2.0, 3.0]), t(&[2.1, 3.9, 6.2]))
+    };
+    let sx = t(&vec![0.1; x.len()]);
+    let sy = t(&[0.1; 3]);
+    let cov = t(&[
+        0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01,
+    ]);
+    let mut o = Options::<T>::default();
+    o.xtol_abs = T::from_f64(0.001);
+    o.xtol_rel = T::from_f64(0.001);
+    o.ftol_abs = T::from_f64(0.0001);
+    o.ftol_rel = T::from_f64(0.0001);
+    o.gtol = T::ZERO;
+    o.max_iter = 10_000;
+    o.max_evals = 100_000;
     let mut beta = [T::from_f64(1.5)];
     let (mut delta, mut covb) = (vec![T::ZERO; n * m], [T::ZERO]);
     let mut work = vec![T::ZERO; core_api::odr_work_len(n, 1, m, q)];
-    let data = core_api::OdrData { n, m, q, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
-    let full = core_api::OdrDataCov { n, m, q, x: &x, y: &y, cov: &cov };
+    let data = core_api::OdrData {
+        n,
+        m,
+        q,
+        x: &x,
+        y: &y,
+        sigma_x: &sx,
+        sigma_y: &sy,
+    };
+    let full = core_api::OdrDataCov {
+        n,
+        m,
+        q,
+        x: &x,
+        y: &y,
+        cov: &cov,
+    };
     let (lo, hi) = ([T::ZERO], [T::from_f64(10.0)]);
-    let limits = core_api::OdrLimits { fixed: None, lower: Some(&lo), upper: Some(&hi) };
-    let mut oo = core_api::OdrOut { delta: &mut delta, cov: &mut covb };
+    let limits = core_api::OdrLimits {
+        fixed: None,
+        lower: Some(&lo),
+        upper: Some(&hi),
+    };
+    let mut oo = core_api::OdrOut {
+        delta: &mut delta,
+        cov: &mut covb,
+    };
     let (mf, df) = (odr_sample_fn::<T>, odr_sample_deriv::<T>);
     let r = match kind {
         0 => core_api::odr_fit(mf, df, &data, &mut beta, &mut oo, &o, &mut work)?,
@@ -318,7 +444,9 @@ fn odr_sample<T: Float>(kind: u32) -> Result<Vec<f64>, core_api::Error<T>> {
     };
     out.extend([r.s.to_f64(), r.scale.to_f64()]);
     counts!(out; u32::try_from(r.dof).unwrap_or(0), r.iterations, r.evaluations, c::stop_code(r.stop), 1_u32, u32::try_from(n * m).unwrap_or(0));
-    append(&mut out, &beta); append(&mut out, &delta); append(&mut out, &covb);
+    append(&mut out, &beta);
+    append(&mut out, &delta);
+    append(&mut out, &covb);
     Ok(out)
 }
 /// Dispatches one function. Float arguments round to T; integer slots retain their bits.
@@ -377,7 +505,10 @@ mod tests {
             let base = usize::try_from(x.to_bits()).unwrap_or(0) as *mut f64;
             // SAFETY: pair_call() passes the address of a live frame of at least four values.
             let head = unsafe { core::slice::from_raw_parts(base, 4) };
-            let sizes: Vec<usize> = head.iter().map(|v| v.to_string().parse().unwrap_or(0)).collect();
+            let sizes: Vec<usize> = head
+                .iter()
+                .map(|v| v.to_string().parse().unwrap_or(0))
+                .collect();
             let total: usize = sizes.iter().sum();
             let tail = base.wrapping_add(4);
             // SAFETY: the frame holds the four head values and `total` more, uniquely borrowed by the caller.
@@ -390,7 +521,9 @@ mod tests {
             } else {
                 o1[0] = a[0];
                 o2[0] = b[0];
-                if let Some(v) = o2.get_mut(1) { *v = -1.0; }
+                if let Some(v) = o2.get_mut(1) {
+                    *v = -1.0;
+                }
             }
             return 0.0;
         }
