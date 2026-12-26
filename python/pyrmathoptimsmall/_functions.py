@@ -192,7 +192,7 @@ def _callback(
     return factory({"f1": one, "fn": many, "fg": gradient, "fv": vector}[kind])
 
 
-def _options(options: object, *, single: bool) -> c.Structure:
+def build_options(options: object, *, single: bool) -> c.Structure:
     """Make the C options struct; None gives the C defaults."""
     struct = _native.STRUCTS[single]["options"]()
     if options is None:
@@ -227,7 +227,7 @@ def _invoke(name: str, values: dict[str, Any], *, single: bool) -> object:
         elif part == "ctx":
             arguments.append(None)
         elif part == "$options":
-            arguments.append(c.byref(_options(values["options"], single=single)))
+            arguments.append(c.byref(build_options(values["options"], single=single)))
         elif part[0] == "$":
             arguments.append(values[part[1:]])
         elif part[0] in {"@", "#"}:

@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import ctypes as c
 import dataclasses
+import inspect
 from typing import TYPE_CHECKING, Any
 
 from . import _functions, _native
 from ._errors import check
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
 Dyn = Any
 _MODELS = {"line": 0, "polynomial": 1, "exponential": 2, "power": 3, "circle": 4}
@@ -102,12 +103,12 @@ def _callbacks(model: Callable | None, deriv: Callable | None, t: Dyn, held: lis
     model_t = c.CFUNCTYPE(None, vec, z, vec, z, vec, z, c.c_void_p)
     deriv_t = c.CFUNCTYPE(None, vec, z, vec, z, vec, z, vec, z, c.c_void_p)
 
-    def model_c(x: Dyn, m: int, b: Dyn, p: int, out: Dyn, q: int, _ctx: Dyn) -> None:
+    def model_c(*a: Dyn) -> None:
+        x, m, b, p, out, q = a[:6]
         _run_body(held, out, q, lambda: model(x[:m], b[:p]))  # type: ignore[misc]
 
-    def deriv_c(
-        x: Dyn, m: int, b: Dyn, p: int, g: Dyn, gl: int, xd: Dyn, xl: int, _ctx: Dyn
-    ) -> None:
+    def deriv_c(*a: Dyn) -> None:
+        x, m, b, p, g, gl, xd, xl = a[:8]
         both = (t * (gl + xl))()
 
         def body() -> list[float]:
@@ -125,18 +126,10 @@ def _callbacks(model: Callable | None, deriv: Callable | None, t: Dyn, held: lis
     return keep
 
 
-def _run(
-    name: str,
-    model: Callable | None,
-    deriv: Callable | None,
-    data: tuple,
-    errors: tuple,
-    beta0: Sequence[float],
-    options: object,
-    limits: tuple | None,
-    *,
-    single: bool,
-) -> OdrResult:
+def _run(name: str, model: Callable | None, deriv: Callable | None, spec: dict) -> OdrResult:
+    single = spec["single"]
+    data, errors, beta0 = spec["data"], spec["errors"], spec["beta0"]
+    limits = spec.get("limits")
     t = c.c_float if single else c.c_double
     z = c.c_size_t
     x, y = _flat(data[0]), _flat(data[1])
@@ -160,7 +153,7 @@ def _run(
         args += [arr, z(ln)]
     args += [keep_beta, z(p), delta, z(len(delta)), cov, z(len(cov))]
     args += [
-        c.byref(_functions._options(options, single=single)),
+        c.byref(_functions.build_options(spec["options"], single=single)),
         work,
         z(len(work)),
         c.byref(out),
@@ -184,155 +177,86 @@ def _run(
     )
 
 
-def _make(*, single: bool) -> dict[str, Callable]:
-    suffix = "_f32" if single else ""
+_FIT_ARGS = ("x", "y", "sigma_x", "sigma_y", "beta0")
+_SHAPES = {
+    "odr_fit": ("model deriv " + " ".join(_FIT_ARGS) + " options", 1, 1),
+    "odr_fit_implicit": ("model deriv x sigma_x beta0 options", 2, 1),
+    "odr_fit_fd": ("model " + " ".join(_FIT_ARGS) + " options", 1, 1),
+    "odr_fit_cov": ("model deriv x y err_cov beta0 options", 1, 1),
+    "odr_fixed": (
+        "model deriv " + " ".join(_FIT_ARGS) + " fixed_mask lower upper options",
+        1,
+        1,
+    ),
+}
+_DOCS = {
+    "odr_fit": "Fit `y = f(x, beta)` with errors in x and in y; one row per point.",
+    "odr_fit_implicit": "Fit the implicit curve `f(x, beta) = 0` with errors in all of x.",
+    "odr_fit_fd": "Like `odr_fit`, with the slopes by finite differences.",
+    "odr_fit_cov": "Like `odr_fit`, with one covariance matrix of side `m + q` for each point.",
+    "odr_fixed": "Like `odr_fit`, with fixed parameters and bounds; an empty part is not used.",
+}
+_EMPTY = ("fixed_mask", "lower", "upper")
 
-    def fit(
-        model: Callable,
-        deriv: Callable,
-        x: Dyn,
-        y: Dyn,
-        sigma_x: Dyn,
-        sigma_y: Dyn,
-        beta0: Sequence[float],
-        options: object = None,
-        *,
-        m: int = 1,
-        q: int = 1,
-    ) -> OdrResult:
-        """Fit `y = f(x, beta)` with errors in x and in y. `x` and `y` hold one row per point."""
-        n = len(_flat(x)) // m
-        return _run(
-            "odr_fit",
-            model,
-            deriv,
-            (x, y, n, m, q),
-            (sigma_x, sigma_y),
-            beta0,
-            options,
-            None,
-            single=single,
-        )
 
-    def fit_implicit(
-        model: Callable,
-        deriv: Callable,
-        x: Dyn,
-        sigma_x: Dyn,
-        beta0: Sequence[float],
-        options: object = None,
-        *,
-        m: int = 2,
-    ) -> OdrResult:
-        """Fit the implicit curve `f(x, beta) = 0` with errors in all of x."""
-        n = len(_flat(x)) // m
-        return _run(
-            "odr_fit_implicit",
-            model,
-            deriv,
-            (x, [0.0], n, m, 1),
-            (sigma_x, [0.0]),
-            beta0,
-            options,
-            None,
-            single=single,
-        )
-
-    def fit_fd(
-        model: Callable,
-        x: Dyn,
-        y: Dyn,
-        sigma_x: Dyn,
-        sigma_y: Dyn,
-        beta0: Sequence[float],
-        options: object = None,
-        *,
-        m: int = 1,
-        q: int = 1,
-    ) -> OdrResult:
-        """Like `odr_fit`, with the slopes by finite differences."""
-        n = len(_flat(x)) // m
-        return _run(
-            "odr_fit_fd",
-            model,
-            None,
-            (x, y, n, m, q),
-            (sigma_x, sigma_y),
-            beta0,
-            options,
-            None,
-            single=single,
-        )
-
-    def fit_cov(
-        model: Callable,
-        deriv: Callable,
-        x: Dyn,
-        y: Dyn,
-        err_cov: Dyn,
-        beta0: Sequence[float],
-        options: object = None,
-        *,
-        m: int = 1,
-        q: int = 1,
-    ) -> OdrResult:
-        """Like `odr_fit`, with one covariance matrix of side `m + q` for each point."""
-        n = len(_flat(x)) // m
-        return _run(
-            "odr_fit_cov",
-            model,
-            deriv,
-            (x, y, n, m, q),
-            (err_cov,),
-            beta0,
-            options,
-            None,
-            single=single,
-        )
-
-    def fixed(
-        model: Callable,
-        deriv: Callable,
-        x: Dyn,
-        y: Dyn,
-        sigma_x: Dyn,
-        sigma_y: Dyn,
-        beta0: Sequence[float],
-        fixed_mask: Sequence[bool] = (),
-        lower: Sequence[float] = (),
-        upper: Sequence[float] = (),
-        options: object = None,
-        *,
-        m: int = 1,
-        q: int = 1,
-    ) -> OdrResult:
-        """Like `odr_fit`, with fixed parameters and bounds; an empty part is not used."""
-        n = len(_flat(x)) // m
+def _spec(name: str, a: dict, m: int, q: int, *, single: bool) -> dict:
+    """Build the run description from the bound arguments of a public function."""
+    x = a["x"]
+    n = len(_flat(x)) // m
+    spec: dict = {"single": single, "beta0": a["beta0"], "options": a["options"]}
+    if name == "odr_fit_implicit":
+        spec["data"] = (x, [0.0], n, m, 1)
+        spec["errors"] = (a["sigma_x"], [0.0])
+    elif name == "odr_fit_cov":
+        spec["data"] = (x, a["y"], n, m, q)
+        spec["errors"] = (a["err_cov"],)
+    else:
+        spec["data"] = (x, a["y"], n, m, q)
+        spec["errors"] = (a["sigma_x"], a["sigma_y"])
+    if name == "odr_fixed":
         t = c.c_float if single else c.c_double
+        fixed_mask, lower, upper = (a[k] for k in _EMPTY)
         mask = (c.c_uint8 * max(len(fixed_mask), 1))(*[1 if v else 0 for v in fixed_mask])
         lo = (t * max(len(lower), 1))(*lower)
         hi = (t * max(len(upper), 1))(*upper)
-        sizes = (len(fixed_mask), len(lower), len(upper))
-        return _run(
-            "odr_fixed",
-            model,
-            deriv,
-            (x, y, n, m, q),
-            (sigma_x, sigma_y),
-            beta0,
-            options,
-            ((mask, sizes[0]), (lo, sizes[1]), (hi, sizes[2])),
-            single=single,
-        )
+        spec["limits"] = ((mask, len(fixed_mask)), (lo, len(lower)), (hi, len(upper)))
+    return spec
 
-    names = {
-        "odr_fit": fit,
-        "odr_fit_implicit": fit_implicit,
-        "odr_fit_fd": fit_fd,
-        "odr_fit_cov": fit_cov,
-        "odr_fixed": fixed,
-    }
-    return {name + suffix: f for name, f in names.items()}
+
+def _make_one(name: str, *, single: bool) -> Callable:
+    names, m0, q0 = _SHAPES[name][0].split(), _SHAPES[name][1], _SHAPES[name][2]
+    defaults = {"options": None, "fixed_mask": (), "lower": (), "upper": ()}
+    params = [
+        inspect.Parameter(
+            p,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            default=defaults.get(p, inspect.Parameter.empty),
+        )
+        for p in names
+    ]
+    params += [
+        inspect.Parameter("m", inspect.Parameter.KEYWORD_ONLY, default=m0),
+        inspect.Parameter("q", inspect.Parameter.KEYWORD_ONLY, default=q0),
+    ]
+    signature = inspect.Signature(params)
+    uses_deriv = "deriv" in names
+
+    def function(*args: object, **kwargs: object) -> OdrResult:
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        a = bound.arguments
+        spec = _spec(name, a, int(a["m"]), int(a["q"]), single=single)
+        return _run(name, a["model"], a["deriv"] if uses_deriv else None, spec)
+
+    function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
+    function.__doc__ = _DOCS[name]
+    function.__dict__["__signature__"] = signature
+    return function
+
+
+def _make(*, single: bool) -> dict[str, Callable]:
+    suffix = "_f32" if single else ""
+    return {name + suffix: _make_one(name, single=single) for name in _SHAPES}
 
 
 PUBLIC: dict[str, Callable] = _make(single=False) | _make(single=True)
