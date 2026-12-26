@@ -35,10 +35,16 @@ function columns(
   const xs = x.flat();
   const n = xs.length;
   if (n < 1) throw invalid("x", "range is too short");
-  return { n, x: xs, y: exact(y, n, "y"), sx: exact(sx, n, "sigma_x"), sy: exact(sy, n, "sigma_y") };
+  return {
+    n,
+    x: xs,
+    y: exact(y, n, "y"),
+    sx: exact(sx, n, "sigma_x"),
+    sy: exact(sy, n, "sigma_y"),
+  };
 }
 
-/** Result as a column: the parameters, their standard errors from the given errors, S, and the degrees of freedom. */
+/** Result as a column: the parameters, their standard errors, S, and the degrees of freedom. */
 function table(r: {
   beta: readonly number[];
   cov: readonly number[];
@@ -56,9 +62,7 @@ function fit(
   deriv: Deriv,
   start: number[],
 ): number[][] {
-  return table(
-    engine().f64.odrFit(model, deriv, d.n, 1, 1, d.x, d.y, d.sx, d.sy, options, start),
-  );
+  return table(engine().f64.odrFit(model, deriv, d.n, 1, 1, d.x, d.y, d.sx, d.sy, options, start));
 }
 
 /** Intercept and slope of the least-squares line of y on x: the start of a fit. */
@@ -232,13 +236,16 @@ export function odr_circle(points: number[][], sigma: number[][]): number[][] {
   return call((): number[][] => {
     const x = points.flat();
     const n = x.length / 2;
-    if (!Number.isInteger(n) || n < 3) throw invalid("points", "needs n rows of two numbers, n at least 3");
+    if (!Number.isInteger(n) || n < 3)
+      throw invalid("points", "needs n rows of two numbers, n at least 3");
     const sx = exact(sigma, x.length, "sigma");
     const cx = x.filter((_: number, i: number): boolean => i % 2 === 0);
     const cy = x.filter((_: number, i: number): boolean => i % 2 === 1);
     const mean = (v: number[]): number => v.reduce((a: number, b: number): number => a + b, 0) / n;
     const [ox, oy] = [mean(cx), mean(cy)];
-    const radius = mean(cx.map((v: number, i: number): number => Math.hypot(v - ox, (cy[i] ?? NaN) - oy)));
+    const radius = mean(
+      cx.map((v: number, i: number): number => Math.hypot(v - ox, (cy[i] ?? NaN) - oy)),
+    );
     const model: Model = (v, b, out): void => {
       out[0] =
         ((v[0] ?? NaN) - (b[0] ?? NaN)) ** 2 +
