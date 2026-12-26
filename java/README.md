@@ -574,7 +574,22 @@ OptimSmall.Minimum m = OptimSmall.bfgs((v, g) -> { g[0] = 2 * v[0]; g[1] = 2 * v
 // x is (0, 0) within 1e-9
 ```
 
-Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len odr_fit odr_fit_cov odr_fit_fd odr_fit_implicit odr_fixed odr_work_len
+Not in this language: lm_work_len nelder_mead_work_len powell_work_len nnls_work_len
+
+## Fits with errors in x and in y
+
+These methods fit a model to points that have an error in x and in y (orthogonal distance regression). The plain call is `odrFitModel(model, n, x, y, sigmaX, sigmaY, beta, options)`: `model` is `ODR_LINE`, `ODR_POLYNOMIAL` (degree 0 to 5), `ODR_EXPONENTIAL` (a exp(b x)), `ODR_POWER` (a x^b) or `ODR_CIRCLE`. `sigmaX` and `sigmaY` are the errors in the units of x and y. `beta` holds the start values and the fitted values after the call. The result is `OdrResult`: the sum of squares `s`, `scale`, `dof`, `iterations`, `evaluations`, `stop`, the corrections `delta` of x and the covariance `cov` of `beta`, row by row.
+
+`odrFit(model, deriv, n, m, q, x, y, sigmaX, sigmaY, beta, options)` (`rm_optimsmall_odr_fit`) takes the model as a function `FnOdr` that fills the `q` values, and its derivatives as `FnOdrDeriv`. `odrFitFd` (`rm_optimsmall_odr_fit_fd`) needs no derivatives. `odrFitCov` (`rm_optimsmall_odr_fit_cov`) takes the covariance of the errors of each point. `odrFitImplicit` (`rm_optimsmall_odr_fit_implicit`) fits a model that is zero on the curve. `odrFixed` (`rm_optimsmall_odr_fixed`) keeps some parameters fixed and takes bounds. `odrWorkLen` (`rm_optimsmall_odr_work_len`) gives the work length; the other methods make the work space by themselves. Each fit method has a `float[]` form; the model functions still work on doubles. An invalid input throws `OptimSmallException`. An exception in a model is held, the C call ends with NaN values, and the exception is thrown again after the call.
+
+```java
+double[] beta = {5.0, -0.5};
+OptimSmall.OdrResult r = OptimSmall.odrFitModel(OptimSmall.ODR_LINE, x.length, x, y, sx, sy, beta,
+    new OptimSmall.Options(1e-14, 1e-14, 0.0, 1e-15, 1e-15, 200, 100000));
+// beta is (5.4799, -0.4805) for the york case of tests/data/odr.tsv
+```
+
+The functions in the C names `rm_optimsmall_odr_fit_model` and `rm_optimsmall_odr_fit_model_f32` are `odrFitModel`.
 
 These C functions have no Java method, for these reasons:
 

@@ -1,0 +1,7 @@
+OPTIM-FIT-WITH-ERRORS-IN-BOTH-AXES-C-BINDINGS: Java methods for the odr functions
+
+Adds odrFit, odrFitFd, odrFitCov, odrFitImplicit, odrFixed, odrFitModel (double and float forms)
+and odrWorkLen to java/, with callbacks that hold an exception until the C call returns.
+OdrTest replays the york case of tests/data/odr.tsv and tests one invalid input; the gate runs it.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
