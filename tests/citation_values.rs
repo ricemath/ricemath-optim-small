@@ -6,16 +6,69 @@ use ricemath_optim_small::{Options, golden};
 
 #[test]
 fn given_named_methods_when_register_is_complete_then_derivations_are_present() {
-    for text in [
-        include_str!("../docs/methods/golden.md"),
-        include_str!("../docs/methods/bracket.md"),
-        include_str!("../docs/methods/brent.md"),
-        include_str!("../docs/methods/bfgs.md"),
-        include_str!("../docs/methods/lm.md"),
-        include_str!("../docs/methods/nnls.md"),
-        include_str!("../docs/methods/linalg.md"),
+    for (text, names, marker) in [
+        (
+            include_str!("../docs/methods/golden.md"),
+            "golden",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/bracket.md"),
+            "bracket_min",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/brent.md"),
+            "brent_min",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/bfgs.md"),
+            "bfgs bfgs_fd lbfgs",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/lm.md"),
+            "levenberg_marquardt levenberg_marquardt_fd levenberg_marquardt_weighted levenberg_marquardt_robust",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/calibration.md"),
+            "curve_fit",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/nnls.md"),
+            "nnls nnls_weighted nnls_covariance nnls_with_sum_constraint bounded_least_squares",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/linalg.md"),
+            "cholesky_rank1_update",
+            "Derivation:",
+        ),
+        (
+            include_str!("../docs/methods/nelder_mead.md"),
+            "nelder_mead nelder_mead_bounded",
+            "Definition:",
+        ),
+        (
+            include_str!("../docs/methods/powell.md"),
+            "powell powell_bounded",
+            "Definition:",
+        ),
     ] {
-        assert!(text.contains("Derivation:"));
+        for name in names.split_whitespace() {
+            let heading = format!("## {name}\n");
+            let section = text
+                .split_once(&heading)
+                .unwrap()
+                .1
+                .split("\n## ")
+                .next()
+                .unwrap();
+            assert!(section.contains(marker), "{name}");
+        }
     }
 }
 
