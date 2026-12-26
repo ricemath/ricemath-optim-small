@@ -16,13 +16,68 @@ n n + 8 n: the same as `bfgs_work_len` plus one vector for the difference gradie
 
 ## bfgs
 
-Minimizes a smooth f with a caller gradient. Steps: H = I; direction p = -H g; strong Wolfe line search (c1 = 1e-4, c2 = 0.9; the step is doubled while it brackets, then cubic interpolation; at most 30 calls of f); s = step, y = g_new - g; on the first update H is scaled by (y^T s) / (y^T y); H_new = (I - rho s y^T) H (I - rho y s^T) + rho s s^T with rho = 1 / (y^T s). Stop on the gradient tolerance gtol or the options; `IterationLimit` at `max_iter`, `max_evals` or a failed line search (x holds the best point). `NonFiniteValue` when the start value or gradient is not finite. Inputs: `x` not empty and finite; `Options::validate`.
-Source: the equations come from the text that asked for the function (a web article, not read directly); the constants are from the same text. Gap list.
+Derivation: take s=x_new-x, y=g_new-g and impose the inverse secant
+condition H_new y=s. Put rho=1/(y^T s), V=I-rho s y^T and define
+H_new=V H V^T+rho s s^T. Since V^T y=0, H_new y=s. Symmetry follows
+by transposition. For nonzero z, z^T H_new z=(V^T z)^T H(V^T z)
++rho(s^T z)^2. If both terms vanish for positive definite H and rho>0,
+then s^T z=0 and V^T z=z=0, a contradiction. Thus H_new is positive
+definite, and g^T(-H_new g)<0 for g != 0. This proves descent of the
+model direction, not global convergence of the implemented optimizer.
+
+Expanding V H V^T gives H-rho(s(Hy)^T+(Hy)s^T)
++(rho+rho^2 y^T H y)ss^T, exactly the entry update in Memory::update.
+Initially H=I; the first retained update first scales H by
+ gamma=(s^T y)/(y^T y)>0. Strong Wolfe curvature along a descent p gives
+s^T y=alpha(p^T g_new-p^T g) >= alpha(1-c2)(-p^T g)>0.
+The code additionally skips a pair when s^T y <= eps ||s|| ||y|| or is NaN.
+It resets H to I if the direction fails the descent threshold
+ g^T p <= -MIN_POSITIVE, or retries a failed line search after a reset.
+The strong Wolfe search uses c1=1e-4, c2=0.9 and at most 30 trials;
+initial alpha=min(1,1/||g||) after a reset, otherwise 1. It doubles steps
+until bracketing, then uses safeguarded cubic interpolation in the bracket.
+
+Inputs: nonempty finite x, validated options, sufficient workspace; a
+nonfinite starting value or gradient gives NonFiniteValue. Trial values
+must pass the line search's finite checks. Stop at ||g||_inf <= gtol,
+or when both |df| <= ftol_abs+ftol_rel |f_new| and
+||s||_inf <= xtol_abs+xtol_rel ||x_new||_inf. Budget exhaustion or failed
+line search gives IterationLimit with the last accepted point in x.
+Coordinates and f retain caller units; inverse-Hessian entries have
+coordinate_i coordinate_j per objective units. Identity scaling is a
+numerical convention, so parameter rescaling changes the search trajectory.
+No external work was read for this derivation.
 
 ## bfgs_fd
 
-The same steps with the gradient from `gradient_fd` (central differences, cbrt(eps) steps). Evaluations of those differences count in `max_evals`.
+Derivation: Taylor expansion at x in coordinate j gives
+f(x+h e_j)=f+h f_j+h^2 f_jj/2+h^3 f_jjj/6+O(h^4), and the
+corresponding expansion at -h. Subtract and divide by 2h to obtain
+(f(x+h e_j)-f(x-h e_j))/(2h)=f_j+h^2 f_jjj/6+O(h^4)
+(with sufficient smoothness). Roundoff scales as eps/h, so balancing it
+against h^2 suggests h proportional to cbrt(eps). gradient_fd uses
+h=cbrt(eps)|x_j| for nonzero x_j, otherwise cbrt(eps), with represented
+endpoints and their actual separation. It restores x after perturbation.
+The value callback copies x to scratch and returns NaN on a gradient error;
+these approximate gradients then enter the BFGS derivation above.
+Each value/gradient request counts 2n+1 objective calls. Workspace adds n
+numbers. Input, stop and reset rules are those of bfgs. The exact-gradient
+Wolfe proof does not establish curvature for the underlying exact function
+when finite-difference errors dominate; the explicit pair check still applies.
 
 ## lbfgs
 
-The same line search, but H g is computed by the two-loop recursion over the last m pairs (s, y): a backward loop with alpha_i = rho_i s_i^T q, then scaling by (y^T s) / (y^T y) of the newest pair, then a forward loop. `history` at least 1.
+Derivation: expand one inverse update applied to g as
+H_new g = (I-rho s y^T) H q + rho s(s^T g),
+q=g-alpha y, alpha=rho s^T g. If r=H q, this is
+r+s(alpha-rho y^T r). Repeating this identity recursively yields a first
+loop from newest pair to oldest computing alpha_i=rho_i s_i^T q and
+q=q-alpha_i y_i; apply H0=gamma I; then reverse the order and compute
+beta_i=rho_i y_i^T r, r=r+s_i(alpha_i-beta_i). This is the two-loop
+recursion in Pairs::direction; the caller negates r. gamma is the newest
+(s^T y)/(y^T y), or 1 with no pairs. Only the last history pairs survive
+in the ring. This equals the product of those retained inverse updates
+starting from that H0, not the entire full BFGS history. Positive curvature
+and the positivity proof for bfgs give descent in exact arithmetic.
+History must be at least 1; input, skip, line search, reset, stop and error
+rules are those of bfgs. A reset empties the pair history.
