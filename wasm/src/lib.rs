@@ -114,7 +114,7 @@ macro_rules! invoke {
 macro_rules! rows {
     ($p:ident,$out:ident,$inputs:ident; $($id:literal $name:literal [$($input:literal),*] $body:block $sample:expr => $direct:block;)*) => {
         /// Function numbers, preserving the existing C export order before the appended functions.
-        pub const FUNCTION_NAMES: [&CStr; 52] = [$($name),*];
+        pub const FUNCTION_NAMES: [&CStr; 58] = [$($name),*];
         fn dispatch<T: Float>(function: u32, args: &[f64], $out: &mut Vec<f64>) -> Result<(), Fault> {
             let mut $p = Reader(args); match function { $($id => { let $inputs: &[&str] = &[$($input),*]; let _ = $inputs; $body },)* _ => return Err(bad()) } Ok(())
         }
@@ -178,6 +178,12 @@ rows! { p,out,inputs;
 49 c"bfgs_work_len" [] { let n=p.len()?; p.end()?; let v=core_api::bfgs_work_len(n); out.push(integer(v)); } [1.0] => { Ok(vec![integer(core_api::bfgs_work_len(1))]) };
 50 c"bfgs_fd_work_len" [] { let n=p.len()?; p.end()?; let v=core_api::bfgs_fd_work_len(n); out.push(integer(v)); } [1.0] => { Ok(vec![integer(core_api::bfgs_fd_work_len(1))]) };
 51 c"lbfgs_work_len" [] { let n=p.len()?; let m=p.len()?; p.end()?; let v=core_api::lbfgs_work_len(n,m); out.push(integer(v)); } [1.0,2.0] => { Ok(vec![integer(core_api::lbfgs_work_len(1,2))]) };
+52 c"odr_fit" ["model","deriv","ctx","n","m","q","x","y","sigma_x","sigma_y","options","beta"] { odr_dispatch::<T>(0,&mut p,inputs,out)?; } odr_sample_args(0) => { odr_sample::<T>(0) };
+53 c"odr_fit_cov" ["model","deriv","ctx","n","m","q","x","y","cov","options","beta"] { odr_dispatch::<T>(1,&mut p,inputs,out)?; } odr_sample_args(1) => { odr_sample::<T>(1) };
+54 c"odr_fit_fd" ["model","ctx","n","m","q","x","y","sigma_x","sigma_y","options","beta"] { odr_dispatch::<T>(2,&mut p,inputs,out)?; } odr_sample_args(2) => { odr_sample::<T>(2) };
+55 c"odr_fit_implicit" ["model","deriv","ctx","n","m","q","x","y","sigma_x","sigma_y","options","beta"] { odr_dispatch::<T>(3,&mut p,inputs,out)?; } odr_sample_args(3) => { odr_sample::<T>(3) };
+56 c"odr_fixed" ["model","deriv","ctx","n","m","q","x","y","sigma_x","sigma_y","fixed","lower","upper","options","beta"] { odr_dispatch::<T>(4,&mut p,inputs,out)?; } odr_sample_args(4) => { odr_sample::<T>(4) };
+57 c"odr_work_len" ["n","p","m","q"] { let (n,pp,m,q)=(p.len()?,p.len()?,p.len()?,p.len()?); p.end()?; out.push(integer(core_api::odr_work_len(n,pp,m,q))); } [3.0,1.0,1.0,1.0] => { Ok(vec![integer(core_api::odr_work_len(3,1,1,1))]) };
 }
 #[cfg(test)]
 const DIAG: [f64; 16] = [
@@ -186,6 +192,135 @@ const DIAG: [f64; 16] = [
 helpers! { curve [] (n: u32) -> Result<cal::Curve, Fault> { match n { 0 => Ok(cal::Curve::Logistic4), 1 => Ok(cal::Curve::Logistic5), 2 => Ok(cal::Curve::MichaelisMenten), _ => Err(bad()) } } }
 helpers! { integer [](n: usize) -> f64 { let n=u64::try_from(n).unwrap_or(u64::MAX); if n <= (1_u64 << 53) { f64::from(u32::try_from(n >> 32).unwrap_or(0)) * 4_294_967_296.0 + f64::from(u32::try_from(n & 0xffff_ffff).unwrap_or(0)) } else { f64::from_bits(n) } } }
 helpers! { minimum [T: Float] (r: Result<core_api::Minimum<T>, core_api::Error<T>>, x: &[T], inputs: &[&str], out: &mut Vec<f64>,) -> Result<(), Fault> { match r { Ok(r) => { pack!(minimum, r, out); append(out, x); Ok(()) } Err(e) => { if let Some((_, value, it, ev)) = c::limit_of(&e) { floats!(out; value); counts!(out; it,ev,u32::MAX,4); append(out, x); } Err(Fault::Core(c::fault_of(&e, inputs))) } } } }
+/// Calls the host with a frame of two inputs and two outputs: `[la, lb, lo1, lo2, a.., b.., o1.., o2..]`.
+fn pair_call<T: Float>(slot: u32, a: &[T], b: &[T], o1: &mut [T], o2: &mut [T]) {
+    let count = |n: usize| f64::from(u32::try_from(n).unwrap_or(0));
+    let mut frame = vec![count(a.len()), count(b.len()), count(o1.len()), count(o2.len())];
+    append(&mut frame, a);
+    append(&mut frame, b);
+    let start = frame.len();
+    frame.resize(start + o1.len() + o2.len(), 0.0);
+    host(slot, f64::from_bits(u64::try_from(frame.as_mut_ptr() as usize).unwrap_or(0)));
+    for (to, from) in o1.iter_mut().chain(o2.iter_mut()).zip(frame.iter().skip(start)) {
+        *to = T::from_f64(*from);
+    }
+}
+/// Function numbers of the fits with errors in both axes: 0 fit, 1 fit with covariance, 2 finite
+/// differences, 3 implicit, 4 fixed or bounded.
+fn odr_dispatch<T: Float>(kind: u32, p: &mut Reader<'_>, inputs: &[&str], out: &mut Vec<f64>) -> Result<(), Fault> {
+    let model = p.uint()?;
+    let deriv = if kind == 2 { 0 } else { p.uint()? };
+    let (n, m, q) = (p.len()?, p.len()?, p.len()?);
+    let (x, y) = (p.slice::<T>()?, p.slice::<T>()?);
+    let (sx, sy) = if kind == 1 { (Vec::new(), Vec::new()) } else { (p.slice::<T>()?, p.slice::<T>()?) };
+    let cov = if kind == 1 { p.slice::<T>()? } else { Vec::new() };
+    let (fixed, lower, upper) = if kind == 4 { (p.slice::<T>()?, p.slice::<T>()?, p.slice::<T>()?) } else { (Vec::new(), Vec::new(), Vec::new()) };
+    let o = p.options::<T>()?;
+    let mut beta = p.rest::<T>();
+    let mut delta = zeros::<T>(n.checked_mul(m).ok_or_else(bad)?)?;
+    let mut covb = zeros::<T>(square(beta.len())?)?;
+    let mut work = zeros::<T>(core_api::odr_work_len(n, beta.len(), m, q))?;
+    let data = core_api::OdrData { n, m, q, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
+    let full = core_api::OdrDataCov { n, m, q, x: &x, y: &y, cov: &cov };
+    let mask: Vec<bool> = fixed.iter().map(|v| *v != T::ZERO).collect();
+    let limits = core_api::OdrLimits { fixed: (!mask.is_empty()).then_some(&mask[..]), lower: (!lower.is_empty()).then_some(&lower[..]), upper: (!upper.is_empty()).then_some(&upper[..]) };
+    let mut o_out = core_api::OdrOut { delta: &mut delta, cov: &mut covb };
+    let model_fn = |a: &[T], b: &[T], r: &mut [T]| pair_call(model, a, b, r, &mut []);
+    let deriv_fn = |a: &[T], b: &[T], g: &mut [T], xd: &mut [T]| pair_call(deriv, a, b, g, xd);
+    let result = match kind {
+        0 => core_api::odr_fit(model_fn, deriv_fn, &data, &mut beta, &mut o_out, &o, &mut work),
+        1 => core_api::odr_fit_cov(model_fn, deriv_fn, &full, &mut beta, &mut o_out, &o, &mut work),
+        2 => core_api::odr_fit_fd(model_fn, &data, &mut beta, &mut o_out, &o, &mut work),
+        3 => core_api::odr_fit_implicit(model_fn, deriv_fn, &data, &mut beta, &mut o_out, &o, &mut work),
+        _ => core_api::odr_fixed(model_fn, deriv_fn, &data, &limits, &mut beta, &mut o_out, &o, &mut work),
+    };
+    let head = |out: &mut Vec<f64>, s: f64, scale: f64, dof: u32, it: u32, ev: u32, stop: i32| {
+        out.extend([s, scale]);
+        counts!(out; dof, it, ev, stop, u32::try_from(beta.len()).unwrap_or(0), u32::try_from(delta.len()).unwrap_or(0));
+    };
+    match result {
+        Ok(r) => head(out, r.s.to_f64(), r.scale.to_f64(), u32::try_from(r.dof).unwrap_or(0), r.iterations, r.evaluations, c::stop_code(r.stop)),
+        Err(e) => {
+            if let Some((_, value, it, ev)) = c::limit_of(&e) {
+                head(out, value.to_f64(), f64::NAN, 0, it, ev, 4);
+                append(out, &beta);
+                append(out, &delta);
+                append(out, &covb);
+            }
+            return Err(Fault::Core(c::fault_of(&e, inputs)));
+        }
+    }
+    append(out, &beta);
+    append(out, &delta);
+    append(out, &covb);
+    Ok(())
+}
+/// Model of the sample fits, computed in f64 so that both precisions give the same bits as the host:
+/// `b0 x0` (explicit) or `b0 x0 - x1` (implicit, two x values).
+#[cfg(test)]
+fn odr_sample_fn<T: Float>(x: &[T], b: &[T], o: &mut [T]) {
+    let second = x.get(1).map_or(0.0, |v| v.to_f64());
+    o[0] = T::from_f64(b[0].to_f64() * x[0].to_f64() - second);
+}
+#[cfg(test)]
+fn odr_sample_deriv<T: Float>(x: &[T], b: &[T], g: &mut [T], xd: &mut [T]) {
+    g[0] = x[0];
+    xd[0] = b[0];
+    if let Some(v) = xd.get_mut(1) {
+        *v = T::from_f64(-1.0);
+    }
+}
+/// Wire arguments of the sample fit of a kind (see `odr_dispatch`).
+#[cfg(test)]
+fn odr_sample_args(kind: u32) -> Vec<f64> {
+    let implicit = kind == 3;
+    let mut a = vec![4.0];
+    if kind != 2 { a.push(5.0); }
+    a.extend([3.0, if implicit { 2.0 } else { 1.0 }, 1.0]);
+    let x: &[f64] = if implicit { &[1.0, 2.1, 2.0, 3.9, 3.0, 6.2] } else { &[1.0, 2.0, 3.0] };
+    let y: &[f64] = if implicit { &[0.0, 0.0, 0.0] } else { &[2.1, 3.9, 6.2] };
+    for list in [x, y] { a.push(list.len() as f64); a.extend(list); }
+    if kind == 1 { a.extend([12.0, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01]); } else {
+        a.push(x.len() as f64); a.extend(x.iter().map(|_| 0.1)); a.push(y.len() as f64); a.extend(y.iter().map(|_| 0.1));
+    }
+    if kind == 4 { a.extend([0.0, 1.0, 0.0, 1.0, 10.0]); }
+    a.extend([0.001, 0.001, 0.0001, 0.0001, 0.0, 10_000.0, 100_000.0, 1.5]);
+    a
+}
+#[cfg(test)]
+fn odr_sample<T: Float>(kind: u32) -> Result<Vec<f64>, core_api::Error<T>> {
+    let args = odr_sample_args(kind);
+    let mut r = Reader(&args);
+    let _ = r.uint(); let _ = if kind == 2 { Ok(0) } else { r.uint() };
+    let mut out = Vec::new();
+    // The sample runs the same core call as the dispatcher, so the direct check only differs by the host frame.
+    let (n, m, q) = (3, if kind == 3 { 2 } else { 1 }, 1);
+    let t = |v: &[f64]| -> Vec<T> { v.iter().map(|a| T::from_f64(*a)).collect() };
+    let (x, y) = if kind == 3 { (t(&[1.0, 2.1, 2.0, 3.9, 3.0, 6.2]), t(&[0.0; 3])) } else { (t(&[1.0, 2.0, 3.0]), t(&[2.1, 3.9, 6.2])) };
+    let sx = t(&vec![0.1; x.len()]); let sy = t(&[0.1; 3]);
+    let cov = t(&[0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0, 0.01]);
+    let mut o = Options::<T>::default(); o.xtol_abs = T::from_f64(0.001); o.xtol_rel = T::from_f64(0.001); o.ftol_abs = T::from_f64(0.0001); o.ftol_rel = T::from_f64(0.0001); o.gtol = T::ZERO; o.max_iter = 10_000; o.max_evals = 100_000;
+    let mut beta = [T::from_f64(1.5)];
+    let (mut delta, mut covb) = (vec![T::ZERO; n * m], [T::ZERO]);
+    let mut work = vec![T::ZERO; core_api::odr_work_len(n, 1, m, q)];
+    let data = core_api::OdrData { n, m, q, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
+    let full = core_api::OdrDataCov { n, m, q, x: &x, y: &y, cov: &cov };
+    let (lo, hi) = ([T::ZERO], [T::from_f64(10.0)]);
+    let limits = core_api::OdrLimits { fixed: None, lower: Some(&lo), upper: Some(&hi) };
+    let mut oo = core_api::OdrOut { delta: &mut delta, cov: &mut covb };
+    let (mf, df) = (odr_sample_fn::<T>, odr_sample_deriv::<T>);
+    let r = match kind {
+        0 => core_api::odr_fit(mf, df, &data, &mut beta, &mut oo, &o, &mut work)?,
+        1 => core_api::odr_fit_cov(mf, df, &full, &mut beta, &mut oo, &o, &mut work)?,
+        2 => core_api::odr_fit_fd(mf, &data, &mut beta, &mut oo, &o, &mut work)?,
+        3 => core_api::odr_fit_implicit(mf, df, &data, &mut beta, &mut oo, &o, &mut work)?,
+        _ => core_api::odr_fixed(mf, df, &data, &limits, &mut beta, &mut oo, &o, &mut work)?,
+    };
+    out.extend([r.s.to_f64(), r.scale.to_f64()]);
+    counts!(out; u32::try_from(r.dof).unwrap_or(0), r.iterations, r.evaluations, c::stop_code(r.stop), 1_u32, u32::try_from(n * m).unwrap_or(0));
+    append(&mut out, &beta); append(&mut out, &delta); append(&mut out, &covb);
+    Ok(out)
+}
 /// Dispatches one function. Float arguments round to T; integer slots retain their bits.
 /// # Errors
 /// Returns `BadCall` for an invalid list, otherwise the core C fault. Results clear on errors other than iteration limit.
@@ -226,7 +361,7 @@ exports! {
     rm_optimsmall_wasm_result_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.out.as_ptr()))) }
     rm_optimsmall_wasm_result_len()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.out.len()).unwrap_or(0))) }
     rm_optimsmall_wasm_error_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(&raw const s.detail))) }
-    rm_optimsmall_wasm_function_count()->u32 { 52 }
+    rm_optimsmall_wasm_function_count()->u32 { 58 }
     rm_optimsmall_wasm_function_name(function:u32)->u32 { usize::try_from(function).ok().and_then(|n| FUNCTION_NAMES.get(n)).map_or(0,|s| address(s.as_ptr())) }
     rm_optimsmall_wasm_status_name(status:i32)->u32 { address(if status==100 { c"bad_call".as_ptr() } else { c::rm_optimsmall_error_kind_name(status) }) }
     rm_optimsmall_wasm_version()->u32 { address(c::rm_optimsmall_version()) }
@@ -237,6 +372,24 @@ mod tests {
     extern "C" fn rm_optimsmall_host_call(slot: u32, x: f64) -> f64 {
         if slot == 0 {
             return x * x;
+        }
+        if slot >= 4 {
+            // SAFETY: the pair frames of pair_call() are live and uniquely borrowed; the head gives the sizes.
+            let base = usize::try_from(x.to_bits()).unwrap_or(0) as *mut f64;
+            let head = unsafe { core::slice::from_raw_parts(base, 4) };
+            let sizes: Vec<usize> = head.iter().map(|v| *v as usize).collect();
+            let frame = unsafe { core::slice::from_raw_parts_mut(base.add(4), sizes.iter().sum()) };
+            let (a, rest) = frame.split_at_mut(sizes[0]);
+            let (b, rest) = rest.split_at_mut(sizes[1]);
+            let (o1, o2) = rest.split_at_mut(sizes[2]);
+            if slot == 4 {
+                o1[0] = b[0] * a[0] - a.get(1).copied().unwrap_or(0.0);
+            } else {
+                o1[0] = a[0];
+                o2[0] = b[0];
+                if let Some(v) = o2.get_mut(1) { *v = -1.0; }
+            }
+            return 0.0;
         }
         // SAFETY: test vector callbacks receive the live, uniquely borrowed frame created by vector().
         let frame = unsafe {
@@ -297,9 +450,9 @@ mod tests {
         names_follow_c_exports {
             let source=include_str!("../../capi/src/lib.rs");
             let exports:Vec<_>=source.lines().filter(|l| l.starts_with("method_1d! {") || l.starts_with("bracket! {") || l.starts_with("pair! {")).filter_map(|l| l.split("rm_optimsmall_").nth(1)).filter_map(|s| s.split(',').next()).collect();
-            assert_eq!(exports.len()+3,31); assert_eq!(FUNCTION_NAMES.len(),52); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
+            assert_eq!(exports.len()+3,31); assert_eq!(FUNCTION_NAMES.len(),58); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
             for (name,expected) in FUNCTION_NAMES.iter().take(12).chain(FUNCTION_NAMES.iter().skip(15).take(6)).zip(exports.into_iter().filter(|e| !e.contains("bfgs"))) { assert_eq!(name.to_bytes(),expected.as_bytes()); }
-            assert_eq!(rm_optimsmall_wasm_function_count(),52); assert_eq!(rm_optimsmall_wasm_function_name(52),0);
+            assert_eq!(rm_optimsmall_wasm_function_count(),58); assert_eq!(rm_optimsmall_wasm_function_name(58),0);
         }
         bad_counts_and_state_reset {
             for (id,args) in [(0,vec![]),(0,vec![0.0;11]),(3,vec![1.0]),(4,vec![1.0,9.0]),(3,vec![-1.0]),(3,vec![0.5]),(3,vec![f64::NAN]),(99,vec![])] {
