@@ -334,6 +334,8 @@ crates = glob.glob("target/package/" + CRATE + "-*.crate")
 if len(crates) != 1:
     fail("expected exactly one .crate file, found " + str(len(crates)))
 repo = os.getcwd()
+# A built test holds the path of its unpacked folder (CARGO_MANIFEST_DIR); an old build would point to a deleted folder.
+shutil.rmtree(os.path.join(repo, "target", "package-test"), ignore_errors=True)
 work = tempfile.mkdtemp(prefix="package-test-")
 try:
     unpacked = os.path.join(work, "unpacked")
