@@ -217,6 +217,47 @@ fn pair_call<T: Float>(slot: u32, a: &[T], b: &[T], o1: &mut [T], o2: &mut [T]) 
         *to = T::from_f64(*from);
     }
 }
+/// Writes the head and the three arrays of a fit result, or the partial result of a limit error.
+fn odr_emit<T: Float>(
+    result: Result<core_api::OdrOutcome<T>, core_api::Error<T>>,
+    beta: &[T],
+    delta: &[T],
+    covb: &[T],
+    inputs: &[&str],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let head = |out: &mut Vec<f64>, s: f64, scale: f64, dof: u32, it: u32, ev: u32, stop: i32| {
+        out.extend([s, scale]);
+        counts!(out; dof, it, ev, stop, u32::try_from(beta.len()).unwrap_or(0), u32::try_from(delta.len()).unwrap_or(0));
+    };
+    match result {
+        Ok(r) => head(
+            out,
+            r.s.to_f64(),
+            r.scale.to_f64(),
+            u32::try_from(r.dof).unwrap_or(0),
+            r.iterations,
+            r.evaluations,
+            c::stop_code(r.stop),
+        ),
+        Err(e) => {
+            if let Some((_, value, it, ev)) = c::limit_of(&e) {
+                head(out, value.to_f64(), f64::NAN, 0, it, ev, 4);
+                append(out, beta);
+                append(out, delta);
+                append(out, covb);
+            }
+            return Err(Fault::Core(c::fault_of(&e, inputs)));
+        }
+    }
+    append(out, beta);
+    append(out, delta);
+    append(out, covb);
+    append(out, beta);
+    append(out, delta);
+    append(out, covb);
+    Ok(())
+}
 /// Function numbers of the fits with errors in both axes: 0 fit, 1 fit with covariance, 2 finite
 /// differences, 3 implicit, 4 fixed or bounded.
 fn odr_dispatch<T: Float>(
@@ -293,33 +334,7 @@ fn odr_dispatch<T: Float>(
             model_fn, deriv_fn, &data, &limits, &mut beta, &mut o_out, &o, &mut work,
         ),
     };
-    let head = |out: &mut Vec<f64>, s: f64, scale: f64, dof: u32, it: u32, ev: u32, stop: i32| {
-        out.extend([s, scale]);
-        counts!(out; dof, it, ev, stop, u32::try_from(beta.len()).unwrap_or(0), u32::try_from(delta.len()).unwrap_or(0));
-    };
-    match result {
-        Ok(r) => head(
-            out,
-            r.s.to_f64(),
-            r.scale.to_f64(),
-            u32::try_from(r.dof).unwrap_or(0),
-            r.iterations,
-            r.evaluations,
-            c::stop_code(r.stop),
-        ),
-        Err(e) => {
-            if let Some((_, value, it, ev)) = c::limit_of(&e) {
-                head(out, value.to_f64(), f64::NAN, 0, it, ev, 4);
-                append(out, &beta);
-                append(out, &delta);
-                append(out, &covb);
-            }
-            return Err(Fault::Core(c::fault_of(&e, inputs)));
-        }
-    }
-    append(out, &beta);
-    append(out, &delta);
-    append(out, &covb);
+    odr_emit(result, &beta, &delta, &covb, inputs, out)?;
     Ok(())
 }
 /// Model of the sample fits, computed in f64 so that both precisions give the same bits as the host:
