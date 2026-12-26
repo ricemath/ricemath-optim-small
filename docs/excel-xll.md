@@ -56,11 +56,21 @@ also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, 
 | `OPTIMSMALL.CURVE_HALF_RESPONSE_U` | As `CURVE_HALF_RESPONSE`, then `cov`: `np*np` covariance of the parameters. Returns value, std_dev and note. | `rm_optimsmall_curve_half_response_u` |
 | `OPTIMSMALL.CURVE_COVARIANCE` | `curve`; `x`: `m` concentrations; `m`; `w`: `m` weights; `p`: fitted parameters; `np`; `cost`: cost of the fit. Returns the `np*np` covariance in one row. | `rm_optimsmall_curve_covariance` |
 | `OPTIMSMALL.CURVE_FIT` | `curve`; `x`: `m` concentrations; `y`: `m` signals; `w`: `m` weights; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the cost. | `rm_optimsmall_curve_fit` |
+| `OPTIMSMALL.ODR_FIT_MODEL` | `model`; `x`: `m` values; `y`: `m` values; `sigma_x`: `m` standard deviations; `sigma_y`: `m` standard deviations; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the sum of squares. | `rm_optimsmall_odr_fit_model` |
 
 Not offered: `bfgs`, `bfgs_fd`, `lbfgs`, `bfgs_work_len`, `bfgs_fd_work_len` and `lbfgs_work_len`. These functions need a rule that the library calls many times, and a worksheet cell cannot hold a rule. The work-size functions are of use only with the minimizers, so the add-in has none for them.
 
 No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`, `xltypeMulti =
 64`, `xltypeInt = 2048`; errors: `xlerrValue = 15`, `xlerrNum = 36` (not cell inputs).
+
+### Fits with errors in x and y
+
+`ODR_FIT_MODEL` fits a fixed model to points that have errors in x and in y. `model` is 0 for a straight line
+`a + b x`, 1 for a polynomial (`np` coefficients, 1 to 6), 2 for `a exp(b x)`, 3 for `a x^b` and 4 for a circle
+(centre x, centre y, radius). The result is one row: the fitted parameters, then the sum of squares. An invalid
+input gives `#NUM!`. The worksheet has no function for `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`,
+`odr_fixed` and `odr_work_len`: they need a model rule that a cell cannot hold, or a work array that the add-in
+makes itself. Use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them.
 
 ### Calibration curves
 
@@ -134,7 +144,7 @@ The gate uses mingw-w64 gcc for the XLL and harness with:
 It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and `cppcheck --platform=win64
 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. Missing analyzers
 print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>` at
-the affected code. The Wine host checks 23 registrations, invalid inputs, and bit equality with C and
+the affected code. The Wine host checks 24 registrations, invalid inputs, and bit equality with C and
 native Rust fixtures. Its document check, `excel-xll/tests/docs.c`, requires one table row per id, compares live UDF
 output with the marked block, and prints the first differing line (expected/actual). Missing
 documents/incomplete blocks fail. Run:

@@ -250,6 +250,6 @@ int main(int argc, char **argv) {
     reference_check(module, argc > 5 ? argv[5] : "tests/data/nnls.tsv", argc > 6 ? argv[6] : "tests/data/calibration_curves.tsv");
     if (failures == 0) { check(docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md")); }
     check(coercions > 0 && frees > 0);
-    check(FreeLibrary(module) != 0); printf("XLL: 23 registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
+    check(FreeLibrary(module) != 0); printf("XLL: 24 registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
     return failures == 0 ? 0 : 1;
 }
