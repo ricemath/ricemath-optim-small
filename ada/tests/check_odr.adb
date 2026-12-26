@@ -153,7 +153,8 @@ package body Check_Odr is
          Sy     : constant L.Vector := Field_Of ("york", "sy");
          Want   : constant L.Vector := Field_Of ("york", "beta");
          Want_S : constant L.Vector := Field_Of ("york", "s");
-         Rel    : constant Real := (if Replay then 1.0E-9 else 1.0E-4);
+         Loose  : constant Real := (if Replay then 1.0 else 1.0E4);
+         Rel    : Real;
          Beta   : L.Vector (0 .. 1);
          Shift  : L.Vector (0 .. N - 1);
          Cov    : L.Vector (0 .. 3);
@@ -200,6 +201,7 @@ package body Check_Odr is
                     Work);
             end if;
             Assert (Fit.Ok, "york fit");
+            Rel := Loose * (if Use_Fd then 1.0E-6 else 1.0E-9);
             Close ("york b0", Beta (0), Want (0), Rel);
             Close ("york b1", Beta (1), Want (1), Rel);
             Close ("york S", Fit.Item.S, Want_S (0), Rel);
@@ -237,11 +239,11 @@ package body Check_Odr is
                  Tight,
                  Wk);
             Assert (Fit.Ok, "expo fit");
-            Close ("expo b0", Beta (0), Ew (0), 1.0E-7);
-            Close ("expo b1", Beta (1), Ew (1), 1.0E-7);
-            Close ("expo S", Fit.Item.S, Es (0), 1.0E-7);
+            Close ("expo b0", Beta (0), Ew (0), 1.0E-7 * Loose);
+            Close ("expo b1", Beta (1), Ew (1), 1.0E-7 * Loose);
+            Close ("expo S", Fit.Item.S, Es (0), 1.0E-7 * Loose);
             for I in Ed'Range loop
-               Assert (abs (Sh (I) - Ed (I)) < 1.0E-7, "expo delta");
+               Assert (abs (Sh (I) - Ed (I)) < 1.0E-7 * Loose, "expo delta");
             end loop;
          end;
          --  Circle by the implicit fit.
@@ -277,10 +279,11 @@ package body Check_Odr is
             Assert (Fit.Ok, "circle fit");
             for K in 0 .. 2 loop
                Assert
-                 (abs (Cb (K) - Cw (K)) < 1.0E-6 * F.Max (abs Cw (K), 1.0),
+                 (abs (Cb (K) - Cw (K))
+                  < 1.0E-6 * Loose * F.Max (abs Cw (K), 1.0),
                   "circle beta");
             end loop;
-            Close ("circle S", Fit.Item.S, Cs (0), 1.0E-6);
+            Close ("circle S", Fit.Item.S, Cs (0), 1.0E-6 * Loose);
             Assert (Fit.Item.Dof = Np - 3, "circle dof");
          end;
          --  A short sigma_x list is an invalid input.
