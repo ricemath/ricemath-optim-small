@@ -253,9 +253,6 @@ fn odr_emit<T: Float>(
     append(out, beta);
     append(out, delta);
     append(out, covb);
-    append(out, beta);
-    append(out, delta);
-    append(out, covb);
     Ok(())
 }
 /// Function numbers of the fits with errors in both axes: 0 fit, 1 fit with covariance, 2 finite
