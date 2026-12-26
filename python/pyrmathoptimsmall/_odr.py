@@ -141,7 +141,7 @@ def _run(
     for arr, ln in limits or ():
         args += [arr, z(ln)]
     args += [keep_beta, z(p), delta, z(len(delta)), cov, z(len(cov))]
-    args += [_functions._options(options, single=single), work, z(len(work)), c.byref(out)]
+    args += [c.byref(_functions._options(options, single=single)), work, z(len(work)), c.byref(out)]
     function = getattr(_native.LIB, f"rm_optimsmall_{name}" + ("_f32" if single else ""))
     function.restype = c.c_int32
     code = function(*args, c.byref(detail))
