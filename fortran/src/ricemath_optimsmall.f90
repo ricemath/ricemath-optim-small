@@ -61,6 +61,19 @@ module ricemath_optimsmall
     character(kind=c_char) :: reason(128)
   end type rm_error_detail
 
+  type, bind(C), public :: rm_odr
+    real(c_double) :: s, scale
+    integer(c_int64_t) :: dof
+    integer(c_int32_t) :: iterations, evaluations, stop
+  end type rm_odr
+
+  type, bind(C), public :: rm_odr_f32
+    real(c_float) :: s, scale
+    integer(c_int64_t) :: dof
+    integer(c_int32_t) :: iterations, evaluations, stop
+  end type rm_odr_f32
+
+
   abstract interface
     function rm_fn1(x, ctx) bind(C) result(r)
       import :: c_double, c_ptr
@@ -1165,6 +1178,353 @@ module ricemath_optimsmall
       type(rm_error_detail), intent(inout) :: detail
       integer(c_int32_t) :: r
     end function
+    function rm_odr_fit(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_double), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_double), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_double), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_double), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_double), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_implicit(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_implicit") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_double), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_double), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_double), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_double), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_double), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_fd(model, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_fd") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
+      type(c_funptr), value :: model
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_double), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_double), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_double), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_double), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_double), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_cov(model, deriv, ctx, n, m, q, x, x_len, y, y_len, err_cov, err_cov_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_cov") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_double), intent(in) :: err_cov(*)
+      integer(c_size_t), value :: err_cov_len
+      real(c_double), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_double), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_double), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fixed(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        fixed, fixed_len, lower, lower_len, upper, upper_len, beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fixed") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_double), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_double), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      integer(c_int8_t), intent(in) :: fixed(*)
+      integer(c_size_t), value :: fixed_len
+      real(c_double), intent(in) :: lower(*)
+      integer(c_size_t), value :: lower_len
+      real(c_double), intent(in) :: upper(*)
+      integer(c_size_t), value :: upper_len
+      real(c_double), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_double), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_double), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_model(model, n, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_model") result(r)
+      import :: c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_double, rm_options, rm_odr, rm_error_detail
+      integer(c_int32_t), value :: model
+      integer(c_size_t), value :: n
+      real(c_double), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_double), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_double), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_double), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_double), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_double), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_double), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_f32(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_f32") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_float), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_float), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_float), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_float), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_float), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_implicit_f32(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_implicit_f32") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_float), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_float), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_float), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_float), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_float), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_fd_f32(model, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_fd_f32") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
+      type(c_funptr), value :: model
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_float), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_float), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_float), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_float), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_float), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_cov_f32(model, deriv, ctx, n, m, q, x, x_len, y, y_len, err_cov, err_cov_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_cov_f32") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_float), intent(in) :: err_cov(*)
+      integer(c_size_t), value :: err_cov_len
+      real(c_float), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_float), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_float), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fixed_f32(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        fixed, fixed_len, lower, lower_len, upper, upper_len, beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fixed_f32") result(r)
+      import :: c_funptr, c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
+      type(c_funptr), value :: model, deriv
+      type(c_ptr), value :: ctx
+      integer(c_size_t), value :: n, m, q
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_float), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_float), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      integer(c_int8_t), intent(in) :: fixed(*)
+      integer(c_size_t), value :: fixed_len
+      real(c_float), intent(in) :: lower(*)
+      integer(c_size_t), value :: lower_len
+      real(c_float), intent(in) :: upper(*)
+      integer(c_size_t), value :: upper_len
+      real(c_float), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_float), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_float), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_fit_model_f32(model, n, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, &
+        beta, beta_len, delta, delta_len, cov, cov_len, options, work, work_len, out, detail) &
+        bind(C, name="rm_optimsmall_odr_fit_model_f32") result(r)
+      import :: c_int32_t, c_ptr, c_size_t, c_int64_t, c_int8_t, c_float, rm_options_f32, rm_odr_f32, rm_error_detail
+      integer(c_int32_t), value :: model
+      integer(c_size_t), value :: n
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      real(c_float), intent(in) :: sigma_x(*)
+      integer(c_size_t), value :: sigma_x_len
+      real(c_float), intent(in) :: sigma_y(*)
+      integer(c_size_t), value :: sigma_y_len
+      real(c_float), intent(inout) :: beta(*)
+      integer(c_size_t), value :: beta_len
+      real(c_float), intent(inout) :: delta(*)
+      integer(c_size_t), value :: delta_len
+      real(c_float), intent(inout) :: cov(*)
+      integer(c_size_t), value :: cov_len
+      type(rm_options_f32), intent(in) :: options
+      real(c_float), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_odr_f32), intent(inout) :: out
+      type(rm_error_detail), intent(inout) :: detail
+      integer(c_int32_t) :: r
+    end function
+    function rm_odr_work_len(n, p, m, q) bind(C, name="rm_optimsmall_odr_work_len") result(r)
+      import :: c_size_t
+      integer(c_size_t), value :: n, p, m, q
+      integer(c_size_t) :: r
+    end function
   end interface
 
   public :: rm_curve_work_len, rm_curve_value, rm_curve_gradient, rm_curve_start, rm_curve_fit
@@ -1193,6 +1553,8 @@ module ricemath_optimsmall
   public :: rm_nnls_work_len, rm_nnls, rm_nnls_weighted, rm_bounded_least_squares, rm_nnls_covariance
   public :: rm_nnls_with_sum_constraint
   public :: rm_error_kind_name, rm_version
+
+  public :: rm_odr_fit, rm_odr_fit_implicit, rm_odr_fit_fd, rm_odr_fit_cov, rm_odr_fixed, rm_odr_fit_model, rm_odr_fit_f32, rm_odr_fit_implicit_f32, rm_odr_fit_fd_f32, rm_odr_fit_cov_f32, rm_odr_fixed_f32, rm_odr_fit_model_f32, rm_odr_work_len
 
 contains
 
