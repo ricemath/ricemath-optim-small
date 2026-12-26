@@ -341,5 +341,5 @@ def _make(*, single: bool) -> dict[str, Callable]:
     return {name + suffix: f for name, f in names.items()}
 
 
-PUBLIC: dict[str, Callable] = {**_make(single=False), **_make(single=True)}
+PUBLIC: dict[str, Callable] = _make(single=False) | _make(single=True)
 PUBLIC["odr_work_len"] = work_len
