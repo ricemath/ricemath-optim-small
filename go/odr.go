@@ -503,15 +503,8 @@ func (pr *odrProb[T]) tryStep(cb odrCb[T], lim odrLim[T], beta, delta []T, mem *
 	return small, StopTolerance, nil
 }
 
-func (pr *odrProb[T]) run(cb odrCb[T], lim odrLim[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error) {
-	o := defaultOptions[T]()
-	if options != nil {
-		o = *options
-	}
-	free, err := pr.check(beta, out, lim, &o, len(work))
-	if err != nil {
-		return OdrOutcome[T]{}, err
-	}
+// carve splits work into the step memory and the per-point scratch.
+func (pr *odrProb[T]) carve(work []T) (*odrMem[T], *odrScr[T]) {
 	n, p, m, q := pr.n, pr.p, pr.m, pr.q
 	w := work
 	mem := &odrMem[T]{
@@ -523,19 +516,12 @@ func (pr *odrProb[T]) run(cb odrCb[T], lim odrLim[T], beta []T, out OdrOut[T], o
 		gm: odrTake(&w, q*p), wg: odrTake(&w, q*p), om: odrTake(&w, q*q), u: odrTake(&w, q), v: odrTake(&w, q),
 		fv: odrTake(&w, q), xt: odrTake(&w, m), dn: odrTake(&w, m), k: odrTake(&w, m*q),
 	}
-	delta := out.Delta[:n*m]
-	clear(delta)
-	for i := range beta {
-		beta[i] = lim.clamp(i, beta[i])
-	}
-	var evals uint32
-	sum, err := pr.total(beta, delta, s, cb, &evals, mem.a, mem.g)
-	if err != nil {
-		return OdrOutcome[T]{}, err
-	}
-	if !isFinite(sum) {
-		return OdrOutcome[T]{}, &NonFiniteValueError{Evaluations: evals}
-	}
+	return mem, s
+}
+
+// iterate runs the damped steps until a stop rule fires; it returns the final sum, counts and stop.
+func (pr *odrProb[T]) iterate(cb odrCb[T], lim odrLim[T], beta, delta []T, mem *odrMem[T], s *odrScr[T], o *Options[T], sum T, evals uint32) (T, uint32, uint32, Stop, error) {
+	p := pr.p
 	lambda := T(1e-3)
 	var iterations uint32
 	var stop Stop
@@ -551,22 +537,53 @@ func (pr *odrProb[T]) run(cb odrCb[T], lim odrLim[T], beta []T, out OdrOut[T], o
 			break
 		}
 		if iterations >= o.MaxIter || evals >= o.MaxEvals {
-			return OdrOutcome[T]{}, &IterationLimitError[T]{X: nan[T](), Value: sum, Iterations: iterations, Evaluations: evals}
+			return 0, 0, 0, 0, &IterationLimitError[T]{X: nan[T](), Value: sum, Iterations: iterations, Evaluations: evals}
 		}
 		iterations++
 		ctl := odrCtl[T]{sum, lambda, evals}
-		done, st, err := pr.tryStep(cb, lim, beta, delta, mem, s, &ctl, &o)
+		done, st, err := pr.tryStep(cb, lim, beta, delta, mem, s, &ctl, o)
 		sum, lambda, evals = ctl.sum, ctl.lambda, ctl.evals
 		if err != nil {
-			return OdrOutcome[T]{}, err
+			return 0, 0, 0, 0, err
 		}
 		if done {
 			stop = st
 			break
 		}
 	}
+	return sum, iterations, evals, stop, nil
+}
+
+func (pr *odrProb[T]) run(cb odrCb[T], lim odrLim[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error) {
+	o := defaultOptions[T]()
+	if options != nil {
+		o = *options
+	}
+	free, err := pr.check(beta, out, lim, &o, len(work))
+	if err != nil {
+		return OdrOutcome[T]{}, err
+	}
+	n, p := pr.n, pr.p
+	mem, s := pr.carve(work)
+	delta := out.Delta[:n*pr.m]
+	clear(delta)
+	for i := range beta {
+		beta[i] = lim.clamp(i, beta[i])
+	}
+	var evals uint32
+	sum, err := pr.total(beta, delta, s, cb, &evals, mem.a, mem.g)
+	if err != nil {
+		return OdrOutcome[T]{}, err
+	}
+	if !isFinite(sum) {
+		return OdrOutcome[T]{}, &NonFiniteValueError{Evaluations: evals}
+	}
+	sum, iterations, evals, stop, err := pr.iterate(cb, lim, beta, delta, mem, s, &o, sum, evals)
+	if err != nil {
+		return OdrOutcome[T]{}, err
+	}
 	mem.finishCov(p, lim, out.Cov)
-	dof := n*q - free
+	dof := n*pr.q - free
 	scale := nan[T]()
 	if dof != 0 {
 		scale = sum / fromLen[T](dof)
