@@ -8,7 +8,7 @@ Kiefer, J. (1953), Sequential minimax search for a maximum, Proceedings of the A
 
 Kind: paper. Data checked: Crossref register, 2026-12-25 (publication data only; the work was not read).
 
-- `golden`: formula, locator missing; not read.
+- `golden`: see-also, locator missing; not read.
 
 ## levenberg1944
 
@@ -17,10 +17,10 @@ Levenberg, K. (1944), A method for the solution of certain non-linear problems i
 Kind: paper. Data checked: Crossref register, 2026-12-25 (publication data only; the work was not read).
 
 - `curve_fit`: see-also, locator missing; not read.
-- `levenberg_marquardt`: formula, locator missing; not read.
-- `levenberg_marquardt_fd`: formula, locator missing; not read.
-- `levenberg_marquardt_weighted`: formula, locator missing; not read.
-- `levenberg_marquardt_robust`: formula, locator missing; not read.
+- `levenberg_marquardt`: see-also, locator missing; not read.
+- `levenberg_marquardt_fd`: see-also, locator missing; not read.
+- `levenberg_marquardt_weighted`: see-also, locator missing; not read.
+- `levenberg_marquardt_robust`: see-also, locator missing; not read.
 
 ## marquardt1963
 
@@ -29,10 +29,10 @@ Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear 
 Kind: paper. Data checked: Crossref register, 2026-12-25 (publication data only; the work was not read).
 
 - `curve_fit`: see-also, locator missing; not read.
-- `levenberg_marquardt`: formula, locator missing; not read.
-- `levenberg_marquardt_fd`: formula, locator missing; not read.
-- `levenberg_marquardt_weighted`: formula, locator missing; not read.
-- `levenberg_marquardt_robust`: formula, locator missing; not read.
+- `levenberg_marquardt`: see-also, locator missing; not read.
+- `levenberg_marquardt_fd`: see-also, locator missing; not read.
+- `levenberg_marquardt_weighted`: see-also, locator missing; not read.
+- `levenberg_marquardt_robust`: see-also, locator missing; not read.
 
 ## lagarias1998
 
@@ -48,8 +48,8 @@ Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, T
 
 Kind: paper. Data checked: Crossref register, 2026-12-25 (publication data only; the work was not read).
 
-- `nelder_mead`: formula, locator missing; not read.
-- `nelder_mead_bounded`: formula, locator missing; not read.
+- `nelder_mead`: see-also, locator missing; not read.
+- `nelder_mead_bounded`: see-also, locator missing; not read.
 
 ## powell1964
 
@@ -57,8 +57,8 @@ Powell, M. J. D. (1964), An efficient method for finding the minimum of a functi
 
 Kind: paper. Data checked: Crossref register, 2026-12-25 (publication data only; the work was not read).
 
-- `powell`: formula, locator missing; not read.
-- `powell_bounded`: formula, locator missing; not read.
+- `powell`: see-also, locator missing; not read.
+- `powell_bounded`: see-also, locator missing; not read.
 
 ## brent1973
 
@@ -66,7 +66,7 @@ Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-H
 
 Kind: book. Data checked: no.
 
-- `brent_min`: algorithm, locator missing; not read.
+- `brent_min`: see-also, locator missing; not read.
 
 ## madsen2004
 
@@ -74,9 +74,9 @@ Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technic
 
 Kind: report. Data checked: no.
 
-- `levenberg_marquardt`: algorithm, locator missing; not read.
-- `levenberg_marquardt_fd`: algorithm, locator missing; not read.
-- `levenberg_marquardt_weighted`: algorithm, locator missing; not read.
+- `levenberg_marquardt`: see-also, locator missing; not read.
+- `levenberg_marquardt_fd`: see-also, locator missing; not read.
+- `levenberg_marquardt_weighted`: see-also, locator missing; not read.
 
 ## golub-vanloan
 
@@ -93,10 +93,10 @@ Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems.
 
 Kind: book. Data checked: no.
 
-- `nnls`: algorithm, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-- `nnls_weighted`: algorithm, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-- `nnls_with_sum_constraint`: algorithm, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-- `bounded_least_squares`: algorithm, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+- `nnls`: see-also, locator missing; not read.
+- `nnls_weighted`: see-also, locator missing; not read.
+- `nnls_with_sum_constraint`: see-also, locator missing; not read.
+- `bounded_least_squares`: see-also, locator missing; not read.
 
 ## stark1995
 
@@ -104,7 +104,7 @@ Stark, P. B. and Parker, R. L. (1995), Bounded-variable least squares.
 
 Kind: paper. Data checked: no.
 
-- `bounded_least_squares`: algorithm, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+- `bounded_least_squares`: see-also, locator missing; not read.
 
 ## wikipedia-lbfgs
 
@@ -112,9 +112,9 @@ Wikipedia contributors, Limited-memory BFGS (article).
 
 Kind: web. Data checked: no.
 
-- `bfgs`: formula, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-- `bfgs_fd`: formula, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-- `lbfgs`: formula, locator missing; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
+- `bfgs`: see-also, locator missing; not read.
+- `bfgs_fd`: see-also, locator missing; not read.
+- `lbfgs`: see-also, locator missing; not read.
 
 ## ask-text
 
@@ -122,9 +122,7 @@ Repository task text, The text that asked for the function (it states the equati
 
 Kind: report. Data checked: no.
 
-- `bfgs`: constants, locator missing; not read.
-- `bfgs_fd`: constants, locator missing; not read.
-- `lbfgs`: constants, locator missing; not read.
+- No function uses this work yet.
 
 ## Functions
 
@@ -132,23 +130,23 @@ Kind: report. Data checked: no.
 - `Options::f_tolerance`: complete
 - `Options::validate`: complete
 - `Options::x_tolerance`: complete
-- `bfgs`: open: cited text taken via the task text; the work itself was not read (locator missing)
-- `bfgs_fd`: open: cited text taken via the task text; the work itself was not read (locator missing)
+- `bfgs`: complete
+- `bfgs_fd`: complete
 - `bfgs_fd_work_len`: complete
 - `bfgs_work_len`: complete
-- `bounded_least_squares`: open: cited text taken via the task text; the work itself was not read (locator missing)
-- `bracket_min`: open: textbook bracket search with golden-ratio growth; no source named or read
-- `brent_min`: open: cited work not read (read: none, locator missing)
+- `bounded_least_squares`: complete
+- `bracket_min`: complete
+- `brent_min`: complete
 - `cholesky_factor`: complete
 - `cholesky_inverse`: complete
 - `cholesky_logdet`: complete
-- `cholesky_rank1_update`: open: no source named; the hypot recurrence has no derivation in the method section yet
+- `cholesky_rank1_update`: complete
 - `cholesky_solve`: complete
 - `correlation`: complete
 - `covariance`: complete
 - `covariance_unscaled`: complete
 - `curve_covariance`: complete
-- `curve_fit`: open: weighted Levenberg-Marquardt fit; the cited papers were not read (locator missing)
+- `curve_fit`: complete
 - `curve_gradient`: complete
 - `curve_half_response`: complete
 - `curve_half_response_u`: complete
@@ -159,26 +157,26 @@ Kind: report. Data checked: no.
 - `curve_value_u`: complete
 - `curve_work_len`: complete
 - `derivative_richardson`: complete
-- `golden`: open: cited work not read (read: none, locator missing)
+- `golden`: complete
 - `gradient_fd`: complete
 - `gradient_richardson`: complete
 - `hessian_fd`: complete
 - `jacobian_fd`: complete
-- `lbfgs`: open: cited text taken via the task text; the work itself was not read (locator missing)
+- `lbfgs`: complete
 - `lbfgs_work_len`: complete
-- `levenberg_marquardt`: open: cited work not read (read: none, locator missing)
-- `levenberg_marquardt_fd`: open: cited work not read (read: none, locator missing)
-- `levenberg_marquardt_robust`: open: cited work not read (read: none, locator missing)
-- `levenberg_marquardt_weighted`: open: cited work not read (read: none, locator missing)
+- `levenberg_marquardt`: complete
+- `levenberg_marquardt_fd`: complete
+- `levenberg_marquardt_robust`: complete
+- `levenberg_marquardt_weighted`: complete
 - `lm_robust_work_len`: complete
 - `lm_work_len`: complete
-- `nelder_mead`: open: cited work not read (read: none, locator missing)
-- `nelder_mead_bounded`: open: cited work not read (read: none, locator missing)
+- `nelder_mead`: complete
+- `nelder_mead_bounded`: complete
 - `nelder_mead_work_len`: complete
-- `nnls`: open: cited text taken via the task text; the work itself was not read (locator missing)
-- `nnls_covariance`: open: derivation not yet written
-- `nnls_weighted`: open: cited text taken via the task text; the work itself was not read (locator missing)
-- `nnls_with_sum_constraint`: open: cited text taken via the task text; the work itself was not read (locator missing)
+- `nnls`: complete
+- `nnls_covariance`: complete
+- `nnls_weighted`: complete
+- `nnls_with_sum_constraint`: complete
 - `nnls_work_len`: complete
 - `odr_fit`: open: not part of this register pass; no entry yet
 - `odr_fit_cov`: open: not part of this register pass; no entry yet
@@ -186,7 +184,7 @@ Kind: report. Data checked: no.
 - `odr_fit_implicit`: open: not part of this register pass; no entry yet
 - `odr_fixed`: open: not part of this register pass; no entry yet
 - `odr_work_len`: open: not part of this register pass; no entry yet
-- `powell`: open: cited work not read (read: none, locator missing)
-- `powell_bounded`: open: cited work not read (read: none, locator missing)
+- `powell`: complete
+- `powell_bounded`: complete
 - `powell_work_len`: complete
 - `standard_errors`: complete

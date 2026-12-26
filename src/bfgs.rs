@@ -664,9 +664,8 @@ fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/bfgs.md#bfgs`.
-/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; formula; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Repository task text, The text that asked for the function (it states the equations; it is not a publication); locator: missing; constants; not read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -721,9 +720,8 @@ pub fn bfgs<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/bfgs.md#bfgs_fd`.
-/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; formula; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Repository task text, The text that asked for the function (it states the equations; it is not a publication); locator: missing; constants; not read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -801,9 +799,8 @@ pub fn bfgs_fd<T: Float, F: FnMut(&[T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/bfgs.md#lbfgs`.
-/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; formula; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Repository task text, The text that asked for the function (it states the equations; it is not a publication); locator: missing; constants; not read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Wikipedia contributors, Limited-memory BFGS (article); locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///

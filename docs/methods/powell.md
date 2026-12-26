@@ -32,8 +32,8 @@ historical see-also.
 ## powell_bounded
 
 Definition: use powell's full cycle and replacement rule above. Bounds
-must have n entries, neither endpoint NaN, lower<=upper, and contain the
-starting x; infinite bounds and fixed coordinates are allowed. For a line,
+must have n finite entries, lower<=upper, and contain the starting x;
+fixed coordinates are allowed. For a line,
 intersect the alpha intervals between (lower_j-x_j)/u_j and
 (upper_j-x_j)/u_j for all nonzero u_j, initially [-MAX,MAX]. If the
 intersection has zero width or the direction is zero, spend no evaluations.

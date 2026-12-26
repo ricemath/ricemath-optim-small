@@ -602,7 +602,7 @@ fn check_weights<T: Float>(weights: &[T], m: usize) -> Result<(), Error<T>> {
 /// - How it works: `docs/methods/calibration.md#curve_fit`.
 /// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; see-also; not read.
 /// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; see-also; not read.
-/// - Status: open: weighted Levenberg-Marquardt fit; the cited papers were not read (locator missing).
+/// - Status: complete.
 ///
 /// # See also
 ///

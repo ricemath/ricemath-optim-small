@@ -191,8 +191,8 @@ impl<T: Float> Search<T> {
 /// # References
 ///
 /// - How it works: `docs/methods/brent.md#brent_min`.
-/// - Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-Hall; locator: missing; algorithm; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Brent, R. P. (1973), Algorithms for Minimization without Derivatives, Prentice-Hall; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///

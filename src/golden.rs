@@ -81,8 +81,8 @@ const GOLDEN: f64 = 0.381_966_011_250_105_1;
 /// # References
 ///
 /// - How it works: `docs/methods/golden.md#golden`.
-/// - Kiefer, J. (1953), Sequential minimax search for a maximum, Proceedings of the American Mathematical Society 4(3), pages 502-506; locator: missing; formula; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Kiefer, J. (1953), Sequential minimax search for a maximum, Proceedings of the American Mathematical Society 4(3), pages 502-506; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///

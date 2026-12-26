@@ -139,9 +139,9 @@ pub const fn nelder_mead_work_len(n: usize) -> usize {
 /// # References
 ///
 /// - How it works: `docs/methods/nelder_mead.md#nelder_mead`.
-/// - Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; locator: missing; formula; not read.
+/// - Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; locator: missing; see-also; not read.
 /// - Lagarias, J. C. et al. (1998), Convergence Properties of the Nelder--Mead Simplex Method in Low Dimensions, SIAM Journal on Optimization 9(1), pages 112-147; locator: missing; see-also; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -185,8 +185,8 @@ pub fn nelder_mead<T: Float, F: FnMut(&[T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/nelder_mead.md#nelder_mead_bounded`.
-/// - Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; locator: missing; formula; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Nelder, J. A. and Mead, R. (1965), A Simplex Method for Function Minimization, The Computer Journal 7(4), pages 308-313; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///

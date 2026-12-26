@@ -35,8 +35,8 @@ No convergence proof is claimed. Historical papers are unread see-also refs.
 ## nelder_mead_bounded
 
 Definition: use the complete nelder_mead rule above, with one lower and
-upper bound per coordinate, neither NaN and lower<=upper; infinite bounds
-and fixed coordinates are allowed. The starting x must be feasible.
+upper bound per coordinate, both finite and lower<=upper; fixed
+coordinates are allowed. The starting x must be feasible.
 Reverse the initial coordinate step when x_j+step>upper_j, then clip each
 start vertex to [lower,upper]. Clip reflection, expansion, contraction and
 shrink points before evaluating. The centroid is not separately clipped.

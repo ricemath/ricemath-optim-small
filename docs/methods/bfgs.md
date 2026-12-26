@@ -35,7 +35,11 @@ It resets H to I if the direction fails the descent threshold
  g^T p <= -MIN_POSITIVE, or retries a failed line search after a reset.
 The strong Wolfe search uses c1=1e-4, c2=0.9 and at most 30 trials;
 initial alpha=min(1,1/||g||) after a reset, otherwise 1. It doubles steps
-until bracketing, then uses safeguarded cubic interpolation in the bracket.
+until bracketing, then uses cubic interpolation kept 10 percent away from
+both bracket ends, falling back to bisection for an unusable cubic.
+Its sufficient-decrease test is f_trial<=f0+c1 alpha g^T p
++4 eps |f0|; the final term is a rounding slack. Curvature still requires
+|p^T g_new|<=-c2 p^T g.
 
 Inputs: nonempty finite x, validated options, sufficient workspace; a
 nonfinite starting value or gradient gives NonFiniteValue. Trial values
