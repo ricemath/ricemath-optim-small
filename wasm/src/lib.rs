@@ -379,8 +379,8 @@ mod tests {
             let head = unsafe { core::slice::from_raw_parts(base, 4) };
             let sizes: Vec<usize> = head.iter().map(|v| v.to_string().parse().unwrap_or(0)).collect();
             let total: usize = sizes.iter().sum();
-            // SAFETY: the frame holds the four head values and `total` more, uniquely borrowed by the caller.
             let tail = base.wrapping_add(4);
+            // SAFETY: the frame holds the four head values and `total` more, uniquely borrowed by the caller.
             let frame = unsafe { core::slice::from_raw_parts_mut(tail, total) };
             let (a, rest) = frame.split_at_mut(sizes[0]);
             let (b, rest) = rest.split_at_mut(sizes[1]);
