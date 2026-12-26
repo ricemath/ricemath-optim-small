@@ -119,7 +119,7 @@ static void bounded_row(char **f) {
     values[n] = norm; check(same(answer, values, n + 1));
     ++bounded_rows;
 }
-static double cp[64]; static double cxs[capacity]; static double cys[capacity]; static double cws[capacity]; static double ccov[capacity]; static double cextra[8];
+static double cp[capacity]; static double cxs[capacity]; static double cys[capacity]; static double cws[capacity]; static double ccov[capacity]; static double cextra[capacity];
 static size_t cnp; static size_t cnx; static size_t cny; static size_t cnw; static size_t cnc; static size_t cne; static size_t cnr;
 static int curve_inverse_case(double c) {
     const XLOPER12 *answer = procs.inverse(c, fill(0, cp, cnp), (double)cnp, cys[0]); check(near_to(cell(answer, 0), want[0], 1e-9, 0)); return 1;
@@ -209,11 +209,45 @@ static void bind(HMODULE module) {
     memcpy((void *)&procs.half, (const void *)&found[6], sizeof(FARPROC)); memcpy((void *)&procs.half_u, (const void *)&found[7], sizeof(FARPROC));
     memcpy((void *)&procs.covariance, (const void *)&found[8], sizeof(FARPROC)); memcpy((void *)&procs.fit, (const void *)&found[9], sizeof(FARPROC));
 }
+typedef XLOPER12 *(WINAPI *OdrModel)(double, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, XLOPER12 *, double);
+/* The york case of tests/data/odr.tsv through the fixed line model, with the tolerance 1e-6 of the Rust test. */
+static void odr_check(HMODULE module, const char *path) {
+    static double yx[capacity]; static double yy[capacity]; static double ysx[capacity]; static double ysy[capacity];
+    static double ystart[capacity]; static double ybeta[capacity]; static double ys[capacity];
+    size_t nx = 0; size_t nb = 0; OdrModel odr = NULL; FARPROC proc = GetProcAddress(module, "xll_odr_fit_model");
+    if (proc == NULL) { printf("Missing UDF xll_odr_fit_model\n"); check(0); return; }
+    memcpy((void *)&odr, (const void *)&proc, sizeof(proc));
+    FILE *file = fopen(path, "r");
+    if (file == NULL) { printf("Missing reference data %s\n", path); check(0); return; }
+    while (fgets(line, line_size, file) != NULL) {
+        char *f[fields];
+        if (line[0] == '#' || split(line, f) < 3 || strcmp(f[0], "york") != 0) { continue; }
+        if (strcmp(f[1], "x") == 0) { nx = numbers(f[2], yx); }
+        else if (strcmp(f[1], "y") == 0) { numbers(f[2], yy); }
+        else if (strcmp(f[1], "sx") == 0) { numbers(f[2], ysx); }
+        else if (strcmp(f[1], "sy") == 0) { numbers(f[2], ysy); }
+        else if (strcmp(f[1], "start") == 0) { numbers(f[2], ystart); }
+        else if (strcmp(f[1], "beta") == 0) { nb = numbers(f[2], ybeta); }
+        else if (strcmp(f[1], "s") == 0) { numbers(f[2], ys); }
+    }
+    check(ferror(file) == 0); check(fclose(file) == 0);
+    check(nx == 10 && nb == 2);
+    if (nx != 10 || nb != 2) { return; }
+    const XLOPER12 *answer = odr(0, fill(0, yx, nx), fill(1, yy, nx), fill(2, ysx, nx), fill(3, ysy, nx), (double)nx, fill(4, ystart, 2), 2);
+    check(columns(answer) == 3);
+    check(near_to(cell(answer, 0), ybeta[0], 1e-6, 0) && near_to(cell(answer, 1), ybeta[1], 1e-6, 0) && near_to(cell(answer, 2), ys[0], 1e-6, 0));
+    check(is_error(odr(9, fill(0, yx, nx), fill(1, yy, nx), fill(2, ysx, nx), fill(3, ysy, nx), (double)nx, fill(4, ystart, 2), 2)));
+    check(is_error(odr(0, fill(0, yx, nx), fill(1, yy, nx), fill(2, ysx, nx), fill(3, ysy, nx), 0, fill(4, ystart, 2), 2)));
+}
 void reference_check(HMODULE module, const char *nnls_path, const char *curves_path) {
     bind(module);
     if (procs.nnls == NULL || procs.weighted == NULL || procs.summed == NULL || procs.bounded == NULL || procs.inverse == NULL ||
         procs.inverse_u == NULL || procs.half == NULL || procs.half_u == NULL || procs.covariance == NULL || procs.fit == NULL) { return; }
     invalid_inputs(); replay_file(nnls_path, 0); replay_file(curves_path, 1);
     check(nnls_rows == 80 && bounded_rows == 363 && curve_rows == 54);
+    char odr_path[512]; size_t path_length = strlen(nnls_path);
+    if (path_length >= 8 && path_length < sizeof(odr_path) - 8) {
+        memcpy(odr_path, nnls_path, path_length - 8); memcpy(odr_path + path_length - 8, "odr.tsv", 8); odr_check(module, odr_path);
+    } else { check(0); }
     printf("XLL reference replay: %u nnls rows, %u bounded rows, %u curve rows\n", nnls_rows, bounded_rows, curve_rows);
 }

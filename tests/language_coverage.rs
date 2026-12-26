@@ -143,12 +143,53 @@ const XLL_EXCEPTIONS: &[(&str, &str)] = &[
         "page docs/excel-xll.md names it as not offered; outside the 19 names of the task",
     ),
     (
+        "odr_fit",
+        "needs a callback; the add-in offers odr_fit_model",
+    ),
+    (
+        "odr_fit_cov",
+        "needs a callback; the add-in offers odr_fit_model",
+    ),
+    (
+        "odr_fit_fd",
+        "needs a callback; the add-in offers odr_fit_model",
+    ),
+    (
+        "odr_fit_implicit",
+        "needs a callback; the add-in offers odr_fit_model",
+    ),
+    (
+        "odr_fixed",
+        "needs a callback; the add-in offers odr_fit_model",
+    ),
+    (
         "nnls_covariance",
         "outside the 19 names of the task; named on the page as not offered",
     ),
 ];
 /// COBOL calls the C functions directly (tests and page); it has no exception.
-const COBOL_EXCEPTIONS: &[(&str, &str)] = &[];
+const COBOL_EXCEPTIONS: &[(&str, &str)] = &[
+    (
+        "odr_fit",
+        "needs a callback; COBOL offers the fixed models of odr_fit_model",
+    ),
+    (
+        "odr_fit_cov",
+        "needs a callback; COBOL offers the fixed models of odr_fit_model",
+    ),
+    (
+        "odr_fit_fd",
+        "needs a callback; COBOL offers the fixed models of odr_fit_model",
+    ),
+    (
+        "odr_fit_implicit",
+        "needs a callback; COBOL offers the fixed models of odr_fit_model",
+    ),
+    (
+        "odr_fixed",
+        "needs a callback; COBOL offers the fixed models of odr_fit_model",
+    ),
+];
 
 fn check(label: &str, files: &[(&str, &[&str])], exceptions: &[(&str, &str)]) {
     let text = folder_text(files);

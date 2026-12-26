@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from . import _native
 from ._errors import check
 from ._functions import Minimum, Stop
-from ._functions import _options as options_struct
+from ._functions import build_options as options_struct
 
 if TYPE_CHECKING:
     from collections.abc import MutableSequence, Sequence

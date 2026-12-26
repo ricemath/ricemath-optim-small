@@ -78,7 +78,7 @@ Each function has an `f64` form (64-bit numbers) and an `_f32` form (32-bit numb
 
 Click a name to read its section.
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+Fit with errors in x and in y: see the section "Fit with errors in x and in y" below.
 
 - **Settings:** [`options_default`](#options_default)
 - **One input: find the lowest point of a curve:** [`bracket_min`](#bracket_min), [`golden`](#golden), [`brent_min`](#brent_min)
@@ -1020,6 +1020,104 @@ Output:
 ```
 
 - **Method:** It adds the sizes of the tables that the robust method keeps.
+
+## Fit with errors in x and in y
+
+### `odr_fit`
+
+- **In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
+- **Call:** `def odr_fit(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. The `_f32` form is `odr_fit_f32`.
+- **Inputs:** `model(x_row, beta)` gives the `q` model values. `deriv(x_row, beta)` gives `(G, X)`: the slopes by `beta` (`q` by `p`) and by x (`q` by `m`), row by row. `x`, `y`, `sigma_x` and `sigma_y` hold one row for each point, in the units of x and of y. `beta0` is the start value. `options` is `Options` or `None`.
+- **Result:** `OdrResult`: `beta`, `delta` (the corrections of x), `cov` (first order, `p` by `p`), `s` (the sum of squares), `dof`, `scale`, `iterations`, `evaluations` and `stop`.
+- **Errors:** `InvalidInputError` for a bad input (an example is more than 32 parameters). `IterationLimitError` at the limits. An error that your function raises is raised again after the call; it never crosses the C call.
+- **Example:**
+
+```python
+import pyrmathoptimsmall as optim
+
+x = [0.0, 0.9, 1.8, 2.6, 3.3, 4.4, 5.2, 6.1, 6.5, 7.4]
+y = [5.9, 5.4, 4.4, 4.6, 3.5, 3.7, 2.8, 2.8, 2.4, 1.5]
+sx = [0.0316, 0.0316, 0.0447, 0.0354, 0.0707, 0.1118, 0.1291, 0.2236, 0.7454, 1.0]
+sy = [1.0, 0.7454, 0.5, 0.3536, 0.2236, 0.2236, 0.1195, 0.1195, 0.1, 0.0447]
+
+
+def model(x, beta):
+    return [beta[0] + beta[1] * x[0]]
+
+
+def deriv(x, beta):
+    return [1.0, x[0]], [beta[1]]
+
+
+r = optim.odr_fit(model, deriv, x, y, sx, sy, [5.0, -0.5])
+print(f"b0 = {r.beta[0]:.3f}, b1 = {r.beta[1]:.3f}, S = {r.s:.2f}")
+```
+
+Output:
+
+```text
+b0 = 5.480, b1 = -0.481, S = 11.87
+```
+- **Method:** It fits by orthogonal distance regression: it moves both the parameters and the x values to make the weighted sum of squares small.
+
+
+### `odr_fit_cov`
+
+- **In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
+- **Call:** `def odr_fit_cov(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, err_cov: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. Each matrix has side `m + q`, in squared units. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fit_cov_f32`.
+- **Inputs:** As for `odr_fit`; the call line lists the arguments.
+- **Result:** `OdrResult`, as for `odr_fit`.
+- **Errors:** As for `odr_fit`.
+- **Example:** The call is as for `odr_fit` with the arguments of the call line.
+
+- **Method:** As `odr_fit`, with the full error matrix of each point in place of two separate errors.
+
+
+### `odr_fit_fd`
+
+- **In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
+- **Call:** `def odr_fit_fd(model: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fit_fd_f32`.
+- **Inputs:** As for `odr_fit`; the call line lists the arguments.
+- **Result:** `OdrResult`, as for `odr_fit`.
+- **Errors:** As for `odr_fit`.
+- **Example:** The call is as for `odr_fit` with the arguments of the call line.
+
+- **Method:** As `odr_fit`; the slopes are found by small steps of the model.
+
+
+### `odr_fit_implicit`
+
+- **In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
+- **Call:** `def odr_fit_implicit(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, sigma_x: Dyn, beta0: Sequence[float], options: object = None, *, m: int = 2) -> OdrResult`. The model gives one value that is 0 on the curve. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fit_implicit_f32`.
+- **Inputs:** As for `odr_fit`; the call line lists the arguments.
+- **Result:** `OdrResult`, as for `odr_fit`.
+- **Errors:** As for `odr_fit`.
+- **Example:** The call is as for `odr_fit` with the arguments of the call line.
+
+- **Method:** As `odr_fit`, for a model that is 0 on the curve.
+
+
+### `odr_fixed`
+
+- **In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
+- **Call:** `def odr_fixed(model: Callable[..., Any], deriv: Callable[..., Any], x: Dyn, y: Dyn, sigma_x: Dyn, sigma_y: Dyn, beta0: Sequence[float], fixed_mask: Sequence[bool] = (), lower: Sequence[float] = (), upper: Sequence[float] = (), options: object = None, *, m: int = 1, q: int = 1) -> OdrResult`. An empty part is not used. The result and errors are as for `odr_fit`. The `_f32` form is `odr_fixed_f32`.
+- **Inputs:** As for `odr_fit`; the call line lists the arguments.
+- **Result:** `OdrResult`, as for `odr_fit`.
+- **Errors:** As for `odr_fit`.
+- **Example:** The call is as for `odr_fit` with the arguments of the call line.
+
+- **Method:** As `odr_fit`; fixed parameters stay at the start value, and the others stay between the bounds.
+
+
+### `odr_work_len`
+
+- **In plain words:** Tells you how many spare numbers the fits with errors in x and y need.
+- **Call:** `def odr_work_len(n: int, p: int, m: int, q: int) -> int`. The Python functions make the work array themselves.
+- **Inputs:** `n` (points), `p` (parameters), `m` (x columns) and `q` (y columns), all whole numbers.
+- **Result:** An int: the length of the work array.
+- **Errors:** None; it raises no error.
+- **Example:** `optim.odr_work_len(10, 2, 1, 1)` gives the length for 10 points and 2 parameters.
+- **Method:** It calls the C function that gives the length.
 
 ## Uncertainty of a fit
 

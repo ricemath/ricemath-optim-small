@@ -704,6 +704,267 @@ pair! { lm_weighted,rm_optimsmall_levenberg_marquardt_weighted,rm_optimsmall_lev
 pair! { lm_robust,rm_optimsmall_levenberg_marquardt_robust,rm_optimsmall_levenberg_marquardt_robust_f32 }
 pair! { minimize_bounded,rm_optimsmall_nelder_mead_bounded,rm_optimsmall_nelder_mead_bounded_f32,ricemath_optim_small::nelder_mead::nelder_mead_bounded }
 pair! { minimize_bounded,rm_optimsmall_powell_bounded,rm_optimsmall_powell_bounded_f32,ricemath_optim_small::powell::powell_bounded }
+record!(RmOptimsmallOdr, "C result of a fit with errors in both axes. Status 3 writes the sum of squares and the counts, with scale NaN, dof 0 and unknown stop; other errors leave it unchanged.", s:T => "Sum of squares S.", scale:T => "S divided by dof, NaN when dof is 0.", dof:u64 => "Degrees of freedom.", iterations:u32 => "Iterations made.", evaluations:u32 => "Model calls made.", stop:i32 => "Stop reason code.");
+/// Writes the q model values at the x of one point (m values) for the parameters beta (p values). The callback must not unwind.
+pub type RmOptimsmallFnOdr<T> = Option<
+    unsafe extern "C" fn(
+        x: *const T,
+        m: usize,
+        beta: *const T,
+        p: usize,
+        out: *mut T,
+        q: usize,
+        ctx: *mut c_void,
+    ),
+>;
+/// Writes G (q by p) and X (q by m), row-major, at the x of one point. The callback must not unwind.
+pub type RmOptimsmallFnOdrDeriv<T> = Option<
+    unsafe extern "C" fn(
+        x: *const T,
+        m: usize,
+        beta: *const T,
+        p: usize,
+        g: *mut T,
+        g_len: usize,
+        xd: *mut T,
+        xd_len: usize,
+        ctx: *mut c_void,
+    ),
+>;
+fn odr_of<T: Float>(o: &ricemath_optim_small::OdrOutcome<T>) -> RmOptimsmallOdr<T> {
+    RmOptimsmallOdr {
+        s: o.s,
+        scale: o.scale,
+        dof: o.dof as u64,
+        iterations: o.iterations,
+        evaluations: o.evaluations,
+        stop: stop_code(o.stop),
+    }
+}
+fn odr_limit<T: Float>(e: &Error<T>) -> Option<RmOptimsmallOdr<T>> {
+    limit_of(e).map(|(_, value, iterations, evaluations)| RmOptimsmallOdr {
+        s: value,
+        scale: T::NAN,
+        dof: 0,
+        iterations,
+        evaluations,
+        stop: RM_OPTIMSMALL_STOP_UNKNOWN,
+    })
+}
+macro_rules! callback_odr {
+    ($f:ident,$ctx:ident) => { |x:&[_],b:&[_],o:&mut [_]| {
+        // SAFETY: callback is valid by the export contract; core supplies live slices for this call.
+        unsafe { $f(x.as_ptr(),x.len(),b.as_ptr(),b.len(),o.as_mut_ptr(),o.len(),$ctx) }
+    } };
+}
+macro_rules! callback_odr_deriv {
+    ($f:ident,$ctx:ident) => { |x:&[_],b:&[_],g:&mut [_],xd:&mut [_]| {
+        // SAFETY: callback is valid by the export contract; core supplies live disjoint slices for this call.
+        unsafe { $f(x.as_ptr(),x.len(),b.as_ptr(),b.len(),g.as_mut_ptr(),g.len(),xd.as_mut_ptr(),xd.len(),$ctx) }
+    } };
+}
+macro_rules! emit_odr {
+    ($r:ident,$inputs:ident,$out:ident) => {{
+        let (value, status) = match $r {
+            Ok(m) => (Some(odr_of(&m)), Ok(())),
+            Err(e) => (odr_limit(&e), Err(fault_of(&e, $inputs))),
+        };
+        if let Some(value) = value {
+            // SAFETY: export requires aligned writable output; null was rejected.
+            unsafe {
+                $out.write(value);
+            }
+        }
+        status
+    }};
+}
+macro_rules! odr_data {
+    ($n:ident,$m:ident,$q:ident,$x:ident,$x_len:ident,$y:ident,$y_len:ident,$sx:ident,$sx_len:ident,$sy:ident,$sy_len:ident) => {
+        ricemath_optim_small::OdrData {
+            n: $n,
+            m: $m,
+            q: $q,
+            x: slice_ref!($x, $x_len),
+            y: slice_ref!($y, $y_len),
+            sigma_x: slice_ref!($sx, $sx_len),
+            sigma_y: slice_ref!($sy, $sy_len),
+        }
+    };
+}
+macro_rules! odr_fit {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fit(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+macro_rules! odr_fit_implicit {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fit_implicit(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+macro_rules! odr_fit_fd {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fit_fd(callback_odr!(model,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+macro_rules! odr_fit_cov {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,err_cov:*const $t,err_cov_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,err_cov,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = ricemath_optim_small::OdrDataCov { n, m, q, x:slice_ref!(x,x_len), y:slice_ref!(y,y_len), cov:slice_ref!(err_cov,err_cov_len) };
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fit_cov(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+macro_rules! odr_fixed {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:RmOptimsmallFnOdr<$t>,deriv:RmOptimsmallFnOdrDeriv<$t>,ctx:*mut c_void,n:usize,m:usize,q:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,fixed:*const u8,fixed_len:usize,lower:*const $t,lower_len:usize,upper:*const $t,upper_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[model,deriv],[x,y,sigma_x,sigma_y,fixed,lower,upper,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        // A length of zero means that the part is not given; at most 32 parameters can be fixed.
+        let mut mask = [false; 32];
+        if fixed_len > mask.len() {
+            return Err(Fault::new(position(RM_OPTIMSMALL_INVALID_INPUT,"fixed",inputs),"fixed","must have p values"));
+        }
+        for (flag, byte) in mask.iter_mut().zip(slice_ref!(fixed,fixed_len)) {
+            *flag = *byte != 0;
+        }
+        let limits = ricemath_optim_small::OdrLimits {
+            fixed: if fixed_len == 0 { None } else { mask.get(..fixed_len) },
+            lower: if lower_len == 0 { None } else { Some(slice_ref!(lower,lower_len)) },
+            upper: if upper_len == 0 { None } else { Some(slice_ref!(upper,upper_len)) },
+        };
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let result = caught(|| ricemath_optim_small::odr_fixed(callback_odr!(model,ctx),callback_odr_deriv!(deriv,ctx),&data,&limits,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len)))?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+pair! { odr_fit,rm_optimsmall_odr_fit,rm_optimsmall_odr_fit_f32 }
+pair! { odr_fit_cov,rm_optimsmall_odr_fit_cov,rm_optimsmall_odr_fit_cov_f32 }
+pair! { odr_fit_fd,rm_optimsmall_odr_fit_fd,rm_optimsmall_odr_fit_fd_f32 }
+pair! { odr_fit_implicit,rm_optimsmall_odr_fit_implicit,rm_optimsmall_odr_fit_implicit_f32 }
+pair! { odr_fixed,rm_optimsmall_odr_fixed,rm_optimsmall_odr_fixed_f32 }
+/// Returns the core workspace length of a fit with errors in both axes.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_optimsmall_odr_work_len(n: usize, p: usize, m: usize, q: usize) -> usize {
+    ricemath_optim_small::odr_work_len(n, p, m, q)
+}
+/// Fixed model 0 is the straight line, 1 a polynomial (degree = p - 1, at most 5), 2 a exp(b x),
+/// 3 the power law a x^b, 4 the circle (x, y) with centre (b0, b1) and radius b2 (implicit).
+/// Returns the number of x values and of responses, or None when the number is unknown.
+fn fixed_shape(model: u32) -> Option<(usize, usize)> {
+    match model {
+        0..=3 => Some((1, 1)),
+        4 => Some((2, 1)),
+        _ => None,
+    }
+}
+fn fixed_value<T: Float>(model: u32, x: &[T], b: &[T], o: &mut [T]) {
+    let to = |v: T| v.to_f64();
+    let value = match (model, x, b) {
+        (0 | 1, [x0, ..], _) => b
+            .iter()
+            .rev()
+            .fold(T::from_f64(0.0), |acc, &c| acc * *x0 + c),
+        (2, [x0], [a, k]) => *a * T::from_f64(libm::exp(to(*k) * to(*x0))),
+        (3, [x0], [a, k]) => *a * T::from_f64(libm::pow(to(*x0), to(*k))),
+        (_, [x0, x1], [c0, c1, r]) => {
+            (*x0 - *c0) * (*x0 - *c0) + (*x1 - *c1) * (*x1 - *c1) - *r * *r
+        }
+        _ => T::NAN,
+    };
+    for slot in o.iter_mut().take(1) {
+        *slot = value;
+    }
+}
+fn fixed_deriv<T: Float>(model: u32, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]) {
+    let to = |v: T| v.to_f64();
+    let two = T::from_f64(2.0);
+    match (model, x, b, g, xd) {
+        (0 | 1, [x0, ..], _, g, [slope, ..]) => {
+            let mut power = T::from_f64(1.0);
+            for gk in g.iter_mut() {
+                *gk = power;
+                power = power * *x0;
+            }
+            // The slope: sum k b_k x^(k-1) by Horner's rule.
+            *slope = b
+                .iter()
+                .enumerate()
+                .skip(1)
+                .rev()
+                .fold(T::from_f64(0.0), |acc, (k, &c)| {
+                    acc * *x0 + T::from_len(k) * c
+                });
+        }
+        (2, [x0], [a, k], [g0, g1], [d0]) => {
+            let e = T::from_f64(libm::exp(to(*k) * to(*x0)));
+            *g0 = e;
+            *g1 = *a * *x0 * e;
+            *d0 = *a * *k * e;
+        }
+        (3, [x0], [a, k], [g0, g1], [d0]) => {
+            let v = libm::pow(to(*x0), to(*k));
+            *g0 = T::from_f64(v);
+            *g1 = *a * T::from_f64(v * libm::log(to(*x0)));
+            *d0 = *a * T::from_f64(to(*k) * v / to(*x0));
+        }
+        (_, [x0, x1], [c0, c1, r], [g0, g1, g2], [d0, d1]) => {
+            *g0 = -two * (*x0 - *c0);
+            *g1 = -two * (*x1 - *c1);
+            *g2 = -two * *r;
+            *d0 = two * (*x0 - *c0);
+            *d1 = two * (*x1 - *c1);
+        }
+        _ => {}
+    }
+}
+macro_rules! odr_fit_model {
+    ($name:ident,$t:ty) => { slice_export!($name,(model:u32,n:usize,x:*const $t,x_len:usize,y:*const $t,y_len:usize,sigma_x:*const $t,sigma_x_len:usize,sigma_y:*const $t,sigma_y_len:usize,beta:*mut $t,beta_len:usize,delta:*mut $t,delta_len:usize,cov:*mut $t,cov_len:usize,options:*const RmOptimsmallOptions<$t>,work:*mut $t,work_len:usize,out:*mut RmOptimsmallOdr<$t>),detail,[],[x,y,sigma_x,sigma_y,beta,delta,cov,options,work,out],inputs,{
+        // SAFETY: options is readable and aligned by the export contract; null was rejected.
+        let options = unsafe { *options };
+        let options = options_of(&options);
+        let Some((m, q)) = fixed_shape(model) else {
+            return Err(Fault::new(position(RM_OPTIMSMALL_INVALID_INPUT,"model",inputs),"model","the model number is unknown"));
+        };
+        // The polynomial has 1 to 6 parameters and the other models have a fixed number.
+        let wanted = match model { 0 | 2 | 3 => 2, 4 => 3, _ => beta_len };
+        if beta_len != wanted || (model == 1 && beta_len > 6) {
+            return Err(Fault::new(position(RM_OPTIMSMALL_INVALID_INPUT,"beta",inputs),"beta","wrong number of parameters for the model"));
+        }
+        let data = odr_data!(n,m,q,x,x_len,y,y_len,sigma_x,sigma_x_len,sigma_y,sigma_y_len);
+        let mut o = ricemath_optim_small::OdrOut { delta: slice_mut!(delta,delta_len), cov: slice_mut!(cov,cov_len) };
+        let f = |x:&[$t],b:&[$t],o:&mut [$t]| fixed_value(model,x,b,o);
+        let d = |x:&[$t],b:&[$t],g:&mut [$t],xd:&mut [$t]| fixed_deriv(model,x,b,g,xd);
+        let result = caught(|| if model == 4 {
+            ricemath_optim_small::odr_fit_implicit(f,d,&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len))
+        } else {
+            ricemath_optim_small::odr_fit(f,d,&data,slice_mut!(beta,beta_len),&mut o,&options,slice_mut!(work,work_len))
+        })?;
+        emit_odr!(result,inputs,out)
+    }); };
+}
+pair! { odr_fit_model,rm_optimsmall_odr_fit_model,rm_optimsmall_odr_fit_model_f32 }
 /// Curve code 0 is the four-parameter logistic, 1 the five-parameter logistic, 2 Michaelis-Menten.
 fn curve_of(code: u32, inputs: &[&str]) -> Result<ricemath_optim_small::calibration::Curve, Fault> {
     use ricemath_optim_small::calibration::Curve;

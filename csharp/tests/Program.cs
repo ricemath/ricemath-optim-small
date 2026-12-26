@@ -22,6 +22,7 @@ public static class Program
         Run("bfgs", Bfgs);
         Run("nnls", Nnls);
         Run("curves", CurveTests.Replay);
+        Run("odr", OdrTests.Replay);
         Console.WriteLine(failures == 0 ? "csharp tests ok" : $"csharp tests failed: {failures}");
         return failures == 0 ? 0 : 1;
     }

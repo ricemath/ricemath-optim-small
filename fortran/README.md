@@ -431,4 +431,65 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+### `odr_fit`
+
+**In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
+
+`x`, `y`, `sigma_x` and `sigma_y` hold one row for each point, in the units of x and y. `beta` is the start value and receives the result; `delta` has `n * m` items and `cov` has `p * p` items. The result `out` is an `rm_odr` with `s` (the sum of squares), `scale`, `dof`, `iterations`, `evaluations` and `stop`. A bad input gives `RM_INVALID_INPUT` (the argument number is the status divided by 256). The model and its slopes are `bind(C)` procedures given with `c_funloc`; no error crosses the call. Each has an `_f32` form.
+
+```fortran
+st = rm_odr_fit(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, beta, p, delta, delta_len, cov, cov_len, options, work, work_len, out, detail)
+```
+
+### `odr_fit_cov`
+
+**In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
+
+`err_cov` holds one matrix of side `m + q` for each point (squared units); `x` and `y` hold one row for each point, in the units of x and y. `beta` is the start value and receives the result; `delta` has `n * m` items and `cov` has `p * p` items. The result `out` is an `rm_odr` with `s` (the sum of squares), `scale`, `dof`, `iterations`, `evaluations` and `stop`. A bad input gives `RM_INVALID_INPUT` (the argument number is the status divided by 256). The model and its slopes are `bind(C)` procedures given with `c_funloc`; no error crosses the call. Each has an `_f32` form.
+
+```fortran
+st = rm_odr_fit_cov(model, deriv, ctx, n, m, q, x, x_len, y, y_len, err_cov, err_cov_len, beta, p, delta, delta_len, cov, cov_len, options, work, work_len, out, detail)
+```
+
+### `odr_fit_fd`
+
+**In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
+
+`x`, `y`, `sigma_x` and `sigma_y` hold one row for each point, in the units of x and y. `beta` is the start value and receives the result; `delta` has `n * m` items and `cov` has `p * p` items. The result `out` is an `rm_odr` with `s` (the sum of squares), `scale`, `dof`, `iterations`, `evaluations` and `stop`. A bad input gives `RM_INVALID_INPUT` (the argument number is the status divided by 256). The model and its slopes are `bind(C)` procedures given with `c_funloc`; no error crosses the call. Each has an `_f32` form.
+
+```fortran
+st = rm_odr_fit_fd(model, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, beta, p, delta, delta_len, cov, cov_len, options, work, work_len, out, detail)
+```
+
+### `odr_fit_implicit`
+
+**In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
+
+`x`, `y`, `sigma_x` and `sigma_y` hold one row for each point, in the units of x and y. `beta` is the start value and receives the result; `delta` has `n * m` items and `cov` has `p * p` items. The result `out` is an `rm_odr` with `s` (the sum of squares), `scale`, `dof`, `iterations`, `evaluations` and `stop`. A bad input gives `RM_INVALID_INPUT` (the argument number is the status divided by 256). The model and its slopes are `bind(C)` procedures given with `c_funloc`; no error crosses the call. Each has an `_f32` form.
+
+```fortran
+st = rm_odr_fit_implicit(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, beta, p, delta, delta_len, cov, cov_len, options, work, work_len, out, detail)
+```
+
+### `odr_fixed`
+
+**In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
+
+`x`, `y`, `sigma_x` and `sigma_y` hold one row for each point, in the units of x and y. `beta` is the start value and receives the result; `delta` has `n * m` items and `cov` has `p * p` items. The result `out` is an `rm_odr` with `s` (the sum of squares), `scale`, `dof`, `iterations`, `evaluations` and `stop`. A bad input gives `RM_INVALID_INPUT` (the argument number is the status divided by 256). The model and its slopes are `bind(C)` procedures given with `c_funloc`; no error crosses the call. Each has an `_f32` form.
+
+```fortran
+st = rm_odr_fixed(model, deriv, ctx, n, m, q, x, x_len, y, y_len, sigma_x, sigma_x_len, sigma_y, sigma_y_len, fixed, fixed_len, lower, lower_len, upper, upper_len, beta, p, delta, delta_len, cov, cov_len, options, work, work_len, out, detail)
+```
+
+### `odr_work_len`
+
+**In plain words:** Tells you how many spare numbers the fits with errors in x and y need.
+
+```fortran
+wl = rm_odr_work_len(n, p, m, q)
+```
+
+`rm_odr_fit_model` uses a fixed model by number (0 line, 1 polynomial, 2 `a exp(b x)`, 3 `a x^b`, 4 circle) and needs no procedure.
+
+Tests: `fortran/test/odr.f90` replays the york case of `tests/data/odr.tsv` in place with the tolerances of `tests/odr.rs`, and calls `rm_odr_fit_model` with an invalid model number.
+

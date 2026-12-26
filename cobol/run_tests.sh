@@ -23,3 +23,6 @@ cobc -x -free -fstatic-call -I copybooks -o "$out/example" examples/example.cob 
   shim/rmcobol_shim.c "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
 "$out/example" > "$out/example.out"
 cat "$out/example.out"
+cobc -x -free -fstatic-call -I copybooks -o "$out/odr" tests/odr.cob \
+  "$lib/libricemath_optim_small_capi.a" -ldl -lpthread -lm
+"$out/odr"

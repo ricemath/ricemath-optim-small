@@ -5,7 +5,7 @@
 #include <minwindef.h>
 #include "xll_abi.h"
 
-enum { udf_count = 23 };
+enum { udf_count = 24 };
 
 /* Defined in harness.c. */
 extern const char *const names[udf_count];

@@ -32,6 +32,7 @@ from ._errors import (
 from ._functions import Bracket, Derivative, Minimum, Options, Scalar, Stop
 from ._native import LIB, LibraryNotFoundError
 from ._nnls import PUBLIC as _NNLS
+from ._odr import PUBLIC as _ODR
 
 try:
     _native_pyo3 = importlib.import_module(f"{__name__}._native_pyo3")
@@ -43,6 +44,17 @@ else:
 # Each public name comes from the pyo3 module when it has it, else from the ctypes layer.
 _PUBLIC = {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
 
+odr_fit = _ODR["odr_fit"]
+odr_fit_f32 = _ODR["odr_fit_f32"]
+odr_fit_cov = _ODR["odr_fit_cov"]
+odr_fit_cov_f32 = _ODR["odr_fit_cov_f32"]
+odr_fit_fd = _ODR["odr_fit_fd"]
+odr_fit_fd_f32 = _ODR["odr_fit_fd_f32"]
+odr_fit_implicit = _ODR["odr_fit_implicit"]
+odr_fit_implicit_f32 = _ODR["odr_fit_implicit_f32"]
+odr_fixed = _ODR["odr_fixed"]
+odr_fixed_f32 = _ODR["odr_fixed_f32"]
+odr_work_len = _ODR["odr_work_len"]
 nnls = _NNLS["nnls"]
 nnls_f32 = _NNLS["nnls_f32"]
 nnls_weighted = _NNLS["nnls_weighted"]
@@ -230,6 +242,17 @@ __all__ = [
     "nnls_with_sum_constraint",
     "nnls_with_sum_constraint_f32",
     "nnls_work_len",
+    "odr_fit",
+    "odr_fit_cov",
+    "odr_fit_cov_f32",
+    "odr_fit_f32",
+    "odr_fit_fd",
+    "odr_fit_fd_f32",
+    "odr_fit_implicit",
+    "odr_fit_implicit_f32",
+    "odr_fixed",
+    "odr_fixed_f32",
+    "odr_work_len",
     "options_default",
     "options_default_f32",
     "powell",

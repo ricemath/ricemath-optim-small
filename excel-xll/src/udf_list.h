@@ -21,3 +21,4 @@ UDF(curve_half_response, CURVE_HALF_RESPONSE, half_shape, "Concentration at half
 UDF(curve_half_response_u, CURVE_HALF_RESPONSE_U, half_u_shape, "Half-response concentration with an uncertainty; returns value, std_dev and note.")
 UDF(curve_covariance, CURVE_COVARIANCE, curve_cov_shape, "Covariance of fitted curve parameters; n*n entries in one row.")
 UDF(curve_fit, CURVE_FIT, curve_fit_shape, "Weighted calibration curve fit from start values; returns the parameters then the cost.")
+UDF(odr_fit_model, ODR_FIT_MODEL, odr_model_shape, "Fit with errors in x and y for a fixed model; returns the parameters then the sum of squares.")

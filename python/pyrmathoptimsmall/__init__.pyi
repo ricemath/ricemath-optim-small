@@ -262,3 +262,143 @@ def curve_half_response(curve: int, p: _V, *, single: bool = False) -> float: ..
 def curve_half_response_u(
     curve: int, p: _V, cov: _V, *, single: bool = False
 ) -> tuple[float, float]: ...
+
+@dataclass(frozen=True)
+class OdrResult:
+    beta: list[float]
+    delta: list[float]
+    cov: list[float]
+    s: float
+    dof: int
+    scale: float
+    iterations: int
+    evaluations: int
+    stop: Stop
+
+def odr_work_len(n: int, p: int, m: int, q: int) -> int: ...
+def odr_fit(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_implicit(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    sigma_x: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 2,
+) -> OdrResult: ...
+def odr_fit_fd(
+    model: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_cov(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    err_cov: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fixed(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    fixed_mask: Sequence[bool] = (),
+    lower: Sequence[float] = (),
+    upper: Sequence[float] = (),
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_implicit_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    sigma_x: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 2,
+) -> OdrResult: ...
+def odr_fit_fd_f32(
+    model: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fit_cov_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    err_cov: Dyn,
+    beta0: Sequence[float],
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...
+def odr_fixed_f32(
+    model: Callable[..., Any],
+    deriv: Callable[..., Any],
+    x: Dyn,
+    y: Dyn,
+    sigma_x: Dyn,
+    sigma_y: Dyn,
+    beta0: Sequence[float],
+    fixed_mask: Sequence[bool] = (),
+    lower: Sequence[float] = (),
+    upper: Sequence[float] = (),
+    options: object = None,
+    *,
+    m: int = 1,
+    q: int = 1,
+) -> OdrResult: ...

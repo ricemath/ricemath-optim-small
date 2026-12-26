@@ -597,7 +597,7 @@ mod tests {
         }
         names_follow_c_exports {
             let source=include_str!("../../capi/src/lib.rs");
-            let exports:Vec<_>=source.lines().filter(|l| l.starts_with("method_1d! {") || l.starts_with("bracket! {") || l.starts_with("pair! {")).filter_map(|l| l.split("rm_optimsmall_").nth(1)).filter_map(|s| s.split(',').next()).collect();
+            let exports:Vec<_>=source.lines().filter(|l| l.starts_with("method_1d! {") || l.starts_with("bracket! {") || l.starts_with("pair! {")).filter(|l| !l.contains("rm_optimsmall_odr_")).filter_map(|l| l.split("rm_optimsmall_").nth(1)).filter_map(|s| s.split(',').next()).collect();
             assert_eq!(exports.len()+3,31); assert_eq!(FUNCTION_NAMES.len(),58); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
             for (name,expected) in FUNCTION_NAMES.iter().take(12).chain(FUNCTION_NAMES.iter().skip(15).take(6)).zip(exports.into_iter().filter(|e| !e.contains("bfgs"))) { assert_eq!(name.to_bytes(),expected.as_bytes()); }
             assert_eq!(rm_optimsmall_wasm_function_count(),58); assert_eq!(rm_optimsmall_wasm_function_name(58),0);

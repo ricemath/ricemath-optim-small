@@ -31,12 +31,13 @@ def ctype(rust: str, suffix: str) -> str:
     """Translate one supported Rust ABI type; reject everything else."""
     rust = rust.strip().replace("$t", "T")
     primitives = {"T": "float" if suffix else "double", "f64": "double", "f32": "float",
-                  "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t",
+                  "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t",
                   "usize": "size_t", "c_void": "void", "c_char": "char", "()": "void"}
     if rust.startswith(("*const ", "*mut ")):
         prefix = "const " if rust.startswith("*const ") else ""
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
-    if re.fullmatch(r"RmOptimsmall(?:Options|Scalar|Bracket|Minimum|Fn1|FnN|FnVec|FnGrad)<T>"
+    if re.fullmatch(r"RmOptimsmall(?:Options|Scalar|Bracket|Minimum|Odr|Fn1|FnN|FnVec"
+                    r"|FnGrad|FnOdrDeriv|FnOdr)<T>"
                     r"|RmOptimsmallErrorDetail", rust):
         name = re.sub(r"(?<!^)(?=[A-Z])", "_", rust.removesuffix("<T>"))
         return name.lower() + (suffix if rust.endswith("<T>") else "")
@@ -92,7 +93,8 @@ def declarations(source: str) -> list[str]:
     output = []
     exempt = {"error_kind", "error_kind_name", "version", "nelder_mead_work_len",
               "powell_work_len", "bfgs_work_len", "bfgs_fd_work_len", "lbfgs_work_len",
-              "lm_work_len", "lm_robust_work_len", "nnls_work_len", "curve_work_len"}
+              "lm_work_len", "odr_work_len", "lm_robust_work_len", "nnls_work_len",
+              "curve_work_len"}
     for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
                              source):
         if match[1].split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(

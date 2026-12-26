@@ -20,7 +20,7 @@ const char *const names[] = {
 #include "udf_list.h"
 #undef UDF
 };
-static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$", "QQBBQ$", "QQBBQQ$", "QQBBQB$", "QQBBQQQ$", "QBQBB$", "QBQBQBB$", "QBQB$", "QBQBQ$", "QBQBQQBB$", "QBQQQBQB$"};
+static const char *const types[] = {"QQB$", "QQBQ$", "QQB$", "QQBQ$", "QQBQ$", "QQBBBQQ$", "QQBBQQ$", "QQBQ$", "QQBQ$", "QBB$", "QBB$", "QB$", "QB$", "QQBBQ$", "QQBBQQ$", "QQBBQB$", "QQBBQQQ$", "QBQBB$", "QBQBQBB$", "QBQB$", "QBQBQ$", "QBQBQQBB$", "QBQQQBQB$", "QBQQQQBQB$"};
 void check(int ok) { if (!ok) { ++failures; puts("FAIL: harness assertion"); } }
 static int equal_text(const XLOPER12 *value, const char *text) {
     size_t length = strlen(text);
@@ -250,6 +250,6 @@ int main(int argc, char **argv) {
     reference_check(module, argc > 5 ? argv[5] : "tests/data/nnls.tsv", argc > 6 ? argv[6] : "tests/data/calibration_curves.tsv");
     if (failures == 0) { check(docs_check(module, argc > 4 ? argv[4] : "docs/excel-xll.md")); }
     check(coercions > 0 && frees > 0);
-    check(FreeLibrary(module) != 0); printf("XLL: 23 registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
+    check(FreeLibrary(module) != 0); printf("XLL: 24 registrations, C bit comparisons, invalid inputs: %d failures\n", failures);
     return failures == 0 ? 0 : 1;
 }
