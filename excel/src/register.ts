@@ -1,6 +1,7 @@
 import { load } from "../../wasm/js/optim-small.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
+import * as odr from "./odr.ts";
 declare const Office: { onReady(callback: () => Promise<void>): Promise<void> };
 declare const CustomFunctions: {
   associate(id: string, fn: unknown): void;
@@ -41,6 +42,11 @@ export const registrations = {
   NNLS_COVARIANCE: functions.nnls_covariance,
   NNLS_WITH_SUM_CONSTRAINT: functions.nnls_with_sum_constraint,
   NNLS_WORK_LEN: functions.nnls_work_len,
+  ODR_LINE: odr.odr_line,
+  ODR_POLYNOMIAL: odr.odr_polynomial,
+  ODR_EXPONENTIAL: odr.odr_exponential,
+  ODR_POWER: odr.odr_power,
+  ODR_CIRCLE: odr.odr_circle,
 };
 void Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_optim_small_wasm.wasm", import.meta.url));
