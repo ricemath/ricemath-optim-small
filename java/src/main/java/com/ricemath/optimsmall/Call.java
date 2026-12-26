@@ -171,6 +171,81 @@ final class Call implements AutoCloseable {
                 ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
     }
 
+    MemorySegment bytesIn(byte[] a) {
+        MemorySegment s = arena.allocate(Math.max(1L, a.length), 8);
+        for (int i = 0; i < a.length; i++) {
+            s.set(ValueLayout.JAVA_BYTE, i, a[i]);
+        }
+        return s;
+    }
+
+    MemorySegment stubOdr(OptimSmall.FnOdr f) {
+        return stub("upOdr", MethodType.methodType(void.class, OptimSmall.FnOdr.class, MemorySegment.class,
+            long.class, MemorySegment.class, long.class, MemorySegment.class, long.class, MemorySegment.class), f,
+            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+    }
+
+    MemorySegment stubOdrDeriv(OptimSmall.FnOdrDeriv f) {
+        return stub("upOdrDeriv", MethodType.methodType(void.class, OptimSmall.FnOdrDeriv.class,
+            MemorySegment.class, long.class, MemorySegment.class, long.class, MemorySegment.class, long.class,
+            MemorySegment.class, long.class, MemorySegment.class), f,
+            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+    }
+
+    void upOdr(OptimSmall.FnOdr f, MemorySegment x, long m, MemorySegment b, long p, MemorySegment out, long q,
+               MemorySegment ctx) {
+        MemorySegment target = out.reinterpret(q * size());
+        if (pending != null) {
+            fillNaN(target, q);
+            return;
+        }
+        try {
+            double[] o = new double[(int) q];
+            f.apply(arg(x, m), arg(b, p), o);
+            for (int i = 0; i < o.length; i++) {
+                put(target, i, o[i]);
+            }
+        } catch (Throwable t) {
+            pending = t;
+            fillNaN(target, q);
+        }
+    }
+
+    void upOdrDeriv(OptimSmall.FnOdrDeriv f, MemorySegment x, long m, MemorySegment b, long p, MemorySegment g,
+                    long gl, MemorySegment xd, long xl, MemorySegment ctx) {
+        MemorySegment gt = g.reinterpret(gl * size());
+        MemorySegment xt = xd.reinterpret(xl * size());
+        if (pending != null) {
+            fillNaN(gt, gl);
+            fillNaN(xt, xl);
+            return;
+        }
+        try {
+            double[] go = new double[(int) gl];
+            double[] xo = new double[(int) xl];
+            f.apply(arg(x, m), arg(b, p), go, xo);
+            for (int i = 0; i < go.length; i++) {
+                put(gt, i, go[i]);
+            }
+            for (int i = 0; i < xo.length; i++) {
+                put(xt, i, xo[i]);
+            }
+        } catch (Throwable t) {
+            pending = t;
+            fillNaN(gt, gl);
+            fillNaN(xt, xl);
+        }
+    }
+
+    private void fillNaN(MemorySegment s, long n) {
+        for (long i = 0; i < n; i++) {
+            put(s, i, Double.NaN);
+        }
+    }
+
     private double[] arg(MemorySegment x, long n) {
         return read(x.reinterpret(n * size()), (int) n);
     }
