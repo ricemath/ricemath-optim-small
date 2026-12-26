@@ -557,7 +557,7 @@ fn external_crate_cannot_implement_float() {
     let toml = |name: &str| {
         format!(
             "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n\
-             [dependencies]\nricemath-optim-small = {{ path = \"{root}\" }}\n\n[workspace]\n"
+             [dependencies]\nricemath-optim-small = {{ path = '{root}' }}\n\n[workspace]\n"
         )
     };
     let run = |name: &str, source: &str| {

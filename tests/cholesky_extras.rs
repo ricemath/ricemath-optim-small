@@ -12,9 +12,14 @@ fn numbers<T: Float>(s: &str) -> Vec<T> {
 fn bits<T: Float>(v: &[T]) -> Vec<u64> {
     v.iter().map(|x| x.to_f64().to_bits()).collect()
 }
-fn error_row<T: Float>(row: &[&str]) {
+/// Returns `false` when the row's size does not fit into `usize` on this system
+/// (the row is "not possible on this system"); `true` when the row ran.
+fn error_row<T: Float>(row: &[&str]) -> bool {
     let input: Vec<_> = row[2].split(';').collect();
-    let n = input[0].parse().unwrap();
+    // The size is read as u64, so that a size above 32 bits is not a parse error on 32-bit systems.
+    let Ok(n) = usize::try_from(input[0].parse::<u64>().unwrap()) else {
+        return false;
+    };
     let mut l = numbers::<T>(input[1]);
     let mut v = numbers::<T>(input[2]);
     let mut out = vec![T::NAN; input[3].parse().unwrap()];
@@ -33,14 +38,18 @@ fn error_row<T: Float>(row: &[&str]) {
     }
     assert_eq!(before, (bits(&l), bits(&v)));
     assert!(out.iter().all(|x| x.is_nan()));
+    true
 }
-fn replay<T: Float>(data: &str) {
+/// Replays the rows and returns how many ran on this pointer width.
+fn replay<T: Float>(data: &str) -> usize {
+    let mut ran = 0;
     for line in data.lines().filter(|s| !s.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
         if row[0] == "error" {
-            error_row::<T>(&row);
+            ran += usize::from(error_row::<T>(&row));
             continue;
         }
+        ran += 1;
         let input: Vec<_> = row[2].split(';').collect();
         let n: usize = input[0].parse().unwrap();
         let l = numbers::<T>(input[1]);
@@ -91,11 +100,20 @@ fn replay<T: Float>(data: &str) {
         }
     }
     assert_eq!(data.lines().count(), 33);
+    ran
 }
 #[test]
 fn replay_both_precisions() {
-    replay::<f64>(include_str!("data/cholesky_extras.tsv"));
-    replay::<f32>(include_str!("data/cholesky_extras_f32.tsv"));
+    // 31 data rows; the row with size u64::MAX is "not possible" where usize is 32 bits.
+    let expected = if usize::BITS == 64 { 31 } else { 30 };
+    assert_eq!(
+        replay::<f64>(include_str!("data/cholesky_extras.tsv")),
+        expected
+    );
+    assert_eq!(
+        replay::<f32>(include_str!("data/cholesky_extras_f32.tsv")),
+        expected
+    );
     common::replay::<f64, _>("cholesky_solve", |c| {
         let (n, mut l, mut b) = c.cholesky::<f64>();
         cholesky_factor(&mut l, n)?;
