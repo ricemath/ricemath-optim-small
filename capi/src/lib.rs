@@ -780,7 +780,15 @@ macro_rules! emit_odr {
 }
 macro_rules! odr_data {
     ($n:ident,$m:ident,$q:ident,$x:ident,$x_len:ident,$y:ident,$y_len:ident,$sx:ident,$sx_len:ident,$sy:ident,$sy_len:ident) => {
-        ricemath_optim_small::OdrData { n:$n, m:$m, q:$q, x:slice_ref!($x,$x_len), y:slice_ref!($y,$y_len), sigma_x:slice_ref!($sx,$sx_len), sigma_y:slice_ref!($sy,$sy_len) }
+        ricemath_optim_small::OdrData {
+            n: $n,
+            m: $m,
+            q: $q,
+            x: slice_ref!($x, $x_len),
+            y: slice_ref!($y, $y_len),
+            sigma_x: slice_ref!($sx, $sx_len),
+            sigma_y: slice_ref!($sy, $sy_len),
+        }
     };
 }
 macro_rules! odr_fit {
@@ -874,10 +882,15 @@ fn fixed_shape(model: u32) -> Option<(usize, usize)> {
 fn fixed_value<T: Float>(model: u32, x: &[T], b: &[T], o: &mut [T]) {
     let to = |v: T| v.to_f64();
     let value = match (model, x, b) {
-        (0 | 1, [x0, ..], _) => b.iter().rev().fold(T::from_f64(0.0), |acc, &c| acc * *x0 + c),
+        (0 | 1, [x0, ..], _) => b
+            .iter()
+            .rev()
+            .fold(T::from_f64(0.0), |acc, &c| acc * *x0 + c),
         (2, [x0], [a, k]) => *a * T::from_f64(libm::exp(to(*k) * to(*x0))),
         (3, [x0], [a, k]) => *a * T::from_f64(libm::pow(to(*x0), to(*k))),
-        (_, [x0, x1], [c0, c1, r]) => (*x0 - *c0) * (*x0 - *c0) + (*x1 - *c1) * (*x1 - *c1) - *r * *r,
+        (_, [x0, x1], [c0, c1, r]) => {
+            (*x0 - *c0) * (*x0 - *c0) + (*x1 - *c1) * (*x1 - *c1) - *r * *r
+        }
         _ => T::NAN,
     };
     for slot in o.iter_mut().take(1) {
@@ -895,7 +908,14 @@ fn fixed_deriv<T: Float>(model: u32, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]
                 power = power * *x0;
             }
             // The slope: sum k b_k x^(k-1) by Horner's rule.
-            *slope = b.iter().enumerate().skip(1).rev().fold(T::from_f64(0.0), |acc, (k, &c)| acc * *x0 + T::from_len(k) * c);
+            *slope = b
+                .iter()
+                .enumerate()
+                .skip(1)
+                .rev()
+                .fold(T::from_f64(0.0), |acc, (k, &c)| {
+                    acc * *x0 + T::from_len(k) * c
+                });
         }
         (2, [x0], [a, k], [g0, g1], [d0]) => {
             let e = T::from_f64(libm::exp(to(*k) * to(*x0)));
