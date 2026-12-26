@@ -2,6 +2,8 @@ package com.ricemath.optimsmall;
 
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Small searches for a minimum, curve fitting and matrix helpers. Each method calls the C library
@@ -229,6 +231,440 @@ public final class OptimSmall {
      * @param evaluations the function evaluations that were made
      */
     public record Derivative(double value, int evaluations) {
+    }
+
+    // ---- fits with errors in both axes
+
+    /** The model number of a straight line, beta = [a, b]. */
+    public static final int ODR_LINE = 0;
+
+    /** The model number of a polynomial of degree 0 to 5; beta holds the coefficients, lowest first. */
+    public static final int ODR_POLYNOMIAL = 1;
+
+    /** The model number of a exp(b x), beta = [a, b]. */
+    public static final int ODR_EXPONENTIAL = 2;
+
+    /** The model number of a x^b, beta = [a, b]. */
+    public static final int ODR_POWER = 3;
+
+    /** The model number of the circle, beta = [cx, cy, r]. */
+    public static final int ODR_CIRCLE = 4;
+
+    /** A model of a fit with errors in both axes: it fills the q values of the model at one point. */
+    @FunctionalInterface
+    public interface FnOdr {
+        /**
+         * Fills the output.
+         *
+         * @param x the m values of the point
+         * @param beta the p parameters
+         * @param out the q values to fill
+         */
+        void apply(double[] x, double[] beta, double[] out);
+    }
+
+    /** The derivatives of a model of a fit with errors in both axes. */
+    @FunctionalInterface
+    public interface FnOdrDeriv {
+        /**
+         * Fills the derivatives.
+         *
+         * @param x the m values of the point
+         * @param beta the p parameters
+         * @param g the derivatives with respect to the parameters, q rows of p
+         * @param xd the derivatives with respect to x, q rows of m
+         */
+        void apply(double[] x, double[] beta, double[] g, double[] xd);
+    }
+
+    /**
+     * The result of a fit with errors in both axes. The fitted parameters are in the array that you pass.
+     *
+     * @param s the sum of squares
+     * @param scale the scale of the errors, NaN when not known
+     * @param dof the degrees of freedom
+     * @param iterations the iterations that were made
+     * @param evaluations the model evaluations that were made
+     * @param stop why the fit stopped
+     * @param delta the corrections of x, row by row
+     * @param cov the covariance of the parameters, row by row
+     */
+    public record OdrResult(double s, double scale, long dof, int iterations, int evaluations, StopReason stop,
+                            double[] delta, double[] cov) {
+    }
+
+    /**
+     * Returns the number of work values that a fit with errors in both axes needs.
+     *
+     * @param n the number of points
+     * @param p the number of parameters
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @return the length
+     */
+    public static long odrWorkLen(int n, int p, int m, int q) {
+        return (Long) Native.invoke("rm_optimsmall_odr_work_len", ValueLayout.JAVA_LONG, (long) n, (long) p,
+            (long) m, (long) q);
+    }
+
+    private static OdrResult odr(boolean f32, String base, FnOdr model, FnOdrDeriv deriv, int n, int m, int q,
+                                 double[][] data, byte[] fixed, double[] beta, Options o) {
+        int p = beta.length;
+        try (Call c = new Call(f32)) {
+            long wl = odrWorkLen(n, p, m, q);
+            List<Object> a = new ArrayList<>();
+            a.add(c.stubOdr(model));
+            if (deriv != null) {
+                a.add(c.stubOdrDeriv(deriv));
+            }
+            a.add(MemorySegment.NULL);
+            a.add((long) n);
+            a.add((long) m);
+            a.add((long) q);
+            for (int i = 0; i < data.length; i++) {
+                if (i == data.length - 2 && fixed != null) {
+                    a.add(c.bytesIn(fixed));
+                    a.add((long) fixed.length);
+                }
+                a.add(c.in(data[i]));
+                a.add((long) data[i].length);
+            }
+            MemorySegment delta = c.out((long) n * m);
+            MemorySegment cov = c.out((long) p * p);
+            MemorySegment work = c.out(wl);
+            MemorySegment out = c.bytes(48);
+            a.add(c.inout(beta));
+            a.add((long) p);
+            a.add(delta);
+            a.add((long) n * m);
+            a.add(cov);
+            a.add((long) p * p);
+            a.add(c.options(o));
+            a.add(work);
+            a.add(wl);
+            a.add(out);
+            c.run(base, a.toArray());
+            return odrResult(c, out, c.read(delta, n * m), c.read(cov, p * p));
+        }
+    }
+
+    private static OdrResult odrResult(Call c, MemorySegment s, double[] delta, double[] cov) {
+        long at = c.size() == 4 ? 8 : 16;
+        return new OdrResult(c.value(s, 0), c.value(s, 1), s.get(ValueLayout.JAVA_LONG, at),
+            s.get(ValueLayout.JAVA_INT, at + 8), s.get(ValueLayout.JAVA_INT, at + 12),
+            StopReason.of(s.get(ValueLayout.JAVA_INT, at + 16)), delta, cov);
+    }
+
+    private static OdrResult odrF(String base, FnOdr model, FnOdrDeriv deriv, int n, int m, int q, float[][] data,
+                                  byte[] fixed, float[] beta, Options o) {
+        double[][] d = new double[data.length][];
+        for (int i = 0; i < d.length; i++) {
+            d[i] = toD(data[i]);
+        }
+        double[] t = toD(beta);
+        try {
+            return odr(true, base, model, deriv, n, m, q, d, fixed, t, o);
+        } finally {
+            fromD(t, beta);
+        }
+    }
+
+    private static byte[] flags(boolean[] fixed) {
+        byte[] r = new byte[fixed.length];
+        for (int i = 0; i < r.length; i++) {
+            r[i] = (byte) (fixed[i] ? 1 : 0);
+        }
+        return r;
+    }
+
+    /**
+     * Fits a model to points with errors in x and in y (orthogonal distance regression).
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x, as many as x
+     * @param sigmaY the errors of y, as many as y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFit(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, double[] x, double[] y,
+                                   double[] sigmaX, double[] sigmaY, double[] beta, Options o) {
+        return odr(false, "odr_fit", model, deriv, n, m, q, new double[][] {x, y, sigmaX, sigmaY}, null, beta, o);
+    }
+
+    /**
+     * Fits a model to points with errors in x and in y (f32 form). The model works on doubles.
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFit(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, float[] x, float[] y,
+                                   float[] sigmaX, float[] sigmaY, float[] beta, Options o) {
+        return odrF("odr_fit", model, deriv, n, m, q, new float[][] {x, y, sigmaX, sigmaY}, null, beta, o);
+    }
+
+    /**
+     * Fits a model with errors in x and in y; the derivatives come from finite differences.
+     *
+     * @param model the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitFd(FnOdr model, int n, int m, int q, double[] x, double[] y, double[] sigmaX,
+                                     double[] sigmaY, double[] beta, Options o) {
+        return odr(false, "odr_fit_fd", model, null, n, m, q, new double[][] {x, y, sigmaX, sigmaY}, null, beta,
+            o);
+    }
+
+    /**
+     * Fits a model with errors in x and in y; the derivatives come from finite differences (f32 form).
+     *
+     * @param model the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitFd(FnOdr model, int n, int m, int q, float[] x, float[] y, float[] sigmaX,
+                                     float[] sigmaY, float[] beta, Options o) {
+        return odrF("odr_fit_fd", model, null, n, m, q, new float[][] {x, y, sigmaX, sigmaY}, null, beta, o);
+    }
+
+    /**
+     * Fits a model with errors in x and in y with a covariance matrix of the errors of each point.
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param errCov the covariance of the errors, one block for each point
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitCov(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, double[] x, double[] y,
+                                      double[] errCov, double[] beta, Options o) {
+        return odr(false, "odr_fit_cov", model, deriv, n, m, q, new double[][] {x, y, errCov}, null, beta, o);
+    }
+
+    /**
+     * Fits a model with errors in x and in y with a covariance matrix of the errors (f32 form).
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param errCov the covariance of the errors, one block for each point
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitCov(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, float[] x, float[] y,
+                                      float[] errCov, float[] beta, Options o) {
+        return odrF("odr_fit_cov", model, deriv, n, m, q, new float[][] {x, y, errCov}, null, beta, o);
+    }
+
+    /**
+     * Fits an implicit model (the model is zero on the curve) with errors in x and in y.
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitImplicit(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, double[] x,
+                                           double[] y, double[] sigmaX, double[] sigmaY, double[] beta, Options o) {
+        return odr(false, "odr_fit_implicit", model, deriv, n, m, q, new double[][] {x, y, sigmaX, sigmaY}, null,
+            beta, o);
+    }
+
+    /**
+     * Fits an implicit model with errors in x and in y (f32 form).
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitImplicit(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, float[] x,
+                                           float[] y, float[] sigmaX, float[] sigmaY, float[] beta, Options o) {
+        return odrF("odr_fit_implicit", model, deriv, n, m, q, new float[][] {x, y, sigmaX, sigmaY}, null, beta,
+            o);
+    }
+
+    /**
+     * Fits a model with errors in x and in y, with fixed parameters and bounds.
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param fixed one flag for each parameter: true keeps the start value
+     * @param lower the lower bounds of the parameters
+     * @param upper the upper bounds of the parameters
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFixed(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, double[] x, double[] y,
+                                     double[] sigmaX, double[] sigmaY, boolean[] fixed, double[] lower,
+                                     double[] upper, double[] beta, Options o) {
+        return odr(false, "odr_fixed", model, deriv, n, m, q,
+            new double[][] {x, y, sigmaX, sigmaY, lower, upper}, flags(fixed), beta, o);
+    }
+
+    /**
+     * Fits a model with errors in x and in y, with fixed parameters and bounds (f32 form).
+     *
+     * @param model the model
+     * @param deriv the derivatives of the model
+     * @param n the number of points
+     * @param m the number of x values of a point
+     * @param q the number of model values of a point
+     * @param x the x values, n rows of m
+     * @param y the y values, n rows of q
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param fixed one flag for each parameter: true keeps the start value
+     * @param lower the lower bounds of the parameters
+     * @param upper the upper bounds of the parameters
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFixed(FnOdr model, FnOdrDeriv deriv, int n, int m, int q, float[] x, float[] y,
+                                     float[] sigmaX, float[] sigmaY, boolean[] fixed, float[] lower,
+                                     float[] upper, float[] beta, Options o) {
+        return odrF("odr_fixed", model, deriv, n, m, q, new float[][] {x, y, sigmaX, sigmaY, lower, upper},
+            flags(fixed), beta, o);
+    }
+
+    /**
+     * Fits a fixed model (a line, a polynomial, a exp(b x), a x^b or the circle) with errors in x and in y.
+     *
+     * @param model the model number: {@link #ODR_LINE}, {@link #ODR_POLYNOMIAL}, {@link #ODR_EXPONENTIAL},
+     *     {@link #ODR_POWER} or {@link #ODR_CIRCLE}
+     * @param n the number of points
+     * @param x the x values
+     * @param y the y values
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitModel(int model, int n, double[] x, double[] y, double[] sigmaX,
+                                        double[] sigmaY, double[] beta, Options o) {
+        return odrModel(false, model, n, new double[][] {x, y, sigmaX, sigmaY}, beta, o);
+    }
+
+    /**
+     * Fits a fixed model with errors in x and in y (f32 form).
+     *
+     * @param model the model number
+     * @param n the number of points
+     * @param x the x values
+     * @param y the y values
+     * @param sigmaX the errors of x
+     * @param sigmaY the errors of y
+     * @param beta the start parameters; they hold the fitted parameters after the call
+     * @param o the options
+     * @return the result
+     * @throws OptimSmallException when the library rejects an input or stops at a limit
+     */
+    public static OdrResult odrFitModel(int model, int n, float[] x, float[] y, float[] sigmaX, float[] sigmaY,
+                                        float[] beta, Options o) {
+        double[] t = toD(beta);
+        try {
+            return odrModel(true, model, n, new double[][] {toD(x), toD(y), toD(sigmaX), toD(sigmaY)}, t, o);
+        } finally {
+            fromD(t, beta);
+        }
+    }
+
+    private static OdrResult odrModel(boolean f32, int model, int n, double[][] data, double[] beta, Options o) {
+        int p = beta.length;
+        int m = model == ODR_CIRCLE ? 2 : 1;
+        try (Call c = new Call(f32)) {
+            long wl = odrWorkLen(n, p, m, 1);
+            MemorySegment delta = c.out((long) n * m);
+            MemorySegment cov = c.out((long) p * p);
+            MemorySegment work = c.out(wl);
+            MemorySegment out = c.bytes(48);
+            c.run("odr_fit_model", model, (long) n, c.in(data[0]), (long) data[0].length, c.in(data[1]),
+                (long) data[1].length, c.in(data[2]), (long) data[2].length, c.in(data[3]),
+                (long) data[3].length, c.inout(beta), (long) p, delta, (long) n * m, cov, (long) p * p,
+                c.options(o), work, wl, out);
+            return odrResult(c, out, c.read(delta, n * m), c.read(cov, p * p));
+        }
     }
 
     // ---- helpers
