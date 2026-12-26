@@ -20,12 +20,10 @@ citations:
     work: lawson1974
     locator: missing
     read: none
-    via: "the text that asked for this function; the source was not read"
   - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the text that asked for this function"
     work: stark1995
     locator: missing
     read: none
-    via: "the text that asked for this function; the paper was not read"
   - source: "Karush-Kuhn-Tucker conditions of the problem (derived for the text that asked for this function)"
     locator: missing
     read: none
