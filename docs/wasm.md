@@ -57,7 +57,7 @@ Every export below has the prefix `rm_optimsmall_wasm_`. Addresses are unsigned 
 | `call`, `call_f32` | `(function: u32) -> i32`: execute with f64 or f32 arithmetic. |
 | `result_ptr`, `result_len` | `() -> u32`: f64 result address and element count. |
 | `error_ptr` | `() -> u32`: address of the 208-byte C error detail record. |
-| `function_count` | `() -> u32`: 40. |
+| `function_count` | `() -> u32`: 58. |
 | `function_name` | `(function: u32) -> u32`: static NUL-terminated name, zero for an unknown number. |
 | `status_name` | `(status: i32) -> u32`: static C error-kind name, or `bad_call` for 100. |
 | `version` | `() -> u32`: static NUL-terminated core version. |
