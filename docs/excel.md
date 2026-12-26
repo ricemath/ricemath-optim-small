@@ -36,6 +36,7 @@ import { readFile } from "node:fs/promises";
 import { load } from "../../wasm/js/optim-small.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
+import * as odr from "../src/odr.ts";
 
 const path = process.argv[2];
 if (!path)
@@ -114,6 +115,28 @@ const rows: [string, () => Cell][] = [
         [[1], [1]],
       ),
   ],
+  ["=OPTIMSMALL.ODR_WORK_LEN(10,2,1,1)", (): Cell => functions.odr_work_len(10, 2, 1, 1)],
+  [
+    "=OPTIMSMALL.ODR_LINE({0;1;2;3;4},{1.1;2.9;5.2;6.8;9.1},{0.1;0.1;0.1;0.1;0.1},{0.2;0.2;0.2;0.2;0.2})",
+    (): Cell =>
+      odr.odr_line(
+        [[0], [1], [2], [3], [4]],
+        [[1.1], [2.9], [5.2], [6.8], [9.1]],
+        [[0.1], [0.1], [0.1], [0.1], [0.1]],
+        [[0.2], [0.2], [0.2], [0.2], [0.2]],
+      ),
+  ],
+  [
+    "=OPTIMSMALL.ODR_POLYNOMIAL(6,{0;1;2},{1;2;3},{0.1;0.1;0.1},{0.1;0.1;0.1})",
+    (): Cell =>
+      odr.odr_polynomial(
+        6,
+        [[0], [1], [2]],
+        [[1], [2], [3]],
+        [[0.1], [0.1], [0.1]],
+        [[0.1], [0.1], [0.1]],
+      ),
+  ],
 ];
 console.log("Formula | Cell result (spilled values in order; error hover message)");
 for (const [formula, calculate] of rows) {
@@ -157,6 +180,9 @@ Formula | Cell result (spilled values in order; error hover message)
 =OPTIMSMALL.NNLS({1,0;1,1;1,2},{4;2;1}) | 2.33333333333; 0.00000000000
 =OPTIMSMALL.NNLS_WORK_LEN(3,2) | 20.0000000000
 =OPTIMSMALL.BOUNDED_LEAST_SQUARES({1,0;1,1;1,2},{4;2;1},{0;0},{1;1}) | 1.00000000000; 0.200000000000
+=OPTIMSMALL.ODR_WORK_LEN(10,2,1,1) | 41.0000000000
+=OPTIMSMALL.ODR_LINE({0;1;2;3;4},{1.1;2.9;5.2;6.8;9.1},{0.1;0.1;0.1;0.1;0.1},{0.2;0.2;0.2;0.2;0.2}) | 1.03464645346; 1.99267677327; 0.218737089674; 0.0893090042406; 1.34330529890; 3.00000000000
+=OPTIMSMALL.ODR_POLYNOMIAL(6,{0;1;2},{1;2;3},{0.1;0.1;0.1},{0.1;0.1;0.1}) | #NUM!: InvalidInput (degree): must be an integer in 1..5
 ```
 
 ## Functions
@@ -198,6 +224,12 @@ Click a name to go to its section. Results spill as one column in row order. The
 | [`NNLS_COVARIANCE`](#nnls_covariance) | Tells you how uncertain the free amounts of a `NNLS` fit are. |
 | [`NNLS_WITH_SUM_CONSTRAINT`](#nnls_with_sum_constraint) | Finds the best non-negative amounts when they must add up to a given total. |
 | [`NNLS_WORK_LEN`](#nnls_work_len) | Tells you how many spare numbers the `NNLS` functions need. |
+| [`ODR_LINE`](#odr_line) | Fits a straight line to points that have errors in x and in y. |
+| [`ODR_POLYNOMIAL`](#odr_polynomial) | Fits a polynomial of degree 1 to 5 to points that have errors in x and in y. |
+| [`ODR_EXPONENTIAL`](#odr_exponential) | Fits `y = a exp(b x)` to points that have errors in x and in y. |
+| [`ODR_POWER`](#odr_power) | Fits the power law `y = a x^b` to points that have errors in x and in y. |
+| [`ODR_CIRCLE`](#odr_circle) | Fits a circle to points that have errors in both coordinates. |
+| [`ODR_WORK_LEN`](#odr_work_len) | Tells you how many spare numbers the fits with errors in x and y need. |
 
 Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, bfgs, bfgs_fd, lbfgs, levenberg_marquardt, levenberg_marquardt_fd, gradient_fd, jacobian_fd. These need a callback, and a cell cannot hold one. Use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md).
 
@@ -700,6 +732,90 @@ Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, bfgs,
 ```
 - **Method:** Adds the sizes of the tables.
 
+### `ODR_LINE`
+
+**In plain words:** Fits `y = b0 + b1 x` to points when both x and y have errors. `x`, `y`, `sigma_x` and `sigma_y` are ranges with one number for each point. The start value is the ordinary least-squares line.
+
+- **Call:** type `=OPTIMSMALL.ODR_LINE(x, y, sigma_x, sigma_y)` in a cell. The plain call comes first: give the ranges and nothing else.
+- **Result:** A column that spills: the parameters, then the standard error of each parameter (from the errors you give; multiply by the square root of `S / dof` when the errors are only relative), then `S` (the sum of squares, no unit) and `dof` (the degrees of freedom, `n - p`).
+- **Errors:** `#NUM!` when a range has the wrong size, a value is not a number, a standard deviation is below 0, a matrix of a point is singular, or the search does not converge.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.ODR_LINE({0;1;2;3;4},{1.1;2.9;5.2;6.8;9.1},{0.1;0.1;0.1;0.1;0.1},{0.2;0.2;0.2;0.2;0.2}) | 1.03464645346; 1.99267677327; 0.218737089674; 0.0893090042406; 1.34330529890; 3.00000000000
+```
+- **Method:** Orthogonal distance regression with the Rust function `odr_fit` (see the Rust page): a model with the slopes written in the add-in, tight tolerances (1e-14), at most 10000 steps.
+
+### `ODR_POLYNOMIAL`
+
+**In plain words:** Fits a polynomial `b0 + b1 x + ... + bk x^k` of degree `k` from 1 to 5 to points when both x and y have errors. `degree` comes first; the other ranges are as in `ODR_LINE`.
+
+- **Call:** type `=OPTIMSMALL.ODR_POLYNOMIAL(degree, x, y, sigma_x, sigma_y)` in a cell. The plain call comes first: give the ranges and nothing else.
+- **Result:** A column that spills: the parameters, then the standard error of each parameter (from the errors you give; multiply by the square root of `S / dof` when the errors are only relative), then `S` (the sum of squares, no unit) and `dof` (the degrees of freedom, `n - p`).
+- **Errors:** `#NUM!` when `degree` is not a whole number from 1 to 5, or as for `ODR_LINE`.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.ODR_POLYNOMIAL(6,{0;1;2},{1;2;3},{0.1;0.1;0.1},{0.1;0.1;0.1}) | #NUM!: InvalidInput (degree): must be an integer in 1..5
+```
+- **Method:** Orthogonal distance regression with the Rust function `odr_fit` (see the Rust page): a model with the slopes written in the add-in, tight tolerances (1e-14), at most 10000 steps.
+
+### `ODR_EXPONENTIAL`
+
+**In plain words:** Fits `y = a exp(b x)` to points when both x and y have errors. All `y` must be above 0. The start value comes from a straight-line fit of `ln y`.
+
+- **Call:** type `=OPTIMSMALL.ODR_EXPONENTIAL(x, y, sigma_x, sigma_y)` in a cell. The plain call comes first: give the ranges and nothing else.
+- **Result:** A column that spills: the parameters, then the standard error of each parameter (from the errors you give; multiply by the square root of `S / dof` when the errors are only relative), then `S` (the sum of squares, no unit) and `dof` (the degrees of freedom, `n - p`).
+- **Errors:** `#NUM!` when a `y` is 0 or less, or as for `ODR_LINE`.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+The formula is the same as `ODR_LINE`, with the model `a exp(b x)`. Its cell results are checked in `excel/tests/odr.test.ts`.
+```
+- **Method:** Orthogonal distance regression with the Rust function `odr_fit` (see the Rust page): a model with the slopes written in the add-in, tight tolerances (1e-14), at most 10000 steps.
+
+### `ODR_POWER`
+
+**In plain words:** Fits the power law `y = a x^b` to points when both x and y have errors. All `x` and `y` must be above 0. The start value comes from a straight-line fit of `ln y` against `ln x`.
+
+- **Call:** type `=OPTIMSMALL.ODR_POWER(x, y, sigma_x, sigma_y)` in a cell. The plain call comes first: give the ranges and nothing else.
+- **Result:** A column that spills: the parameters, then the standard error of each parameter (from the errors you give; multiply by the square root of `S / dof` when the errors are only relative), then `S` (the sum of squares, no unit) and `dof` (the degrees of freedom, `n - p`).
+- **Errors:** `#NUM!` when an `x` or a `y` is 0 or less, or as for `ODR_LINE`.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+The formula is the same as `ODR_LINE`, with the model `a x^b`. Its cell results are checked in `excel/tests/odr.test.ts`.
+```
+- **Method:** Orthogonal distance regression with the Rust function `odr_fit` (see the Rust page): a model with the slopes written in the add-in, tight tolerances (1e-14), at most 10000 steps.
+
+### `ODR_CIRCLE`
+
+**In plain words:** Fits a circle to points when both coordinates have errors. `points` is a range with `n` rows and two columns (at least 3 rows); `sigma` has the same shape. The start value is the centre of the points and their mean distance from it.
+
+- **Call:** type `=OPTIMSMALL.ODR_CIRCLE(points, sigma)` in a cell. The plain call comes first: give the ranges and nothing else.
+- **Result:** A column that spills: the centre in the first coordinate, the centre in the second, the radius, their three standard errors, then `S` and `dof` (`n - 3`).
+- **Errors:** `#NUM!` when `points` does not have `n` rows of two numbers with `n` at least 3, `sigma` has another shape, or as for `ODR_LINE`.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+The formula is the same as `ODR_LINE`, with the equation `(x1 - c1)^2 + (x2 - c2)^2 - r^2 = 0`. Its cell results are checked in `excel/tests/odr.test.ts`.
+```
+- **Method:** Orthogonal distance regression with the Rust function `odr_fit_implicit`; start value and tolerances as for `ODR_LINE`.
+
+### `ODR_WORK_LEN`
+
+**In plain words:** Tells you how many spare numbers the fits with errors in x and y need. The add-in makes the work list itself, so you rarely need this.
+
+- **Call:** type `=OPTIMSMALL.ODR_WORK_LEN(n, p, m, q)` in a cell. The plain call comes first: give the ranges and nothing else.
+- **Result:** The number of entries in the work list, a whole number.
+- **Errors:** `#NUM!` when a value is not a whole number from 0 to 4294967295.
+- **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
+
+```text
+=OPTIMSMALL.ODR_WORK_LEN(10,2,1,1) | 41.0000000000
+```
+- **Method:** It adds the sizes of the lists.
+
 ## Errors
 
 | Cell | Cause | What to correct |
@@ -764,4 +880,4 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. These need a callback for the model, and a cell cannot hold one. The add-in offers the fixed models of the six `ODR_` functions above: straight line, polynomial to degree 5, exponential, power law and circle. For your own model use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md). `odr_work_len` is `ODR_WORK_LEN`.
