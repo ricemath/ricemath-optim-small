@@ -323,30 +323,38 @@ package body Ricemath_Optim_Small.Generic_Odr is
          procedure Fd_Deriv (Xv, Bv : Vector; Gv, Xdv : out Vector);
          procedure Fd_Deriv (Xv, Bv : Vector; Gv, Xdv : out Vector) is
             W     : constant Natural := M + P;
-            Z     : Vector (0 .. W - 1);
+            Xs    : Vector (0 .. M - 1) := Xv;
+            Bs    : Vector (0 .. P - 1) := Bv;
             R0    : Vector (0 .. Q - 1);
             Wk    : Vector (0 .. Q - 1);
             Jac   : Vector (0 .. Q * W - 1);
             H0    : constant Real := F.Sqrt (F.Epsilon);
             H, Zj : Real;
          begin
-            Z (0 .. M - 1) := Xv;
-            Z (M .. W - 1) := Bv;
-            Model.all (Z (0 .. M - 1), Z (M .. W - 1), R0);
+            Model.all (Xs, Bs, R0);
             for J in 0 .. W - 1 loop
-               Zj := Z (J);
+               if J < M then
+                  Zj := Xs (J);
+               else
+                  Zj := Bs (J - M);
+               end if;
                H := H0 * F.Absolute (Zj);
                if H = F.Zero then
                   H := H0;
                end if;
-               Z (J) := Zj + H;
-               H := Z (J) - Zj;
-               declare
-                  Zc : constant Vector := Z;
-               begin
-                  Model.all (Zc (0 .. M - 1), Zc (M .. W - 1), Wk);
-               end;
-               Z (J) := Zj;
+               if J < M then
+                  Xs (J) := Zj + H;
+                  H := Xs (J) - Zj;
+               else
+                  Bs (J - M) := Zj + H;
+                  H := Bs (J - M) - Zj;
+               end if;
+               Model.all (Xs, Bs, Wk);
+               if J < M then
+                  Xs (J) := Zj;
+               else
+                  Bs (J - M) := Zj;
+               end if;
                if not Finite (Wk) then
                   Gv := [others => F.NaN];
                   return;
