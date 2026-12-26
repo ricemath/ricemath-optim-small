@@ -50,9 +50,9 @@ contains
     do
       read (unit, '(a)', iostat=ios) line
       if (ios /= 0) exit
-      if (line(1:6) /= 'york' // char(9)) cycle
-      tab = index(line(7:), char(9)) + 6
-      select case (line(7:tab - 1))
+      if (line(1:5) /= 'york' // char(9)) cycle
+      tab = index(line(6:), char(9)) + 5
+      select case (line(6:tab - 1))
       case ('x'); read (line(tab + 1:), *) x
       case ('y'); read (line(tab + 1:), *) y
       case ('sx'); read (line(tab + 1:), *) sx
@@ -165,8 +165,7 @@ contains
     st = rm_odr_fit_model(99_c_int32_t, int(n, c_size_t), x, int(n, c_size_t), y, int(n, c_size_t), sx, &
                           int(n, c_size_t), sy, int(n, c_size_t), beta, 2_c_size_t, delta, int(n, c_size_t), &
                           cov, 4_c_size_t, o, work, 2000_c_size_t, out, d)
-    print *, st, d%code, d%expected, d%found, d%field(1:8)
-    call expect(st == RM_INVALID_INPUT, 'invalid model number')
+    call expect(iand(st, 255_c_int32_t) == RM_INVALID_INPUT .and. st / 256 == 1, 'invalid model number')
   end subroutine test_invalid
 
   subroutine test_work_len()
