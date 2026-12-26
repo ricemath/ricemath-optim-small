@@ -652,9 +652,9 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-### `odr_fit_model` and `odr_work_len`
+### `odr_work_len`
 
-**In plain words:** Fits a fixed model when both x and y have errors (orthogonal distance regression). The model number is 0 for a line, 1 for a polynomial (to degree 5), 2 for `a exp(b x)`, 3 for `a x^b` and 4 for a circle. `rm_optimsmall_odr_work_len` gives the size of `work`.
+**In plain words:** Tells you how many spare numbers the fits with errors in x and y need. `rm_optimsmall_odr_fit_model` fits a fixed model when both x and y have errors (orthogonal distance regression). The model number is 0 for a line, 1 for a polynomial (to degree 5), 2 for `a exp(b x)`, 3 for `a x^b` and 4 for a circle. `rm_optimsmall_odr_work_len(n, p, m, q)` gives the size of `work`.
 
 **Inputs:** `x`, `y`, `sigma_x` and `sigma_y` hold one value for each point, in the units of x and y. `beta` is the start value and receives the result.
 
@@ -673,3 +673,5 @@ CALL "rm_optimsmall_odr_fit_model" USING BY VALUE MODEL N BY REFERENCE X-GRP BY 
 ```
 
 Tests: `cobol/tests/odr.cob` replays the york case of `tests/data/odr.tsv` in place and calls the function with an invalid model number.
+
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed (they need a callback; COBOL offers the fixed models of `rm_optimsmall_odr_fit_model`).
