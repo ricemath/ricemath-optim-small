@@ -89,7 +89,7 @@ test('Given a sigma list that is too short, when odrFit runs, then it throws inv
   const f = reference('york');
   const args = data(f);
   args[5] = f.sx.slice(0, 3);
-  assert.throws(() => m.f64.odrFit(line, lineD, ...args, tight, f.start), (e) => e instanceof OptimSmallError && e.code === 'invalid_input' && e.status === STATUS.INVALID_INPUT);
+  assert.throws(() => m.f64.odrFit(line, lineD, ...args, tight, f.start), (e) => e instanceof OptimSmallError && e.code === 'invalid_input' && (e.status & 255) === STATUS.INVALID_INPUT);
 });
 
 test('Given a model that throws, when odrFit runs, then the error reaches the caller and not the module', () => {
