@@ -182,10 +182,8 @@ package body Ricemath_Optim_Small.Generic_Odr is
    function Bound_At (Bound : Vector; I : Natural; Default : Real) return Real
    is (if Bound'Length /= 0 then Bound (I) else Default);
    function Frozen_At
-     (Fixed        : Flags;
-      Lower, Upper : Vector;
-      I            : Natural;
-      B, Gi        : Real) return Boolean
+     (Fixed : Flags; Lower, Upper : Vector; I : Natural; B, Gi : Real)
+      return Boolean
    is (Fixed_At (Fixed, I)
        or else (B <= Bound_At (Lower, I, -F.Infinity) and then Gi < F.Zero)
        or else (B >= Bound_At (Upper, I, F.Infinity) and then Gi > F.Zero));
@@ -594,17 +592,48 @@ package body Ricemath_Optim_Small.Generic_Odr is
                end loop;
             end loop;
          end Finish_Cov;
+         function Free_Gradient_Max return Real;
+         function Free_Gradient_Max return Real is
+            R : Real := F.Zero;
+         begin
+            for I in 0 .. P - 1 loop
+               if not Frozen (I, Beta (I), G (I)) then
+                  R := F.Max (R, F.Absolute (G (I)));
+               end if;
+            end loop;
+            return R;
+         end Free_Gradient_Max;
+         function Count_Free return Natural;
+         function Count_Free return Natural is
+            R : Natural := P;
+         begin
+            for I in 0 .. P - 1 loop
+               if Is_Fixed (I) then
+                  R := R - 1;
+               end if;
+            end loop;
+            return R;
+         end Count_Free;
+         procedure Trial_Point (Bm, Sm : out Real);
+         procedure Trial_Point (Bm, Sm : out Real) is
+         begin
+            Bm := F.Zero;
+            Sm := F.Zero;
+            for I in 0 .. P - 1 loop
+               Bm := F.Max (Bm, F.Absolute (Beta (I)));
+            end loop;
+            for I in 0 .. P - 1 loop
+               Bt (I) := Clamp (I, Beta (I) + Step (I));
+               Sm := F.Max (Sm, F.Absolute (Bt (I) - Beta (I)));
+            end loop;
+         end Trial_Point;
          Sum, Lambda, Sn, Bmax, Smax, Gmax, Ten : Real;
          Iterations                             : Count := 0;
          Stop                                   : Stop_Kind;
          S                                      : L.Status;
          Small, Done                            : Boolean;
       begin
-         for I in 0 .. P - 1 loop
-            if Is_Fixed (I) then
-               Free := Free - 1;
-            end if;
-         end loop;
+         Free := Count_Free;
          Ten := 10.0;
          Cov := [others => F.Zero];
          Shift := [others => F.Zero];
@@ -628,12 +657,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
             Lambda := 1.0E-3;
             Stop := Tolerance;
             loop
-               Gmax := F.Zero;
-               for I in 0 .. P - 1 loop
-                  if not Frozen (I, Beta (I), G (I)) then
-                     Gmax := F.Max (Gmax, F.Absolute (G (I)));
-                  end if;
-               end loop;
+               Gmax := Free_Gradient_Max;
                if Gmax <= Options.Gtol then
                   Stop := Gradient;
                   exit;
@@ -655,15 +679,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
                if not Damped_Step (Lambda) then
                   Lambda := Lambda * Ten;
                else
-                  Bmax := F.Zero;
-                  Smax := F.Zero;
-                  for I in 0 .. P - 1 loop
-                     Bmax := F.Max (Bmax, F.Absolute (Beta (I)));
-                  end loop;
-                  for I in 0 .. P - 1 loop
-                     Bt (I) := Clamp (I, Beta (I) + Step (I));
-                     Smax := F.Max (Smax, F.Absolute (Bt (I) - Beta (I)));
-                  end loop;
+                  Trial_Point (Bmax, Smax);
                   if Smax <= Options.Xtol_Abs + Options.Xtol_Rel * Bmax then
                      Stop := Small_Step;
                      exit;
