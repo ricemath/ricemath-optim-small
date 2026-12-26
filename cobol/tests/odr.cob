@@ -123,7 +123,7 @@ LOAD-FILE.
     CLOSE DATA-FILE.
 
 LOAD-LINE.
-    IF LINE-IN(1:6) NOT = "york" & X"09"
+    IF LINE-IN(1:4) NOT = "york" OR LINE-IN(5:1) NOT = X"09"
         EXIT PARAGRAPH
     END-IF
     MOVE SPACES TO FLD(1) FLD(2) FLD(3)
