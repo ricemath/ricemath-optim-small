@@ -73,7 +73,7 @@ await test("Given registration, when mapped, then exactly the metadata ids assoc
   const data = JSON.parse(
     readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string }[] };
-  const mapped = [...source.matchAll(/^  ([A-Z0-9_]+): functions\./gm)].map(
+  const mapped = [...source.matchAll(/^  ([A-Z0-9_]+): (?:functions|odr)\./gm)].map(
     (match): string | undefined => match[1],
   );
   assert.deepEqual(mapped.sort(), data.functions.map((fn): string => fn.id).sort());
