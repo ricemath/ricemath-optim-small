@@ -303,6 +303,77 @@ if size > LIMIT:
 print("crates.io package: " + str(len(listed)) + " files, archive " + str(size) + " bytes")
 PY_PACKAGE
 
+step "crates.io package: unpack it and run its tests as a user gets them (no python3, node or git)"
+python3 -I - <<'PY_PKGTEST'
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+CRATE = "ricemath-optim-small"
+TOOLS = ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar")
+STUBS = ("python3", "node", "git")
+
+
+def fail(message):
+    raise SystemExit("package test: " + message)
+
+
+for old in glob.glob("target/package/" + CRATE + "-*.crate"):
+    os.remove(old)
+made = subprocess.run(
+    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+)
+if made.returncode != 0:
+    fail("cargo package failed: " + made.stderr.strip()[-400:])
+crates = glob.glob("target/package/" + CRATE + "-*.crate")
+if len(crates) != 1:
+    fail("expected exactly one .crate file, found " + str(len(crates)))
+repo = os.getcwd()
+work = tempfile.mkdtemp(prefix="package-test-")
+try:
+    unpacked = os.path.join(work, "unpacked")
+    os.mkdir(unpacked)
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(unpacked, filter="data")
+    folders = glob.glob(os.path.join(unpacked, CRATE + "-*"))
+    if len(folders) != 1:
+        fail("the .crate file must hold one folder")
+    bindir = os.path.join(work, "bin")
+    os.mkdir(bindir)
+    for tool in TOOLS:
+        found = shutil.which(tool)
+        if found is None:
+            fail("tool is missing: " + tool)
+        os.symlink(found, os.path.join(bindir, tool))
+    for stub in STUBS:
+        path = os.path.join(bindir, stub)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\necho 'package test: " + stub + " is not available here' >&2\nexit 127\n")
+        os.chmod(path, 0o755)
+    env = dict(os.environ)
+    env["PATH"] = bindir
+    env["CARGO_TARGET_DIR"] = os.path.join(repo, "target", "package-test")
+    env["CARGO_NET_OFFLINE"] = "true"
+    run = subprocess.run(
+        ["cargo", "test", "--offline"], cwd=folders[0], env=env, capture_output=True, text=True, check=False
+    )
+    if run.returncode != 0:
+        sys.stdout.write(run.stdout[-12000:])
+        sys.stderr.write(run.stderr[-4000:])
+        fail("cargo test failed in the unpacked package (exit " + str(run.returncode) + ")")
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", run.stdout))
+    print("package test: " + str(total) + " tests passed in the unpacked package")
+    if total == 0:
+        fail("no test ran")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+PY_PKGTEST
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
