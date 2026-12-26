@@ -1279,7 +1279,7 @@ The test data holds 1,014 rows: 545 for `f64` and 469 for `f32`, with 120 rows t
 
 ### `odr_work_len`
 
-**In plain words:** Tells you how many spare numbers the ODR fits need.
+**In plain words:** Tells you how many spare numbers the fits with errors in x and y need.
 
 - **Call:** `k = ricemath.optimsmall.odr_work_len(n, p, m, q)`.
 - **Inputs:** `n` points, `p` parameters, `m` x values and `q` y values for each point. All are whole numbers, at least 1.
