@@ -28,12 +28,17 @@ function reference(name: string): Record<string, number[]> {
 const col = (values: number[]): number[][] => values.map((v: number): number[] => [v]);
 const field = (f: Record<string, number[]>, name: string): number[] => f[name] ?? [];
 const close = (a: number, b: number, rel: number, label: string): void => {
-  assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-300), `${label}: ${String(a)} ${String(b)}`);
+  assert.ok(
+    Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-300),
+    `${label}: ${String(a)} ${String(b)}`,
+  );
 };
 
 await test("Given the York data, when ODR_LINE runs, then b0, b1 and S match the reference", (): void => {
   const f = reference("york");
-  const r = odr.odr_line(col(field(f, "x")), col(field(f, "y")), col(field(f, "sx")), col(field(f, "sy"))).flat();
+  const r = odr
+    .odr_line(col(field(f, "x")), col(field(f, "y")), col(field(f, "sx")), col(field(f, "sy")))
+    .flat();
   close(r[0] ?? NaN, field(f, "beta")[0] ?? NaN, 1e-8, "b0");
   close(r[1] ?? NaN, field(f, "beta")[1] ?? NaN, 1e-8, "b1");
   close(r[4] ?? NaN, field(f, "s")[0] ?? NaN, 1e-8, "S");
@@ -43,7 +48,14 @@ await test("Given the York data, when ODR_LINE runs, then b0, b1 and S match the
 
 await test("Given the exponential data, when ODR_EXPONENTIAL runs, then the parameters match the reference", (): void => {
   const f = reference("expo");
-  const r = odr.odr_exponential(col(field(f, "x")), col(field(f, "y")), col(field(f, "sx")), col(field(f, "sy"))).flat();
+  const r = odr
+    .odr_exponential(
+      col(field(f, "x")),
+      col(field(f, "y")),
+      col(field(f, "sx")),
+      col(field(f, "sy")),
+    )
+    .flat();
   close(r[0] ?? NaN, field(f, "beta")[0] ?? NaN, 1e-6, "a");
   close(r[1] ?? NaN, field(f, "beta")[1] ?? NaN, 1e-6, "b");
   close(r[4] ?? NaN, field(f, "s")[0] ?? NaN, 1e-6, "S");
@@ -52,7 +64,11 @@ await test("Given the exponential data, when ODR_EXPONENTIAL runs, then the para
 await test("Given the circle data, when ODR_CIRCLE runs, then the circle matches the reference", (): void => {
   const f = reference("circle");
   const x = field(f, "x");
-  const rows = (v: number[]): number[][] => Array.from({ length: v.length / 2 }, (_: unknown, i: number): number[] => [v[2 * i] ?? NaN, v[2 * i + 1] ?? NaN]);
+  const rows = (v: number[]): number[][] =>
+    Array.from({ length: v.length / 2 }, (_: unknown, i: number): number[] => [
+      v[2 * i] ?? NaN,
+      v[2 * i + 1] ?? NaN,
+    ]);
   const r = odr.odr_circle(rows(x), rows(field(f, "sx"))).flat();
   field(f, "beta").forEach((e: number, k: number): void => {
     assert.ok(Math.abs((r[k] ?? NaN) - e) <= 1e-6 * Math.max(Math.abs(e), 1), `beta ${String(k)}`);
@@ -64,9 +80,23 @@ await test("Given the circle data, when ODR_CIRCLE runs, then the circle matches
 await test("Given exact data of a quadratic and a power law, when fitted, then the parameters are found", (): void => {
   const x = [1, 2, 3, 4, 5, 6];
   const s = x.map((): number => 0.01);
-  const quad = odr.odr_polynomial(2, col(x), col(x.map((v: number): number => 1 + 2 * v + 0.5 * v * v)), col(s), col(s)).flat();
-  assert.ok(Math.abs((quad[0] ?? NaN) - 1) < 1e-6 && Math.abs((quad[1] ?? NaN) - 2) < 1e-6 && Math.abs((quad[2] ?? NaN) - 0.5) < 1e-6);
-  const power = odr.odr_power(col(x), col(x.map((v: number): number => 3 * v ** 1.5)), col(s), col(s)).flat();
+  const quad = odr
+    .odr_polynomial(
+      2,
+      col(x),
+      col(x.map((v: number): number => 1 + 2 * v + 0.5 * v * v)),
+      col(s),
+      col(s),
+    )
+    .flat();
+  assert.ok(
+    Math.abs((quad[0] ?? NaN) - 1) < 1e-6 &&
+      Math.abs((quad[1] ?? NaN) - 2) < 1e-6 &&
+      Math.abs((quad[2] ?? NaN) - 0.5) < 1e-6,
+  );
+  const power = odr
+    .odr_power(col(x), col(x.map((v: number): number => 3 * v ** 1.5)), col(s), col(s))
+    .flat();
   assert.ok(Math.abs((power[0] ?? NaN) - 3) < 1e-6 && Math.abs((power[1] ?? NaN) - 1.5) < 1e-6);
 });
 
