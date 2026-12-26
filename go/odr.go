@@ -14,13 +14,13 @@ const (
 // OdrData holds n points with m x values and q y values each, row-major, with standard deviations
 // (0 is allowed). Units are those of x and y. The implicit fit ignores Y and SigmaY.
 type OdrData[T Float] struct {
-	N, M, Q                int
+	N, M, Q              int
 	X, Y, SigmaX, SigmaY []T
 }
 
 // OdrDataCov holds the data of a fit with one symmetric covariance matrix of side m+q per point, in the order [Sxx Sxy; Sxy' Syy].
 type OdrDataCov[T Float] struct {
-	N, M, Q int
+	N, M, Q   int
 	X, Y, Cov []T
 }
 
