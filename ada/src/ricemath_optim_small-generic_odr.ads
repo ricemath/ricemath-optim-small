@@ -51,70 +51,90 @@ package Ricemath_Optim_Small.Generic_Odr with SPARK_Mode => Off is
    --  Not_Positive_Definite (Column is the point), Non_Finite_Value,
    --  Iteration_Limit.
    function Odr_Fit
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      Deriv                  : Deriv_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Shift'First = 0
-     and then Cov'First = 0 and then Work'First = 0;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result
+   with
+     Pre =>
+       Beta'First = 0
+       and then Shift'First = 0
+       and then Cov'First = 0
+       and then Work'First = 0;
    --  As Odr_Fit with a full covariance matrix for each point.
    function Odr_Fit_Cov
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model        : Model_Access;
+      Deriv        : Deriv_Access;
+      N, M, Q      : Natural;
       X, Y, Blocks : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Shift'First = 0
-     and then Cov'First = 0 and then Work'First = 0;
+      Beta         : in out Vector;
+      Shift        : out Vector;
+      Cov          : out Vector;
+      Options      : Types.Options_Type;
+      Work         : Vector) return Fit_Result
+   with
+     Pre =>
+       Beta'First = 0
+       and then Shift'First = 0
+       and then Cov'First = 0
+       and then Work'First = 0;
    --  As Odr_Fit with forward differences instead of Deriv.
    function Odr_Fit_FD
-     (Model   : Model_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Shift'First = 0
-     and then Cov'First = 0 and then Work'First = 0;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result
+   with
+     Pre =>
+       Beta'First = 0
+       and then Shift'First = 0
+       and then Cov'First = 0
+       and then Work'First = 0;
    --  As Odr_Fit for an implicit model f (x, beta) = 0: Q is 1 and Y and
    --  Sigma_Y are ignored.
    function Odr_Fit_Implicit
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      Deriv                  : Deriv_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Shift'First = 0
-     and then Cov'First = 0 and then Work'First = 0;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result
+   with
+     Pre =>
+       Beta'First = 0
+       and then Shift'First = 0
+       and then Cov'First = 0
+       and then Work'First = 0;
    --  As Odr_Fit with fixed parameters and bounds. Errors also:
    --  Invalid_Input (fixed, lower, upper).
    function Odr_Fixed
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      Deriv                  : Deriv_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Fixed   : Flags;
-      Lower, Upper : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   with Pre => Beta'First = 0 and then Shift'First = 0
-     and then Cov'First = 0 and then Work'First = 0;
+      Fixed                  : Flags;
+      Lower, Upper           : Vector;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result
+   with
+     Pre =>
+       Beta'First = 0
+       and then Shift'First = 0
+       and then Cov'First = 0
+       and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Odr;

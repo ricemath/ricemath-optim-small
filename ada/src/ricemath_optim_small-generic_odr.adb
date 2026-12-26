@@ -4,13 +4,14 @@ with Ricemath_Optim_Small.Generic_Options;
 package body Ricemath_Optim_Small.Generic_Odr is
    package F is new Ricemath_Optim_Small.Generic_Floats (Real);
    package O is new Ricemath_Optim_Small.Generic_Options (Real, Types);
-   Max_P : constant := 32;
-   Max_M : constant := 8;
-   Max_Q : constant := 8;
-   Inner : constant := 50;
+   Max_P    : constant := 32;
+   Max_M    : constant := 8;
+   Max_Q    : constant := 8;
+   Inner    : constant := 50;
    function Work_Len (N, P, M, Q : Natural) return Long_Long_Integer
    is (Long_Long_Integer'Min
-         (Long_Long_Integer (N) * Long_Long_Integer (M)
+         (Long_Long_Integer (N)
+          * Long_Long_Integer (M)
           + 2 * Long_Long_Integer (P) * Long_Long_Integer (P)
           + 4 * Long_Long_Integer (P)
           + Long_Long_Integer (M) * Long_Long_Integer (M)
@@ -36,16 +37,13 @@ package body Ricemath_Optim_Small.Generic_Odr is
    function Finite_Nonneg (V : Vector; Len : Natural) return Boolean;
    function Finite_Nonneg (V : Vector; Len : Natural) return Boolean is
    begin
-      return V'Length = Len
+      return
+        V'Length = Len
         and then (for all E of V => F.Is_Finite (E) and then E >= F.Zero);
    end Finite_Nonneg;
    --  The checks of the data, in the order of the Rust code.
-   function Check_Data
-     (Pr         : Prob;
-      X, Y, Sx, Sy, Cv : Vector) return L.Status;
-   function Check_Data
-     (Pr         : Prob;
-      X, Y, Sx, Sy, Cv : Vector) return L.Status
+   function Check_Data (Pr : Prob; X, Y, Sx, Sy, Cv : Vector) return L.Status;
+   function Check_Data (Pr : Prob; X, Y, Sx, Sy, Cv : Vector) return L.Status
    is
       Side : constant Natural := Pr.M + Pr.Q;
    begin
@@ -61,8 +59,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
          if not Finite_Nonneg (Sx, Pr.N * Pr.M) then
             return Bad ("sigma_x", "must have n m finite values, at least 0");
          end if;
-         if not Pr.Implicit and then not Finite_Nonneg (Sy, Pr.N * Pr.Q)
-         then
+         if not Pr.Implicit and then not Finite_Nonneg (Sy, Pr.N * Pr.Q) then
             return Bad ("sigma_y", "must have n q finite values, at least 0");
          end if;
          return (Ok => True);
@@ -117,23 +114,23 @@ package body Ricemath_Optim_Small.Generic_Odr is
       return (Ok => True);
    end Check_Limits;
    function Check
-     (Pr                    : Prob;
-      X, Y, Sx, Sy, Cv      : Vector;
-      Beta                  : Vector;
-      Shift_Len, Cov_Len    : Natural;
-      Fixed                 : Flags;
-      Lower, Upper          : Vector;
-      Options               : Types.Options_Type;
-      Work_Length           : Natural) return L.Status;
+     (Pr                 : Prob;
+      X, Y, Sx, Sy, Cv   : Vector;
+      Beta               : Vector;
+      Shift_Len, Cov_Len : Natural;
+      Fixed              : Flags;
+      Lower, Upper       : Vector;
+      Options            : Types.Options_Type;
+      Work_Length        : Natural) return L.Status;
    function Check
-     (Pr                    : Prob;
-      X, Y, Sx, Sy, Cv      : Vector;
-      Beta                  : Vector;
-      Shift_Len, Cov_Len    : Natural;
-      Fixed                 : Flags;
-      Lower, Upper          : Vector;
-      Options               : Types.Options_Type;
-      Work_Length           : Natural) return L.Status
+     (Pr                 : Prob;
+      X, Y, Sx, Sy, Cv   : Vector;
+      Beta               : Vector;
+      Shift_Len, Cov_Len : Natural;
+      Fixed              : Flags;
+      Lower, Upper       : Vector;
+      Options            : Types.Options_Type;
+      Work_Length        : Natural) return L.Status
    is
       V : Types.Result;
       D : L.Status;
@@ -166,8 +163,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
       if not V.Ok then
          return (Ok => False, Error => V.Error);
       end if;
-      if Long_Long_Integer (Work_Length)
-        < Work_Len (Pr.N, Pr.P, Pr.M, Pr.Q)
+      if Long_Long_Integer (Work_Length) < Work_Len (Pr.N, Pr.P, Pr.M, Pr.Q)
       then
          return Bad ("work", "shorter than odr_work_len");
       end if;
@@ -210,32 +206,44 @@ package body Ricemath_Optim_Small.Generic_Odr is
    is
       Chk : constant L.Status :=
         Check
-          (Pr, X, Y, Sx, Sy, Cv, Beta, Shift'Length, Cov'Length, Fixed,
-           Lower, Upper, Options, Work'Length);
+          (Pr,
+           X,
+           Y,
+           Sx,
+           Sy,
+           Cv,
+           Beta,
+           Shift'Length,
+           Cov'Length,
+           Fixed,
+           Lower,
+           Upper,
+           Options,
+           Work'Length);
    begin
       if not Chk.Ok then
          return (Ok => False, Error => Chk.Error);
       end if;
       declare
-         N     : constant Natural := Pr.N;
-         M     : constant Natural := Pr.M;
-         Q     : constant Natural := Pr.Q;
-         P     : constant Natural := Pr.P;
-         Sxx   : Vector (0 .. M * M - 1);
-         Syy   : Vector (0 .. Q * Q - 1);
-         Sxy   : Vector (0 .. M * Q - 1);
-         Xd    : Vector (0 .. Q * M - 1);
-         Gm    : Vector (0 .. Q * P - 1);
-         Wg    : Vector (0 .. Q * P - 1);
-         Om    : Vector (0 .. Q * Q - 1);
-         U, V, Fv : Vector (0 .. Q - 1);
-         Xt, Dn   : Vector (0 .. M - 1);
-         K     : Vector (0 .. M * Q - 1);
-         A, Lm : Vector (0 .. P * P - 1);
-         G, Step, Bt, Rhs : Vector (0 .. P - 1);
-         Dtrial : Vector (0 .. N * M - 1);
-         Evals  : Count := 0;
-         Free   : Natural := P;
+         N                                      : constant Natural := Pr.N;
+         M                                      : constant Natural := Pr.M;
+         Q                                      : constant Natural := Pr.Q;
+         P                                      : constant Natural := Pr.P;
+         Sxx                                    : Vector (0 .. M * M - 1);
+         Syy                                    : Vector (0 .. Q * Q - 1);
+         Sxy                                    : Vector (0 .. M * Q - 1);
+         Xd                                     : Vector (0 .. Q * M - 1);
+         Gm                                     : Vector (0 .. Q * P - 1);
+         Wg                                     : Vector (0 .. Q * P - 1);
+         Om                                     : Vector (0 .. Q * Q - 1);
+         U, V, Fv                               : Vector (0 .. Q - 1);
+         Xt, Dn                                 : Vector (0 .. M - 1);
+         K                                      : Vector (0 .. M * Q - 1);
+         A, Lm                                  : Vector (0 .. P * P - 1);
+         G, Step, Bt, Rhs                       : Vector (0 .. P - 1);
+         Dtrial                                 : Vector (0 .. N * M - 1);
+         Evals                                  : Count := 0;
+         Free                                   : Natural := P;
          function Is_Fixed (I : Natural) return Boolean
          is (Fixed'Length /= 0 and then Fixed (I));
          function Lo (I : Natural) return Real
@@ -276,8 +284,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
                end loop;
                for B in 0 .. Q - 1 loop
                   for D in 0 .. Q - 1 loop
-                     Syy (B * Q + D) :=
-                       Cv (Base + (M + B) * Side + M + D);
+                     Syy (B * Q + D) := Cv (Base + (M + B) * Side + M + D);
                   end loop;
                end loop;
             end if;
@@ -315,12 +322,12 @@ package body Ricemath_Optim_Small.Generic_Odr is
          end Build_Omega;
          procedure Fd_Deriv (Xv, Bv : Vector; Gv, Xdv : out Vector);
          procedure Fd_Deriv (Xv, Bv : Vector; Gv, Xdv : out Vector) is
-            W    : constant Natural := M + P;
-            Z    : Vector (0 .. W - 1);
-            R0   : Vector (0 .. Q - 1);
-            Wk   : Vector (0 .. Q - 1);
-            Jac  : Vector (0 .. Q * W - 1);
-            H0   : constant Real := F.Sqrt (F.Epsilon);
+            W     : constant Natural := M + P;
+            Z     : Vector (0 .. W - 1);
+            R0    : Vector (0 .. Q - 1);
+            Wk    : Vector (0 .. Q - 1);
+            Jac   : Vector (0 .. Q * W - 1);
+            H0    : constant Real := F.Sqrt (F.Epsilon);
             H, Zj : Real;
          begin
             Z (0 .. M - 1) := Xv;
@@ -357,10 +364,8 @@ package body Ricemath_Optim_Small.Generic_Odr is
                end loop;
             end loop;
          end Fd_Deriv;
-         procedure Linearize
-           (I : Natural; Bv, Dv : Vector; S : out L.Status);
-         procedure Linearize
-           (I : Natural; Bv, Dv : Vector; S : out L.Status)
+         procedure Linearize (I : Natural; Bv, Dv : Vector; S : out L.Status);
+         procedure Linearize (I : Natural; Bv, Dv : Vector; S : out L.Status)
          is
             T, Yv : Real;
          begin
@@ -374,8 +379,7 @@ package body Ricemath_Optim_Small.Generic_Odr is
                Deriv.all (Xt, Bv, Gm, Xd);
             end if;
             Evals := Evals + 1;
-            if not (Finite (Fv) and then Finite (Gm) and then Finite (Xd))
-            then
+            if not (Finite (Fv) and then Finite (Gm) and then Finite (Xd)) then
                S :=
                  (Ok    => False,
                   Error =>
@@ -397,11 +401,17 @@ package body Ricemath_Optim_Small.Generic_Odr is
             end if;
          end Linearize;
          procedure Point_Solve
-           (I : Natural; Bv : Vector; Dv : in out Vector; Sum : out Real;
-            S : out L.Status);
+           (I   : Natural;
+            Bv  : Vector;
+            Dv  : in out Vector;
+            Sum : out Real;
+            S   : out L.Status);
          procedure Point_Solve
-           (I : Natural; Bv : Vector; Dv : in out Vector; Sum : out Real;
-            S : out L.Status)
+           (I   : Natural;
+            Bv  : Vector;
+            Dv  : in out Vector;
+            Sum : out Real;
+            S   : out L.Status)
          is
             Tol  : constant Real := F.Epsilon * 16.0;
             Same : Boolean;
@@ -470,11 +480,17 @@ package body Ricemath_Optim_Small.Generic_Odr is
          end Accumulate;
          --  S over all points at Bv; with Acc also A and g.
          procedure Total
-           (Bv  : Vector; Dv : in out Vector; Acc : Boolean;
-            Sum : out Real; S : out L.Status);
+           (Bv  : Vector;
+            Dv  : in out Vector;
+            Acc : Boolean;
+            Sum : out Real;
+            S   : out L.Status);
          procedure Total
-           (Bv  : Vector; Dv : in out Vector; Acc : Boolean;
-            Sum : out Real; S : out L.Status)
+           (Bv  : Vector;
+            Dv  : in out Vector;
+            Acc : Boolean;
+            Sum : out Real;
+            S   : out L.Status)
          is
             Part : Real;
             Row  : Vector (0 .. M - 1);
@@ -560,10 +576,10 @@ package body Ricemath_Optim_Small.Generic_Odr is
             end loop;
          end Finish_Cov;
          Sum, Lambda, Sn, Bmax, Smax, Gmax, Ten : Real;
-         Iterations : Count := 0;
-         Stop       : Stop_Kind;
-         S          : L.Status;
-         Small, Done : Boolean;
+         Iterations                             : Count := 0;
+         Stop                                   : Stop_Kind;
+         S                                      : L.Status;
+         Small, Done                            : Boolean;
       begin
          for I in 0 .. P - 1 loop
             if Is_Fixed (I) then
@@ -671,9 +687,9 @@ package body Ricemath_Optim_Small.Generic_Odr is
          return
            (Ok   => True,
             Item =>
-              (S          => Sum,
-               Dof        => N * Q - Free,
-               Scale      =>
+              (S           => Sum,
+               Dof         => N * Q - Free,
+               Scale       =>
                  (if N * Q - Free = 0
                   then F.NaN
                   else Sum / F.From_Len (Long_Long_Integer (N * Q - Free))),
@@ -692,33 +708,46 @@ package body Ricemath_Optim_Small.Generic_Odr is
        Full     => False,
        Implicit => Imp);
    function Odr_Fit
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      Deriv                  : Deriv_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   is
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result is
    begin
       return
         Run
-          (Prob_Of (N, M, Q, Beta'Length, False), Model, Deriv, False,
-           X, Y, Sigma_X, Sigma_Y, No_Vec, No_Flags,
-           No_Vec, No_Vec, Beta, Shift, Cov, Options, Work);
+          (Prob_Of (N, M, Q, Beta'Length, False),
+           Model,
+           Deriv,
+           False,
+           X,
+           Y,
+           Sigma_X,
+           Sigma_Y,
+           No_Vec,
+           No_Flags,
+           No_Vec,
+           No_Vec,
+           Beta,
+           Shift,
+           Cov,
+           Options,
+           Work);
    end Odr_Fit;
    function Odr_Fit_Cov
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model        : Model_Access;
+      Deriv        : Deriv_Access;
+      N, M, Q      : Natural;
       X, Y, Blocks : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
+      Beta         : in out Vector;
+      Shift        : out Vector;
+      Cov          : out Vector;
+      Options      : Types.Options_Type;
+      Work         : Vector) return Fit_Result
    is
       Pr : constant Prob :=
         (N        => N,
@@ -730,64 +759,116 @@ package body Ricemath_Optim_Small.Generic_Odr is
    begin
       return
         Run
-          (Pr, Model, Deriv, False, X, Y, No_Vec, No_Vec,
-           Blocks, No_Flags, No_Vec, No_Vec, Beta, Shift, Cov, Options,
+          (Pr,
+           Model,
+           Deriv,
+           False,
+           X,
+           Y,
+           No_Vec,
+           No_Vec,
+           Blocks,
+           No_Flags,
+           No_Vec,
+           No_Vec,
+           Beta,
+           Shift,
+           Cov,
+           Options,
            Work);
    end Odr_Fit_Cov;
    function Odr_Fit_FD
-     (Model   : Model_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   is
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result is
    begin
       return
         Run
-          (Prob_Of (N, M, Q, Beta'Length, False), Model, No_Deriv'Access,
-           True, X, Y, Sigma_X, Sigma_Y, No_Vec,
-           No_Flags, No_Vec, No_Vec, Beta, Shift, Cov, Options, Work);
+          (Prob_Of (N, M, Q, Beta'Length, False),
+           Model,
+           No_Deriv'Access,
+           True,
+           X,
+           Y,
+           Sigma_X,
+           Sigma_Y,
+           No_Vec,
+           No_Flags,
+           No_Vec,
+           No_Vec,
+           Beta,
+           Shift,
+           Cov,
+           Options,
+           Work);
    end Odr_Fit_FD;
    function Odr_Fit_Implicit
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      Deriv                  : Deriv_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   is
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result is
    begin
       return
         Run
-          (Prob_Of (N, M, Q, Beta'Length, True), Model, Deriv, False,
-           X, Y, Sigma_X, Sigma_Y, No_Vec, No_Flags,
-           No_Vec, No_Vec, Beta, Shift, Cov, Options, Work);
+          (Prob_Of (N, M, Q, Beta'Length, True),
+           Model,
+           Deriv,
+           False,
+           X,
+           Y,
+           Sigma_X,
+           Sigma_Y,
+           No_Vec,
+           No_Flags,
+           No_Vec,
+           No_Vec,
+           Beta,
+           Shift,
+           Cov,
+           Options,
+           Work);
    end Odr_Fit_Implicit;
    function Odr_Fixed
-     (Model   : Model_Access;
-      Deriv   : Deriv_Access;
-      N, M, Q : Natural;
+     (Model                  : Model_Access;
+      Deriv                  : Deriv_Access;
+      N, M, Q                : Natural;
       X, Y, Sigma_X, Sigma_Y : Vector;
-      Fixed   : Flags;
-      Lower, Upper : Vector;
-      Beta    : in out Vector;
-      Shift   : out Vector;
-      Cov     : out Vector;
-      Options : Types.Options_Type;
-      Work    : Vector) return Fit_Result
-   is
+      Fixed                  : Flags;
+      Lower, Upper           : Vector;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result is
    begin
       return
         Run
-          (Prob_Of (N, M, Q, Beta'Length, False), Model, Deriv, False,
-           X, Y, Sigma_X, Sigma_Y, No_Vec,
-           Fixed, Lower, Upper, Beta, Shift, Cov,
-           Options, Work);
+          (Prob_Of (N, M, Q, Beta'Length, False),
+           Model,
+           Deriv,
+           False,
+           X,
+           Y,
+           Sigma_X,
+           Sigma_Y,
+           No_Vec,
+           Fixed,
+           Lower,
+           Upper,
+           Beta,
+           Shift,
+           Cov,
+           Options,
+           Work);
    end Odr_Fixed;
 end Ricemath_Optim_Small.Generic_Odr;

@@ -42,7 +42,8 @@ package body Check_Odr is
             Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Data_Path);
             while not Ada.Text_IO.End_Of_File (File) loop
                Ada.Text_IO.Get_Line (File, Text, Len);
-               Tab1 := Ada.Strings.Fixed.Index (Text (1 .. Len), "" & ASCII.HT);
+               Tab1 :=
+                 Ada.Strings.Fixed.Index (Text (1 .. Len), "" & ASCII.HT);
                if Len > 0 and then Text (1) /= '#' and then Tab1 > 0 then
                   Tab2 :=
                     Ada.Strings.Fixed.Index
@@ -120,7 +121,8 @@ package body Check_Odr is
       procedure Circle (X, Beta : L.Vector; Out_V : out L.Vector) is
       begin
          Out_V (0) :=
-           (X (0) - Beta (0)) * (X (0) - Beta (0))
+           (X (0) - Beta (0))
+           * (X (0) - Beta (0))
            + (X (1) - Beta (1)) * (X (1) - Beta (1))
            - Beta (2) * Beta (2);
       end Circle;
@@ -155,7 +157,9 @@ package body Check_Odr is
          Beta   : L.Vector (0 .. 1);
          Shift  : L.Vector (0 .. N - 1);
          Cov    : L.Vector (0 .. 3);
-         Work   : L.Vector (0 .. Natural (O.Work_Len (N, 2, 1, 1)) - 1);
+         Work   :
+           constant L.Vector (0 .. Natural (O.Work_Len (N, 2, 1, 1)) - 1) :=
+             [others => 0.0];
          Fit    : O.Fit_Result;
       begin
          Assert (O.Work_Len (10, 2, 1, 1) = 41, "work length");
@@ -164,13 +168,36 @@ package body Check_Odr is
             if Use_Fd then
                Fit :=
                  O.Odr_Fit_FD
-                   (Line'Access, N, 1, 1, Yk, Yy, Sx, Sy, Beta, Shift, Cov,
-                    Tight, Work);
+                   (Line'Access,
+                    N,
+                    1,
+                    1,
+                    Yk,
+                    Yy,
+                    Sx,
+                    Sy,
+                    Beta,
+                    Shift,
+                    Cov,
+                    Tight,
+                    Work);
             else
                Fit :=
                  O.Odr_Fit
-                   (Line'Access, Line_D'Access, N, 1, 1, Yk, Yy, Sx, Sy,
-                    Beta, Shift, Cov, Tight, Work);
+                   (Line'Access,
+                    Line_D'Access,
+                    N,
+                    1,
+                    1,
+                    Yk,
+                    Yy,
+                    Sx,
+                    Sy,
+                    Beta,
+                    Shift,
+                    Cov,
+                    Tight,
+                    Work);
             end if;
             Assert (Fit.Ok, "york fit");
             Close ("york b0", Beta (0), Want (0), Rel);
@@ -187,14 +214,28 @@ package body Check_Odr is
             Ed : constant L.Vector := Field_Of ("expo", "delta");
             Nx : constant Natural := Ex'Length;
             Sh : L.Vector (0 .. Nx - 1);
-            Wk : L.Vector (0 .. Natural (O.Work_Len (Nx, 2, 1, 1)) - 1);
+            Wk :
+              constant L.Vector
+                         (0 .. Natural (O.Work_Len (Nx, 2, 1, 1)) - 1) :=
+                [others => 0.0];
          begin
             Beta := Field_Of ("expo", "start");
             Fit :=
               O.Odr_Fit
-                (Expo'Access, Expo_D'Access, Nx, 1, 1, Ex, Ey,
-                 Field_Of ("expo", "sx"), Field_Of ("expo", "sy"), Beta, Sh,
-                 Cov, Tight, Wk);
+                (Expo'Access,
+                 Expo_D'Access,
+                 Nx,
+                 1,
+                 1,
+                 Ex,
+                 Ey,
+                 Field_Of ("expo", "sx"),
+                 Field_Of ("expo", "sy"),
+                 Beta,
+                 Sh,
+                 Cov,
+                 Tight,
+                 Wk);
             Assert (Fit.Ok, "expo fit");
             Close ("expo b0", Beta (0), Ew (0), 1.0E-7);
             Close ("expo b1", Beta (1), Ew (1), 1.0E-7);
@@ -212,12 +253,27 @@ package body Check_Odr is
             Cs : constant L.Vector := Field_Of ("circle", "s");
             Sh : L.Vector (0 .. 2 * Np - 1);
             Cc : L.Vector (0 .. 8);
-            Wk : L.Vector (0 .. Natural (O.Work_Len (Np, 3, 2, 1)) - 1);
+            Wk :
+              constant L.Vector
+                         (0 .. Natural (O.Work_Len (Np, 3, 2, 1)) - 1) :=
+                [others => 0.0];
          begin
             Fit :=
               O.Odr_Fit_Implicit
-                (Circle'Access, Circle_D'Access, Np, 2, 1, Cx, [], 
-                 Field_Of ("circle", "sx"), [], Cb, Sh, Cc, Tight, Wk);
+                (Circle'Access,
+                 Circle_D'Access,
+                 Np,
+                 2,
+                 1,
+                 Cx,
+                 [],
+                 Field_Of ("circle", "sx"),
+                 [],
+                 Cb,
+                 Sh,
+                 Cc,
+                 Tight,
+                 Wk);
             Assert (Fit.Ok, "circle fit");
             for K in 0 .. 2 loop
                Assert
@@ -231,8 +287,20 @@ package body Check_Odr is
          Beta := [1.0, 1.0];
          Fit :=
            O.Odr_Fit
-             (Line'Access, Line_D'Access, N, 1, 1, Yk, Yy, Sx (0 .. 2), Sy,
-              Beta, Shift, Cov, Tight, Work);
+             (Line'Access,
+              Line_D'Access,
+              N,
+              1,
+              1,
+              Yk,
+              Yy,
+              Sx (0 .. 2),
+              Sy,
+              Beta,
+              Shift,
+              Cov,
+              Tight,
+              Work);
          Assert
            (not Fit.Ok and then Fit.Error.Kind = Invalid_Input,
             "invalid sigma_x");
