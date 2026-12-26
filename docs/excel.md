@@ -137,6 +137,46 @@ const rows: [string, () => Cell][] = [
         [[0.1], [0.1], [0.1]],
       ),
   ],
+  [
+    "=OPTIMSMALL.ODR_EXPONENTIAL({0;1;2;3},{1.1;2.6;7.2;19.8},{0.05;0.05;0.05;0.05},{0.2;0.2;0.2;0.2})",
+    (): Cell =>
+      odr.odr_exponential(
+        [[0], [1], [2], [3]],
+        [[1.1], [2.6], [7.2], [19.8]],
+        [[0.05], [0.05], [0.05], [0.05]],
+        [[0.2], [0.2], [0.2], [0.2]],
+      ),
+  ],
+  [
+    "=OPTIMSMALL.ODR_POWER({1;2;3;4},{1.1;3.9;9.2;15.8},{0.05;0.05;0.05;0.05},{0.2;0.2;0.2;0.2})",
+    (): Cell =>
+      odr.odr_power(
+        [[1], [2], [3], [4]],
+        [[1.1], [3.9], [9.2], [15.8]],
+        [[0.05], [0.05], [0.05], [0.05]],
+        [[0.2], [0.2], [0.2], [0.2]],
+      ),
+  ],
+  [
+    "=OPTIMSMALL.ODR_CIRCLE({1,0;0,1.02;-0.99,0;0,-1.01;0.71,0.7},{0.02,0.02;0.02,0.02;0.02,0.02;0.02,0.02;0.02,0.02})",
+    (): Cell =>
+      odr.odr_circle(
+        [
+          [1, 0],
+          [0, 1.02],
+          [-0.99, 0],
+          [0, -1.01],
+          [0.71, 0.7],
+        ],
+        [
+          [0.02, 0.02],
+          [0.02, 0.02],
+          [0.02, 0.02],
+          [0.02, 0.02],
+          [0.02, 0.02],
+        ],
+      ),
+  ],
 ];
 console.log("Formula | Cell result (spilled values in order; error hover message)");
 for (const [formula, calculate] of rows) {
@@ -183,6 +223,9 @@ Formula | Cell result (spilled values in order; error hover message)
 =OPTIMSMALL.ODR_WORK_LEN(10,2,1,1) | 41.0000000000
 =OPTIMSMALL.ODR_LINE({0;1;2;3;4},{1.1;2.9;5.2;6.8;9.1},{0.1;0.1;0.1;0.1;0.1},{0.2;0.2;0.2;0.2;0.2}) | 1.03464645346; 1.99267677327; 0.218737089674; 0.0893090042406; 1.34330529890; 3.00000000000
 =OPTIMSMALL.ODR_POLYNOMIAL(6,{0;1;2},{1;2;3},{0.1;0.1;0.1},{0.1;0.1;0.1}) | #NUM!: InvalidInput (degree): must be an integer in 1..5
+=OPTIMSMALL.ODR_EXPONENTIAL({0;1;2;3},{1.1;2.6;7.2;19.8},{0.05;0.05;0.05;0.05},{0.2;0.2;0.2;0.2}) | 0.982147686606; 0.999227664737; 0.100661559486; 0.0427016570171; 0.433204218332; 2.00000000000
+=OPTIMSMALL.ODR_POWER({1;2;3;4},{1.1;3.9;9.2;15.8},{0.05;0.05;0.05;0.05},{0.2;0.2;0.2;0.2}) | 1.03630943419; 1.96891825273; 0.111973226435; 0.0866133564872; 0.695629342346; 2.00000000000
+=OPTIMSMALL.ODR_CIRCLE({1,0;0,1.02;-0.99,0;0,-1.01;0.71,0.7},{0.02,0.02;0.02,0.02;0.02,0.02;0.02,0.02;0.02,0.02}) | 0.00192045573994; 0.00200277235902; 1.00285592905; 0.0130753790615; 0.0131065056542; 0.00925455962323; 1.32257764931; 2.00000000000
 ```
 
 ## Functions
@@ -770,7 +813,7 @@ Not in this language: bracket_min, golden, brent_min, nelder_mead, powell, bfgs,
 - **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
 
 ```text
-The formula is the same as `ODR_LINE`, with the model `a exp(b x)`. Its cell results are checked in `excel/tests/odr.test.ts`.
+=OPTIMSMALL.ODR_EXPONENTIAL({0;1;2;3},{1.1;2.6;7.2;19.8},{0.05;0.05;0.05;0.05},{0.2;0.2;0.2;0.2}) | 0.982147686606; 0.999227664737; 0.100661559486; 0.0427016570171; 0.433204218332; 2.00000000000
 ```
 - **Method:** Orthogonal distance regression with the Rust function `odr_fit` (see the Rust page): a model with the slopes written in the add-in, tight tolerances (1e-14), at most 10000 steps.
 
@@ -784,7 +827,7 @@ The formula is the same as `ODR_LINE`, with the model `a exp(b x)`. Its cell res
 - **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
 
 ```text
-The formula is the same as `ODR_LINE`, with the model `a x^b`. Its cell results are checked in `excel/tests/odr.test.ts`.
+=OPTIMSMALL.ODR_POWER({1;2;3;4},{1.1;3.9;9.2;15.8},{0.05;0.05;0.05;0.05},{0.2;0.2;0.2;0.2}) | 1.03630943419; 1.96891825273; 0.111973226435; 0.0866133564872; 0.695629342346; 2.00000000000
 ```
 - **Method:** Orthogonal distance regression with the Rust function `odr_fit` (see the Rust page): a model with the slopes written in the add-in, tight tolerances (1e-14), at most 10000 steps.
 
@@ -798,7 +841,7 @@ The formula is the same as `ODR_LINE`, with the model `a x^b`. Its cell results 
 - **Example:** the formula and the cell result (checked by `excel/tests/docs.test.ts`):
 
 ```text
-The formula is the same as `ODR_LINE`, with the equation `(x1 - c1)^2 + (x2 - c2)^2 - r^2 = 0`. Its cell results are checked in `excel/tests/odr.test.ts`.
+=OPTIMSMALL.ODR_CIRCLE({1,0;0,1.02;-0.99,0;0,-1.01;0.71,0.7},{0.02,0.02;0.02,0.02;0.02,0.02;0.02,0.02;0.02,0.02}) | 0.00192045573994; 0.00200277235902; 1.00285592905; 0.0130753790615; 0.0131065056542; 0.00925455962323; 1.32257764931; 2.00000000000
 ```
 - **Method:** Orthogonal distance regression with the Rust function `odr_fit_implicit`; start value and tolerances as for `ODR_LINE`.
 
