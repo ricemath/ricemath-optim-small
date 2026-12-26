@@ -119,7 +119,7 @@ static void bounded_row(char **f) {
     values[n] = norm; check(same(answer, values, n + 1));
     ++bounded_rows;
 }
-static double cp[64]; static double cxs[capacity]; static double cys[capacity]; static double cws[capacity]; static double ccov[capacity]; static double cextra[8];
+static double cp[capacity]; static double cxs[capacity]; static double cys[capacity]; static double cws[capacity]; static double ccov[capacity]; static double cextra[capacity];
 static size_t cnp; static size_t cnx; static size_t cny; static size_t cnw; static size_t cnc; static size_t cne; static size_t cnr;
 static int curve_inverse_case(double c) {
     const XLOPER12 *answer = procs.inverse(c, fill(0, cp, cnp), (double)cnp, cys[0]); check(near_to(cell(answer, 0), want[0], 1e-9, 0)); return 1;
@@ -213,7 +213,7 @@ typedef XLOPER12 *(WINAPI *OdrModel)(double, XLOPER12 *, XLOPER12 *, XLOPER12 *,
 /* The york case of tests/data/odr.tsv through the fixed line model, with the tolerance 1e-6 of the Rust test. */
 static void odr_check(HMODULE module, const char *path) {
     static double yx[capacity]; static double yy[capacity]; static double ysx[capacity]; static double ysy[capacity];
-    static double ystart[8]; static double ybeta[8]; static double ys[2];
+    static double ystart[capacity]; static double ybeta[capacity]; static double ys[capacity];
     size_t nx = 0; size_t nb = 0; OdrModel odr = NULL; FARPROC proc = GetProcAddress(module, "xll_odr_fit_model");
     if (proc == NULL) { printf("Missing UDF xll_odr_fit_model\n"); check(0); return; }
     memcpy((void *)&odr, (const void *)&proc, sizeof(proc));
