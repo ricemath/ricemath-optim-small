@@ -5,6 +5,8 @@ Module `ricemath_optim_small::odr` (`src/odr.rs`), spec `spec/odr.yaml`, tests `
 existing function was changed. `capi/` and the other language folders are not changed except one line
 "Not in this language" in each page. The next tasks for the other languages read the signatures below.
 
+Languages that have the functions now: Rust, Go (`go/odr.go`) and Ada (`Generic_Odr`). JavaScript with WebAssembly and the Excel add-in do not have them yet. The C library and the languages that use it are not changed.
+
 ## Signatures
 
 ```rust
