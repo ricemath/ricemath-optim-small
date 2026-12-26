@@ -69,12 +69,14 @@ func (l odrLim[T]) lo(i int) T {
 	}
 	return -inf[T]()
 }
+
 func (l odrLim[T]) hi(i int) T {
 	if i < len(l.upper) {
 		return l.upper[i]
 	}
 	return inf[T]()
 }
+
 func (l odrLim[T]) frozen(i int, beta, g T) bool {
 	return l.isFixed(i) || (beta <= l.lo(i) && g < 0) || (beta >= l.hi(i) && g > 0)
 }
@@ -426,7 +428,7 @@ func (pr *odrProb[T]) check(beta []T, out OdrOut[T], lim odrLim[T], options *Opt
 		return 0, odrInvalid("m", "must be 1 to 8")
 	case q < 1 || q > odrMaxQ:
 		return 0, odrInvalid("q", "must be 1 to 8")
-	case n < 1 || n > (int(^uint(0)>>1))/q || n*q < p:
+	case n < 1 || n > int(^uint(0)>>1)/q || n*q < p:
 		return 0, odrInvalid("n", "must give n q >= p")
 	}
 	if err := pr.checkData(); err != nil {
@@ -511,11 +513,15 @@ func (pr *odrProb[T]) run(cb odrCb[T], lim odrLim[T], beta []T, out OdrOut[T], o
 	}
 	n, p, m, q := pr.n, pr.p, pr.m, pr.q
 	w := work
-	mem := &odrMem[T]{dtrial: odrTake(&w, n*m), a: odrTake(&w, p*p), l: odrTake(&w, p*p), g: odrTake(&w, p),
-		step: odrTake(&w, p), bt: odrTake(&w, p), rhs: odrTake(&w, p)}
-	s := &odrScr[T]{sxx: odrTake(&w, m*m), syy: odrTake(&w, q*q), sxy: odrTake(&w, m*q), xd: odrTake(&w, q*m),
+	mem := &odrMem[T]{
+		dtrial: odrTake(&w, n*m), a: odrTake(&w, p*p), l: odrTake(&w, p*p), g: odrTake(&w, p),
+		step: odrTake(&w, p), bt: odrTake(&w, p), rhs: odrTake(&w, p),
+	}
+	s := &odrScr[T]{
+		sxx: odrTake(&w, m*m), syy: odrTake(&w, q*q), sxy: odrTake(&w, m*q), xd: odrTake(&w, q*m),
 		gm: odrTake(&w, q*p), wg: odrTake(&w, q*p), om: odrTake(&w, q*q), u: odrTake(&w, q), v: odrTake(&w, q),
-		fv: odrTake(&w, q), xt: odrTake(&w, m), dn: odrTake(&w, m), k: odrTake(&w, m*q)}
+		fv: odrTake(&w, q), xt: odrTake(&w, m), dn: odrTake(&w, m), k: odrTake(&w, m*q),
+	}
 	delta := out.Delta[:n*m]
 	clear(delta)
 	for i := range beta {
