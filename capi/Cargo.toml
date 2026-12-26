@@ -10,6 +10,7 @@ description = "C library of ricemath-optim-small: small minimizers and least squ
 crate-type = ["staticlib", "cdylib", "rlib"]
 [dependencies]
 ricemath-optim-small = { path = "..", default-features = false }
+libm = "0.2"
 [features]
 default = ["std"]
 std = ["ricemath-optim-small/std"]
