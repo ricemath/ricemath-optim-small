@@ -177,6 +177,18 @@ package body Ricemath_Optim_Small.Generic_Odr is
       Xd := [others => F.Zero];
       pragma Unreferenced (X, Beta);
    end No_Deriv;
+   function Fixed_At (Fixed : Flags; I : Natural) return Boolean
+   is (Fixed'Length /= 0 and then Fixed (I));
+   function Bound_At (Bound : Vector; I : Natural; Default : Real) return Real
+   is (if Bound'Length /= 0 then Bound (I) else Default);
+   function Frozen_At
+     (Fixed        : Flags;
+      Lower, Upper : Vector;
+      I            : Natural;
+      B, Gi        : Real) return Boolean
+   is (Fixed_At (Fixed, I)
+       or else (B <= Bound_At (Lower, I, -F.Infinity) and then Gi < F.Zero)
+       or else (B >= Bound_At (Upper, I, F.Infinity) and then Gi > F.Zero));
    --  The fit. Use_FD takes the derivatives by forward differences.
    function Run
      (Pr               : Prob;
@@ -246,15 +258,13 @@ package body Ricemath_Optim_Small.Generic_Odr is
          Evals                                  : Count := 0;
          Free                                   : Natural := P;
          function Is_Fixed (I : Natural) return Boolean
-         is (Fixed'Length /= 0 and then Fixed (I));
+         is (Fixed_At (Fixed, I));
          function Lo (I : Natural) return Real
-         is (if Lower'Length /= 0 then Lower (I) else -F.Infinity);
+         is (Bound_At (Lower, I, -F.Infinity));
          function Hi (I : Natural) return Real
-         is (if Upper'Length /= 0 then Upper (I) else F.Infinity);
+         is (Bound_At (Upper, I, F.Infinity));
          function Frozen (I : Natural; B, Gi : Real) return Boolean
-         is (Is_Fixed (I)
-             or else (B <= Lo (I) and then Gi < F.Zero)
-             or else (B >= Hi (I) and then Gi > F.Zero));
+         is (Frozen_At (Fixed, Lower, Upper, I, B, Gi));
          function Clamp (I : Natural; Val : Real) return Real
          is (F.Min (F.Max (Val, Lo (I)), Hi (I)));
          procedure Fill_Cov (I : Natural);
