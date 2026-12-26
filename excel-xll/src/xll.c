@@ -134,6 +134,22 @@ static XLOPER12 *curve_fit_result(double curve, XLOPER12 *x, XLOPER12 *y, XLOPER
     } else { answer = error(xlerrNum); }
     release(work); release(values); release(params); release(ws); release(ys); release(xs); return answer;
 }
+/* Fit with errors in x and y for a fixed model: one row of the fitted parameters, then the sum of squares. */
+static XLOPER12 *odr_fit_result(double model, XLOPER12 *x, XLOPER12 *y, XLOPER12 *sigma_x, XLOPER12 *sigma_y, double points, XLOPER12 *start, double count) {
+    if (!(model >= 0 && model <= 4 && floor(model) == model) || !whole(points, 32767) || !whole(count, 6)) { return error(xlerrNum); }
+    size_t n = (size_t)points; size_t p = (size_t)count; uint32_t code = (uint32_t)model;
+    size_t length = rm_optimsmall_odr_work_len(n, p, 1, 1);
+    double *xs = range(x, n); double *ys = range(y, n); double *sx = range(sigma_x, n); double *sy = range(sigma_y, n);
+    double *params = range(start, p); double *values = buffer(p + 1); double *delta = buffer(n); double *cov = buffer(p * p); double *work = buffer(length);
+    XLOPER12 *answer = NULL;
+    rm_optimsmall_options options; rm_optimsmall_odr fit = {0};
+    if (xs != NULL && ys != NULL && sx != NULL && sy != NULL && params != NULL && values != NULL && delta != NULL && cov != NULL && work != NULL && rm_optimsmall_options_default(&options, NULL) == 0) {
+        int32_t status = rm_optimsmall_odr_fit_model(code, n, xs, n, ys, n, sx, n, sy, n, params, p, delta, n, cov, p * p, &options, work, length, &fit, NULL);
+        memcpy(values, params, p * sizeof(double)); values[p] = fit.s;
+        answer = finish(status, values, p + 1, 0);
+    } else { answer = error(xlerrNum); }
+    release(work); release(cov); release(delta); release(values); release(params); release(sy); release(sx); release(ys); release(xs); return answer;
+}
 enum Shape { factor, solve, logdet, inverse, errors, correlation };
 static XLOPER12 *calculate(enum Shape shape, XLOPER12 *a, double dimension, XLOPER12 *b) {
     if (!(dimension >= 1 && dimension <= UINT32_MAX) || floor(dimension) != dimension) { return error(xlerrNum); }
@@ -230,6 +246,7 @@ static XLOPER12 *work_length(enum WorkShape shape, double rows, double columns) 
 #define ARGS_half_u_shape double curve, XLOPER12 *p, double np, XLOPER12 *cov
 #define ARGS_curve_cov_shape double curve, XLOPER12 *x, double m, XLOPER12 *w, XLOPER12 *p, double np, double cost
 #define ARGS_curve_fit_shape double curve, XLOPER12 *x, XLOPER12 *y, XLOPER12 *w, double m, XLOPER12 *p, double np
+#define ARGS_odr_model_shape double model, XLOPER12 *x, XLOPER12 *y, XLOPER12 *sx, XLOPER12 *sy, double m, XLOPER12 *p, double np
 #define CALL_nnls_plain nnls_result(nnls_plain, a, m, n, b, NULL, NULL, 0)
 #define CALL_nnls_weighted_shape nnls_result(nnls_weighted, a, m, n, b, sigma, NULL, 0)
 #define CALL_nnls_sum_shape nnls_result(nnls_summed, a, m, n, b, NULL, NULL, total)
@@ -240,6 +257,7 @@ static XLOPER12 *work_length(enum WorkShape shape, double rows, double columns) 
 #define CALL_half_u_shape curve_scalar(curve_half_u, curve, p, np, cov, 0, 0)
 #define CALL_curve_cov_shape curve_covariance_result(curve, x, m, w, p, np, cost)
 #define CALL_curve_fit_shape curve_fit_result(curve, x, y, w, m, p, np)
+#define CALL_odr_model_shape odr_fit_result(model, x, y, sx, sy, m, p, np)
 #define UDF(fn, id, shape, help) \
     __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(ARGS_##shape); \
     XLOPER12 *WINAPI xll_##fn(ARGS_##shape) { return CALL_##shape; }
@@ -281,6 +299,7 @@ static XLOPER12 *work_length(enum WorkShape shape, double rows, double columns) 
 #define TYPE_half_u_shape "QBQBQ$"
 #define TYPE_curve_cov_shape "QBQBQQBB$"
 #define TYPE_curve_fit_shape "QBQQQBQB$"
+#define TYPE_odr_model_shape "QBQQQQBQB$"
 #define NAMES_nnls_plain "a,m,n,b"
 #define NAMES_nnls_weighted_shape "a,m,n,b,sigma"
 #define NAMES_nnls_sum_shape "a,m,n,b,total"
@@ -291,6 +310,7 @@ static XLOPER12 *work_length(enum WorkShape shape, double rows, double columns) 
 #define NAMES_half_u_shape "curve,p,np,cov"
 #define NAMES_curve_cov_shape "curve,x,m,w,p,np,cost"
 #define NAMES_curve_fit_shape "curve,x,y,w,m,p,np"
+#define NAMES_odr_model_shape "model,x,y,sigma_x,sigma_y,m,p,np"
 static int registration(XLOPER12 *module, const char *fn, const char *id, const char *type, const char *arguments, const char *help) {
     const char *texts[] = {fn, type, id, arguments, "", "ricemath optimsmall", "", "", help, ""};
     XCHAR storage[10][256]; XLOPER12 values[10]; XLOPER12 registered = {0}; XLOPER12 *args[11]; args[0] = module;
