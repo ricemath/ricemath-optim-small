@@ -5,6 +5,8 @@ Module `ricemath_optim_small::odr` (`src/odr.rs`), spec `spec/odr.yaml`, tests `
 existing function was changed. `capi/` and the other language folders are not changed except one line
 "Not in this language" in each page. The next tasks for the other languages read the signatures below.
 
+Languages that have the functions now: the C library (`capi/`, `rm_optimsmall_odr_*`, with `_f32` forms, and `rm_optimsmall_odr_fit_model` for the fixed models line, polynomial to degree 5, `a exp(b x)`, `a x^b` and the circle) and Python (ctypes layer). C#, Java, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL are not done yet.
+
 ## Signatures
 
 ```rust

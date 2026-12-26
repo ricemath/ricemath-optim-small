@@ -78,7 +78,7 @@ Each function has an `f64` form (64-bit numbers) and an `_f32` form (32-bit numb
 
 Click a name to read its section.
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+Fits with errors in x and in y (orthogonal distance regression): `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed` (each with an `_f32` form) and `odr_work_len`. The model is a Python function `model(x_row, beta)` that gives the `q` values; `deriv(x_row, beta)` gives `(G, X)`, the slopes by `beta` and by x. A Python error in a function is raised again after the C call ends. The result has `beta`, `delta`, `cov`, `s`, `dof`, `scale`, `iterations`, `evaluations` and `stop`. A bad input raises `InvalidInputError`. Example: `optim.odr_fit(model, deriv, x, y, sigma_x, sigma_y, [5.0, -0.5])`.
 
 - **Settings:** [`options_default`](#options_default)
 - **One input: find the lowest point of a curve:** [`bracket_min`](#bracket_min), [`golden`](#golden), [`brent_min`](#brent_min)
