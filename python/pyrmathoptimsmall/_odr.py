@@ -248,8 +248,10 @@ def _make_one(name: str, *, single: bool) -> Callable:
         spec = _spec(name, a, int(a["m"]), int(a["q"]), single=single)
         return _run(name, a["model"], a["deriv"] if uses_deriv else None, spec)
 
-    function.__name__ = function.__qualname__ = name + ("_f32" if single else "")
-    function.__doc__ = _DOCS[name]
+    new_name = name + ("_f32" if single else "")
+    attrs = {"__name__": new_name, "__qualname__": new_name, "__doc__": _DOCS[name]}
+    for key, value in attrs.items():
+        setattr(function, key, value)
     function.__dict__["__signature__"] = signature
     return function
 
