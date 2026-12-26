@@ -34,7 +34,7 @@ const CURVE = Object.freeze({ logistic4: 0, logistic5: 1, michaelisMenten: 2 });
 const PREFIX = 'rm_optimsmall_wasm_';
 
 /**
- * @typedef {'S' | 'V' | 'R' | 'G'} CallbackKind
+ * @typedef {'S' | 'V' | 'R' | 'G' | 'M'} CallbackKind
  * @typedef {{ kind: CallbackKind, fn: Function }} HostCallback
  * @typedef {{ callbacks: HostCallback[], thrown: { error: unknown } | null }} CallState
  */
@@ -43,7 +43,9 @@ const PREFIX = 'rm_optimsmall_wasm_';
 // Kinds: n number (default), S scalar callback, V vector objective callback, R callback that fills `out`,
 // G callback that fills `out` with the gradient and returns the value,
 // O options object, X list taking the rest, L list with a length prefix, K loss name or number,
-// C curve name ('logistic4', 'logistic5', 'michaelisMenten') or number.
+// C curve name ('logistic4', 'logistic5', 'michaelisMenten') or number,
+// M callback of a fit with errors in both axes: (x, beta, out) for the model, (x, beta, g, xd) for the derivatives,
+// B list of booleans with a length prefix.
 const TABLE = [
   ['golden', 'golden', 'f:S a b options:O', 'scalar'],
   ['brentMin', 'brent_min', 'f:S a b options:O', 'scalar'],
@@ -97,6 +99,12 @@ const TABLE = [
   ['bfgsWorkLen', 'bfgs_work_len', 'n', 'count'],
   ['bfgsFdWorkLen', 'bfgs_fd_work_len', 'n', 'count'],
   ['lbfgsWorkLen', 'lbfgs_work_len', 'n history', 'count'],
+  ['odrFit', 'odr_fit', 'model:M deriv:M n m q x:L y:L sigmaX:L sigmaY:L options:O beta:X', 'odr'],
+  ['odrFitCov', 'odr_fit_cov', 'model:M deriv:M n m q x:L y:L cov:L options:O beta:X', 'odr'],
+  ['odrFitFd', 'odr_fit_fd', 'model:M n m q x:L y:L sigmaX:L sigmaY:L options:O beta:X', 'odr'],
+  ['odrFitImplicit', 'odr_fit_implicit', 'model:M deriv:M n m q x:L y:L sigmaX:L sigmaY:L options:O beta:X', 'odr'],
+  ['odrFixed', 'odr_fixed', 'model:M deriv:M n m q x:L y:L sigmaX:L sigmaY:L fixed:B lower:L upper:L options:O beta:X', 'odr'],
+  ['odrWorkLen', 'odr_work_len', 'n p m q', 'count'],
 ].map(([member, name, spec, result]) => ({
   member,
   name,
@@ -138,6 +146,11 @@ function decode(result, out, flat) {
     case 'withSd': return Object.freeze({ value: out[0], sd: out[1] });
     case 'nnls':
       return Object.freeze({ residualNorm: out[0], iterations: out[1], freeCount: out[2], x: list(3, 3 + flat[1]), dual: list(3 + flat[1]) });
+    case 'odr':
+      return Object.freeze({
+        s: out[0], scale: out[1], dof: out[2], iterations: out[3], evaluations: out[4], stop: out[5],
+        beta: list(8, 8 + out[6]), delta: list(8 + out[6], 8 + out[6] + out[7]), cov: list(8 + out[6] + out[7]),
+      });
     case 'withGradient': return Object.freeze({ value: out[0], gradient: list(1) });
     default:
       return list(0);
@@ -188,6 +201,16 @@ export async function load(source) {
         try {
           if (callback.kind === 'S') return Number(callback.fn(x));
           scratch[0] = x;
+          if (callback.kind === 'M') {
+            // Frame of two inputs and two outputs: [la, lb, lo1, lo2, a.., b.., o1.., o2..].
+            const sizes = Array.from(new Float64Array(memory.buffer, words[0], 4));
+            const all = new Float64Array(memory.buffer, words[0] + 32, sizes[0] + sizes[1] + sizes[2] + sizes[3]);
+            const a = Array.from(all.subarray(0, sizes[0]));
+            const b = Array.from(all.subarray(sizes[0], sizes[0] + sizes[1]));
+            const o1 = all.subarray(sizes[0] + sizes[1], sizes[0] + sizes[1] + sizes[2]);
+            callback.fn(a, b, o1, all.subarray(sizes[0] + sizes[1] + sizes[2]));
+            return 0;
+          }
           const head = new Float64Array(memory.buffer, words[0], 2);
           const frame = new Float64Array(memory.buffer, words[0], 2 + head[0] + head[1]);
           const input = Array.from(frame.subarray(2, 2 + head[0]));
@@ -260,7 +283,7 @@ export async function load(source) {
    * @returns {void}
    */
   function encode({ name, kind }, value, flat, callbacks) {
-    if (kind === 'S' || kind === 'V' || kind === 'R' || kind === 'G') {
+    if (kind === 'S' || kind === 'V' || kind === 'R' || kind === 'G' || kind === 'M') {
       if (typeof value !== 'function') throw fail(`${name} must be a function`);
       callbacks.push({ kind, fn: value });
       flat.push(callbacks.length - 1);
@@ -269,6 +292,10 @@ export async function load(source) {
         if (typeof value?.[field] !== 'number') throw fail(`${name}.${field} must be a number`);
         flat.push(value[field]);
       }
+    } else if (kind === 'B') {
+      if (value === null || typeof value !== 'object' || typeof value.length !== 'number') throw fail(`${name} must be a list`);
+      flat.push(value.length);
+      for (const item of Array.from(value)) flat.push(item ? 1 : 0);
     } else if (kind === 'X' || kind === 'L') {
       if (value === null || typeof value !== 'object' || typeof value.length !== 'number') throw fail(`${name} must be a list`);
       if (kind === 'L') flat.push(value.length);
