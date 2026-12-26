@@ -162,7 +162,6 @@ const XLL_EXCEPTIONS: &[(&str, &str)] = &[
         "odr_fixed",
         "needs a callback; the add-in offers odr_fit_model",
     ),
-    ("odr_work_len", "the add-in makes the work array itself"),
     (
         "nnls_covariance",
         "outside the 19 names of the task; named on the page as not offered",
