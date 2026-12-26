@@ -842,7 +842,7 @@ macro_rules! odr_fixed {
             *flag = *byte != 0;
         }
         let limits = ricemath_optim_small::OdrLimits {
-            fixed: if fixed_len == 0 { None } else { Some(&mask[..fixed_len]) },
+            fixed: if fixed_len == 0 { None } else { mask.get(..fixed_len) },
             lower: if lower_len == 0 { None } else { Some(slice_ref!(lower,lower_len)) },
             upper: if upper_len == 0 { None } else { Some(slice_ref!(upper,upper_len)) },
         };
@@ -873,45 +873,50 @@ fn fixed_shape(model: u32) -> Option<(usize, usize)> {
 }
 fn fixed_value<T: Float>(model: u32, x: &[T], b: &[T], o: &mut [T]) {
     let to = |v: T| v.to_f64();
-    o[0] = match model {
-        0 | 1 => b.iter().rev().fold(T::from_f64(0.0), |acc, &c| acc * x[0] + c),
-        2 => b[0] * T::from_f64(libm::exp(to(b[1]) * to(x[0]))),
-        3 => b[0] * T::from_f64(libm::pow(to(x[0]), to(b[1]))),
-        _ => (x[0] - b[0]) * (x[0] - b[0]) + (x[1] - b[1]) * (x[1] - b[1]) - b[2] * b[2],
+    let value = match (model, x, b) {
+        (0 | 1, [x0, ..], _) => b.iter().rev().fold(T::from_f64(0.0), |acc, &c| acc * *x0 + c),
+        (2, [x0], [a, k]) => *a * T::from_f64(libm::exp(to(*k) * to(*x0))),
+        (3, [x0], [a, k]) => *a * T::from_f64(libm::pow(to(*x0), to(*k))),
+        (_, [x0, x1], [c0, c1, r]) => (*x0 - *c0) * (*x0 - *c0) + (*x1 - *c1) * (*x1 - *c1) - *r * *r,
+        _ => T::NAN,
     };
+    for slot in o.iter_mut().take(1) {
+        *slot = value;
+    }
 }
 fn fixed_deriv<T: Float>(model: u32, x: &[T], b: &[T], g: &mut [T], xd: &mut [T]) {
     let to = |v: T| v.to_f64();
     let two = T::from_f64(2.0);
-    match model {
-        0 | 1 => {
+    match (model, x, b, g, xd) {
+        (0 | 1, [x0, ..], _, g, [slope, ..]) => {
             let mut power = T::from_f64(1.0);
             for gk in g.iter_mut() {
                 *gk = power;
-                power = power * x[0];
+                power = power * *x0;
             }
             // The slope: sum k b_k x^(k-1) by Horner's rule.
-            xd[0] = b.iter().enumerate().skip(1).rev().fold(T::from_f64(0.0), |acc, (k, &c)| acc * x[0] + T::from_u32(k as u32) * c);
+            *slope = b.iter().enumerate().skip(1).rev().fold(T::from_f64(0.0), |acc, (k, &c)| acc * *x0 + T::from_len(k) * c);
         }
-        2 => {
-            let e = T::from_f64(libm::exp(to(b[1]) * to(x[0])));
-            g[0] = e;
-            g[1] = b[0] * x[0] * e;
-            xd[0] = b[0] * b[1] * e;
+        (2, [x0], [a, k], [g0, g1], [d0]) => {
+            let e = T::from_f64(libm::exp(to(*k) * to(*x0)));
+            *g0 = e;
+            *g1 = *a * *x0 * e;
+            *d0 = *a * *k * e;
         }
-        3 => {
-            let v = libm::pow(to(x[0]), to(b[1]));
-            g[0] = T::from_f64(v);
-            g[1] = b[0] * T::from_f64(v * libm::log(to(x[0])));
-            xd[0] = b[0] * T::from_f64(to(b[1]) * v / to(x[0]));
+        (3, [x0], [a, k], [g0, g1], [d0]) => {
+            let v = libm::pow(to(*x0), to(*k));
+            *g0 = T::from_f64(v);
+            *g1 = *a * T::from_f64(v * libm::log(to(*x0)));
+            *d0 = *a * T::from_f64(to(*k) * v / to(*x0));
         }
-        _ => {
-            g[0] = -two * (x[0] - b[0]);
-            g[1] = -two * (x[1] - b[1]);
-            g[2] = -two * b[2];
-            xd[0] = two * (x[0] - b[0]);
-            xd[1] = two * (x[1] - b[1]);
+        (_, [x0, x1], [c0, c1, r], [g0, g1, g2], [d0, d1]) => {
+            *g0 = -two * (*x0 - *c0);
+            *g1 = -two * (*x1 - *c1);
+            *g2 = -two * *r;
+            *d0 = two * (*x0 - *c0);
+            *d1 = two * (*x1 - *c1);
         }
+        _ => {}
     }
 }
 macro_rules! odr_fit_model {
