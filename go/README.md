@@ -134,6 +134,12 @@ Each name links to its section. The Go names are the Rust names in CamelCase.
 | [`CholeskyLogdet`](#choleskylogdet) | Gives the logarithm of the determinant of a matrix that you split. |
 | [`CholeskyInverse`](#choleskyinverse) | Gives the inverse of a matrix that you split. |
 | [`CholeskyRank1Update`](#choleskyrank1update) | Updates a factor when you add one outer product to the matrix. |
+| [`OdrFit`](#odrfit) | Fits a model when both x and y have errors, and you can give the slopes of the model. |
+| [`OdrFitCov`](#odrfitcov) | Fits a model when both x and y have errors that are linked, with one covariance matrix for each point. |
+| [`OdrFitFd`](#odrfitfd) | Fits a model when both x and y have errors, and you cannot give the slopes of the model. |
+| [`OdrFitImplicit`](#odrfitimplicit) | Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors. |
+| [`OdrFixed`](#odrfixed) | Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds. |
+| [`OdrWorkLen`](#odrworklen) | Tells you how many spare numbers the fits with errors in x and y need. |
 
 ### `Golden`
 
@@ -1884,6 +1890,156 @@ Each name links to its section. The Go names are the Rust names in CamelCase.
 
 - **Method:** It keeps the last `history` pairs of step and slope change, and forms the step with the two-loop product.
 
+### `OdrFit`
+
+- **In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
+
+- **Call:**
+
+  ```go
+  func OdrFit[T Float](model func(x, beta, out []T), deriv func(x, beta, g, xd []T), data *OdrData[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error)
+  ```
+
+  `T` is `float64` or `float32`.
+
+- **Inputs:** `model(x, beta, out)` writes the `q` model values at the `m` x values. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `data` is an `*OdrData[T]` with `N` points, `M` x values and `Q` y values per point, and the lists `X`, `Y`, `SigmaX`, `SigmaY` (row by row; the deviations are at least 0). `beta` holds the start values (1 to 32; `M` and `Q` at most 8; `N*Q` at least `p`) and gets the result. `out` is an `OdrOut[T]` with `Delta` (`N*M` numbers) and `Cov` (`p*p` numbers). `options` is `nil` for the defaults. `work` holds at least `OdrWorkLen(N, p, M, Q)` numbers.
+
+- **Result:** the best `beta` (in place), the corrections of x in `out.Delta`, the first-order covariance of `beta` in `out.Cov`, and `OdrOutcome[T]`: `S` (the sum of squares), `Dof` (`N*Q-p`, without fixed parameters), `Scale` (`S/Dof`; multiply `Cov` by it to scale it), `Iterations`, `Evaluations` and `Stop`.
+
+- **Errors:** `*InvalidInputError` (an input is not valid; the message names it), `*NotPositiveDefiniteError` (the matrix of a point is singular; `Column` is the number of the point), `*NonFiniteValueError` (the model is not finite) and `*IterationLimitError` (the search reached `MaxIter` or `MaxEvals`). A panic of a callback is not caught.
+
+- **Example** (the test `ExampleOdrFit` in `odr_example_test.go` runs it):
+
+  ```golang
+  x := []float64{0, 1, 2, 3, 4}
+  y := []float64{1, 3, 5, 7, 9}
+  sx := []float64{0.1, 0.1, 0.1, 0.1, 0.1}
+  sy := []float64{0.2, 0.2, 0.2, 0.2, 0.2}
+  data := &optimsmall.OdrData[float64]{N: 5, M: 1, Q: 1, X: x, Y: y, SigmaX: sx, SigmaY: sy}
+  model := func(x, b, out []float64) { out[0] = b[0] + b[1]*x[0] }
+  deriv := func(x, b, g, xd []float64) { g[0], g[1], xd[0] = 1, x[0], b[1] }
+  beta := []float64{0, 1}
+  out := optimsmall.OdrOut[float64]{Delta: make([]float64, 5), Cov: make([]float64, 4)}
+  work := make([]float64, optimsmall.OdrWorkLen(5, 2, 1, 1))
+  r, err := optimsmall.OdrFit(model, deriv, data, beta, out, nil, work)
+  fmt.Printf("err = %v, b0 = %.4f, b1 = %.4f, S < 1e-9: %v, dof = %d\n", err, beta[0], beta[1], r.S < 1e-9, r.Dof)
+  ```
+
+  Printed result:
+
+  ```text
+  err = <nil>, b0 = 1.0000, b1 = 2.0000, S < 1e-9: true, dof = 3
+  ```
+
+### `OdrFitCov`
+
+- **In plain words:** Fits a model when both x and y have errors that are linked, with one covariance matrix for each point.
+
+- **Call:**
+
+  ```go
+  func OdrFitCov[T Float](model func(x, beta, out []T), deriv func(x, beta, g, xd []T), data *OdrDataCov[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error)
+  ```
+
+  `T` is `float64` or `float32`.
+
+- **Inputs:** `model(x, beta, out)` writes the `q` model values at the `m` x values. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `data` is an `*OdrData[T]` with `N` points, `M` x values and `Q` y values per point, and the lists `X`, `Y`, `SigmaX`, `SigmaY` (row by row; the deviations are at least 0). `beta` holds the start values (1 to 32; `M` and `Q` at most 8; `N*Q` at least `p`) and gets the result. `out` is an `OdrOut[T]` with `Delta` (`N*M` numbers) and `Cov` (`p*p` numbers). `options` is `nil` for the defaults. `work` holds at least `OdrWorkLen(N, p, M, Q)` numbers. Here `data` is an `*OdrDataCov[T]`: `Cov` holds for each point a symmetric matrix of side `M+Q` (x first, then y) in squared units, and there are no `SigmaX` and `SigmaY`.
+
+- **Result:** the best `beta` (in place), the corrections of x in `out.Delta`, the first-order covariance of `beta` in `out.Cov`, and `OdrOutcome[T]`: `S` (the sum of squares), `Dof` (`N*Q-p`, without fixed parameters), `Scale` (`S/Dof`; multiply `Cov` by it to scale it), `Iterations`, `Evaluations` and `Stop`.
+
+- **Errors:** `*InvalidInputError` (an input is not valid; the message names it), `*NotPositiveDefiniteError` (the matrix of a point is singular; `Column` is the number of the point), `*NonFiniteValueError` (the model is not finite) and `*IterationLimitError` (the search reached `MaxIter` or `MaxEvals`). A panic of a callback is not caught.
+
+- **Example:** call it as `OdrFit` is called in its example, with the change in **Inputs**.
+
+### `OdrFitFd`
+
+- **In plain words:** Fits a model when both x and y have errors, and you cannot give the slopes of the model.
+
+- **Call:**
+
+  ```go
+  func OdrFitFd[T Float](model func(x, beta, out []T), data *OdrData[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error)
+  ```
+
+  `T` is `float64` or `float32`.
+
+- **Inputs:** `model(x, beta, out)` writes the `q` model values at the `m` x values. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `data` is an `*OdrData[T]` with `N` points, `M` x values and `Q` y values per point, and the lists `X`, `Y`, `SigmaX`, `SigmaY` (row by row; the deviations are at least 0). `beta` holds the start values (1 to 32; `M` and `Q` at most 8; `N*Q` at least `p`) and gets the result. `out` is an `OdrOut[T]` with `Delta` (`N*M` numbers) and `Cov` (`p*p` numbers). `options` is `nil` for the defaults. `work` holds at least `OdrWorkLen(N, p, M, Q)` numbers. There is no `deriv`; the model must be smooth.
+
+- **Result:** the best `beta` (in place), the corrections of x in `out.Delta`, the first-order covariance of `beta` in `out.Cov`, and `OdrOutcome[T]`: `S` (the sum of squares), `Dof` (`N*Q-p`, without fixed parameters), `Scale` (`S/Dof`; multiply `Cov` by it to scale it), `Iterations`, `Evaluations` and `Stop`.
+
+- **Errors:** `*InvalidInputError` (an input is not valid; the message names it), `*NotPositiveDefiniteError` (the matrix of a point is singular; `Column` is the number of the point), `*NonFiniteValueError` (the model is not finite) and `*IterationLimitError` (the search reached `MaxIter` or `MaxEvals`). A panic of a callback is not caught.
+
+- **Example:** call it as `OdrFit` is called in its example, with the change in **Inputs**.
+
+### `OdrFitImplicit`
+
+- **In plain words:** Fits a curve given by an equation, such as a circle or an ellipse, to measured points with errors.
+
+- **Call:**
+
+  ```go
+  func OdrFitImplicit[T Float](model func(x, beta, out []T), deriv func(x, beta, g, xd []T), data *OdrData[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error)
+  ```
+
+  `T` is `float64` or `float32`.
+
+- **Inputs:** `model(x, beta, out)` writes the `q` model values at the `m` x values. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `data` is an `*OdrData[T]` with `N` points, `M` x values and `Q` y values per point, and the lists `X`, `Y`, `SigmaX`, `SigmaY` (row by row; the deviations are at least 0). `beta` holds the start values (1 to 32; `M` and `Q` at most 8; `N*Q` at least `p`) and gets the result. `out` is an `OdrOut[T]` with `Delta` (`N*M` numbers) and `Cov` (`p*p` numbers). `options` is `nil` for the defaults. `work` holds at least `OdrWorkLen(N, p, M, Q)` numbers. The model writes one value that is 0 on the curve. `Y` and `SigmaY` are ignored. Give `SigmaX` for every x value.
+
+- **Result:** the best `beta` (in place), the corrections of x in `out.Delta`, the first-order covariance of `beta` in `out.Cov`, and `OdrOutcome[T]`: `S` (the sum of squares), `Dof` (`N*Q-p`, without fixed parameters), `Scale` (`S/Dof`; multiply `Cov` by it to scale it), `Iterations`, `Evaluations` and `Stop`.
+
+- **Errors:** `*InvalidInputError` (an input is not valid; the message names it), `*NotPositiveDefiniteError` (the matrix of a point is singular; `Column` is the number of the point), `*NonFiniteValueError` (the model is not finite) and `*IterationLimitError` (the search reached `MaxIter` or `MaxEvals`). A panic of a callback is not caught.
+
+- **Example:** call it as `OdrFit` is called in its example, with the change in **Inputs**.
+
+### `OdrFixed`
+
+- **In plain words:** Fits as `odr_fit`, with some parameters held fixed and with lower and upper bounds.
+
+- **Call:**
+
+  ```go
+  func OdrFixed[T Float](model func(x, beta, out []T), deriv func(x, beta, g, xd []T), data *OdrData[T], limits *OdrLimits[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error)
+  ```
+
+  `T` is `float64` or `float32`.
+
+- **Inputs:** `model(x, beta, out)` writes the `q` model values at the `m` x values. `deriv(x, beta, g, xd)` writes `df/dbeta` (`q` by `p`) into `g` and `df/dx` (`q` by `m`) into `xd`, row by row. `data` is an `*OdrData[T]` with `N` points, `M` x values and `Q` y values per point, and the lists `X`, `Y`, `SigmaX`, `SigmaY` (row by row; the deviations are at least 0). `beta` holds the start values (1 to 32; `M` and `Q` at most 8; `N*Q` at least `p`) and gets the result. `out` is an `OdrOut[T]` with `Delta` (`N*M` numbers) and `Cov` (`p*p` numbers). `options` is `nil` for the defaults. `work` holds at least `OdrWorkLen(N, p, M, Q)` numbers. `limits` is an `*OdrLimits[T]` with the optional lists `Fixed` (`p` flags), `Lower` and `Upper` (`p` numbers each, none NaN); `nil` means no limits.
+
+- **Result:** the best `beta` (in place), the corrections of x in `out.Delta`, the first-order covariance of `beta` in `out.Cov`, and `OdrOutcome[T]`: `S` (the sum of squares), `Dof` (`N*Q-p`, without fixed parameters), `Scale` (`S/Dof`; multiply `Cov` by it to scale it), `Iterations`, `Evaluations` and `Stop`.
+
+- **Errors:** `*InvalidInputError` (an input is not valid; the message names it), `*NotPositiveDefiniteError` (the matrix of a point is singular; `Column` is the number of the point), `*NonFiniteValueError` (the model is not finite) and `*IterationLimitError` (the search reached `MaxIter` or `MaxEvals`). A panic of a callback is not caught.
+
+- **Example:** call it as `OdrFit` is called in its example, with the change in **Inputs**.
+
+### `OdrWorkLen`
+
+- **In plain words:** Tells you how many spare numbers the fits with errors in x and y need.
+
+- **Call:**
+
+  ```go
+  func OdrWorkLen(n, p, m, q int) int
+  ```
+
+- **Inputs:** `n` points, `p` parameters, `m` x values and `q` y values of a point, all whole numbers.
+
+- **Result:** the length of `work`: `n*m + 2*p*p + 4*p + m*m + 2*q*q + 3*m*q + 2*q*p + 3*q + 2*m`. It stops at the largest `int` for a huge input.
+
+- **Errors:** none.
+
+- **Example:**
+
+  ```golang
+  fmt.Println(optimsmall.OdrWorkLen(10, 2, 1, 1))
+  ```
+
+  Printed result:
+
+  ```text
+  41
+  ```
+
+
 ## Errors
 
 A function returns an `error` value. It does not panic on bad input. Each error is a pointer to one of 4 types. Each type matches its sentinel with `errors.Is`. Read the fields with `errors.As`.
@@ -1989,4 +2145,3 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
