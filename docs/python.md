@@ -129,6 +129,12 @@ precisions call the same unsuffixed C function.
 | `lm_robust_work_len`, `lm_robust_work_len_f32` | `rm_optimsmall_lm_robust_work_len` | int workspace element count |
 | `nelder_mead_work_len`, `nelder_mead_work_len_f32` | `rm_optimsmall_nelder_mead_work_len` | int workspace element count |
 | `powell_work_len`, `powell_work_len_f32` | `rm_optimsmall_powell_work_len` | int workspace element count |
+| `odr_fit`, `odr_fit_f32` | `rm_optimsmall_odr_fit`, `rm_optimsmall_odr_fit_f32` | Fit result with beta, delta and covariance |
+| `odr_fit_implicit`, `odr_fit_implicit_f32` | `rm_optimsmall_odr_fit_implicit`, `rm_optimsmall_odr_fit_implicit_f32` | Fit result for an implicit model |
+| `odr_fit_fd`, `odr_fit_fd_f32` | `rm_optimsmall_odr_fit_fd`, `rm_optimsmall_odr_fit_fd_f32` | Fit result; slopes by differences |
+| `odr_fit_cov`, `odr_fit_cov_f32` | `rm_optimsmall_odr_fit_cov`, `rm_optimsmall_odr_fit_cov_f32` | Fit result; full error matrices |
+| `odr_fixed`, `odr_fixed_f32` | `rm_optimsmall_odr_fixed`, `rm_optimsmall_odr_fixed_f32` | Fit result with fixed parameters and bounds |
+| `odr_work_len` | `rm_optimsmall_odr_work_len` | int workspace element count |
 | `bfgs_work_len`, `bfgs_work_len_f32` | `rm_optimsmall_bfgs_work_len` | int workspace element count |
 | `bfgs_fd_work_len`, `bfgs_fd_work_len_f32` | `rm_optimsmall_bfgs_fd_work_len` | int workspace element count |
 | `lbfgs_work_len`, `lbfgs_work_len_f32` | `rm_optimsmall_lbfgs_work_len` | int workspace element count |
