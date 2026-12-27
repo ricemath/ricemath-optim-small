@@ -2,3 +2,4 @@
 - Read AGENTS.md, perl test, gate; then edit.
 - Found all 37 printed examples already carry a use line (indented); fixing perlcritic /x issues and running perl tests with built capi lib.
 - perlcritic fixed (/x on 3 regexes in 20-docs.t); docs test 186 ok with built lib. Next: full gate.
+- Committed test fix. Running full gate next.
