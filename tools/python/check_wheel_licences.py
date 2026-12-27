@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
 """Check that each wheel in FOLDER holds the licence files of the repository root.
 
 Usage: python3 -I tools/python/check_wheel_licences.py FOLDER
 
-Each *.whl file must have *.dist-info/licenses/<name> for LICENSE-MIT, LICENSE-APACHE and NOTICE, and each
-copy must equal the root file after line ends are made the same (Windows can change them). Standard library only.
+Each *.whl file must have *.dist-info/licenses/<name> for LICENSE-MIT, LICENSE-APACHE and
+NOTICE, and each copy must equal the root file after line ends are made the same (Windows
+can change them). Standard library only.
 """
 
 import pathlib
@@ -26,7 +26,8 @@ def problems_for(wheel: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         for name in LICENCE_FILES:
-            matches = [n for n in names if n.endswith(".dist-info/licenses/" + name)]
+            suffix = ".dist-info/licenses/" + name
+            matches = [n for n in names if n.endswith(suffix)]
             if not matches:
                 found.append(f"{wheel.name}: no *.dist-info/licenses/{name}")
                 continue
@@ -38,6 +39,7 @@ def problems_for(wheel: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Run the check on the folder named in argv and return the exit status."""
     if len(argv) != 2:
         print("usage: check_wheel_licences.py FOLDER", file=sys.stderr)
         return 2
@@ -46,9 +48,7 @@ def main(argv: list[str]) -> int:
     if not wheels:
         print(f"check_wheel_licences: no .whl file in {folder}", file=sys.stderr)
         return 1
-    problems: list[str] = []
-    for wheel in wheels:
-        problems.extend(problems_for(wheel))
+    problems = [problem for wheel in wheels for problem in problems_for(wheel)]
     for line in problems:
         print(line, file=sys.stderr)
     if problems:
