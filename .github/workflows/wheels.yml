@@ -63,9 +63,11 @@ jobs:
           cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
           mkdir -p python/"$LIB_PYTHON_PACKAGE"/_lib
           cp target/release/lib*.so python/"$LIB_PYTHON_PACKAGE"/_lib/
+          bash tools/python/stage_licences.sh
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
+          "$py/python" tools/python/check_wheel_licences.py wheelhouse
           cargo run --release --locked --quiet -p "$LIB_WASM_PACKAGE" --example fixture_results > /tmp/fixture_results.tsv
           "$py/python" -m venv /tmp/venv
           /tmp/venv/bin/python -m pip install pytest
@@ -100,8 +102,11 @@ jobs:
           cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
           mkdir -p python/"$LIB_PYTHON_PACKAGE"/_lib
           cp target/release/lib*.dylib target/release/*.dll python/"$LIB_PYTHON_PACKAGE"/_lib/ 2>/dev/null || cp target/release/lib*.dylib python/"$LIB_PYTHON_PACKAGE"/_lib/ 2>/dev/null || cp target/release/*.dll python/"$LIB_PYTHON_PACKAGE"/_lib/
+          bash tools/python/stage_licences.sh
           cd python
           python -m maturin build --release --locked --out ../wheelhouse
+          cd ..
+          python tools/python/check_wheel_licences.py wheelhouse
       - name: Test the wheel with the fixture replay
         if: matrix.image == ''
         shell: bash
@@ -183,7 +188,9 @@ jobs:
           for f in target/release/lib*.so target/release/lib*.dylib target/release/*.dll; do
             if [ -f "$f" ]; then cp "$f" python/"$LIB_PYTHON_PACKAGE"/_lib/; fi
           done
+          bash tools/python/stage_licences.sh
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
+          python tools/python/check_wheel_licences.py wheelhouse
       - name: Test the wheel with the replay and four threads
         shell: bash
         env:

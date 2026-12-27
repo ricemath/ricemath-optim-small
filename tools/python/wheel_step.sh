@@ -18,6 +18,7 @@ trap 'rm -rf "$root/python/pyrmathoptimsmall/_lib"' EXIT
 # shellcheck disable=SC2086 # J is a list of flags.
 cargo build --offline --locked $J --release -p ricemath-optim-small-capi
 cp "target/release/$LIB_NAME" python/pyrmathoptimsmall/_lib/
+bash tools/python/stage_licences.sh
 # shellcheck disable=SC2086 # J is a list of flags.
 (cd python && maturin build --quiet --release --offline --locked $J -o ../target/wheels)
 rm -rf python/pyrmathoptimsmall/_lib
@@ -25,6 +26,7 @@ shopt -s nullglob
 wheels=(target/wheels/pyrmathoptimsmall-0.1.2-cp311-abi3-*.whl)
 shopt -u nullglob
 [ "${#wheels[@]}" -eq 1 ] || { echo "expected one pyrmathoptimsmall-0.1.2-cp311-abi3-*.whl, found ${#wheels[@]}"; exit 1; }
+python3 -I tools/python/check_wheel_licences.py target/wheels
 python3 -m venv --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install -q --no-deps --no-index "${wheels[0]}"
 # shellcheck disable=SC2086 # J is a list of flags.
