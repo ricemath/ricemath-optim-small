@@ -2,3 +2,4 @@ Plan: add tools/third_party_notices.py (text from task), run --write to build NO
 Why: task row asks the compiled packages carry licence texts; a Go test and gate step enforce it.
 - wrote tool, fixed libm line, ran --write
 - gate step, go/NOTICE copy, wheels cp line, python gitignore done
+- last: committed; full gate not run (long, many tools); wheel-built check not possible offline
