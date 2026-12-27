@@ -25,7 +25,10 @@ fn jobs(text: &str) -> Vec<(String, Vec<&str>)> {
             in_jobs = true;
         } else if !in_jobs {
             continue;
-        } else if line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':') {
+        } else if line.starts_with("  ")
+            && !line.starts_with("   ")
+            && line.trim_end().ends_with(':')
+        {
             out.push((line.trim().trim_end_matches(':').to_string(), Vec::new()));
         } else if let Some((_, lines)) = out.last_mut() {
             lines.push(line);
@@ -70,8 +73,16 @@ fn unchecked_jobs(text: &str) -> Vec<String> {
         let Some(last_build) = job.iter().rposition(|line| line.contains(BUILD)) else {
             continue;
         };
-        let check = job.iter().enumerate().skip(last_build).find(|(_, l)| l.contains(CHECK));
-        let upload = job.iter().enumerate().skip(last_build).find(|(_, l)| l.contains("upload-artifact"));
+        let check = job
+            .iter()
+            .enumerate()
+            .skip(last_build)
+            .find(|(_, l)| l.contains(CHECK));
+        let upload = job
+            .iter()
+            .enumerate()
+            .skip(last_build)
+            .find(|(_, l)| l.contains("upload-artifact"));
         let ok = match (check, upload) {
             (Some((c, _)), Some((u, _))) => c < u,
             (Some(_), None) => true,
@@ -94,7 +105,10 @@ fn wheel_jobs(text: &str) -> Vec<String> {
 }
 
 fn without_lines_with(text: &str, needle: &str) -> String {
-    text.lines().filter(|line| !line.contains(needle)).collect::<Vec<_>>().join("\n")
+    text.lines()
+        .filter(|line| !line.contains(needle))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn python_available() -> bool {
@@ -107,7 +121,12 @@ fn given_workflow_when_each_maturin_build_step_checked_then_it_stages_the_licenc
     assert_eq!(unstaged_builds(&text), Vec::<String>::new());
     let builds: usize = jobs(&text)
         .iter()
-        .map(|(_, job)| steps(job).iter().filter(|s| s.iter().any(|l| l.contains(BUILD))).count())
+        .map(|(_, job)| {
+            steps(job)
+                .iter()
+                .filter(|s| s.iter().any(|l| l.contains(BUILD)))
+                .count()
+        })
         .sum();
     assert_eq!(builds, 3, "Linux image, macOS and Windows, free-threaded");
 }
@@ -122,7 +141,10 @@ fn given_changed_copy_without_stage_call_when_checked_then_it_is_refused() {
 #[test]
 fn given_workflow_when_wheel_jobs_checked_then_each_checks_its_wheels_before_upload() {
     let text = read(".github/workflows/wheels.yml");
-    assert_eq!(wheel_jobs(&text), vec!["wheels".to_string(), "freethreaded".to_string()]);
+    assert_eq!(
+        wheel_jobs(&text),
+        vec!["wheels".to_string(), "freethreaded".to_string()]
+    );
     assert_eq!(unchecked_jobs(&text), Vec::<String>::new());
 }
 
@@ -130,7 +152,10 @@ fn given_workflow_when_wheel_jobs_checked_then_each_checks_its_wheels_before_upl
 fn given_changed_copy_without_check_call_when_checked_then_it_is_refused() {
     let text = read(".github/workflows/wheels.yml");
     let changed = without_lines_with(&text, CHECK);
-    assert_eq!(unchecked_jobs(&changed), vec!["wheels".to_string(), "freethreaded".to_string()]);
+    assert_eq!(
+        unchecked_jobs(&changed),
+        vec!["wheels".to_string(), "freethreaded".to_string()]
+    );
 }
 
 #[test]
@@ -151,13 +176,24 @@ fn given_stage_script_when_a_root_licence_file_is_missing_then_it_stops_and_copi
     fs::write(dir.join("LICENSE-MIT"), "mit\n").expect("write");
     fs::write(dir.join("LICENSE-APACHE"), "apache\n").expect("write");
     let script = root().join(STAGE);
-    let status = Command::new("bash").arg(&script).current_dir(&dir).status().expect("run bash");
+    let status = Command::new("bash")
+        .arg(&script)
+        .current_dir(&dir)
+        .status()
+        .expect("run bash");
     assert!(!status.success());
     assert!(!dir.join("python/NOTICE").exists());
     fs::write(dir.join("NOTICE"), "notice\n").expect("write");
-    let status = Command::new("bash").arg(&script).current_dir(&dir).status().expect("run bash");
+    let status = Command::new("bash")
+        .arg(&script)
+        .current_dir(&dir)
+        .status()
+        .expect("run bash");
     assert!(status.success());
-    assert_eq!(fs::read_to_string(dir.join("python/NOTICE")).expect("copied"), "notice\n");
+    assert_eq!(
+        fs::read_to_string(dir.join("python/NOTICE")).expect("copied"),
+        "notice\n"
+    );
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -167,7 +203,8 @@ fn given_wheel_licence_check_when_wheels_differ_then_only_matching_wheels_pass()
         eprintln!("SKIP: python3 cannot start");
         return;
     }
-    let dir: &Path = &std::env::temp_dir().join(format!("check-wheel-licences-{}", std::process::id()));
+    let dir: &Path =
+        &std::env::temp_dir().join(format!("check-wheel-licences-{}", std::process::id()));
     let _ = fs::remove_dir_all(dir);
     fs::create_dir_all(dir).expect("temp dir");
     let code = r#"
@@ -199,7 +236,11 @@ print("changed", len(c.problems_for(wheel("d.whl", b"other\n"), root)))
         .arg(&dir)
         .output()
         .expect("run python3");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("same 0"), "{stdout}");
     assert!(stdout.contains("crlf 0"), "{stdout}");
