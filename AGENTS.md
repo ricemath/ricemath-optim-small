@@ -136,3 +136,7 @@ Each call uses its own detail struct; the library stores no error state.
 
 1. An Ada row edits only `ada/` and its own spec file. It does not edit `tools/gate.sh`: part 1 holds every Ada step.
 2. A lint exception is a `pragma Warnings (Off, "...", Reason => "...")` or a `pragma Annotate (GNATcheck, Exempt_On, "rule", "reason")` pair around the smallest item. Never switch off a whole unit. A float unit has `SPARK_Mode => Off` with a one-line reason.
+
+## 8. Kotlin, PHP, Swift and Visual Basic rows (`kotlin/`, `php/`, `swift/`, `vb/`)
+
+1. Each folder has its package, its tests, its page (`README.md`) and its own `gate.sh`. A task of one language changes only its folder and its generator in `tools/`. `tools/gate.sh` runs the `gate.sh` of the folder when it exists.
