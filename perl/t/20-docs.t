@@ -66,7 +66,7 @@ while ( $doc =~ /$example_pattern/g ) {
     open my $example_handle, q{>}, $file or croak "Cannot write $file: $OS_ERROR";
     print {$example_handle} $source or croak "Cannot write $file: $OS_ERROR";
     close $example_handle or croak "Cannot close $file: $OS_ERROR";
-    local $ENV{PERL5LIB} = "$root/perl/lib";
+    local $ENV{PERL5LIB} = "$root/perl/lib" . ( defined $ENV{PERL5LIB} ? ":$ENV{PERL5LIB}" : q{} );
     open my $run, q{-|}, $EXECUTABLE_NAME, $file or croak "Cannot run $file: $OS_ERROR";
     my $printed = do { local $INPUT_RECORD_SEPARATOR = undef; <$run> } // q{};
     close $run;    ## no critic (InputOutput::RequireCheckedClose) -- status is read from CHILD_ERROR
