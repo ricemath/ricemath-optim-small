@@ -23,14 +23,13 @@ fn jobs(text: &str) -> Vec<(String, Vec<&str>)> {
     for line in text.lines() {
         if line == "jobs:" {
             in_jobs = true;
-        } else if !in_jobs {
-            continue;
-        } else if line.starts_with("  ")
+        } else if in_jobs
+            && line.starts_with("  ")
             && !line.starts_with("   ")
             && line.trim_end().ends_with(':')
         {
             out.push((line.trim().trim_end_matches(':').to_string(), Vec::new()));
-        } else if let Some((_, lines)) = out.last_mut() {
+        } else if let Some((_, lines)) = out.last_mut().filter(|_| in_jobs) {
             lines.push(line);
         }
     }
@@ -233,7 +232,7 @@ print("changed", len(c.problems_for(wheel("d.whl", b"other\n"), root)))
     let out = Command::new("python3")
         .args(["-I", "-c", code])
         .arg(&tools)
-        .arg(&dir)
+        .arg(dir)
         .output()
         .expect("run python3");
     assert!(
