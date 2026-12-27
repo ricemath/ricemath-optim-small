@@ -65,11 +65,11 @@ my $example_pattern = qr{
     ( (?: (?! \1 ```$ ) [^\n]* \n )* )
     \1 ```$
 }xm;
-while ( $doc =~ /$example_pattern/g ) {
+while ( $doc =~ /$example_pattern/xg ) {
     my ( $indent, $code, $want ) = ( $1, $2, $3 );
     $example_count++;
-    ( my $source = $code ) =~ s/^\Q$indent\E//gm;
-    ( my $expected_text = $want ) =~ s/^\Q$indent\E//gm;
+    ( my $source = $code ) =~ s/^\Q$indent\E//xgm;
+    ( my $expected_text = $want ) =~ s/^\Q$indent\E//xgm;
     my $file = "$example_dir/example_$example_count.pl";
     open my $example_handle, q{>}, $file or croak "Cannot write $file: $OS_ERROR";
     print {$example_handle} $source or croak "Cannot write $file: $OS_ERROR";
