@@ -15,13 +15,24 @@ fn shared_library() -> PathBuf {
     // default target folder.
     let target = repo().join("target").join("soname-check");
     let status = Command::new(env!("CARGO"))
-        .args(["build", "--offline", "--locked", "-p", "ricemath-optim-small-capi", "--target-dir"])
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "-p",
+            "ricemath-optim-small-capi",
+            "--target-dir",
+        ])
         .arg(&target)
         .status()
         .expect("cargo must run");
     assert!(status.success(), "building the shared library failed");
     let path = target.join("debug").join(SHORT);
-    assert!(path.exists(), "shared library {} was not built", path.display());
+    assert!(
+        path.exists(),
+        "shared library {} was not built",
+        path.display()
+    );
     path
 }
 
