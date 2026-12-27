@@ -25,7 +25,7 @@ fn shared_library() -> PathBuf {
         ])
         .arg(&target)
         .status()
-        .expect("cargo must run");
+        .unwrap_or_else(|e| panic!("cargo must run: {e}"));
     assert!(status.success(), "building the shared library failed");
     let path = target.join("debug").join(SHORT);
     assert!(
@@ -41,7 +41,7 @@ fn readelf(args: &[&str], file: &PathBuf) -> String {
         .args(args)
         .arg(file)
         .output()
-        .expect("readelf must run");
+        .unwrap_or_else(|e| panic!("readelf must run: {e}"));
     assert!(out.status.success(), "readelf failed on {}", file.display());
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
@@ -64,7 +64,7 @@ fn soname_is_the_short_name() {
 fn program_linked_by_full_path_needs_only_the_short_name() {
     let lib = shared_library();
     let dir = std::env::temp_dir().join(format!("rm-soname-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("temp dir");
+    std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("temp dir: {e}"));
     let prog = dir.join("prog");
     let status = Command::new("cc")
         .arg("-std=c99")
@@ -75,7 +75,7 @@ fn program_linked_by_full_path_needs_only_the_short_name() {
         .args(["-lm", "-ldl", "-lpthread", "-o"])
         .arg(&prog)
         .status()
-        .expect("cc must run");
+        .unwrap_or_else(|e| panic!("cc must run: {e}"));
     assert!(status.success(), "linking by full path failed");
     let dynamic = readelf(&["-d"], &prog);
     let needed: Vec<&str> = dynamic.lines().filter(|l| l.contains("(NEEDED)")).collect();
