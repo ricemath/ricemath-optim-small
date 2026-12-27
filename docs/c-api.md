@@ -1290,6 +1290,9 @@ Each archive holds `include/ricemath_optimsmall.h`, the shared library, the stat
 
 Each release has a `SHA256SUMS.txt` file. Put it in the same folder as the archives. Then run `sha256sum -c SHA256SUMS.txt`.
 
+
+Fits with errors in x and in y (orthogonal distance regression): `rm_optimsmall_odr_fit`, `rm_optimsmall_odr_fit_cov`, `rm_optimsmall_odr_fit_fd`, `rm_optimsmall_odr_fit_implicit`, `rm_optimsmall_odr_fixed` and `rm_optimsmall_odr_work_len`, each with an `_f32` form (not the work-size function). Each call takes the model (and its slopes) as a function with `ctx`, the data with lengths, `beta` (start value, then result), `delta` (corrections of x, `n m` values), `cov` (`p p` values), options, a work array of `rm_optimsmall_odr_work_len(n, p, m, q)` values, a result record `rm_optimsmall_odr` (`s`, `scale`, `dof`, `iterations`, `evaluations`, `stop`) and the error detail. The status is 0 on success; a bad input gives kind 1 with the argument position. `rm_optimsmall_odr_fit_model` fits a fixed model chosen by number: 0 line `b0 + b1 x`, 1 polynomial (degree is the number of parameters minus 1, at most 5), 2 `a exp(b x)`, 3 `a x^b`, 4 circle (centre `b0`, `b1`, radius `b2`, two x values and no y). A callback must not unwind.
+
 ## Release notes
 
 - Not released. The C library is in this repository only. Its first version has a static and a shared library with a header file. Each function works with `double` and `float` and takes C callbacks. A static library for `no_std` targets is also built.
@@ -1338,5 +1341,3 @@ golden: 3 3 iteration_limit 1.90983005625053 3 1
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Fits with errors in x and in y (orthogonal distance regression): `rm_optimsmall_odr_fit`, `rm_optimsmall_odr_fit_cov`, `rm_optimsmall_odr_fit_fd`, `rm_optimsmall_odr_fit_implicit`, `rm_optimsmall_odr_fixed` and `rm_optimsmall_odr_work_len`, each with an `_f32` form (not the work-size function). Each call takes the model (and its slopes) as a function with `ctx`, the data with lengths, `beta` (start value, then result), `delta` (corrections of x, `n m` values), `cov` (`p p` values), options, a work array of `rm_optimsmall_odr_work_len(n, p, m, q)` values, a result record `rm_optimsmall_odr` (`s`, `scale`, `dof`, `iterations`, `evaluations`, `stop`) and the error detail. The status is 0 on success; a bad input gives kind 1 with the argument position. `rm_optimsmall_odr_fit_model` fits a fixed model chosen by number: 0 line `b0 + b1 x`, 1 polynomial (degree is the number of parameters minus 1, at most 5), 2 `a exp(b x)`, 3 `a x^b`, 4 circle (centre `b0`, `b1`, radius `b2`, two x values and no y). A callback must not unwind.

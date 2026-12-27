@@ -3,7 +3,6 @@
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
 
-
 ## Install
 
 Excel has two routes. Both give the same formulas, `=OPTIMSMALL.<NAME>(...)`. Load only one route in an Excel session. Nothing is in a store or registry: build from a checkout.
@@ -877,6 +876,8 @@ All arithmetic uses double precision (`f64`). There is no single precision form 
 The test data holds 1,014 rows: 545 for `f64` and 469 for `f32`, with 120 rows that expect an error. The expected values come from an independent calculation with 70 digits. The Excel tests replay the `f64` rows through the add-in code and compare the bits with the Rust core. The largest difference from the Rust core is 0 bits. See the [validation report](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/validation-report.json).
 
 
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. These need a callback for the model, and a cell cannot hold one. The add-in offers the fixed models of the six `ODR_` functions above: straight line, polynomial to degree 5, exponential, power law and circle. For your own model use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md). `odr_work_len` is `ODR_WORK_LEN`.
+
 ## Release notes
 
 Newest first. Only changes that a user of this page can see.
@@ -890,7 +891,6 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blo
 
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues).
 
-
 ## Technical notes
 
 ### Status
@@ -903,7 +903,7 @@ The manifest selects `excel/src/functions.html` as the shared runtime page. It l
 
 ### Build and sideload
 
-These are owner steps (the gate does not sideload or publish). The build copies the module from `target/wasm/` if present, otherwise from the release target; check that an old `target/wasm/ricemath_optim_small_wasm.wasm` is the build you want. The manifest URLs `https://localhost:3000/` are sideload placeholders. An online `office-addin-manifest validate excel/manifest.xml` is a separate owner check.
+Do these steps by hand on your computer. The build copies the module from `target/wasm/` if present, otherwise from the release target; check that an old `target/wasm/ricemath_optim_small_wasm.wasm` is the build you want. The manifest URLs `https://localhost:3000/` are sideload placeholders. An online `office-addin-manifest validate excel/manifest.xml` is a separate check that you can run.
 
 ### Lint and tests
 
@@ -922,5 +922,3 @@ export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. These need a callback for the model, and a cell cannot hold one. The add-in offers the fixed models of the six `ODR_` functions above: straight line, polynomial to degree 5, exponential, power law and circle. For your own model use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md). `odr_work_len` is `ODR_WORK_LEN`.

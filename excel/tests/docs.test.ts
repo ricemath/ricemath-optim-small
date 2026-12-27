@@ -95,7 +95,7 @@ await test("Given the guide, when inspected, then every id and required section 
   ]) {
     assert.ok(text.includes(`\n## ${section}\n`), `missing section ${section}`);
   }
-  assert.match(text, /owner steps/);
+  assert.match(text, /Do these steps by hand on your computer/);
   assert.doesNotMatch(text, /TODO/);
 });
 

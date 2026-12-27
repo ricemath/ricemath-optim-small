@@ -357,7 +357,6 @@ Inputs: `n` is the number of inputs. `history` is the number of past steps.
 
 Result: The number of items that `work` needs.
 
-Tests: `fortran/test/check.f90` replays the quadratic rows of `tests/data/bfgs.tsv` in place with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table.
 
 ### `nnls`
 
@@ -403,33 +402,6 @@ st = rm_bounded_least_squares(a, a_len, m, n, b, b_len, lower, n, upper, n, x, n
 st = rm_nnls_covariance(a, a_len, m, n, x, n, norm, cov, n * n, work, work_len, detail)
 ```
 
-Tests: `fortran/test/nnls.f90` replays the 80 `nnls` rows and the 363 `bounded` rows of `tests/data/nnls.tsv` in place, with the bounds of `tests/nnls.rs`. It checks `nnls_weighted` against the scaled problem, `nnls_with_sum_constraint` against its total, `nnls_covariance` for a positive diagonal, and one invalid input for each function.
-
-## Release notes
-
-Newest first. Only changes that a Fortran user can see.
-
-### Unreleased
-
-- The functions `bfgs`, `bfgs_fd`, `lbfgs` and their work length functions, in 64-bit and 32-bit forms.
-
-### 0.1.1 (2026-12-17)
-
-- First release of the Fortran module `ricemath_optimsmall`.
-- It has the searches, the model fitting, the slopes and the Cholesky tools of the library.
-
-The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
-
-## Source
-
-The source is in the folder [fortran](https://github.com/ricemath/ricemath-optim-small/tree/main/fortran).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 
 ### `odr_fit`
 
@@ -491,5 +463,38 @@ wl = rm_odr_work_len(n, p, m, q)
 
 `rm_odr_fit_model` uses a fixed model by number (0 line, 1 polynomial, 2 `a exp(b x)`, 3 `a x^b`, 4 circle) and needs no procedure.
 
+## Release notes
+
+Newest first. Only changes that a Fortran user can see.
+
+### Unreleased
+
+- The functions `bfgs`, `bfgs_fd`, `lbfgs` and their work length functions, in 64-bit and 32-bit forms.
+
+### 0.1.1 (2026-12-17)
+
+- First release of the Fortran module `ricemath_optimsmall`.
+- It has the searches, the model fitting, the slopes and the Cholesky tools of the library.
+
+The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
+
+## Source
+
+The source is in the folder [fortran](https://github.com/ricemath/ricemath-optim-small/tree/main/fortran).
+
+## Technical notes
+
+### Tests
+
+Tests: `fortran/test/check.f90` replays the quadratic rows of `tests/data/bfgs.tsv` in place with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table.
+
+Tests: `fortran/test/nnls.f90` replays the 80 `nnls` rows and the 363 `bounded` rows of `tests/data/nnls.tsv` in place, with the bounds of `tests/nnls.rs`. It checks `nnls_weighted` against the scaled problem, `nnls_with_sum_constraint` against its total, `nnls_covariance` for a positive diagonal, and one invalid input for each function.
+
 Tests: `fortran/test/odr.f90` replays the york case of `tests/data/odr.tsv` in place with the tolerances of `tests/odr.rs`, and calls `rm_odr_fit_model` with an invalid model number.
 
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

@@ -1691,11 +1691,11 @@ The gate runs these Perl steps: `perl -c` and `podchecker`, perlcritic at severi
 
 The tests `perl/t/20-docs.t` and `perl/t/21-dist.t` check this document and the dist. `20-docs.t` runs the example of each function section and compares its output with the text block after it. A Go test (`go/docs_test.go`) checks that the output of each function section is the same as in the Go page, because the Go port runs where the shared library may be missing.
 
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_work_len (the C library and this page get them in a later task).

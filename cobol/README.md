@@ -471,7 +471,6 @@ Inputs: `n`: the number of inputs. `HIST`: how many past steps `lbfgs` keeps.
 
 Result: The size of the `work` table, in numbers. For `n` = 3 and `HIST` 2 it is 34.
 
-Tests: `cobol/tests/bfgs.cob` (with `cobol/tests/callbacks3.cob`) replays the quadratic rows of `tests/data/bfgs.tsv` in place, with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table and a `HIST` of 0.
 
 Not in this language: the 32-bit forms of the added functions (`bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded`, `powell_bounded`): the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only. 
 Not in this language: the 32-bit forms of `bfgs`, `bfgs_fd` and `lbfgs`: the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only.
@@ -584,7 +583,6 @@ Inputs: The inputs of `curve_half_response` and the covariance `COV-GRP` of the 
 
 Result: The concentration in `OUT-VALUE` and its standard deviation in `OUT-SD`.
 
-Tests: `cobol/tests/nnls.cob` replays `tests/data/nnls.tsv` (80 `nnls` rows and 363 `bounded_least_squares` rows) with the bounds 1e-10 and 1e-9 of `tests/nnls.rs`, and the rows `inverse_u`, `half_u`, `value`, `fit_exact` and `fit_noise` of `tests/data/calibration_curves.tsv`. It calls each new function with one invalid input. `curve_fit`, `curve_gradient` and `curve_value_u` are also called there.
 
 ### `curve_value`
 
@@ -629,28 +627,6 @@ CALL "rm_optimsmall_nnls_work_len" USING BY VALUE M N RETURNING SZ
 
 **It fails when:** it does not fail.
 
-## Release notes
-
-Newest first. Only changes that a COBOL user can see.
-
-### Unreleased
-
-- The functions `bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded` and `powell_bounded` are tested against the reference data.
-- The adapter `rmcob_fn_1_ptr` and `rmcob_fn_n_ptr` lets a COBOL rule give a number to the library.
-- The tests of this folder run in the gate.
-
-The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
-
-## Source
-
-The source is in the folder [cobol](https://github.com/ricemath/ricemath-optim-small/tree/main/cobol).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 
 ### `odr_work_len`
 
@@ -672,6 +648,39 @@ CALL "rm_optimsmall_odr_fit_model" USING BY VALUE MODEL N BY REFERENCE X-GRP BY 
     RETURNING ST
 ```
 
-Tests: `cobol/tests/odr.cob` replays the york case of `tests/data/odr.tsv` in place and calls the function with an invalid model number.
 
 Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed (they need a callback; COBOL offers the fixed models of `rm_optimsmall_odr_fit_model`).
+
+## Release notes
+
+Newest first. Only changes that a COBOL user can see.
+
+### Unreleased
+
+- The functions `bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded` and `powell_bounded` are tested against the reference data.
+- The adapter `rmcob_fn_1_ptr` and `rmcob_fn_n_ptr` lets a COBOL rule give a number to the library.
+
+The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-optim-small/blob/main/CHANGELOG.md).
+
+## Source
+
+The source is in the folder [cobol](https://github.com/ricemath/ricemath-optim-small/tree/main/cobol).
+
+## Technical notes
+
+### Tests
+
+The tests of this folder run in the gate.
+
+Tests: `cobol/tests/bfgs.cob` (with `cobol/tests/callbacks3.cob`) replays the quadratic rows of `tests/data/bfgs.tsv` in place, with the bound 1e-9 of `tests/bfgs.rs` (1e-6 for `bfgs_fd`), and tests a short `work` table and a `HIST` of 0.
+
+Tests: `cobol/tests/nnls.cob` replays `tests/data/nnls.tsv` (80 `nnls` rows and 363 `bounded_least_squares` rows) with the bounds 1e-10 and 1e-9 of `tests/nnls.rs`, and the rows `inverse_u`, `half_u`, `value`, `fit_exact` and `fit_noise` of `tests/data/calibration_curves.tsv`. It calls each new function with one invalid input. `curve_fit`, `curve_gradient` and `curve_value_u` are also called there.
+
+Tests: `cobol/tests/odr.cob` replays the york case of `tests/data/odr.tsv` in place and calls the function with an invalid model number.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
