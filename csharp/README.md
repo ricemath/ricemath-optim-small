@@ -540,18 +540,6 @@ Console.WriteLine($"{r.X[0]} {r.X[1]} {r.ResidualNorm}");
 
 Output: `1 0 1`.
 
-## Release notes
-
-Version 0.1: the first C# package. It has every function of the library in the f64 and the f32 form.
-
-More: [the C# directory on GitHub](https://github.com/ricemath/ricemath-optim-small/tree/main/csharp)
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 
 ### Fit with errors in both axes
 
@@ -567,3 +555,20 @@ OdrResult r = OptimSmall.OdrFitModel(OdrModel.Line, x.Length, x, y, sx, sy, beta
     new Options(1e-14, 1e-14, 0.0, 1e-15, 1e-15, 200, 100000));
 // beta is (5.4799, -0.4805) for the york case of tests/data/odr.tsv
 ```
+
+## Release notes
+
+Version 0.1: the first C# package. It has every function of the library in the f64 and the f32 form.
+
+More: [the C# directory on GitHub](https://github.com/ricemath/ricemath-optim-small/tree/main/csharp)
+
+## Technical notes
+
+See the source folder for the language binding.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

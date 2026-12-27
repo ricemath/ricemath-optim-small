@@ -8,7 +8,7 @@
 
 This package is in this repository only. It is in no package registry and has no File Exchange upload. Build it from a checkout.
 
-- Versions: Octave 8.0 or newer (the gate tests with Octave), or MATLAB with a C compiler for `mex`. The gate has no MATLAB licence, so MATLAB is not tested here.
+- Versions: Octave 8.0 or newer, or MATLAB with a C compiler for `mex`.
 - Platform: Linux. You also need Rust (`cargo`) to build the C library.
 
 Build with Octave. From the checkout root:
@@ -1260,7 +1260,6 @@ The test data holds 1,014 rows: 545 for `f64` and 469 for `f32`, with 120 rows t
 ## Differences between MATLAB and Octave
 
 - Octave builds the MEX file with `mkoctfile --mex`. MATLAB uses `mex`.
-- The gate runs the tests with Octave only.
 - An Octave package needs Octave 8.0 or newer.
 - The calls, the arguments and the error identifiers are the same.
 
@@ -1289,6 +1288,9 @@ The test data holds 1,014 rows: 545 for `f64` and 469 for `f32`, with 120 rows t
 - **Example:** `k = ricemath.optimsmall.odr_work_len(10, 2, 1, 1)` gives a positive number.
 - **Method:** Adds the sizes of the work tables.
 
+
+Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. The model of these functions is a callback that returns a vector and takes two arguments, and the MEX gateway adapts only scalar and vector callbacks. Use `odr_fit_model` for the fixed models.
+
 ## Release notes
 
 Newest first. Only changes that a user of this page can see.
@@ -1302,12 +1304,15 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-optim-small/blo
 
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-optim-small/issues).
 
-
 ## Technical notes
 
 The binding is a MEX gateway, `matlab/src/mex_core.c`, that calls the C library. `tools/matlab/gen_mex.py` makes the `+ricemath/+optimsmall` wrappers; `gen_mex.py --check` checks them.
-The gate runs `mh_style`, `mh_lint` and `mh_metric --ci` on `matlab/`, the C lint of the gateway (gcc, clang-tidy, cppcheck), and every `matlab/tests/test_*.m` through `run_tests.m`. `checkcode` is an owner step (D54). A lint exception needs a reason: `mh:ignore_style -- <reason>`.
+The gate runs `mh_style`, `mh_lint` and `mh_metric --ci` on `matlab/`, the C lint of the gateway (gcc, clang-tidy, cppcheck), and every `matlab/tests/test_*.m` through `run_tests.m`. `checkcode` is a check that you can run. A lint exception needs a reason: `mh:ignore_style -- <reason>`.
 `test_replay.m` replays every row and compares the bits. `test_docs.m` runs `matlab/examples/example.m`, compares its output with the text block, and checks each example of a function section against that output.
+
+### Tests
+
+The gate runs the tests with Octave only.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
@@ -1315,5 +1320,3 @@ The gate runs `mh_style`, `mh_lint` and `mh_metric --ci` on `matlab/`, the C lin
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. The model of these functions is a callback that returns a vector and takes two arguments, and the MEX gateway adapts only scalar and vector callbacks. Use `odr_fit_model` for the fixed models.

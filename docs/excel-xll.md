@@ -2,10 +2,26 @@
 
 This page holds the install and technical text of the XLL route. The main page, with every function in plain words, is [the Excel page](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md). Choose the XLL if you use 64-bit Excel for Windows and want no web server; otherwise use the Office add-in on the main page.
 
-## Status
+## Install
 
-The XLL supports **64-bit Excel for Windows only**. It is not signed or published. Owner decision D55: never
-code-sign this add-in; the build has no signing step or certificate placeholder.
+The XLL supports **64-bit Excel for Windows only**. It is not signed or published.
+The add-in is never code-signed.
+
+### Unblock and load
+
+Do these steps by hand on your computer:
+
+1. Copy `ricemath_optimsmall.xll` to a trusted folder on the Windows computer.
+2. Before adding a downloaded XLL, right-click that copy in File Explorer, choose
+   **Properties**, tick **Unblock**, then **Apply** and **OK**. If absent, the file
+   may already be unblocked. Unblock the copy Excel will load.
+3. In 64-bit Excel, open **File > Options > Add-ins**. Under **Manage**, select
+   **Excel Add-ins > Go > Browse**, select the XLL and enable its checkbox.
+4. Enter an example formula below. Load only one OPTIMSMALL add-in.
+
+The add-in is never signed. Windows SmartScreen or Excel may warn about an unsigned add-in. Verify its
+origin before accepting it. Unblock removes the downloaded-file mark; a trusted folder alone may not.
+Organizational policy may prevent loading. There is no certificate to install.
 
 ## Which route
 
@@ -92,6 +108,33 @@ contain no C error detail or Office.js hover message.
 
 ## Build
 
+Install mingw-w64 (`x86_64-w64-mingw32-gcc`), Rust's
+`x86_64-pc-windows-gnu` target and Wine. Build the C static library with:
+
+```sh
+cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi
+cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs
+```
+
+## Example
+
+Three results cover linalg, covariance and LM; a fourth shows an invalid dimension. Numbers use `%.12g` (12
+significant digits, trailing zeros omitted); summaries are outside the block. These demonstration inputs are
+not oracle fixtures. Adapt English Excel separators to your locale: commas separate arguments/array columns;
+semicolons separate array rows and output entries.
+
+<!-- expected output of the XLL harness example -->
+```text
+=OPTIMSMALL.CHOLESKY_FACTOR({4,2;2,3},2) | 2; 2; 1; 1.41421356237
+=OPTIMSMALL.COVARIANCE({1;1},2,1,1,{0},{0;0}) | 1
+=OPTIMSMALL.LM_WORK_LEN(3,2) | 26
+=OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!
+```
+
+## Technical notes
+
+### Build
+
 From the checkout root, run `nice -n 10 tools/gate.sh`. The owner installs mingw-w64
 (`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate. Missing tools
 print `SKIPPED`, leaving compatibility unverified. Static C-library commands:
@@ -105,23 +148,7 @@ The gate links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` (with `docs
 `target/x86_64-pc-windows-gnu/release/libricemath_optim_small_capi.a` plus reported native libraries in order.
 Outputs: `target/xll/ricemath_optimsmall.xll`, `target/xll/harness.exe`; no C-library DLL needed.
 
-## Install and unblock
-
-These are **owner steps**, not gate actions:
-
-1. Copy `ricemath_optimsmall.xll` to a trusted folder on the Windows computer.
-2. Before adding a downloaded XLL, right-click that copy in File Explorer, choose
-   **Properties**, tick **Unblock**, then **Apply** and **OK**. If absent, the file
-   may already be unblocked. Unblock the copy Excel will load.
-3. In 64-bit Excel, open **File > Options > Add-ins**. Under **Manage**, select
-   **Excel Add-ins > Go > Browse**, select the XLL and enable its checkbox.
-4. Enter an example formula below. Load only one OPTIMSMALL add-in.
-
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in. Verify its
-origin before accepting it. Unblock removes the downloaded-file mark; a trusted folder alone may not.
-Organizational policy may prevent loading. There is no certificate to install.
-
-## The declarations
+### The declarations
 
 `excel-xll/src/xll_abi.h` holds original minimal Excel C declarations under `MIT OR Apache-2.0`. No Microsoft
 SDK file is in the tree, used or fetched. The header states external reference text was not read; these
@@ -129,7 +156,7 @@ declarations are not copied from a reference or SDK. No external citation is add
 pointers to 8 bytes, UTF-16 `XCHAR` to 2, `XLOPER12` to 32, its type offset to 24; the 24-byte union reserves
 ABI space. Wine checks registration/dispatch; owners check Excel installation.
 
-## Lint and tests
+### Lint and tests
 
 The gate uses mingw-w64 gcc for the XLL and harness with:
 
@@ -158,17 +185,7 @@ The prefix is isolated in `target/xll/wine`; overrides disable Mono and HTML. Th
 `docs/excel-xll.md`, relative to this folder. An optional argument after `tests/fixtures` selects a copy:
 changing an example line must fail and print that line. The gate must end with `GATE GREEN`.
 
-## Example
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Three results cover linalg, covariance and LM; a fourth shows an invalid dimension. Numbers use `%.12g` (12
-significant digits, trailing zeros omitted); summaries are outside the block. These demonstration inputs are
-not oracle fixtures. Adapt English Excel separators to your locale: commas separate arguments/array columns;
-semicolons separate array rows and output entries.
-
-<!-- expected output of the XLL harness example -->
-```text
-=OPTIMSMALL.CHOLESKY_FACTOR({4,2;2,3},2) | 2; 2; 1; 1.41421356237
-=OPTIMSMALL.COVARIANCE({1;1},2,1,1,{0},{0;0}) | 1
-=OPTIMSMALL.LM_WORK_LEN(3,2) | 26
-=OPTIMSMALL.CHOLESKY_LOGDET({2},0) | #NUM!
-```
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
