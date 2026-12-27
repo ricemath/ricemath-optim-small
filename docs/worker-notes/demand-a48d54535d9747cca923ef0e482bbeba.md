@@ -12,3 +12,4 @@
 - 2026-12-27T16:56:56Z launcher: no commit for 60 s; 554 s elapsed. Files changed so far: docs/worker-notes/demand-a48d54535d9747cca923ef0e482bbeba.md.
 - 2026-12-27T16:57:57Z launcher: no commit for 60 s; 615 s elapsed. Files changed so far: docs/worker-notes/demand-a48d54535d9747cca923ef0e482bbeba.md.
 - 2026-12-27T16:58:58Z launcher: no commit for 60 s; 676 s elapsed. Files changed so far: docs/worker-notes/demand-a48d54535d9747cca923ef0e482bbeba.md.
+- gate running in bg, log /tmp/gate-demand.log
