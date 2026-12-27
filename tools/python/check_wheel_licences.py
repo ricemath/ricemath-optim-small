@@ -26,7 +26,7 @@ def problems_for(wheel: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         for name in LICENCE_FILES:
-            matches = [n for n in names if n.count("/") >= 1 and n.endswith(".dist-info/licenses/" + name)]
+            matches = [n for n in names if n.endswith(".dist-info/licenses/" + name)]
             if not matches:
                 found.append(f"{wheel.name}: no *.dist-info/licenses/{name}")
                 continue
