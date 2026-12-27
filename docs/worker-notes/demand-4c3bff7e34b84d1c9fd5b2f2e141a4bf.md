@@ -1,0 +1,2 @@
+- Plan: add 'use Math::RiceMath::OptimSmall qw(...);' to each output-printing example in docs/perl.md, then make the perl/t examples test write each block to a file and run it with perl in a new process.
+- Read AGENTS.md, perl test, gate; then edit.
