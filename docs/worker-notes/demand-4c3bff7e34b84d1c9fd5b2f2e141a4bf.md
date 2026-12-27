@@ -25,3 +25,4 @@
 - 2026-12-27T18:14:51Z launcher: no commit for 60 s; 1367 s elapsed. Files changed so far: docs/worker-notes/demand-4c3bff7e34b84d1c9fd5b2f2e141a4bf.md, perl/t/20-docs.t.
 - 2026-12-27T18:15:52Z launcher: no commit for 60 s; 1428 s elapsed. Files changed so far: docs/worker-notes/demand-4c3bff7e34b84d1c9fd5b2f2e141a4bf.md, perl/t/20-docs.t.
 - 2026-12-27T18:16:53Z launcher: no commit for 60 s; 1488 s elapsed. Files changed so far: docs/worker-notes/demand-4c3bff7e34b84d1c9fd5b2f2e141a4bf.md, perl/t/20-docs.t.
+- Gate GREEN (exit 0). Done; work committed.
