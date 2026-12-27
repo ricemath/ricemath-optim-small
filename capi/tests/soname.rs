@@ -11,16 +11,18 @@ fn repo() -> PathBuf {
 }
 
 fn shared_library() -> PathBuf {
-    let target = std::env::var("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| repo().join("target"));
-    for profile in ["debug", "release"] {
-        let path = target.join(profile).join(SHORT);
-        if path.exists() {
-            return path;
-        }
-    }
-    panic!("shared library {SHORT} is not built; run cargo build -p ricemath-optim-small-capi");
+    // A separate target folder: the test runs inside `cargo test`, which holds the lock of the
+    // default target folder.
+    let target = repo().join("target").join("soname-check");
+    let status = Command::new(env!("CARGO"))
+        .args(["build", "--offline", "--locked", "-p", "ricemath-optim-small-capi", "--target-dir"])
+        .arg(&target)
+        .status()
+        .expect("cargo must run");
+    assert!(status.success(), "building the shared library failed");
+    let path = target.join("debug").join(SHORT);
+    assert!(path.exists(), "shared library {} was not built", path.display());
+    path
 }
 
 fn readelf(args: &[&str], file: &PathBuf) -> String {

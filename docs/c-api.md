@@ -20,6 +20,8 @@ cargo build --release -p ricemath-optim-small-capi
 
 This command makes `target/release/libricemath_optim_small_capi.a` (static) and the shared library in the same folder.
 
+The shared library names itself as `libricemath_optim_small_capi.so` (Linux) or `@rpath/libricemath_optim_small_capi.dylib` (macOS), so a program finds it through an rpath or a standard folder, not through the build folder. Use `-Wl,-rpath,<folder>` or copy the file into a folder that the loader searches.
+
 - Supported: C99 compilers on Linux. The same build also makes a `no_std` static library for small devices (see Technical notes).
 - The header is `capi/include/ricemath_optimsmall.h`. Use the include line `#include "ricemath_optimsmall.h"`.
 
