@@ -40,7 +40,7 @@ workspace = true
 # these two tables are exact.
 [workspace]
 members = ["capi", "wasm"]
-exclude = ["python/pyo3"]
+exclude = ["python/pyo3", "kotlin", "php", "swift", "vb"]
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }

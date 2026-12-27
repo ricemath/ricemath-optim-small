@@ -9,19 +9,18 @@ import sys
 from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-optim-small/blob/main/"
-U = B + "docs/pages/under-construction.md#"
 _L = [
     ("Rust", B + "README.md"), ("Go", B + "go/README.md"),
     ("Python", B + "python/README.md"),
     ("JavaScript and TypeScript", B + "wasm/js/README.md"), ("C", B + "docs/c-api.md"),
     ("R", B + "r/README.md"), ("Perl", B + "docs/perl.md"),
     ("Java", B + "java/README.md"), ("Ada", B + "docs/ada.md"),
-    ("Kotlin (under construction)", U + "kotlin"), ("Fortran", B + "fortran/README.md"),
+    ("Kotlin", B + "kotlin/README.md"), ("Fortran", B + "fortran/README.md"),
     ("COBOL", B + "cobol/README.md"), ("MATLAB and Octave", B + "docs/matlab.md"),
     ("C# and .NET", B + "csharp/README.md"),
-    ("Excel", B + "docs/excel.md"), ("PHP (under construction)", U + "php"),
-    ("Swift (under construction)", U + "swift"),
-    ("Visual Basic (under construction)", U + "vb"),
+    ("Excel", B + "docs/excel.md"), ("PHP", B + "php/README.md"),
+    ("Swift", B + "swift/README.md"),
+    ("Visual Basic", B + "vb/README.md"),
 ]
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({u})" for n, u in _L)
 FOOTER = (
@@ -40,7 +39,8 @@ TECH = "## Technical notes"
 PAGES = [
     "README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
     "r/README.md", "fortran/README.md", "cobol/README.md", "csharp/README.md",
-    "java/README.md", "docs/*.md", "docs/pages/*.md",
+    "java/README.md", "kotlin/README.md", "php/README.md", "swift/README.md",
+    "vb/README.md", "docs/*.md", "docs/pages/*.md",
 ]
 STRICT = (
     "docs/c-api.md", "r/README.md", "java/README.md", "csharp/README.md",
@@ -48,6 +48,8 @@ STRICT = (
 )
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
+PREP = "<!-- package: in preparation -->"
+PREP_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
 
 
 def crate_functions(lib: str) -> list[str]:
@@ -87,7 +89,7 @@ def _page_errs(path: str, text: str, fset: dict, ref: dict) -> list[str]:
     if "\n## " in tail:
         errs.append(path + ": ## Technical notes is not the last section")
     errs += [f"{path}: banned text {w!r} outside {TECH}" for w in BANNED if w in body]
-    if path in NO_RELEASE:
+    if path in NO_RELEASE or (path in PREP_PAGES and PREP in text):
         return errs
     return errs + _doc_errs(path, text, fset, ref)
 
@@ -181,6 +183,13 @@ def self_test() -> None:
     ok["go/README.md"] = good["go/README.md"].replace(
         "\n" + MARKER, f"\n{TECH}\n\nPLAN.md and mutants.\n\n{MARKER}")
     assert not check(ok, lib), check(ok, lib)
+    # a language page in preparation needs no functions; without the line it does
+    prep = good.copy()
+    prep["kotlin/README.md"] = "# k\n\n" + PREP + "\n" + tail
+    assert not check(prep, lib), check(prep, lib)
+    prep["kotlin/README.md"] = "# k\n\n" + tail
+    errs = check(prep, lib)
+    assert any("kotlin/README.md" in e and "function" in e for e in errs), errs
     # a STRICT page: a name in `code` of the prose counts as documented
     strict = good.copy()
     strict["r/README.md"] = good["go/README.md"].replace(

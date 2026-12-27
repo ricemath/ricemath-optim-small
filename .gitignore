@@ -26,3 +26,7 @@ obj/
 # Fortran module files: compiled by fpm into fortran/build/ (ignored there); never committed.
 /fortran/**/*.mod
 /fortran/**/*.smod
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/

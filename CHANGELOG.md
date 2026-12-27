@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pages: new pages for Kotlin, PHP, Swift and Visual Basic (package in preparation); the Languages line links to them; `tools/gate.sh` runs the `gate.sh` of each folder when it exists.
 - C library: the shared library now names itself (`libricemath_optim_small_capi.so` on Linux, `@rpath/libricemath_optim_small_capi.dylib` on macOS), so a program that links with it no longer looks for the build folder of the build machine.
 - CI: each wheel build of `wheels.yml` stages `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` first (`tools/python/stage_licences.sh`), and each wheel job checks their copies in its wheels before the upload (`tools/python/check_wheel_licences.py`); `tests/wheel_licences.rs` refuses a workflow without these calls.
 - Licences: `NOTICE` has the licence texts of each crate that a compiled package contains (`tools/third_party_notices.py --write`; the gate runs `--check`). `libm` is listed as MIT only. The wheel, the npm package and the C archive copy `NOTICE` next to `LICENSE-MIT` and `LICENSE-APACHE`; `go/NOTICE` equals the root file.
