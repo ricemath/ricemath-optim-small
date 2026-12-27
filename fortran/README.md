@@ -358,7 +358,6 @@ Inputs: `n` is the number of inputs. `history` is the number of past steps.
 Result: The number of items that `work` needs.
 
 
-
 ### `nnls`
 
 **In plain words:** Finds the amounts that fit your measurements best, when no amount may be below zero. Use it to split a mixture into its parts.
@@ -402,8 +401,6 @@ st = rm_bounded_least_squares(a, a_len, m, n, b, b_len, lower, n, upper, n, x, n
 ```fortran
 st = rm_nnls_covariance(a, a_len, m, n, x, n, norm, cov, n * n, work, work_len, detail)
 ```
-
-
 
 
 ### `odr_fit`

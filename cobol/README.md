@@ -472,7 +472,6 @@ Inputs: `n`: the number of inputs. `HIST`: how many past steps `lbfgs` keeps.
 Result: The size of the `work` table, in numbers. For `n` = 3 and `HIST` 2 it is 34.
 
 
-
 Not in this language: the 32-bit forms of the added functions (`bracket_min`, `brent_min`, `derivative_richardson`, `gradient_fd`, `gradient_richardson`, `hessian_fd`, `levenberg_marquardt_robust`, `levenberg_marquardt_weighted`, `nelder_mead_bounded`, `powell_bounded`): the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only. 
 Not in this language: the 32-bit forms of `bfgs`, `bfgs_fd` and `lbfgs`: the C library has them with the suffix `_f32`, but this page and its tests use the 64-bit forms only.
 
@@ -585,7 +584,6 @@ Inputs: The inputs of `curve_half_response` and the covariance `COV-GRP` of the 
 Result: The concentration in `OUT-VALUE` and its standard deviation in `OUT-SD`.
 
 
-
 ### `curve_value`
 
 **In plain words:** Gives the response of the curve at one concentration.
@@ -649,7 +647,6 @@ CALL "rm_optimsmall_odr_fit_model" USING BY VALUE MODEL N BY REFERENCE X-GRP BY 
     BY VALUE N4 BY REFERENCE RM-OPTIONS W-GRP BY VALUE WLEN BY REFERENCE RM-ODR RM-ERROR-DETAIL
     RETURNING ST
 ```
-
 
 
 Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed (they need a callback; COBOL offers the fixed models of `rm_optimsmall_odr_fit_model`).

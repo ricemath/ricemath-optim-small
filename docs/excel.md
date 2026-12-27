@@ -3,7 +3,6 @@
 **Languages:** [Rust](https://github.com/ricemath/ricemath-optim-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-optim-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-optim-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-optim-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-optim-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-optim-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-optim-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/under-construction.md#vb)
 
 
-
 ## Install
 
 Excel has two routes. Both give the same formulas, `=OPTIMSMALL.<NAME>(...)`. Load only one route in an Excel session. Nothing is in a store or registry: build from a checkout.
@@ -875,7 +874,6 @@ All arithmetic uses double precision (`f64`). There is no single precision form 
 ## Accuracy
 
 The test data holds 1,014 rows: 545 for `f64` and 469 for `f32`, with 120 rows that expect an error. The expected values come from an independent calculation with 70 digits. The Excel tests replay the `f64` rows through the add-in code and compare the bits with the Rust core. The largest difference from the Rust core is 0 bits. See the [validation report](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/validation-report.json).
-
 
 
 Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed. These need a callback for the model, and a cell cannot hold one. The add-in offers the fixed models of the six `ODR_` functions above: straight line, polynomial to degree 5, exponential, power law and circle. For your own model use the [JavaScript page](https://github.com/ricemath/ricemath-optim-small/blob/main/wasm/js/README.md). `odr_work_len` is `ODR_WORK_LEN`.

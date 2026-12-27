@@ -23,6 +23,16 @@ The add-in is never signed. Windows SmartScreen or Excel may warn about an unsig
 origin before accepting it. Unblock removes the downloaded-file mark; a trusted folder alone may not.
 Organizational policy may prevent loading. There is no certificate to install.
 
+### Build
+
+Install mingw-w64 (`x86_64-w64-mingw32-gcc`), Rust's
+`x86_64-pc-windows-gnu` target and Wine. Build the C static library with:
+
+```sh
+cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi
+cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs
+```
+
 ## Which route
 
 The [Office.js add-in](excel.md) supports web, Mac and Windows where Excel offers custom functions and a
@@ -106,16 +116,6 @@ The worksheet has no function for `curve_value`, `curve_gradient`, `curve_value_
 Classification uses `rm_optimsmall_error_kind`: invalid input is kind 1, non-finite value kind 2. Cells
 contain no C error detail or Office.js hover message.
 
-## Build
-
-Install mingw-w64 (`x86_64-w64-mingw32-gcc`), Rust's
-`x86_64-pc-windows-gnu` target and Wine. Build the C static library with:
-
-```sh
-cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi
-cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs
-```
-
 ## Example
 
 Three results cover linalg, covariance and LM; a fourth shows an invalid dimension. Numbers use `%.12g` (12
@@ -135,14 +135,11 @@ semicolons separate array rows and output entries.
 
 ### Build
 
+The build has no signing step or certificate placeholder.
+
 From the checkout root, run `nice -n 10 tools/gate.sh`. The owner installs mingw-w64
 (`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate. Missing tools
-print `SKIPPED`, leaving compatibility unverified. Static C-library commands:
-
-```sh
-cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi
-cargo rustc --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs
-```
+print `SKIPPED`, leaving compatibility unverified. The commands in Install build the static C library.
 
 The gate links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` (with `docs.c`) against
 `target/x86_64-pc-windows-gnu/release/libricemath_optim_small_capi.a` plus reported native libraries in order.
