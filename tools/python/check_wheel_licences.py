@@ -21,7 +21,10 @@ def normal(data: bytes) -> bytes:
 
 
 def problems_for(wheel: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
-    """Return the reasons the wheel fails; an empty list means it holds every licence file, equal to the root."""
+    """Return the reasons the wheel fails.
+
+    An empty list means the wheel holds every licence file, equal to the root file.
+    """
     found: list[str] = []
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
@@ -30,11 +33,12 @@ def problems_for(wheel: pathlib.Path, root: pathlib.Path = ROOT) -> list[str]:
             matches = [n for n in names if n.endswith(suffix)]
             if not matches:
                 found.append(f"{wheel.name}: no *.dist-info/licenses/{name}")
-                continue
             expected = normal((root / name).read_bytes())
-            for match in matches:
-                if normal(archive.read(match)) != expected:
-                    found.append(f"{wheel.name}: {match} differs from {name}")
+            found.extend(
+                f"{wheel.name}: {match} differs from {name}"
+                for match in matches
+                if normal(archive.read(match)) != expected
+            )
     return found
 
 
