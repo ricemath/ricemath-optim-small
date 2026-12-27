@@ -158,6 +158,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(golden);
   my $f = sub { ( $_[0] - 2 )**2 };
   my $r = golden( $f, 0, 5 );
   printf "x = %.4f, stop = %d\n", $r->{x}, $r->{stop};
@@ -196,6 +197,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(bracket_min);
   my $f = sub { ( $_[0] - 2 )**2 };
   my $r = bracket_min( $f, 0, 0.1 );
   printf "a = %.4f, b = %.4f, c = %.4f\n", $r->{a}, $r->{b}, $r->{c};
@@ -234,6 +236,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(brent_min);
   my $f = sub { ( $_[0] - 1 )**2 };
   my $r = brent_min( $f, -3, 3 );
   printf "x = %.4f, stop = %d\n", $r->{x}, $r->{stop};
@@ -272,6 +275,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(nelder_mead nelder_mead_work_len);
   my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
   my @x    = ( 0, 0 );
   my @work = (0) x nelder_mead_work_len(2);
@@ -314,6 +318,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(nelder_mead_bounded nelder_mead_work_len);
   my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
   my @x     = ( 2, -0.5 );
   my @lower = ( 1.5, -1 );
@@ -351,6 +356,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(nelder_mead_work_len);
   print "work length = ", nelder_mead_work_len(2), "\n";
   ```
 
@@ -387,6 +393,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(powell powell_work_len);
   my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
   my @x    = ( 0, 0 );
   my @work = (0) x powell_work_len(2);
@@ -429,6 +436,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(powell_bounded powell_work_len);
   my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
   my @x     = ( 0.25, 0 );
   my @lower = ( 0, -3 );
@@ -466,6 +474,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(powell_work_len);
   print "work length = ", powell_work_len(2), "\n";
   ```
 
@@ -503,6 +512,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(bfgs bfgs_work_len);
   #!/usr/bin/perl
   my $g = sub { my ( $x, $gr ) = @_; $gr->[0] = 2 * ( $x->[0] - 1 ); $gr->[1] = 2 * ( $x->[1] + 2 ); return ( $x->[0] - 1 )**2 + ( $x->[1] + 2 )**2 };
   my @x    = ( 0, 0 );
@@ -545,6 +555,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(bfgs_fd bfgs_fd_work_len);
   #!/usr/bin/perl
   my $f = sub { ( $_[0][0] - 1 )**2 + ( $_[0][1] + 2 )**2 };
   my @x    = ( 0, 0 );
@@ -588,6 +599,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(lbfgs lbfgs_work_len);
   #!/usr/bin/perl
   my $g = sub { my ( $x, $gr ) = @_; $gr->[0] = 2 * ( $x->[0] - 1 ); $gr->[1] = 2 * ( $x->[1] + 2 ); return ( $x->[0] - 1 )**2 + ( $x->[1] + 2 )**2 };
   my @x    = ( 0, 0 );
@@ -624,6 +636,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(bfgs_work_len);
   #!/usr/bin/perl
   print "work length = ", bfgs_work_len(2), "\n";
   ```
@@ -656,6 +669,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(bfgs_fd_work_len);
   #!/usr/bin/perl
   print "work length = ", bfgs_fd_work_len(2), "\n";
   ```
@@ -689,6 +703,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(lbfgs_work_len);
   #!/usr/bin/perl
   print "work length = ", lbfgs_work_len( 2, 5 ), "\n";
   ```
@@ -728,6 +743,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(levenberg_marquardt lm_work_len);
   my @t = ( 0, 1, 2, 3 );
   my @y = ( 1, 3, 5, 7 );
   my $residual = sub {
@@ -780,6 +796,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(levenberg_marquardt_fd lm_work_len);
   my @t = ( 0, 1, 2, 3 );
   my @y = ( 1, 3, 5, 7 );
   my $residual = sub {
@@ -829,6 +846,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(levenberg_marquardt_weighted lm_work_len);
   my @t = ( 0, 1, 2, 3 );
   my @y = ( 1, 3, 5, 7 );
   my $residual = sub {
@@ -885,6 +903,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(levenberg_marquardt_robust lm_robust_work_len);
   my @t = ( 0, 1, 2, 3 );
   my @y = ( 1, 3, 5, 7 );
   my $residual = sub {
@@ -932,6 +951,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(lm_work_len);
   print "work length = ", lm_work_len( 4, 2 ), "\n";
   ```
 
@@ -964,6 +984,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(lm_robust_work_len);
   print "work length = ", lm_robust_work_len( 4, 2 ), "\n";
   ```
 
@@ -1001,6 +1022,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(covariance);
   my @jac  = ( 0, 1, 1, 1, 2, 1, 3, 1 );
   my @cov  = (0) x 4;
   my @work = (0) x 6;
@@ -1041,6 +1063,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(covariance_unscaled);
   my @jac  = ( 0, 1, 1, 1, 2, 1, 3, 1 );
   my @cov  = (0) x 4;
   my @work = (0) x 6;
@@ -1078,6 +1101,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(standard_errors);
   my @cov = ( 0.02, -0.03, -0.03, 0.07 );
   my @se  = (0) x 2;
   standard_errors( \@cov, 2, \@se );
@@ -1114,6 +1138,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(correlation);
   my @cov  = ( 0.02, -0.03, -0.03, 0.07 );
   my @corr = (0) x 4;
   correlation( \@cov, 2, \@corr );
@@ -1151,6 +1176,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(gradient_fd);
   my $f = sub { $_[0][0]**2 + 3 * $_[0][1] };
   my @x = ( 1, 2 );
   my @g = (0) x 2;
@@ -1189,6 +1215,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(gradient_richardson);
   my $f = sub { $_[0][0]**2 + 3 * $_[0][1] };
   my @x = ( 1, 2 );
   my @g = (0) x 2;
@@ -1226,6 +1253,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(derivative_richardson);
   my $r = derivative_richardson( sub { $_[0]**3 }, 2 );
   printf "derivative = %.4f, evaluations = %d\n", $r->{value}, $r->{evaluations};
   ```
@@ -1263,6 +1291,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(jacobian_fd);
   my $f = sub { @{ $_[1] }[ 0, 1 ] = ( $_[0][0]**2 + $_[0][1], $_[0][0] * $_[0][1] ); return; };
   my @x    = ( 1, 2 );
   my @r0   = ( 3, 2 );
@@ -1303,6 +1332,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(hessian_fd);
   my $f = sub { $_[0][0]**2 + $_[0][0] * $_[0][1] + $_[0][1]**2 };
   my @x = ( 1, 2 );
   my @h = (0) x 4;
@@ -1340,6 +1370,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(cholesky_factor);
   my @a = ( 4, 2, 2, 3 );
   cholesky_factor( \@a, 2 );
   printf "l = %.4f %.4f %.4f\n", @a[ 0, 2, 3 ];
@@ -1375,6 +1406,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(cholesky_factor cholesky_solve);
   my @a = ( 4, 2, 2, 3 );
   cholesky_factor( \@a, 2 );
   my @b = ( 2, 1 );
@@ -1411,6 +1443,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(cholesky_factor cholesky_logdet);
   my @a = ( 4, 2, 2, 3 );
   cholesky_factor( \@a, 2 );
   printf "logdet = %.4f\n", cholesky_logdet( \@a, 2 );
@@ -1446,6 +1479,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(cholesky_factor cholesky_inverse);
   my @a = ( 4, 2, 2, 3 );
   cholesky_factor( \@a, 2 );
   my @out = (0) x 4;
@@ -1484,6 +1518,7 @@ Each name links to its section. Every function has a `_f32` form for single prec
 - **Example:**
 
   ```perl
+  use Math::RiceMath::OptimSmall qw(cholesky_factor cholesky_rank1_update);
   my @a = ( 4, 2, 2, 3 );
   cholesky_factor( \@a, 2 );
   my @v = ( 1, 0 );
