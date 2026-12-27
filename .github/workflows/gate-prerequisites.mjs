@@ -184,29 +184,15 @@ test('Given explicitly empty citation owner fields, when the release gate runs, 
   const result = checkReleaseFiles({ citation });
   assert.equal(result.status, 0, result.stderr);
 });
-test('Given CI configuration, when inspected, then push and pull requests run setup, tests and gate with pinned actions', () => {
+test('Given CI configuration, when inspected, then the workflow name, triggers and gate job are kept', () => {
   const workflow = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
   assert.match(workflow, /^name: gate$/m);
   assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n/m);
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.match(workflow, /jobs:\n  gate:\n    runs-on: ubuntu-24\.04/);
   const actions = workflow.split('\n').filter((line) => /uses:/.test(line));
-  assert.equal(actions.length, 3);
+  assert.equal(actions.length, 1);
   for (const line of actions) assert.match(line, /uses: actions\/[a-z-]+@[a-f0-9]{40} # v[0-9.]+$/);
-  assert.match(workflow, /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt/);
-  assert.match(workflow, /rustup default 1\.100\.1/);
-  assert.doesNotMatch(workflow, /dtolnay/);
-  assert.match(workflow, /RUSTUP_TOOLCHAIN: 1\.100\.1/);
-  assert.match(workflow, /node-version: 22/);
-  assert.match(workflow, /go-version: '1\.26\.11'/);
-  assert.match(workflow, /cache: false/);
-  const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
-  let previous = -1;
-  for (const command of commands) {
-    const position = workflow.indexOf(command);
-    assert.ok(position > previous, `${command} must run in order`);
-    previous = position;
-  }
 });
 
 test('Given CI setup, when bash parses it, then prerequisite installation has valid syntax', () => {
@@ -304,28 +290,32 @@ for (const location of ['job', 'second step']) {
   });
 }
 
-// Every program that the gate requires must be installed by the setup or be part of the runner image.
-const setup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
-const installed = {
-  gnat: 'gnat', gprbuild: 'gprbuild', gnatcheck: 'alr install gnatcheck',
-  gnatformat: 'alr install gnatformat', gnatprove: 'alr install gnatprove',
-  'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', gofumpt: 'mvdan.cc/gofumpt@v',
-  goimports: 'golang.org/x/tools/cmd/goimports@v', 'golangci-lint': 'golangci-lint/v2/cmd/golangci-lint@v',
-  staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v', mh_lint: 'miss_hit==', mh_metric: 'miss_hit==',
-  mh_style: 'miss_hit==', mkoctfile: 'liboctave-dev', octave: 'octave', perlcritic: 'libperl-critic-perl',
-  java: 'openjdk-22-jdk-headless', javac: 'openjdk-22-jdk-headless', javadoc: 'openjdk-22-jdk-headless',
-  perltidy: 'perltidy', R: 'r-base', gfortran: 'gfortran', cobc: 'gnucobol3', fpm: 'fpm==', Rscript: 'r-cran-testthat', ruff: 'ruff==', tsc: 'typescript@',
-};
-for (const [tool, marker] of Object.entries(installed)) {
-  test(`Given the tool ${tool}, when the setup is read, then it installs ${marker}`, () => {
-    assert.ok(tools.includes(tool), `${tool} must be a tool of the gate`);
-    assert.ok(setup.includes(marker), `the setup does not install the tool ${tool} (${marker})`);
-  });
-}
-const image = new Set(['c++', 'cargo', 'cc', 'dotnet', 'g++', 'gcc', 'go', 'node', 'perl', 'podchecker', 'prove', 'python3', 'rustup']);
-test('Given every tool of the gate, when the setup is read, then each is installed or in the runner image', () => {
-  const missing = tools.filter((tool) => !(tool in installed) && !image.has(tool));
-  assert.deepEqual(missing, [], `the setup does not install: ${missing.join(', ')}`);
+// The gate job runs in the shared gate image: its tools come from the image, and the setup only fetches crates.
+const ciWorkflow = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
+const gateSetup = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
+test('Given the gate job, when inspected, then it uses the shared image by sha256 digest', () => {
+  assert.match(ciWorkflow, /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[a-f0-9]{64}$/m);
+});
+test('Given the gate job checkout, when inspected, then fetch-depth is 0', () => {
+  assert.match(ciWorkflow, /uses: actions\/checkout@[a-f0-9]{40} # v[0-9.]+\n        with:\n          fetch-depth: 0\n/);
+});
+test('Given the gate job, when inspected, then safe.directory is set for the workspace', () => {
+  assert.match(ciWorkflow, /^      - run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"$/m);
+});
+test('Given gate-setup.sh, when inspected, then it installs no tool or language', () => {
+  for (const pattern of [/apt-get/, /\bsudo\b/, /\balr\b/, /\bnpm\b/, /\bpip3?\b/, /\bgo install\b/, /rustup target add/, /rustup toolchain/, /cargo install/]) {
+    assert.doesNotMatch(gateSetup, pattern);
+  }
+});
+test('Given the gate job, when inspected, then it installs no tool and runs setup before the gate', () => {
+  assert.doesNotMatch(ciWorkflow, /setup-(node|go|python)|dtolnay|rustup|apt-get|pip install|go install/);
+  const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
+  let previous = -1;
+  for (const command of commands) {
+    const position = ciWorkflow.indexOf(command);
+    assert.ok(position > previous, `${command} must run in order`);
+    previous = position;
+  }
 });
 
 // Exercise Maven publication offline with mocked network and signing.
