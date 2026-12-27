@@ -3,10 +3,10 @@ use 5.020;
 use strict;
 use warnings;
 use Test2::V0;
-use English qw( -no_match_vars );
-use FindBin qw($Bin);
-use Cwd     qw(abs_path);
-use Carp    qw(croak);
+use English    qw( -no_match_vars );
+use FindBin    qw($Bin);
+use Cwd        qw(abs_path);
+use Carp       qw(croak);
 use File::Temp qw(tempdir);
 
 # Outside a git clone the repository files are missing.
@@ -53,7 +53,7 @@ for my $index ( 0 .. ( @want > @got ? $#want : $#got ) ) {
 
 # Given each example of the page with a printed result, when it is written as it is and run alone
 # with perl, then it prints that result. The library path comes from PERL5LIB only.
-my $example_dir = tempdir( CLEANUP => 1 );
+my $example_dir   = tempdir( CLEANUP => 1 );
 my $example_count = 0;
 ## no critic (RegularExpressions::ProhibitComplexRegexes) -- one pattern reads each example block and its printed result
 my $example_pattern = qr{
@@ -68,18 +68,19 @@ my $example_pattern = qr{
 while ( $doc =~ /$example_pattern/xg ) {
     my ( $indent, $code, $want ) = ( $1, $2, $3 );
     $example_count++;
-    ( my $source = $code ) =~ s/^\Q$indent\E//xgm;
+    ( my $source        = $code ) =~ s/^\Q$indent\E//xgm;
     ( my $expected_text = $want ) =~ s/^\Q$indent\E//xgm;
     my $file = "$example_dir/example_$example_count.pl";
     open my $example_handle, q{>}, $file or croak "Cannot write $file: $OS_ERROR";
     print {$example_handle} $source or croak "Cannot write $file: $OS_ERROR";
-    close $example_handle or croak "Cannot close $file: $OS_ERROR";
+    close $example_handle           or croak "Cannot close $file: $OS_ERROR";
     local $ENV{PERL5LIB} = "$root/perl/lib" . ( defined $ENV{PERL5LIB} ? ":$ENV{PERL5LIB}" : q{} );
     open my $run, q{-|}, $EXECUTABLE_NAME, $file or croak "Cannot run $file: $OS_ERROR";
-    my $printed = do { local $INPUT_RECORD_SEPARATOR = undef; <$run> } // q{};
+    my $printed = do { local $INPUT_RECORD_SEPARATOR = undef; <$run> }
+        // q{};
     close $run;    ## no critic (InputOutput::RequireCheckedClose) -- status is read from CHILD_ERROR
-    is $CHILD_ERROR, 0, "example $example_count exits with status 0";
-    is $printed, $expected_text, "example $example_count prints its printed result";
+    is $CHILD_ERROR, 0,              "example $example_count exits with status 0";
+    is $printed,     $expected_text, "example $example_count prints its printed result";
 }
 ok $example_count > 0, 'the page has examples with a printed result';
 
