@@ -14,7 +14,7 @@ fn shared_library() -> PathBuf {
     // A separate target folder: the test runs inside `cargo test`, which holds the lock of the
     // default target folder.
     let target = repo().join("target").join("soname-check");
-    let status = Command::new(env!("CARGO"))
+    let built = Command::new(env!("CARGO"))
         .args([
             "build",
             "--offline",
@@ -25,8 +25,8 @@ fn shared_library() -> PathBuf {
         ])
         .arg(&target)
         .status()
-        .unwrap_or_else(|e| panic!("cargo must run: {e}"));
-    assert!(status.success(), "building the shared library failed");
+        .is_ok_and(|s| s.success());
+    assert!(built, "building the shared library failed");
     let path = target.join("debug").join(SHORT);
     assert!(
         path.exists(),
@@ -37,13 +37,10 @@ fn shared_library() -> PathBuf {
 }
 
 fn readelf(args: &[&str], file: &PathBuf) -> String {
-    let out = Command::new("readelf")
-        .args(args)
-        .arg(file)
-        .output()
-        .unwrap_or_else(|e| panic!("readelf must run: {e}"));
-    assert!(out.status.success(), "readelf failed on {}", file.display());
-    String::from_utf8_lossy(&out.stdout).into_owned()
+    let out = Command::new("readelf").args(args).arg(file).output().ok();
+    let ok = out.as_ref().is_some_and(|o| o.status.success());
+    assert!(ok, "readelf failed on {}", file.display());
+    String::from_utf8_lossy(&out.map(|o| o.stdout).unwrap_or_default()).into_owned()
 }
 
 #[test]
@@ -53,7 +50,7 @@ fn soname_is_the_short_name() {
     let soname = dynamic
         .lines()
         .find(|l| l.contains("(SONAME)"))
-        .unwrap_or_else(|| panic!("no SONAME in {}", lib.display()));
+        .unwrap_or_default();
     assert!(
         soname.contains(&format!("Library soname: [{SHORT}]")),
         "SONAME line is: {soname}"
@@ -64,9 +61,9 @@ fn soname_is_the_short_name() {
 fn program_linked_by_full_path_needs_only_the_short_name() {
     let lib = shared_library();
     let dir = std::env::temp_dir().join(format!("rm-soname-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("temp dir: {e}"));
+    let _ = std::fs::create_dir_all(&dir);
     let prog = dir.join("prog");
-    let status = Command::new("cc")
+    let linked = Command::new("cc")
         .arg("-std=c99")
         .arg("-I")
         .arg(repo().join("capi/include"))
@@ -75,8 +72,8 @@ fn program_linked_by_full_path_needs_only_the_short_name() {
         .args(["-lm", "-ldl", "-lpthread", "-o"])
         .arg(&prog)
         .status()
-        .unwrap_or_else(|e| panic!("cc must run: {e}"));
-    assert!(status.success(), "linking by full path failed");
+        .is_ok_and(|s| s.success());
+    assert!(linked, "linking by full path failed");
     let dynamic = readelf(&["-d"], &prog);
     let needed: Vec<&str> = dynamic.lines().filter(|l| l.contains("(NEEDED)")).collect();
     assert!(
