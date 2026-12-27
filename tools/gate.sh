@@ -210,6 +210,24 @@ step "npm workflow: a publish runs only on tag npm-v<version>, a manual run is a
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 
+step "NOTICE: the last section has the licence texts of the compiled crates; the copies match the root (standard-library check)"
+python3 -I tools/third_party_notices.py
+python3 -I -c 'import sys; from pathlib import Path; root = Path("NOTICE").read_bytes(); bad = [c for c in sys.argv[1:] if Path(c).read_bytes() != root]; sys.exit(print(*[c + " differs from NOTICE" for c in bad], sep="\n") or 1 if bad else 0)' go/NOTICE || exit 1
+python3 -I - <<'PY_NOTICE'
+import sys
+from pathlib import Path
+# Each file that ships with a wheel, an npm package or a C archive must copy NOTICE.
+copies = {
+    ".github/workflows/wheels.yml": "cp LICENSE-MIT LICENSE-APACHE NOTICE python/",
+    "wasm/build-npm.sh": "cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/",
+    ".github/workflows/c-release.yml": 'cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"',
+}
+bad = [name for name, line in copies.items() if line not in Path(name).read_text(encoding="utf-8")]
+if bad:
+    print("these files do not copy NOTICE with the licence files: " + ", ".join(bad))
+    sys.exit(1)
+PY_NOTICE
+
 step "version: python/pyproject.toml equals the root Cargo.toml"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test

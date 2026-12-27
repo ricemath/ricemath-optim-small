@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Licences: `NOTICE` has the licence texts of each crate that a compiled package contains (`tools/third_party_notices.py --write`; the gate runs `--check`). `libm` is listed as MIT only. The wheel, the npm package and the C archive copy `NOTICE` next to `LICENSE-MIT` and `LICENSE-APACHE`; `go/NOTICE` equals the root file.
 - Tests: the Windows test manifest path in `tests/sverif.rs` is a TOML literal string, so backslashes are valid TOML. The Cholesky extras replay in `tests/cholesky_extras.rs` reads each size as `u64`; a row whose size does not fit into `usize` is counted as "not possible on this system" (32-bit systems), and every row runs on 64-bit systems.
 - CI: `tools/gate.sh` and `release-ci.yml` test the unpacked crate package; tests that read files outside the package or start python3 are left out of it (`check_fn_docs`, `check_lints`, `doc_examples`, `validation_report`, `validation_report_coverage`, `language_coverage`, `odr_nist`, `odr_validation`, `platform_template`, `bibliography`, `capi/tests/c_release_workflow`) and still run in the gate and on the native systems.
 - CI: the GitHub gate runs for pushes to `main`, `dev-*` and `release/**`, for tags and for pull requests. A newer push stops the older run of the same branch.
