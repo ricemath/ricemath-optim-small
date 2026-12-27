@@ -212,7 +212,7 @@ python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 
 step "NOTICE: the last section has the licence texts of the compiled crates; the copies match the root (standard-library check)"
 python3 -I tools/third_party_notices.py
-for copy in go/NOTICE; do cmp -s NOTICE "$copy" || { echo "$copy differs from NOTICE"; exit 1; }; done
+python3 -I -c 'import sys; from pathlib import Path; root = Path("NOTICE").read_bytes(); bad = [c for c in sys.argv[1:] if Path(c).read_bytes() != root]; sys.exit(print(*[c + " differs from NOTICE" for c in bad], sep="\n") or 1 if bad else 0)' go/NOTICE || exit 1
 python3 -I - <<'PY_NOTICE'
 import sys
 from pathlib import Path
