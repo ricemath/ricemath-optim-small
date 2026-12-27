@@ -19,13 +19,11 @@ citations:
   - source: "Lawson and Hanson, Solving Least Squares Problems (1974), active-set method; steps written from the text that asked for this function"
     work: lawson1974
     locator: missing
-    read: via
-    via: "the text that asked for this function; the source was not read"
+    read: none
   - source: "Stark and Parker (1995), Bounded-variable least squares; not read, the bounded method is the same active-set idea written from the text that asked for this function"
     work: stark1995
     locator: missing
-    read: via
-    via: "the text that asked for this function; the paper was not read"
+    read: none
   - source: "Karush-Kuhn-Tucker conditions of the problem (derived for the text that asked for this function)"
     locator: missing
     read: none

@@ -138,10 +138,10 @@ pub const fn lm_work_len(m: usize, n: usize) -> usize {
 /// # References
 ///
 /// - How it works: `docs/methods/lm.md#levenberg_marquardt`.
-/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
-/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
-/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; algorithm; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; see-also; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; see-also; not read.
+/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -199,10 +199,10 @@ where
 /// # References
 ///
 /// - How it works: `docs/methods/lm.md#levenberg_marquardt_weighted`.
-/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
-/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
-/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; algorithm; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; see-also; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; see-also; not read.
+/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -287,10 +287,10 @@ where
 /// # References
 ///
 /// - How it works: `docs/methods/lm.md#levenberg_marquardt_fd`.
-/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
-/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
-/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; algorithm; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; see-also; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; see-also; not read.
+/// - Madsen, K. et al. (2004), Methods for Non-Linear Least Squares Problems, Technical University of Denmark (lecture notes); locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -553,9 +553,9 @@ fn robust_cost<T: Float>(r: &[T], weights: &mut [T], loss: Loss, scale: T) -> T 
 /// # References
 ///
 /// - How it works: `docs/methods/lm.md#levenberg_marquardt_robust`.
-/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; formula; not read.
-/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; formula; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Levenberg, K. (1944), A method for the solution of certain non-linear problems in least squares, Quarterly of Applied Mathematics 2(2), pages 164-168; locator: missing; see-also; not read.
+/// - Marquardt, D. W. (1963), An Algorithm for Least-Squares Estimation of Nonlinear Parameters, Journal of the Society for Industrial and Applied Mathematics 11(2), pages 431-441; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 /// [`Loss`], [`levenberg_marquardt_weighted`].

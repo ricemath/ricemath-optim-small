@@ -22,4 +22,29 @@ Column j of A^-1 is x with A x = e_j. The code writes e_j into row j of `out`, c
 
 ## cholesky_rank1_update
 
-Replaces L by the factor of L L^T + v v^T with a recurrence that uses `hypot`; `v` is used as work memory. Not yet derived in this section; the function is in the gap list.
+Derivation: start with A_new=LL^T+vv^T=[L v][L v]^T. At column k
+write a=L_kk>0, b=v_k, r=hypot(a,b). Right-multiply column k and the
+extra column by the orthogonal block [[C,-S],[S,C]], C=a/r, S=b/r.
+The pivot row [a,b] becomes [r,0]; for i>k the pair becomes
+l_new=C l_old+S v_old, v_new=-S l_old+C v_old. Orthogonality leaves
+the Gram matrix unchanged. Earlier columns have already eliminated the
+corresponding extra-column entries, so induction leaves a lower triangular
+factor with positive diagonal whose Gram matrix is A_new.
+
+The code names different coefficients: c=r/a=1/C and s=b/a=S/C.
+It computes l_new=(l_old+s v_old)/c=C l_old+S v_old, then
+v_new=c v_old-s l_new. Substituting the new l gives
+v_new=(c-s S)v_old-s C l_old=C v_old-S l_old,
+because c-s S=(r^2-b^2)/(ar)=a/r=C and s C=S.
+Thus the implemented recurrence is the same rotation, even though its c,s
+are not cosine and sine. Zero b skips that column; v_k is not explicitly
+zeroed in the workspace because it is never used again. hypot evaluates
+in f64 and is rounded to T; the subsequent recurrence uses T.
+
+Range and errors: n>=1, at least n*n factor elements, positive diagonal,
+at least n finite update elements. check_factor checks positive pivots,
+not every off-diagonal element for finiteness. The upper triangle is
+unchanged and not part of the factor. v is destroyed as scratch; it need
+not contain the fully rotated zero vector. No downdate is performed.
+L and v have square-root matrix units; r,c,s preserve those dimensions.
+Overflow and rounding are outside the exact-arithmetic proof.

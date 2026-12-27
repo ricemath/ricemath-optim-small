@@ -28,7 +28,26 @@ max(lm_work_len(m, n), m n + n n + n) with n = param_count: the larger of the fi
 
 ## curve_fit
 
-Weighted least-squares fit by `levenberg_marquardt_weighted` of the residuals y_k - f(x_k; p) with weights w_k. See the sections of `levenberg_marquardt_weighted`. Gap list.
+Derivation: for the selected curve f(x_k;p), the code defines
+r_k=f(x_k;p)-y_k and J_kj=partial f(x_k;p)/partial p_j.
+Then F=sum w_k(f(x_k;p)-y_k)^2/2, with gradient
+J^T diag(w) r. Multiplication by sqrt(w) and minimization of the damped
+linear model give (J^T diag(w) J+mu I)d=-J^T diag(w) r,
+as derived in [weighted LM](lm.md#levenberg_marquardt_weighted).
+The opposite convention y-f would negate both r and J and produce the
+same equations; negating only one would be incorrect. No result changes
+are needed to reconcile the earlier method description with the code.
+
+The routine validates data, weights and parameter count, builds these two
+callbacks, and delegates damping, stops, workspace and errors to weighted
+LM. Invalid model evaluations become NaN in the callbacks. Parameters
+remain in the curve's stored coordinates, including logarithmic positive
+parameters; data and residuals have response units. The related covariance
+routine linearizes at the solution: with fixed weights and a full-rank
+weighted J, delta p=(J_w^T J_w)^-1 J_w^T delta y_w. Assuming covariance
+s_y^2 I for delta y_w gives cov(p)=s_y^2(J_w^T J_w)^-1;
+it estimates s_y^2=2F/(m-n), requiring m>n. This is a local covariance
+model, not a guarantee of a Gaussian parameter distribution.
 
 ## curve_covariance
 

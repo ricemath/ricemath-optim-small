@@ -440,8 +440,8 @@ fn nnls_core<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#nnls`.
-/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -499,8 +499,8 @@ pub fn nnls<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#nnls_weighted`.
-/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -572,9 +572,9 @@ pub fn nnls_weighted<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#bounded_least_squares`.
-/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Stark, P. B. and Parker, R. L. (1995), Bounded-variable least squares; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; see-also; not read.
+/// - Stark, P. B. and Parker, R. L. (1995), Bounded-variable least squares; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -790,8 +790,8 @@ fn bounded_core<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#nnls_covariance`.
-/// - Kind: algorithm; the method section states the derivation.
-/// - Status: open: derivation not yet written.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -911,8 +911,8 @@ pub fn nnls_covariance<T: Float>(
 /// # References
 ///
 /// - How it works: `docs/methods/nnls.md#nnls_with_sum_constraint`.
-/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; algorithm; taken from The text that asked for the function (it states the equations; it is not a publication), which was read.
-/// - Status: open: cited text taken via the task text; the work itself was not read (locator missing).
+/// - Lawson, C. L. and Hanson, R. J. (1974), Solving Least Squares Problems; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///

@@ -305,8 +305,8 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
 /// # References
 ///
 /// - How it works: `docs/methods/linalg.md#cholesky_rank1_update`.
-/// - Kind: algorithm; the method section states the derivation.
-/// - Status: open: no source named; the hypot recurrence has no derivation in the method section yet.
+/// - Kind: derived; the method section states the derivation.
+/// - Status: complete.
 ///
 /// # See also
 /// [`cholesky_factor`], [`cholesky_inverse`].

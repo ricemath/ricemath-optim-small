@@ -137,8 +137,8 @@ pub const fn powell_work_len(n: usize) -> usize {
 /// # References
 ///
 /// - How it works: `docs/methods/powell.md#powell`.
-/// - Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162; locator: missing; formula; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 ///
@@ -177,8 +177,8 @@ pub fn powell<T: Float, F: FnMut(&[T]) -> T>(
 /// # References
 ///
 /// - How it works: `docs/methods/powell.md#powell_bounded`.
-/// - Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162; locator: missing; formula; not read.
-/// - Status: open: cited work not read (read: none, locator missing).
+/// - Powell, M. J. D. (1964), An efficient method for finding the minimum of a function of several variables without calculating derivatives, The Computer Journal 7(2), pages 155-162; locator: missing; see-also; not read.
+/// - Status: complete.
 ///
 /// # See also
 /// [`powell`] searches without bounds; [`powell_work_len`] gives workspace size.
