@@ -1,2 +1,3 @@
 - 05:39 gate red: gate.sh NOTICE copy check used cmp (not on gate PATH in node tests); replaced with python byte compare. Rerunning gate.
 - 2026-12-27T05:40:31Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: .github/workflows/wheels.yml, CHANGELOG.md, NOTICE, docs/worker-notes/demand-8972a29bfd6641dd952aa52d8dfa3db4.md, go/NOTICE, python/.gitignore, tools/gate.sh, tools/third_party_notices.py.
+- 2026-12-27T05:41:42Z launcher: no commit for 70 s; 192 s elapsed. Files changed so far: .github/workflows/wheels.yml, CHANGELOG.md, NOTICE, docs/worker-notes/demand-8972a29bfd6641dd952aa52d8dfa3db4.md, go/NOTICE, python/.gitignore, tools/gate.sh, tools/third_party_notices.py.
