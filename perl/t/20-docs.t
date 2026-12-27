@@ -56,7 +56,7 @@ for my $index ( 0 .. ( @want > @got ? $#want : $#got ) ) {
 my $example_dir = tempdir( CLEANUP => 1 );
 my $example_count = 0;
 my $example_pattern
-    = qr/^( *)```(?:perl|code)\n(.*?)^\1```\n\s*\1Printed result:\n\s*\1```(?:text|output)\n(.*?)^\1```$/ms;
+    = qr/^( *)```(?:perl|code)\n((?:(?!\1```$)[^\n]*\n)*)\1```\n\s*\1Printed result:\n\s*\1```(?:text|output)\n((?:(?!\1```$)[^\n]*\n)*)\1```$/m;
 while ( $doc =~ /$example_pattern/g ) {
     my ( $indent, $code, $want ) = ( $1, $2, $3 );
     $example_count++;
