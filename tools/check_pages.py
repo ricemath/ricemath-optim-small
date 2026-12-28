@@ -44,7 +44,7 @@ PAGES = [
 ]
 STRICT = (
     "docs/c-api.md", "r/README.md", "java/README.md", "csharp/README.md",
-    "cobol/README.md", "php/README.md",
+    "cobol/README.md", "swift/README.md", "php/README.md",
 )
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
