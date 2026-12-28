@@ -8,7 +8,17 @@ Every function has an f64 form that uses `double` and an f32 form that uses `flo
 
 ## Install
 
-Until then, build it from the source. The package is not on NuGet yet.
+Add the package to a project with this command:
+
+```text
+dotnet add package RiceMath.OptimSmall
+```
+
+This repository builds the package and tests it. The workflow `.github/workflows/nuget.yml` uploads the artifact `nuget-package`.
+
+The package carries one native library for each of these platforms, at `runtimes/<rid>/native/`: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The loader finds that file with no setting.
+
+You can also build from the source:
 
 ```text
 cargo build --release -p ricemath-optim-small-capi
@@ -16,15 +26,7 @@ dotnet build csharp/src/RiceMath.OptimSmall.csproj
 dotnet add reference csharp/src/RiceMath.OptimSmall.csproj
 ```
 
-Set the environment variable `RICEMATH_OPTIM_SMALL_LIB` to the file of the C library that the first command builds (in `target/release/`).
-
-When the package is on NuGet, this command installs it:
-
-```text
-dotnet add package RiceMath.OptimSmall
-```
-
-The package has the native library for these platforms (in `runtimes/<rid>/native/`): linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64 and win-arm64. Every one of them is built by the workflow `.github/workflows/nuget.yml`; no platform is left out. On another platform, build the library yourself with the first command above and set `RICEMATH_OPTIM_SMALL_LIB` to the file.
+Set the environment variable `RICEMATH_OPTIM_SMALL_LIB` to the file of the C library that the first command builds (in `target/release/`) when you use the project reference. On a platform the package does not carry, build the library the same way and set that variable.
 
 The assembly finds the native library in this order:
 
@@ -35,6 +37,8 @@ The assembly finds the native library in this order:
 When none works, the exception names the variable `RICEMATH_OPTIM_SMALL_LIB` and the file name that it expects: `libricemath_optim_small_capi.so` on Linux, `libricemath_optim_small_capi.dylib` on macOS, `ricemath_optim_small_capi.dll` on Windows.
 
 ## Example
+
+The test `readme example` in `csharp/tests/Program.cs` runs this call.
 
 ```csharp
 using RiceMath.OptimSmall;
