@@ -61,7 +61,7 @@ Module Example
         Try
             OptimSmall.CholeskyFactor(New Double() {1, 2, 2, 1}, 2)
         Catch e As OptimSmallException
-            Console.WriteLine(e.Kind)
+            Console.WriteLine(e.Kind.ToString())
         End Try
     End Sub
 End Module
