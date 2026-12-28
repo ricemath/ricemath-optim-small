@@ -15,6 +15,7 @@ public static class Program
         Run("coverage", Coverage);
         Run("replay", Replay);
         Run("replay f32", ReplayF32);
+        Run("readme example", ReadmeExample);
         Run("errors", Errors);
         Run("callback exception", CallbackException);
         Run("functions", Functions);
@@ -148,6 +149,14 @@ public static class Program
 
         Check(rows > 20, "too few rows replayed: " + rows);
         Console.WriteLine("  replayed rows: " + rows);
+    }
+
+    private static void ReadmeExample()
+    {
+        // csharp/README.md: golden of (x - 2)^2 on [0, 5], printed to 6 digits.
+        var options = OptimSmall.OptionsDefault();
+        Scalar r = OptimSmall.Golden(x => (x - 2) * (x - 2), 0.0, 5.0, options);
+        Check(Math.Abs(r.X - 2.0) < 5e-7 && Math.Abs(r.Value) < 5e-7, "readme example x " + r.X + " value " + r.Value);
     }
 
     private static void ReplayF32()
