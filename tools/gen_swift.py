@@ -388,7 +388,7 @@ def wrapper_swift(func: Func, defs: dict[str, list[Param]]) -> str:
     """Return the Swift text of one throwing wrapper."""
     plan = build_plan(func)
     rtype, rexpr = result_type(plan, func)
-    sname = camel(base(func.name))
+    sname = camel(base(func.name)) + _overload_suffix(func, plan)
     arrow = f" -> {rtype}" if rtype else ""
     lines = [f"/// Calls `{PREFIX}{func.name}`; throws `OptimSmallError` when the status is not 0.",
              f"public func {sname}({', '.join(plan.sig)}) throws{arrow} {{"]
@@ -409,6 +409,12 @@ def wrapper_swift(func: Func, defs: dict[str, list[Param]]) -> str:
         lines.append(f"    return {rexpr}")
     lines.append("}")
     return "\n".join(lines)
+
+
+def _overload_suffix(func: Func, plan: Plan) -> str:
+    """Return F32 when the float form could not be told from the double form by its inputs."""
+    float_input = any("Float" in s or "32" in s for s in plan.sig)
+    return "F32" if is_f32(func.name) and not float_input else ""
 
 
 def _nest(opens: list[str], call: str) -> list[str]:
@@ -482,6 +488,8 @@ def table_row(func: Func, words: dict[str, str]) -> str:
     """Return one table line of the page for a base function."""
     plan = build_plan(func)
     sname = HAND.get(func.name, camel(func.name))
+    if sname == "optionsDefault":
+        sname = "optionsDefault`, `optionsDefaultF32"
     inputs = []
     for sig in plan.sig:
         pname = sig.split(":")[0].removeprefix("_ ")

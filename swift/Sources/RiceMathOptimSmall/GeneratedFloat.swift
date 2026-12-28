@@ -3,7 +3,7 @@
 import CRiceMathOptimSmall
 
 /// Calls `rm_optimsmall_options_default_f32`; throws `OptimSmallError` when the status is not 0.
-public func optionsDefault() throws -> Options32 {
+public func optionsDefaultF32() throws -> Options32 {
     var detail = rm_optimsmall_error_detail()
     var status: Int32 = 0
     var c_out = rm_optimsmall_options_f32()

@@ -105,7 +105,7 @@ Units: `x` is the unit of the input of your function. `value` is the unit of the
 | `errorKind` | `code` | `ErrorKind` | Gives the kind of an error status |
 | `errorKindName` | `code` | `String` | Gives the name of an error kind |
 | `version` | none | `String` | Gives the version text of the C library |
-| `optionsDefault` | none | `Options` | Gives the default options |
+| `optionsDefault`, `optionsDefaultF32` | none | `Options` | Gives the default options |
 | `golden` | `f` (returns the unit of the value), `a` (unit of x), `b` (unit of x), `options` (tolerances in the units of x and of the value) | `Scalar` | Finds the lowest point of a curve with one valley, between two known limits |
 | `brentMin` | `f` (returns the unit of the value), `a` (unit of x), `b` (unit of x), `options` (tolerances in the units of x and of the value) | `Scalar` | Finds the lowest point of a curve with one valley, between two known limits, with few calls of your rule |
 | `bracketMin` | `f` (returns the unit of the value), `a` (unit of x), `b` (unit of x), `options` (tolerances in the units of x and of the value) | `Bracket` | Finds an interval that surely holds a valley, when you only know two start points |
