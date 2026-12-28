@@ -32,6 +32,7 @@ PRIM = {
     "String": "String",
     "double[]": "DoubleArray",
     "float[]": "FloatArray",
+    "boolean[]": "BooleanArray",
 }
 RENAME = {"o": "options"}
 
@@ -115,9 +116,7 @@ def parse_methods(src: str) -> list[Method]:
 
 def parse_callbacks(src: str) -> dict[str, Callback]:
     """Return the functional interfaces by name."""
-    pattern = re.compile(
-        r"public interface (\w+) \{.*?\b([\w\[\]]+) apply\(([^)]*)\);", re.DOTALL
-    )
+    pattern = re.compile(r"public interface (\w+) \{.*?\b([\w\[\]]+) apply\(([^)]*)\);", re.DOTALL)
     return {
         m.group(1): Callback(m.group(1), parse_params(m.group(3)), m.group(2))
         for m in pattern.finditer(src)
@@ -132,9 +131,7 @@ def parse_records(src: str) -> dict[str, list[Param]]:
 
 def parse_constants(src: str) -> list[tuple[str, str, str]]:
     """Return (name, value, summary) of each public int constant."""
-    pattern = re.compile(
-        r"/\*\*([^/]*?)\*/\s*public static final int (\w+) = (\d+);", re.DOTALL
-    )
+    pattern = re.compile(r"/\*\*([^/]*?)\*/\s*public static final int (\w+) = (\d+);", re.DOTALL)
     return [
         (m.group(2), m.group(3), " ".join(clean_doc(m.group(1)).split()))
         for m in pattern.finditer(src)
@@ -178,7 +175,7 @@ def kt_arg(param: Param, cbs: dict[str, Callback]) -> str:
     cb = cbs.get(param.jtype)
     if cb is None:
         return name
-    names = ", ".join(p.name for p in cb.params)
+    names = ", ".join(f"a{i}" for i, _ in enumerate(cb.params))
     return f"OptimSmall.{cb.name} {{ {names} -> {name}({names}) }}"
 
 
@@ -196,13 +193,11 @@ def kdoc(summary: str, docs: list[tuple[str, str]], ret: str) -> list[str]:
 
 def render_method(method: Method, cbs: dict[str, Callback]) -> list[str]:
     """Return the lines of the Kotlin wrapper of one Java method."""
-    docs = [
-        (pname(p.name), method.docs.get(p.name, "the " + p.name)) for p in method.params
-    ]
+    docs = [(pname(p.name), method.docs.get(p.name, "the " + p.name)) for p in method.params]
     lines = kdoc(method.summary, docs, method.ret_doc)
     if is_f32(method) and not method.name.endswith("F32"):
         lines.append(f'@JvmName("{method.name}F32")')
-    head = f"fun {method.name}(" + ", ".join(kt_params(method, cbs)) + ")"
+    head = f"fun {method.name}(\n    " + ",\n    ".join(kt_params(method, cbs)) + ",\n)"
     if method.ret != "void":
         head += f": {ktype(method.ret, cbs)}"
     args = ", ".join(kt_arg(p, cbs) for p in method.params)
@@ -224,8 +219,7 @@ def render_functions(methods: list[Method], cbs: dict[str, Callback]) -> str:
 def options_helper(fields: list[Param], suffix: str) -> list[str]:
     """Return the lines of one options builder with named and default arguments."""
     params = [
-        f"{p.name}: {PRIM[p.jtype]} = OptimSmall.optionsDefault{suffix}().{p.name}"
-        for p in fields
+        f"{p.name}: {PRIM[p.jtype]} = OptimSmall.optionsDefault{suffix}().{p.name}" for p in fields
     ]
     names = ", ".join(p.name for p in fields)
     return [

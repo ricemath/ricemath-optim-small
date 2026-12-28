@@ -13,7 +13,12 @@ import com.ricemath.optimsmall.OptimSmall
  * @param q the number of model values of a point
  * @return the length
  */
-fun odrWorkLen(n: Int, p: Int, m: Int, q: Int): Long =
+fun odrWorkLen(
+    n: Int,
+    p: Int,
+    m: Int,
+    q: Int,
+): Long =
     OptimSmall.odrWorkLen(n, p, m, q)
 
 /**
@@ -32,8 +37,20 @@ fun odrWorkLen(n: Int, p: Int, m: Int, q: Int): Long =
  * @param options the options
  * @return the result
  */
-fun odrFit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: DoubleArray, y: DoubleArray, sigmaX: DoubleArray, sigmaY: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult =
-    OptimSmall.odrFit(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
+fun odrFit(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    sigmaX: DoubleArray,
+    sigmaY: DoubleArray,
+    beta: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): OdrResult =
+    OptimSmall.odrFit(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
 
 /**
  * Fits a model to points with errors in x and in y (f32 form). The model works on doubles.
@@ -52,8 +69,20 @@ fun odrFit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Doubl
  * @return the result
  */
 @JvmName("odrFitF32")
-fun odrFit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: FloatArray, y: FloatArray, sigmaX: FloatArray, sigmaY: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult =
-    OptimSmall.odrFit(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
+fun odrFit(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: FloatArray,
+    y: FloatArray,
+    sigmaX: FloatArray,
+    sigmaY: FloatArray,
+    beta: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): OdrResult =
+    OptimSmall.odrFit(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
 
 /**
  * Fits a model with errors in x and in y; the derivatives come from finite differences.
@@ -70,8 +99,19 @@ fun odrFit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Doubl
  * @param options the options
  * @return the result
  */
-fun odrFitFd(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: DoubleArray, y: DoubleArray, sigmaX: DoubleArray, sigmaY: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult =
-    OptimSmall.odrFitFd(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
+fun odrFitFd(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    sigmaX: DoubleArray,
+    sigmaY: DoubleArray,
+    beta: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): OdrResult =
+    OptimSmall.odrFitFd(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
 
 /**
  * Fits a model with errors in x and in y; the derivatives come from finite differences (f32 form).
@@ -89,8 +129,19 @@ fun odrFitFd(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: 
  * @return the result
  */
 @JvmName("odrFitFdF32")
-fun odrFitFd(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: FloatArray, y: FloatArray, sigmaX: FloatArray, sigmaY: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult =
-    OptimSmall.odrFitFd(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
+fun odrFitFd(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: FloatArray,
+    y: FloatArray,
+    sigmaX: FloatArray,
+    sigmaY: FloatArray,
+    beta: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): OdrResult =
+    OptimSmall.odrFitFd(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
 
 /**
  * Fits a model with errors in x and in y with a covariance matrix of the errors of each point.
@@ -107,8 +158,19 @@ fun odrFitFd(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: 
  * @param options the options
  * @return the result
  */
-fun odrFitCov(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: DoubleArray, y: DoubleArray, errCov: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult =
-    OptimSmall.odrFitCov(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, errCov, beta, options)
+fun odrFitCov(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    errCov: DoubleArray,
+    beta: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): OdrResult =
+    OptimSmall.odrFitCov(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, errCov, beta, options)
 
 /**
  * Fits a model with errors in x and in y with a covariance matrix of the errors (f32 form).
@@ -126,8 +188,19 @@ fun odrFitCov(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Do
  * @return the result
  */
 @JvmName("odrFitCovF32")
-fun odrFitCov(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: FloatArray, y: FloatArray, errCov: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult =
-    OptimSmall.odrFitCov(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, errCov, beta, options)
+fun odrFitCov(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: FloatArray,
+    y: FloatArray,
+    errCov: FloatArray,
+    beta: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): OdrResult =
+    OptimSmall.odrFitCov(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, errCov, beta, options)
 
 /**
  * Fits an implicit model (the model is zero on the curve) with errors in x and in y.
@@ -145,8 +218,20 @@ fun odrFitCov(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Do
  * @param options the options
  * @return the result
  */
-fun odrFitImplicit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: DoubleArray, y: DoubleArray, sigmaX: DoubleArray, sigmaY: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult =
-    OptimSmall.odrFitImplicit(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
+fun odrFitImplicit(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    sigmaX: DoubleArray,
+    sigmaY: DoubleArray,
+    beta: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): OdrResult =
+    OptimSmall.odrFitImplicit(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
 
 /**
  * Fits an implicit model with errors in x and in y (f32 form).
@@ -165,8 +250,20 @@ fun odrFitImplicit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv
  * @return the result
  */
 @JvmName("odrFitImplicitF32")
-fun odrFitImplicit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: FloatArray, y: FloatArray, sigmaX: FloatArray, sigmaY: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult =
-    OptimSmall.odrFitImplicit(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
+fun odrFitImplicit(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: FloatArray,
+    y: FloatArray,
+    sigmaX: FloatArray,
+    sigmaY: FloatArray,
+    beta: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): OdrResult =
+    OptimSmall.odrFitImplicit(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, sigmaX, sigmaY, beta, options)
 
 /**
  * Fits a model with errors in x and in y, with fixed parameters and bounds.
@@ -187,8 +284,23 @@ fun odrFitImplicit(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv
  * @param options the options
  * @return the result
  */
-fun odrFixed(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: DoubleArray, y: DoubleArray, sigmaX: DoubleArray, sigmaY: DoubleArray, fixed: boolean[], lower: DoubleArray, upper: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult =
-    OptimSmall.odrFixed(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, sigmaX, sigmaY, fixed, lower, upper, beta, options)
+fun odrFixed(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    sigmaX: DoubleArray,
+    sigmaY: DoubleArray,
+    fixed: BooleanArray,
+    lower: DoubleArray,
+    upper: DoubleArray,
+    beta: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): OdrResult =
+    OptimSmall.odrFixed(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, sigmaX, sigmaY, fixed, lower, upper, beta, options)
 
 /**
  * Fits a model with errors in x and in y, with fixed parameters and bounds (f32 form).
@@ -210,8 +322,23 @@ fun odrFixed(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Dou
  * @return the result
  */
 @JvmName("odrFixedF32")
-fun odrFixed(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, n: Int, m: Int, q: Int, x: FloatArray, y: FloatArray, sigmaX: FloatArray, sigmaY: FloatArray, fixed: boolean[], lower: FloatArray, upper: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult =
-    OptimSmall.odrFixed(OptimSmall.FnOdr { x, beta, out -> model(x, beta, out) }, OptimSmall.FnOdrDeriv { x, beta, g, xd -> deriv(x, beta, g, xd) }, n, m, q, x, y, sigmaX, sigmaY, fixed, lower, upper, beta, options)
+fun odrFixed(
+    model: (DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    deriv: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit,
+    n: Int,
+    m: Int,
+    q: Int,
+    x: FloatArray,
+    y: FloatArray,
+    sigmaX: FloatArray,
+    sigmaY: FloatArray,
+    fixed: BooleanArray,
+    lower: FloatArray,
+    upper: FloatArray,
+    beta: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): OdrResult =
+    OptimSmall.odrFixed(OptimSmall.FnOdr { a0, a1, a2 -> model(a0, a1, a2) }, OptimSmall.FnOdrDeriv { a0, a1, a2, a3 -> deriv(a0, a1, a2, a3) }, n, m, q, x, y, sigmaX, sigmaY, fixed, lower, upper, beta, options)
 
 /**
  * Fits a fixed model (a line, a polynomial, a exp(b x), a x^b or the circle) with errors in x and in y.
@@ -226,7 +353,16 @@ fun odrFixed(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Dou
  * @param options the options
  * @return the result
  */
-fun odrFitModel(model: Int, n: Int, x: DoubleArray, y: DoubleArray, sigmaX: DoubleArray, sigmaY: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult =
+fun odrFitModel(
+    model: Int,
+    n: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    sigmaX: DoubleArray,
+    sigmaY: DoubleArray,
+    beta: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): OdrResult =
     OptimSmall.odrFitModel(model, n, x, y, sigmaX, sigmaY, beta, options)
 
 /**
@@ -243,7 +379,16 @@ fun odrFitModel(model: Int, n: Int, x: DoubleArray, y: DoubleArray, sigmaX: Doub
  * @return the result
  */
 @JvmName("odrFitModelF32")
-fun odrFitModel(model: Int, n: Int, x: FloatArray, y: FloatArray, sigmaX: FloatArray, sigmaY: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult =
+fun odrFitModel(
+    model: Int,
+    n: Int,
+    x: FloatArray,
+    y: FloatArray,
+    sigmaX: FloatArray,
+    sigmaY: FloatArray,
+    beta: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): OdrResult =
     OptimSmall.odrFitModel(model, n, x, y, sigmaX, sigmaY, beta, options)
 
 /**
@@ -253,7 +398,10 @@ fun odrFitModel(model: Int, n: Int, x: FloatArray, y: FloatArray, sigmaX: FloatA
  * @param m the number of readings
  * @return the length, or 0 when the curve code is unknown
  */
-fun curveWorkLen(curve: Int, m: Int): Long =
+fun curveWorkLen(
+    curve: Int,
+    m: Int,
+): Long =
     OptimSmall.curveWorkLen(curve, m)
 
 /**
@@ -264,7 +412,11 @@ fun curveWorkLen(curve: Int, m: Int): Long =
  * @param x the concentration, above zero
  * @return the response
  */
-fun curveValue(curve: Int, p: DoubleArray, x: Double): Double =
+fun curveValue(
+    curve: Int,
+    p: DoubleArray,
+    x: Double,
+): Double =
     OptimSmall.curveValue(curve, p, x)
 
 /**
@@ -276,7 +428,11 @@ fun curveValue(curve: Int, p: DoubleArray, x: Double): Double =
  * @return the response
  */
 @JvmName("curveValueF32")
-fun curveValue(curve: Int, p: FloatArray, x: Float): Float =
+fun curveValue(
+    curve: Int,
+    p: FloatArray,
+    x: Float,
+): Float =
     OptimSmall.curveValue(curve, p, x)
 
 /**
@@ -287,7 +443,11 @@ fun curveValue(curve: Int, p: FloatArray, x: Float): Float =
  * @param x the concentration, above zero
  * @return the value and the derivatives
  */
-fun curveGradient(curve: Int, p: DoubleArray, x: Double): CurveGradient =
+fun curveGradient(
+    curve: Int,
+    p: DoubleArray,
+    x: Double,
+): CurveGradient =
     OptimSmall.curveGradient(curve, p, x)
 
 /**
@@ -299,7 +459,11 @@ fun curveGradient(curve: Int, p: DoubleArray, x: Double): CurveGradient =
  * @return the value and the derivatives
  */
 @JvmName("curveGradientF32")
-fun curveGradient(curve: Int, p: FloatArray, x: Float): CurveGradient =
+fun curveGradient(
+    curve: Int,
+    p: FloatArray,
+    x: Float,
+): CurveGradient =
     OptimSmall.curveGradient(curve, p, x)
 
 /**
@@ -310,7 +474,11 @@ fun curveGradient(curve: Int, p: FloatArray, x: Float): CurveGradient =
  * @param y the responses
  * @return the start parameters
  */
-fun curveStart(curve: Int, x: DoubleArray, y: DoubleArray): DoubleArray =
+fun curveStart(
+    curve: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+): DoubleArray =
     OptimSmall.curveStart(curve, x, y)
 
 /**
@@ -322,7 +490,11 @@ fun curveStart(curve: Int, x: DoubleArray, y: DoubleArray): DoubleArray =
  * @return the start parameters
  */
 @JvmName("curveStartF32")
-fun curveStart(curve: Int, x: FloatArray, y: FloatArray): FloatArray =
+fun curveStart(
+    curve: Int,
+    x: FloatArray,
+    y: FloatArray,
+): FloatArray =
     OptimSmall.curveStart(curve, x, y)
 
 /**
@@ -336,7 +508,14 @@ fun curveStart(curve: Int, x: FloatArray, y: FloatArray): FloatArray =
  * @param options the options
  * @return the result
  */
-fun curveFit(curve: Int, x: DoubleArray, y: DoubleArray, weights: DoubleArray, p: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
+fun curveFit(
+    curve: Int,
+    x: DoubleArray,
+    y: DoubleArray,
+    weights: DoubleArray,
+    p: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
     OptimSmall.curveFit(curve, x, y, weights, p, options)
 
 /**
@@ -351,7 +530,14 @@ fun curveFit(curve: Int, x: DoubleArray, y: DoubleArray, weights: DoubleArray, p
  * @return the result
  */
 @JvmName("curveFitF32")
-fun curveFit(curve: Int, x: FloatArray, y: FloatArray, weights: FloatArray, p: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
+fun curveFit(
+    curve: Int,
+    x: FloatArray,
+    y: FloatArray,
+    weights: FloatArray,
+    p: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
     OptimSmall.curveFit(curve, x, y, weights, p, options)
 
 /**
@@ -364,7 +550,13 @@ fun curveFit(curve: Int, x: FloatArray, y: FloatArray, weights: FloatArray, p: F
  * @param cost the value of the fit, half the weighted sum of squares
  * @return the covariance matrix, row by row
  */
-fun curveCovariance(curve: Int, x: DoubleArray, weights: DoubleArray, p: DoubleArray, cost: Double): DoubleArray =
+fun curveCovariance(
+    curve: Int,
+    x: DoubleArray,
+    weights: DoubleArray,
+    p: DoubleArray,
+    cost: Double,
+): DoubleArray =
     OptimSmall.curveCovariance(curve, x, weights, p, cost)
 
 /**
@@ -378,7 +570,13 @@ fun curveCovariance(curve: Int, x: DoubleArray, weights: DoubleArray, p: DoubleA
  * @return the covariance matrix, row by row
  */
 @JvmName("curveCovarianceF32")
-fun curveCovariance(curve: Int, x: FloatArray, weights: FloatArray, p: FloatArray, cost: Float): FloatArray =
+fun curveCovariance(
+    curve: Int,
+    x: FloatArray,
+    weights: FloatArray,
+    p: FloatArray,
+    cost: Float,
+): FloatArray =
     OptimSmall.curveCovariance(curve, x, weights, p, cost)
 
 /**
@@ -390,7 +588,12 @@ fun curveCovariance(curve: Int, x: FloatArray, weights: FloatArray, p: FloatArra
  * @param x the concentration
  * @return the value and its standard uncertainty
  */
-fun curveValueU(curve: Int, p: DoubleArray, cov: DoubleArray, x: Double): Estimate =
+fun curveValueU(
+    curve: Int,
+    p: DoubleArray,
+    cov: DoubleArray,
+    x: Double,
+): Estimate =
     OptimSmall.curveValueU(curve, p, cov, x)
 
 /**
@@ -403,7 +606,12 @@ fun curveValueU(curve: Int, p: DoubleArray, cov: DoubleArray, x: Double): Estima
  * @return the value and its standard uncertainty
  */
 @JvmName("curveValueUF32")
-fun curveValueU(curve: Int, p: FloatArray, cov: FloatArray, x: Float): Estimate =
+fun curveValueU(
+    curve: Int,
+    p: FloatArray,
+    cov: FloatArray,
+    x: Float,
+): Estimate =
     OptimSmall.curveValueU(curve, p, cov, x)
 
 /**
@@ -414,7 +622,11 @@ fun curveValueU(curve: Int, p: FloatArray, cov: FloatArray, x: Float): Estimate 
  * @param y the response, inside the two plateaus
  * @return the concentration
  */
-fun curveInverse(curve: Int, p: DoubleArray, y: Double): Double =
+fun curveInverse(
+    curve: Int,
+    p: DoubleArray,
+    y: Double,
+): Double =
     OptimSmall.curveInverse(curve, p, y)
 
 /**
@@ -426,7 +638,11 @@ fun curveInverse(curve: Int, p: DoubleArray, y: Double): Double =
  * @return the concentration
  */
 @JvmName("curveInverseF32")
-fun curveInverse(curve: Int, p: FloatArray, y: Float): Float =
+fun curveInverse(
+    curve: Int,
+    p: FloatArray,
+    y: Float,
+): Float =
     OptimSmall.curveInverse(curve, p, y)
 
 /**
@@ -439,7 +655,13 @@ fun curveInverse(curve: Int, p: FloatArray, y: Float): Float =
  * @param sigmaY the standard uncertainty of the response
  * @return the concentration and its standard uncertainty
  */
-fun curveInverseU(curve: Int, p: DoubleArray, cov: DoubleArray, y: Double, sigmaY: Double): Estimate =
+fun curveInverseU(
+    curve: Int,
+    p: DoubleArray,
+    cov: DoubleArray,
+    y: Double,
+    sigmaY: Double,
+): Estimate =
     OptimSmall.curveInverseU(curve, p, cov, y, sigmaY)
 
 /**
@@ -453,7 +675,13 @@ fun curveInverseU(curve: Int, p: DoubleArray, cov: DoubleArray, y: Double, sigma
  * @return the concentration and its standard uncertainty
  */
 @JvmName("curveInverseUF32")
-fun curveInverseU(curve: Int, p: FloatArray, cov: FloatArray, y: Float, sigmaY: Float): Estimate =
+fun curveInverseU(
+    curve: Int,
+    p: FloatArray,
+    cov: FloatArray,
+    y: Float,
+    sigmaY: Float,
+): Estimate =
     OptimSmall.curveInverseU(curve, p, cov, y, sigmaY)
 
 /**
@@ -463,7 +691,10 @@ fun curveInverseU(curve: Int, p: FloatArray, cov: FloatArray, y: Float, sigmaY: 
  * @param p the parameters of the curve
  * @return the concentration at half response
  */
-fun curveHalfResponse(curve: Int, p: DoubleArray): Double =
+fun curveHalfResponse(
+    curve: Int,
+    p: DoubleArray,
+): Double =
     OptimSmall.curveHalfResponse(curve, p)
 
 /**
@@ -474,7 +705,10 @@ fun curveHalfResponse(curve: Int, p: DoubleArray): Double =
  * @return the concentration at half response
  */
 @JvmName("curveHalfResponseF32")
-fun curveHalfResponse(curve: Int, p: FloatArray): Float =
+fun curveHalfResponse(
+    curve: Int,
+    p: FloatArray,
+): Float =
     OptimSmall.curveHalfResponse(curve, p)
 
 /**
@@ -485,7 +719,11 @@ fun curveHalfResponse(curve: Int, p: FloatArray): Float =
  * @param cov the covariance matrix of the parameters, row by row
  * @return the concentration and its standard uncertainty
  */
-fun curveHalfResponseU(curve: Int, p: DoubleArray, cov: DoubleArray): Estimate =
+fun curveHalfResponseU(
+    curve: Int,
+    p: DoubleArray,
+    cov: DoubleArray,
+): Estimate =
     OptimSmall.curveHalfResponseU(curve, p, cov)
 
 /**
@@ -497,7 +735,11 @@ fun curveHalfResponseU(curve: Int, p: DoubleArray, cov: DoubleArray): Estimate =
  * @return the concentration and its standard uncertainty
  */
 @JvmName("curveHalfResponseUF32")
-fun curveHalfResponseU(curve: Int, p: FloatArray, cov: FloatArray): Estimate =
+fun curveHalfResponseU(
+    curve: Int,
+    p: FloatArray,
+    cov: FloatArray,
+): Estimate =
     OptimSmall.curveHalfResponseU(curve, p, cov)
 
 /**
@@ -505,7 +747,9 @@ fun curveHalfResponseU(curve: Int, p: FloatArray, cov: FloatArray): Estimate =
  *
  * @return the version text
  */
-fun version(): String =
+fun version(
+    ,
+): String =
     OptimSmall.version()
 
 /**
@@ -513,7 +757,9 @@ fun version(): String =
  *
  * @return the options
  */
-fun optionsDefault(): Options =
+fun optionsDefault(
+    ,
+): Options =
     OptimSmall.optionsDefault()
 
 /**
@@ -521,7 +767,9 @@ fun optionsDefault(): Options =
  *
  * @return the options
  */
-fun optionsDefaultF32(): Options =
+fun optionsDefaultF32(
+    ,
+): Options =
     OptimSmall.optionsDefaultF32()
 
 /**
@@ -533,8 +781,13 @@ fun optionsDefaultF32(): Options =
  * @param options the options
  * @return the result
  */
-fun golden(f: (Double) -> Double, a: Double, b: Double, options: Options = OptimSmall.optionsDefault()): Scalar =
-    OptimSmall.golden(OptimSmall.Fn1 { x -> f(x) }, a, b, options)
+fun golden(
+    f: (Double) -> Double,
+    a: Double,
+    b: Double,
+    options: Options = OptimSmall.optionsDefault(),
+): Scalar =
+    OptimSmall.golden(OptimSmall.Fn1 { a0 -> f(a0) }, a, b, options)
 
 /**
  * Minimizes a function on an interval by golden-section search (f32 form).
@@ -546,8 +799,13 @@ fun golden(f: (Double) -> Double, a: Double, b: Double, options: Options = Optim
  * @return the result
  */
 @JvmName("goldenF32")
-fun golden(f: (Float) -> Float, a: Float, b: Float, options: Options = OptimSmall.optionsDefaultF32()): Scalar =
-    OptimSmall.golden(OptimSmall.Fn1F32 { x -> f(x) }, a, b, options)
+fun golden(
+    f: (Float) -> Float,
+    a: Float,
+    b: Float,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Scalar =
+    OptimSmall.golden(OptimSmall.Fn1F32 { a0 -> f(a0) }, a, b, options)
 
 /**
  * Minimizes a function on an interval by the method of Brent.
@@ -558,8 +816,13 @@ fun golden(f: (Float) -> Float, a: Float, b: Float, options: Options = OptimSmal
  * @param options the options
  * @return the result
  */
-fun brentMin(f: (Double) -> Double, a: Double, b: Double, options: Options = OptimSmall.optionsDefault()): Scalar =
-    OptimSmall.brentMin(OptimSmall.Fn1 { x -> f(x) }, a, b, options)
+fun brentMin(
+    f: (Double) -> Double,
+    a: Double,
+    b: Double,
+    options: Options = OptimSmall.optionsDefault(),
+): Scalar =
+    OptimSmall.brentMin(OptimSmall.Fn1 { a0 -> f(a0) }, a, b, options)
 
 /**
  * Minimizes a function on an interval by the method of Brent (f32 form).
@@ -571,8 +834,13 @@ fun brentMin(f: (Double) -> Double, a: Double, b: Double, options: Options = Opt
  * @return the result
  */
 @JvmName("brentMinF32")
-fun brentMin(f: (Float) -> Float, a: Float, b: Float, options: Options = OptimSmall.optionsDefaultF32()): Scalar =
-    OptimSmall.brentMin(OptimSmall.Fn1F32 { x -> f(x) }, a, b, options)
+fun brentMin(
+    f: (Float) -> Float,
+    a: Float,
+    b: Float,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Scalar =
+    OptimSmall.brentMin(OptimSmall.Fn1F32 { a0 -> f(a0) }, a, b, options)
 
 /**
  * Finds a downhill bracket that holds a minimum.
@@ -583,8 +851,13 @@ fun brentMin(f: (Float) -> Float, a: Float, b: Float, options: Options = OptimSm
  * @param options the options
  * @return the bracket
  */
-fun bracketMin(f: (Double) -> Double, a: Double, b: Double, options: Options = OptimSmall.optionsDefault()): Bracket =
-    OptimSmall.bracketMin(OptimSmall.Fn1 { x -> f(x) }, a, b, options)
+fun bracketMin(
+    f: (Double) -> Double,
+    a: Double,
+    b: Double,
+    options: Options = OptimSmall.optionsDefault(),
+): Bracket =
+    OptimSmall.bracketMin(OptimSmall.Fn1 { a0 -> f(a0) }, a, b, options)
 
 /**
  * Finds a downhill bracket that holds a minimum (f32 form).
@@ -596,8 +869,13 @@ fun bracketMin(f: (Double) -> Double, a: Double, b: Double, options: Options = O
  * @return the bracket
  */
 @JvmName("bracketMinF32")
-fun bracketMin(f: (Float) -> Float, a: Float, b: Float, options: Options = OptimSmall.optionsDefaultF32()): Bracket =
-    OptimSmall.bracketMin(OptimSmall.Fn1F32 { x -> f(x) }, a, b, options)
+fun bracketMin(
+    f: (Float) -> Float,
+    a: Float,
+    b: Float,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Bracket =
+    OptimSmall.bracketMin(OptimSmall.Fn1F32 { a0 -> f(a0) }, a, b, options)
 
 /**
  * Returns the covariance of the free unknowns of a non-negative fit; an unknown at 0 gives zeros.
@@ -609,7 +887,13 @@ fun bracketMin(f: (Float) -> Float, a: Float, b: Float, options: Options = Optim
  * @param residualNorm the residual norm of the fit
  * @return the covariance, n by n, row by row
  */
-fun nnlsCovariance(a: DoubleArray, m: Int, n: Int, x: DoubleArray, residualNorm: Double): DoubleArray =
+fun nnlsCovariance(
+    a: DoubleArray,
+    m: Int,
+    n: Int,
+    x: DoubleArray,
+    residualNorm: Double,
+): DoubleArray =
     OptimSmall.nnlsCovariance(a, m, n, x, residualNorm)
 
 /**
@@ -623,7 +907,13 @@ fun nnlsCovariance(a: DoubleArray, m: Int, n: Int, x: DoubleArray, residualNorm:
  * @return the covariance, n by n, row by row
  */
 @JvmName("nnlsCovarianceF32")
-fun nnlsCovariance(a: FloatArray, m: Int, n: Int, x: FloatArray, residualNorm: Float): FloatArray =
+fun nnlsCovariance(
+    a: FloatArray,
+    m: Int,
+    n: Int,
+    x: FloatArray,
+    residualNorm: Float,
+): FloatArray =
     OptimSmall.nnlsCovariance(a, m, n, x, residualNorm)
 
 /**
@@ -635,7 +925,12 @@ fun nnlsCovariance(a: FloatArray, m: Int, n: Int, x: FloatArray, residualNorm: F
  * @param b the m measured values
  * @return the unknowns and the residual norm
  */
-fun nnls(a: DoubleArray, m: Int, n: Int, b: DoubleArray): NnlsResult =
+fun nnls(
+    a: DoubleArray,
+    m: Int,
+    n: Int,
+    b: DoubleArray,
+): NnlsResult =
     OptimSmall.nnls(a, m, n, b)
 
 /**
@@ -648,7 +943,12 @@ fun nnls(a: DoubleArray, m: Int, n: Int, b: DoubleArray): NnlsResult =
  * @return the unknowns and the residual norm
  */
 @JvmName("nnlsF32")
-fun nnls(a: FloatArray, m: Int, n: Int, b: FloatArray): NnlsResultF32 =
+fun nnls(
+    a: FloatArray,
+    m: Int,
+    n: Int,
+    b: FloatArray,
+): NnlsResultF32 =
     OptimSmall.nnls(a, m, n, b)
 
 /**
@@ -661,7 +961,13 @@ fun nnls(a: FloatArray, m: Int, n: Int, b: FloatArray): NnlsResultF32 =
  * @param sigma the sigma values, one per row
  * @return the unknowns and the residual norm
  */
-fun nnlsWeighted(a: DoubleArray, m: Int, n: Int, b: DoubleArray, sigma: DoubleArray): NnlsResult =
+fun nnlsWeighted(
+    a: DoubleArray,
+    m: Int,
+    n: Int,
+    b: DoubleArray,
+    sigma: DoubleArray,
+): NnlsResult =
     OptimSmall.nnlsWeighted(a, m, n, b, sigma)
 
 /**
@@ -675,7 +981,13 @@ fun nnlsWeighted(a: DoubleArray, m: Int, n: Int, b: DoubleArray, sigma: DoubleAr
  * @return the unknowns and the residual norm
  */
 @JvmName("nnlsWeightedF32")
-fun nnlsWeighted(a: FloatArray, m: Int, n: Int, b: FloatArray, sigma: FloatArray): NnlsResultF32 =
+fun nnlsWeighted(
+    a: FloatArray,
+    m: Int,
+    n: Int,
+    b: FloatArray,
+    sigma: FloatArray,
+): NnlsResultF32 =
     OptimSmall.nnlsWeighted(a, m, n, b, sigma)
 
 /**
@@ -689,7 +1001,14 @@ fun nnlsWeighted(a: FloatArray, m: Int, n: Int, b: FloatArray, sigma: FloatArray
  * @param upper the upper values, one per unknown
  * @return the unknowns and the residual norm
  */
-fun boundedLeastSquares(a: DoubleArray, m: Int, n: Int, b: DoubleArray, lower: DoubleArray, upper: DoubleArray): NnlsResult =
+fun boundedLeastSquares(
+    a: DoubleArray,
+    m: Int,
+    n: Int,
+    b: DoubleArray,
+    lower: DoubleArray,
+    upper: DoubleArray,
+): NnlsResult =
     OptimSmall.boundedLeastSquares(a, m, n, b, lower, upper)
 
 /**
@@ -704,7 +1023,14 @@ fun boundedLeastSquares(a: DoubleArray, m: Int, n: Int, b: DoubleArray, lower: D
  * @return the unknowns and the residual norm
  */
 @JvmName("boundedLeastSquaresF32")
-fun boundedLeastSquares(a: FloatArray, m: Int, n: Int, b: FloatArray, lower: FloatArray, upper: FloatArray): NnlsResultF32 =
+fun boundedLeastSquares(
+    a: FloatArray,
+    m: Int,
+    n: Int,
+    b: FloatArray,
+    lower: FloatArray,
+    upper: FloatArray,
+): NnlsResultF32 =
     OptimSmall.boundedLeastSquares(a, m, n, b, lower, upper)
 
 /**
@@ -717,7 +1043,13 @@ fun boundedLeastSquares(a: FloatArray, m: Int, n: Int, b: FloatArray, lower: Flo
  * @param total the wanted sum of the unknowns
  * @return the unknowns and the residual norm
  */
-fun nnlsWithSumConstraint(a: DoubleArray, m: Int, n: Int, b: DoubleArray, total: Double): NnlsResult =
+fun nnlsWithSumConstraint(
+    a: DoubleArray,
+    m: Int,
+    n: Int,
+    b: DoubleArray,
+    total: Double,
+): NnlsResult =
     OptimSmall.nnlsWithSumConstraint(a, m, n, b, total)
 
 /**
@@ -731,7 +1063,13 @@ fun nnlsWithSumConstraint(a: DoubleArray, m: Int, n: Int, b: DoubleArray, total:
  * @return the unknowns and the residual norm
  */
 @JvmName("nnlsWithSumConstraintF32")
-fun nnlsWithSumConstraint(a: FloatArray, m: Int, n: Int, b: FloatArray, total: Float): NnlsResultF32 =
+fun nnlsWithSumConstraint(
+    a: FloatArray,
+    m: Int,
+    n: Int,
+    b: FloatArray,
+    total: Float,
+): NnlsResultF32 =
     OptimSmall.nnlsWithSumConstraint(a, m, n, b, total)
 
 /**
@@ -740,7 +1078,10 @@ fun nnlsWithSumConstraint(a: FloatArray, m: Int, n: Int, b: FloatArray, total: F
  * @param a the matrix, row by row, n by n; it is changed in place
  * @param n the size of the matrix
  */
-fun choleskyFactor(a: DoubleArray, n: Int) =
+fun choleskyFactor(
+    a: DoubleArray,
+    n: Int,
+) =
     OptimSmall.choleskyFactor(a, n)
 
 /**
@@ -750,7 +1091,10 @@ fun choleskyFactor(a: DoubleArray, n: Int) =
  * @param n the size of the matrix
  */
 @JvmName("choleskyFactorF32")
-fun choleskyFactor(a: FloatArray, n: Int) =
+fun choleskyFactor(
+    a: FloatArray,
+    n: Int,
+) =
     OptimSmall.choleskyFactor(a, n)
 
 /**
@@ -760,7 +1104,11 @@ fun choleskyFactor(a: FloatArray, n: Int) =
  * @param n the size of the matrix
  * @param b the right side; it is changed in place
  */
-fun choleskySolve(l: DoubleArray, n: Int, b: DoubleArray) =
+fun choleskySolve(
+    l: DoubleArray,
+    n: Int,
+    b: DoubleArray,
+) =
     OptimSmall.choleskySolve(l, n, b)
 
 /**
@@ -771,7 +1119,11 @@ fun choleskySolve(l: DoubleArray, n: Int, b: DoubleArray) =
  * @param b the right side; it is changed in place
  */
 @JvmName("choleskySolveF32")
-fun choleskySolve(l: FloatArray, n: Int, b: FloatArray) =
+fun choleskySolve(
+    l: FloatArray,
+    n: Int,
+    b: FloatArray,
+) =
     OptimSmall.choleskySolve(l, n, b)
 
 /**
@@ -781,7 +1133,10 @@ fun choleskySolve(l: FloatArray, n: Int, b: FloatArray) =
  * @param n the size of the matrix
  * @return the log determinant of the matrix
  */
-fun choleskyLogdet(l: DoubleArray, n: Int): Double =
+fun choleskyLogdet(
+    l: DoubleArray,
+    n: Int,
+): Double =
     OptimSmall.choleskyLogdet(l, n)
 
 /**
@@ -792,7 +1147,10 @@ fun choleskyLogdet(l: DoubleArray, n: Int): Double =
  * @return the log determinant of the matrix
  */
 @JvmName("choleskyLogdetF32")
-fun choleskyLogdet(l: FloatArray, n: Int): Float =
+fun choleskyLogdet(
+    l: FloatArray,
+    n: Int,
+): Float =
     OptimSmall.choleskyLogdet(l, n)
 
 /**
@@ -802,7 +1160,10 @@ fun choleskyLogdet(l: FloatArray, n: Int): Float =
  * @param n the size of the matrix
  * @return the inverse, row by row
  */
-fun choleskyInverse(l: DoubleArray, n: Int): DoubleArray =
+fun choleskyInverse(
+    l: DoubleArray,
+    n: Int,
+): DoubleArray =
     OptimSmall.choleskyInverse(l, n)
 
 /**
@@ -813,7 +1174,10 @@ fun choleskyInverse(l: DoubleArray, n: Int): DoubleArray =
  * @return the inverse, row by row
  */
 @JvmName("choleskyInverseF32")
-fun choleskyInverse(l: FloatArray, n: Int): FloatArray =
+fun choleskyInverse(
+    l: FloatArray,
+    n: Int,
+): FloatArray =
     OptimSmall.choleskyInverse(l, n)
 
 /**
@@ -823,7 +1187,11 @@ fun choleskyInverse(l: FloatArray, n: Int): FloatArray =
  * @param n the size of the matrix
  * @param v the vector; the library uses it as work space and changes it
  */
-fun choleskyRank1Update(l: DoubleArray, n: Int, v: DoubleArray) =
+fun choleskyRank1Update(
+    l: DoubleArray,
+    n: Int,
+    v: DoubleArray,
+) =
     OptimSmall.choleskyRank1Update(l, n, v)
 
 /**
@@ -834,7 +1202,11 @@ fun choleskyRank1Update(l: DoubleArray, n: Int, v: DoubleArray) =
  * @param v the vector; the library uses it as work space and changes it
  */
 @JvmName("choleskyRank1UpdateF32")
-fun choleskyRank1Update(l: FloatArray, n: Int, v: FloatArray) =
+fun choleskyRank1Update(
+    l: FloatArray,
+    n: Int,
+    v: FloatArray,
+) =
     OptimSmall.choleskyRank1Update(l, n, v)
 
 /**
@@ -846,7 +1218,12 @@ fun choleskyRank1Update(l: FloatArray, n: Int, v: FloatArray) =
  * @param cost the cost at the solution
  * @return the covariance, n by n, row by row
  */
-fun covariance(jac: DoubleArray, m: Int, n: Int, cost: Double): DoubleArray =
+fun covariance(
+    jac: DoubleArray,
+    m: Int,
+    n: Int,
+    cost: Double,
+): DoubleArray =
     OptimSmall.covariance(jac, m, n, cost)
 
 /**
@@ -859,7 +1236,12 @@ fun covariance(jac: DoubleArray, m: Int, n: Int, cost: Double): DoubleArray =
  * @return the covariance, n by n, row by row
  */
 @JvmName("covarianceF32")
-fun covariance(jac: FloatArray, m: Int, n: Int, cost: Float): FloatArray =
+fun covariance(
+    jac: FloatArray,
+    m: Int,
+    n: Int,
+    cost: Float,
+): FloatArray =
     OptimSmall.covariance(jac, m, n, cost)
 
 /**
@@ -870,7 +1252,11 @@ fun covariance(jac: FloatArray, m: Int, n: Int, cost: Float): FloatArray =
  * @param n the number of parameters
  * @return the covariance, n by n, row by row
  */
-fun covarianceUnscaled(jac: DoubleArray, m: Int, n: Int): DoubleArray =
+fun covarianceUnscaled(
+    jac: DoubleArray,
+    m: Int,
+    n: Int,
+): DoubleArray =
     OptimSmall.covarianceUnscaled(jac, m, n)
 
 /**
@@ -882,7 +1268,11 @@ fun covarianceUnscaled(jac: DoubleArray, m: Int, n: Int): DoubleArray =
  * @return the covariance, n by n, row by row
  */
 @JvmName("covarianceUnscaledF32")
-fun covarianceUnscaled(jac: FloatArray, m: Int, n: Int): FloatArray =
+fun covarianceUnscaled(
+    jac: FloatArray,
+    m: Int,
+    n: Int,
+): FloatArray =
     OptimSmall.covarianceUnscaled(jac, m, n)
 
 /**
@@ -892,7 +1282,10 @@ fun covarianceUnscaled(jac: FloatArray, m: Int, n: Int): FloatArray =
  * @param n the number of parameters
  * @return the n standard errors
  */
-fun standardErrors(cov: DoubleArray, n: Int): DoubleArray =
+fun standardErrors(
+    cov: DoubleArray,
+    n: Int,
+): DoubleArray =
     OptimSmall.standardErrors(cov, n)
 
 /**
@@ -903,7 +1296,10 @@ fun standardErrors(cov: DoubleArray, n: Int): DoubleArray =
  * @return the n standard errors
  */
 @JvmName("standardErrorsF32")
-fun standardErrors(cov: FloatArray, n: Int): FloatArray =
+fun standardErrors(
+    cov: FloatArray,
+    n: Int,
+): FloatArray =
     OptimSmall.standardErrors(cov, n)
 
 /**
@@ -913,7 +1309,10 @@ fun standardErrors(cov: FloatArray, n: Int): FloatArray =
  * @param n the number of parameters
  * @return the correlation, n by n, row by row
  */
-fun correlation(cov: DoubleArray, n: Int): DoubleArray =
+fun correlation(
+    cov: DoubleArray,
+    n: Int,
+): DoubleArray =
     OptimSmall.correlation(cov, n)
 
 /**
@@ -924,7 +1323,10 @@ fun correlation(cov: DoubleArray, n: Int): DoubleArray =
  * @return the correlation, n by n, row by row
  */
 @JvmName("correlationF32")
-fun correlation(cov: FloatArray, n: Int): FloatArray =
+fun correlation(
+    cov: FloatArray,
+    n: Int,
+): FloatArray =
     OptimSmall.correlation(cov, n)
 
 /**
@@ -934,8 +1336,11 @@ fun correlation(cov: FloatArray, n: Int): FloatArray =
  * @param x the point; the library may change it and restores it
  * @return the gradient and the number of evaluations
  */
-fun gradientFd(f: (DoubleArray) -> Double, x: DoubleArray): Evaluated =
-    OptimSmall.gradientFd(OptimSmall.FnN { x -> f(x) }, x)
+fun gradientFd(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+): Evaluated =
+    OptimSmall.gradientFd(OptimSmall.FnN { a0 -> f(a0) }, x)
 
 /**
  * Estimates the gradient by finite differences (f32 form).
@@ -945,8 +1350,11 @@ fun gradientFd(f: (DoubleArray) -> Double, x: DoubleArray): Evaluated =
  * @return the gradient and the number of evaluations
  */
 @JvmName("gradientFdF32")
-fun gradientFd(f: (FloatArray) -> Float, x: FloatArray): Evaluated =
-    OptimSmall.gradientFd(OptimSmall.FnNF32 { x -> f(x) }, x)
+fun gradientFd(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+): Evaluated =
+    OptimSmall.gradientFd(OptimSmall.FnNF32 { a0 -> f(a0) }, x)
 
 /**
  * Estimates the gradient by Richardson extrapolation.
@@ -955,8 +1363,11 @@ fun gradientFd(f: (FloatArray) -> Float, x: FloatArray): Evaluated =
  * @param x the point; the library may change it and restores it
  * @return the gradient and the number of evaluations
  */
-fun gradientRichardson(f: (DoubleArray) -> Double, x: DoubleArray): Evaluated =
-    OptimSmall.gradientRichardson(OptimSmall.FnN { x -> f(x) }, x)
+fun gradientRichardson(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+): Evaluated =
+    OptimSmall.gradientRichardson(OptimSmall.FnN { a0 -> f(a0) }, x)
 
 /**
  * Estimates the gradient by Richardson extrapolation (f32 form).
@@ -966,8 +1377,11 @@ fun gradientRichardson(f: (DoubleArray) -> Double, x: DoubleArray): Evaluated =
  * @return the gradient and the number of evaluations
  */
 @JvmName("gradientRichardsonF32")
-fun gradientRichardson(f: (FloatArray) -> Float, x: FloatArray): Evaluated =
-    OptimSmall.gradientRichardson(OptimSmall.FnNF32 { x -> f(x) }, x)
+fun gradientRichardson(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+): Evaluated =
+    OptimSmall.gradientRichardson(OptimSmall.FnNF32 { a0 -> f(a0) }, x)
 
 /**
  * Estimates the derivative of a function of one number by Richardson extrapolation.
@@ -976,8 +1390,11 @@ fun gradientRichardson(f: (FloatArray) -> Float, x: FloatArray): Evaluated =
  * @param x the point
  * @return the derivative and the number of evaluations
  */
-fun derivativeRichardson(f: (Double) -> Double, x: Double): Derivative =
-    OptimSmall.derivativeRichardson(OptimSmall.Fn1 { x -> f(x) }, x)
+fun derivativeRichardson(
+    f: (Double) -> Double,
+    x: Double,
+): Derivative =
+    OptimSmall.derivativeRichardson(OptimSmall.Fn1 { a0 -> f(a0) }, x)
 
 /**
  * Estimates the derivative of a function of one number by Richardson extrapolation (f32 form).
@@ -987,8 +1404,11 @@ fun derivativeRichardson(f: (Double) -> Double, x: Double): Derivative =
  * @return the derivative and the number of evaluations
  */
 @JvmName("derivativeRichardsonF32")
-fun derivativeRichardson(f: (Float) -> Float, x: Float): Derivative =
-    OptimSmall.derivativeRichardson(OptimSmall.Fn1F32 { x -> f(x) }, x)
+fun derivativeRichardson(
+    f: (Float) -> Float,
+    x: Float,
+): Derivative =
+    OptimSmall.derivativeRichardson(OptimSmall.Fn1F32 { a0 -> f(a0) }, x)
 
 /**
  * Estimates the Hessian by finite differences.
@@ -997,8 +1417,11 @@ fun derivativeRichardson(f: (Float) -> Float, x: Float): Derivative =
  * @param x the point; the library may change it and restores it
  * @return the Hessian, n by n, row by row, and the number of evaluations
  */
-fun hessianFd(f: (DoubleArray) -> Double, x: DoubleArray): Evaluated =
-    OptimSmall.hessianFd(OptimSmall.FnN { x -> f(x) }, x)
+fun hessianFd(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+): Evaluated =
+    OptimSmall.hessianFd(OptimSmall.FnN { a0 -> f(a0) }, x)
 
 /**
  * Estimates the Hessian by finite differences (f32 form).
@@ -1008,8 +1431,11 @@ fun hessianFd(f: (DoubleArray) -> Double, x: DoubleArray): Evaluated =
  * @return the Hessian, n by n, row by row, and the number of evaluations
  */
 @JvmName("hessianFdF32")
-fun hessianFd(f: (FloatArray) -> Float, x: FloatArray): Evaluated =
-    OptimSmall.hessianFd(OptimSmall.FnNF32 { x -> f(x) }, x)
+fun hessianFd(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+): Evaluated =
+    OptimSmall.hessianFd(OptimSmall.FnNF32 { a0 -> f(a0) }, x)
 
 /**
  * Estimates the Jacobian of a vector function by finite differences.
@@ -1019,8 +1445,12 @@ fun hessianFd(f: (FloatArray) -> Float, x: FloatArray): Evaluated =
  * @param r0 the residuals at x, m entries
  * @return the Jacobian, m by n, row by row, and the number of evaluations
  */
-fun jacobianFd(f: (DoubleArray, DoubleArray) -> Unit, x: DoubleArray, r0: DoubleArray): Evaluated =
-    OptimSmall.jacobianFd(OptimSmall.FnVec { x, out -> f(x, out) }, x, r0)
+fun jacobianFd(
+    f: (DoubleArray, DoubleArray) -> Unit,
+    x: DoubleArray,
+    r0: DoubleArray,
+): Evaluated =
+    OptimSmall.jacobianFd(OptimSmall.FnVec { a0, a1 -> f(a0, a1) }, x, r0)
 
 /**
  * Estimates the Jacobian of a vector function by finite differences (f32 form).
@@ -1031,8 +1461,12 @@ fun jacobianFd(f: (DoubleArray, DoubleArray) -> Unit, x: DoubleArray, r0: Double
  * @return the Jacobian, m by n, row by row, and the number of evaluations
  */
 @JvmName("jacobianFdF32")
-fun jacobianFd(f: (FloatArray, FloatArray) -> Unit, x: FloatArray, r0: FloatArray): Evaluated =
-    OptimSmall.jacobianFd(OptimSmall.FnVecF32 { x, out -> f(x, out) }, x, r0)
+fun jacobianFd(
+    f: (FloatArray, FloatArray) -> Unit,
+    x: FloatArray,
+    r0: FloatArray,
+): Evaluated =
+    OptimSmall.jacobianFd(OptimSmall.FnVecF32 { a0, a1 -> f(a0, a1) }, x, r0)
 
 /**
  * Minimizes a smooth function with the BFGS method; the function gives the gradient.
@@ -1042,8 +1476,12 @@ fun jacobianFd(f: (FloatArray, FloatArray) -> Unit, x: FloatArray, r0: FloatArra
  * @param options the options; set gtol, the default is 0
  * @return the result
  */
-fun bfgs(f: (DoubleArray, DoubleArray) -> Double, x: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.bfgs(OptimSmall.FnGrad { x, g -> f(x, g) }, x, options)
+fun bfgs(
+    f: (DoubleArray, DoubleArray) -> Double,
+    x: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.bfgs(OptimSmall.FnGrad { a0, a1 -> f(a0, a1) }, x, options)
 
 /**
  * Minimizes a smooth function with the BFGS method (f32 form).
@@ -1054,8 +1492,12 @@ fun bfgs(f: (DoubleArray, DoubleArray) -> Double, x: DoubleArray, options: Optio
  * @return the result
  */
 @JvmName("bfgsF32")
-fun bfgs(f: (FloatArray, FloatArray) -> Float, x: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.bfgs(OptimSmall.FnGradF32 { x, g -> f(x, g) }, x, options)
+fun bfgs(
+    f: (FloatArray, FloatArray) -> Float,
+    x: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.bfgs(OptimSmall.FnGradF32 { a0, a1 -> f(a0, a1) }, x, options)
 
 /**
  * Minimizes a smooth function with the BFGS method and a gradient by differences.
@@ -1065,8 +1507,12 @@ fun bfgs(f: (FloatArray, FloatArray) -> Float, x: FloatArray, options: Options =
  * @param options the options; set gtol, the default is 0
  * @return the result
  */
-fun bfgsFd(f: (DoubleArray) -> Double, x: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.bfgsFd(OptimSmall.FnN { x -> f(x) }, x, options)
+fun bfgsFd(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.bfgsFd(OptimSmall.FnN { a0 -> f(a0) }, x, options)
 
 /**
  * Minimizes a smooth function with the BFGS method and a gradient by differences (f32 form).
@@ -1077,8 +1523,12 @@ fun bfgsFd(f: (DoubleArray) -> Double, x: DoubleArray, options: Options = OptimS
  * @return the result
  */
 @JvmName("bfgsFdF32")
-fun bfgsFd(f: (FloatArray) -> Float, x: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.bfgsFd(OptimSmall.FnNF32 { x -> f(x) }, x, options)
+fun bfgsFd(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.bfgsFd(OptimSmall.FnNF32 { a0 -> f(a0) }, x, options)
 
 /**
  * Minimizes a smooth function with the limited-memory BFGS method.
@@ -1089,8 +1539,13 @@ fun bfgsFd(f: (FloatArray) -> Float, x: FloatArray, options: Options = OptimSmal
  * @param options the options; set gtol, the default is 0
  * @return the result
  */
-fun lbfgs(f: (DoubleArray, DoubleArray) -> Double, x: DoubleArray, history: Int, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.lbfgs(OptimSmall.FnGrad { x, g -> f(x, g) }, x, history, options)
+fun lbfgs(
+    f: (DoubleArray, DoubleArray) -> Double,
+    x: DoubleArray,
+    history: Int,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.lbfgs(OptimSmall.FnGrad { a0, a1 -> f(a0, a1) }, x, history, options)
 
 /**
  * Minimizes a smooth function with the limited-memory BFGS method (f32 form).
@@ -1102,8 +1557,13 @@ fun lbfgs(f: (DoubleArray, DoubleArray) -> Double, x: DoubleArray, history: Int,
  * @return the result
  */
 @JvmName("lbfgsF32")
-fun lbfgs(f: (FloatArray, FloatArray) -> Float, x: FloatArray, history: Int, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.lbfgs(OptimSmall.FnGradF32 { x, g -> f(x, g) }, x, history, options)
+fun lbfgs(
+    f: (FloatArray, FloatArray) -> Float,
+    x: FloatArray,
+    history: Int,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.lbfgs(OptimSmall.FnGradF32 { a0, a1 -> f(a0, a1) }, x, history, options)
 
 /**
  * Minimizes a function with the simplex method of Nelder and Mead.
@@ -1113,8 +1573,12 @@ fun lbfgs(f: (FloatArray, FloatArray) -> Float, x: FloatArray, history: Int, opt
  * @param options the options
  * @return the result
  */
-fun nelderMead(f: (DoubleArray) -> Double, x: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.nelderMead(OptimSmall.FnN { x -> f(x) }, x, options)
+fun nelderMead(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.nelderMead(OptimSmall.FnN { a0 -> f(a0) }, x, options)
 
 /**
  * Minimizes a function with the simplex method of Nelder and Mead (f32 form).
@@ -1125,8 +1589,12 @@ fun nelderMead(f: (DoubleArray) -> Double, x: DoubleArray, options: Options = Op
  * @return the result
  */
 @JvmName("nelderMeadF32")
-fun nelderMead(f: (FloatArray) -> Float, x: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.nelderMead(OptimSmall.FnNF32 { x -> f(x) }, x, options)
+fun nelderMead(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.nelderMead(OptimSmall.FnNF32 { a0 -> f(a0) }, x, options)
 
 /**
  * Minimizes a function with the simplex method of Nelder and Mead, inside bounds.
@@ -1138,8 +1606,14 @@ fun nelderMead(f: (FloatArray) -> Float, x: FloatArray, options: Options = Optim
  * @param options the options
  * @return the result
  */
-fun nelderMeadBounded(f: (DoubleArray) -> Double, x: DoubleArray, lower: DoubleArray, upper: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.nelderMeadBounded(OptimSmall.FnN { x -> f(x) }, x, lower, upper, options)
+fun nelderMeadBounded(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+    lower: DoubleArray,
+    upper: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.nelderMeadBounded(OptimSmall.FnN { a0 -> f(a0) }, x, lower, upper, options)
 
 /**
  * Minimizes a function with the simplex method of Nelder and Mead, inside bounds (f32 form).
@@ -1152,8 +1626,14 @@ fun nelderMeadBounded(f: (DoubleArray) -> Double, x: DoubleArray, lower: DoubleA
  * @return the result
  */
 @JvmName("nelderMeadBoundedF32")
-fun nelderMeadBounded(f: (FloatArray) -> Float, x: FloatArray, lower: FloatArray, upper: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.nelderMeadBounded(OptimSmall.FnNF32 { x -> f(x) }, x, lower, upper, options)
+fun nelderMeadBounded(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+    lower: FloatArray,
+    upper: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.nelderMeadBounded(OptimSmall.FnNF32 { a0 -> f(a0) }, x, lower, upper, options)
 
 /**
  * Minimizes a function with the direction-set method of Powell.
@@ -1163,8 +1643,12 @@ fun nelderMeadBounded(f: (FloatArray) -> Float, x: FloatArray, lower: FloatArray
  * @param options the options
  * @return the result
  */
-fun powell(f: (DoubleArray) -> Double, x: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.powell(OptimSmall.FnN { x -> f(x) }, x, options)
+fun powell(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.powell(OptimSmall.FnN { a0 -> f(a0) }, x, options)
 
 /**
  * Minimizes a function with the direction-set method of Powell (f32 form).
@@ -1175,8 +1659,12 @@ fun powell(f: (DoubleArray) -> Double, x: DoubleArray, options: Options = OptimS
  * @return the result
  */
 @JvmName("powellF32")
-fun powell(f: (FloatArray) -> Float, x: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.powell(OptimSmall.FnNF32 { x -> f(x) }, x, options)
+fun powell(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.powell(OptimSmall.FnNF32 { a0 -> f(a0) }, x, options)
 
 /**
  * Minimizes a function with the direction-set method of Powell, inside bounds.
@@ -1188,8 +1676,14 @@ fun powell(f: (FloatArray) -> Float, x: FloatArray, options: Options = OptimSmal
  * @param options the options
  * @return the result
  */
-fun powellBounded(f: (DoubleArray) -> Double, x: DoubleArray, lower: DoubleArray, upper: DoubleArray, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.powellBounded(OptimSmall.FnN { x -> f(x) }, x, lower, upper, options)
+fun powellBounded(
+    f: (DoubleArray) -> Double,
+    x: DoubleArray,
+    lower: DoubleArray,
+    upper: DoubleArray,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.powellBounded(OptimSmall.FnN { a0 -> f(a0) }, x, lower, upper, options)
 
 /**
  * Minimizes a function with the direction-set method of Powell, inside bounds (f32 form).
@@ -1202,8 +1696,14 @@ fun powellBounded(f: (DoubleArray) -> Double, x: DoubleArray, lower: DoubleArray
  * @return the result
  */
 @JvmName("powellBoundedF32")
-fun powellBounded(f: (FloatArray) -> Float, x: FloatArray, lower: FloatArray, upper: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.powellBounded(OptimSmall.FnNF32 { x -> f(x) }, x, lower, upper, options)
+fun powellBounded(
+    f: (FloatArray) -> Float,
+    x: FloatArray,
+    lower: FloatArray,
+    upper: FloatArray,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.powellBounded(OptimSmall.FnNF32 { a0 -> f(a0) }, x, lower, upper, options)
 
 /**
  * Fits a curve by least squares with the method of Levenberg and Marquardt.
@@ -1215,8 +1715,14 @@ fun powellBounded(f: (FloatArray) -> Float, x: FloatArray, lower: FloatArray, up
  * @param options the options
  * @return the result
  */
-fun levenbergMarquardt(residual: (DoubleArray, DoubleArray) -> Unit, jacobian: (DoubleArray, DoubleArray) -> Unit, x: DoubleArray, m: Int, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.levenbergMarquardt(OptimSmall.FnVec { x, out -> residual(x, out) }, OptimSmall.FnVec { x, out -> jacobian(x, out) }, x, m, options)
+fun levenbergMarquardt(
+    residual: (DoubleArray, DoubleArray) -> Unit,
+    jacobian: (DoubleArray, DoubleArray) -> Unit,
+    x: DoubleArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.levenbergMarquardt(OptimSmall.FnVec { a0, a1 -> residual(a0, a1) }, OptimSmall.FnVec { a0, a1 -> jacobian(a0, a1) }, x, m, options)
 
 /**
  * Fits a curve by least squares with the method of Levenberg and Marquardt (f32 form).
@@ -1229,8 +1735,14 @@ fun levenbergMarquardt(residual: (DoubleArray, DoubleArray) -> Unit, jacobian: (
  * @return the result
  */
 @JvmName("levenbergMarquardtF32")
-fun levenbergMarquardt(residual: (FloatArray, FloatArray) -> Unit, jacobian: (FloatArray, FloatArray) -> Unit, x: FloatArray, m: Int, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.levenbergMarquardt(OptimSmall.FnVecF32 { x, out -> residual(x, out) }, OptimSmall.FnVecF32 { x, out -> jacobian(x, out) }, x, m, options)
+fun levenbergMarquardt(
+    residual: (FloatArray, FloatArray) -> Unit,
+    jacobian: (FloatArray, FloatArray) -> Unit,
+    x: FloatArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.levenbergMarquardt(OptimSmall.FnVecF32 { a0, a1 -> residual(a0, a1) }, OptimSmall.FnVecF32 { a0, a1 -> jacobian(a0, a1) }, x, m, options)
 
 /**
  * Fits a curve by least squares; the library estimates the Jacobian.
@@ -1241,8 +1753,13 @@ fun levenbergMarquardt(residual: (FloatArray, FloatArray) -> Unit, jacobian: (Fl
  * @param options the options
  * @return the result
  */
-fun levenbergMarquardtFd(residual: (DoubleArray, DoubleArray) -> Unit, x: DoubleArray, m: Int, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.levenbergMarquardtFd(OptimSmall.FnVec { x, out -> residual(x, out) }, x, m, options)
+fun levenbergMarquardtFd(
+    residual: (DoubleArray, DoubleArray) -> Unit,
+    x: DoubleArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.levenbergMarquardtFd(OptimSmall.FnVec { a0, a1 -> residual(a0, a1) }, x, m, options)
 
 /**
  * Fits a curve by least squares; the library estimates the Jacobian (f32 form).
@@ -1254,8 +1771,13 @@ fun levenbergMarquardtFd(residual: (DoubleArray, DoubleArray) -> Unit, x: Double
  * @return the result
  */
 @JvmName("levenbergMarquardtFdF32")
-fun levenbergMarquardtFd(residual: (FloatArray, FloatArray) -> Unit, x: FloatArray, m: Int, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.levenbergMarquardtFd(OptimSmall.FnVecF32 { x, out -> residual(x, out) }, x, m, options)
+fun levenbergMarquardtFd(
+    residual: (FloatArray, FloatArray) -> Unit,
+    x: FloatArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.levenbergMarquardtFd(OptimSmall.FnVecF32 { a0, a1 -> residual(a0, a1) }, x, m, options)
 
 /**
  * Fits a curve by weighted least squares.
@@ -1268,8 +1790,15 @@ fun levenbergMarquardtFd(residual: (FloatArray, FloatArray) -> Unit, x: FloatArr
  * @param options the options
  * @return the result
  */
-fun levenbergMarquardtWeighted(residual: (DoubleArray, DoubleArray) -> Unit, jacobian: (DoubleArray, DoubleArray) -> Unit, weights: DoubleArray, x: DoubleArray, m: Int, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.levenbergMarquardtWeighted(OptimSmall.FnVec { x, out -> residual(x, out) }, OptimSmall.FnVec { x, out -> jacobian(x, out) }, weights, x, m, options)
+fun levenbergMarquardtWeighted(
+    residual: (DoubleArray, DoubleArray) -> Unit,
+    jacobian: (DoubleArray, DoubleArray) -> Unit,
+    weights: DoubleArray,
+    x: DoubleArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.levenbergMarquardtWeighted(OptimSmall.FnVec { a0, a1 -> residual(a0, a1) }, OptimSmall.FnVec { a0, a1 -> jacobian(a0, a1) }, weights, x, m, options)
 
 /**
  * Fits a curve by weighted least squares (f32 form).
@@ -1283,8 +1812,15 @@ fun levenbergMarquardtWeighted(residual: (DoubleArray, DoubleArray) -> Unit, jac
  * @return the result
  */
 @JvmName("levenbergMarquardtWeightedF32")
-fun levenbergMarquardtWeighted(residual: (FloatArray, FloatArray) -> Unit, jacobian: (FloatArray, FloatArray) -> Unit, weights: FloatArray, x: FloatArray, m: Int, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.levenbergMarquardtWeighted(OptimSmall.FnVecF32 { x, out -> residual(x, out) }, OptimSmall.FnVecF32 { x, out -> jacobian(x, out) }, weights, x, m, options)
+fun levenbergMarquardtWeighted(
+    residual: (FloatArray, FloatArray) -> Unit,
+    jacobian: (FloatArray, FloatArray) -> Unit,
+    weights: FloatArray,
+    x: FloatArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.levenbergMarquardtWeighted(OptimSmall.FnVecF32 { a0, a1 -> residual(a0, a1) }, OptimSmall.FnVecF32 { a0, a1 -> jacobian(a0, a1) }, weights, x, m, options)
 
 /**
  * Fits a curve by robust least squares.
@@ -1298,8 +1834,16 @@ fun levenbergMarquardtWeighted(residual: (FloatArray, FloatArray) -> Unit, jacob
  * @param options the options
  * @return the result
  */
-fun levenbergMarquardtRobust(residual: (DoubleArray, DoubleArray) -> Unit, jacobian: (DoubleArray, DoubleArray) -> Unit, loss: Int, fScale: Double, x: DoubleArray, m: Int, options: Options = OptimSmall.optionsDefault()): Minimum =
-    OptimSmall.levenbergMarquardtRobust(OptimSmall.FnVec { x, out -> residual(x, out) }, OptimSmall.FnVec { x, out -> jacobian(x, out) }, loss, fScale, x, m, options)
+fun levenbergMarquardtRobust(
+    residual: (DoubleArray, DoubleArray) -> Unit,
+    jacobian: (DoubleArray, DoubleArray) -> Unit,
+    loss: Int,
+    fScale: Double,
+    x: DoubleArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefault(),
+): Minimum =
+    OptimSmall.levenbergMarquardtRobust(OptimSmall.FnVec { a0, a1 -> residual(a0, a1) }, OptimSmall.FnVec { a0, a1 -> jacobian(a0, a1) }, loss, fScale, x, m, options)
 
 /**
  * Fits a curve by robust least squares (f32 form).
@@ -1314,5 +1858,13 @@ fun levenbergMarquardtRobust(residual: (DoubleArray, DoubleArray) -> Unit, jacob
  * @return the result
  */
 @JvmName("levenbergMarquardtRobustF32")
-fun levenbergMarquardtRobust(residual: (FloatArray, FloatArray) -> Unit, jacobian: (FloatArray, FloatArray) -> Unit, loss: Int, fScale: Float, x: FloatArray, m: Int, options: Options = OptimSmall.optionsDefaultF32()): Minimum =
-    OptimSmall.levenbergMarquardtRobust(OptimSmall.FnVecF32 { x, out -> residual(x, out) }, OptimSmall.FnVecF32 { x, out -> jacobian(x, out) }, loss, fScale, x, m, options)
+fun levenbergMarquardtRobust(
+    residual: (FloatArray, FloatArray) -> Unit,
+    jacobian: (FloatArray, FloatArray) -> Unit,
+    loss: Int,
+    fScale: Float,
+    x: FloatArray,
+    m: Int,
+    options: Options = OptimSmall.optionsDefaultF32(),
+): Minimum =
+    OptimSmall.levenbergMarquardtRobust(OptimSmall.FnVecF32 { a0, a1 -> residual(a0, a1) }, OptimSmall.FnVecF32 { a0, a1 -> jacobian(a0, a1) }, loss, fScale, x, m, options)
