@@ -303,8 +303,8 @@ final class Native
         return match ($kind) {
             'fn1' => $guard(static fn ($x, $c) => (float) $user((float) $x), NAN),
             'fn_n' => $guard(static fn ($x, $n, $c) => (float) $user(self::arr($x, (int) $n)), NAN),
-            'fn_vec' => $guard(static function ($x, $n, $out, $len, $c): void {
-                self::put($out, $GLOBALS['__rm_unused'] ?? [], 0);
+            'fn_vec' => $guard(static function ($x, $n, $out, $len, $c) use ($user): void {
+                self::put($out, $user(self::arr($x, (int) $n)), (int) $len);
             }, null),
             default => self::callbackMore($kind, $user, $guard),
         };
