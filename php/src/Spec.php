@@ -124,5 +124,16 @@ final class Spec
     ];
 
     public const STRUCTS = [
+        'rm_optimsmall_options' => ['xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'],
+        'rm_optimsmall_options_f32' => ['xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'],
+        'rm_optimsmall_scalar' => ['x', 'value', 'lo', 'hi', 'iterations', 'evaluations', 'stop'],
+        'rm_optimsmall_scalar_f32' => ['x', 'value', 'lo', 'hi', 'iterations', 'evaluations', 'stop'],
+        'rm_optimsmall_bracket' => ['a', 'b', 'c', 'fa', 'fb', 'fc', 'evaluations'],
+        'rm_optimsmall_bracket_f32' => ['a', 'b', 'c', 'fa', 'fb', 'fc', 'evaluations'],
+        'rm_optimsmall_error_detail' => ['code', 'set', 'expected', 'found', 'index', 'expected_value', 'found_value'],
+        'rm_optimsmall_minimum' => ['value', 'iterations', 'evaluations', 'jacobians', 'stop'],
+        'rm_optimsmall_minimum_f32' => ['value', 'iterations', 'evaluations', 'jacobians', 'stop'],
+        'rm_optimsmall_odr' => ['s', 'scale', 'dof', 'iterations', 'evaluations', 'stop'],
+        'rm_optimsmall_odr_f32' => ['s', 'scale', 'dof', 'iterations', 'evaluations', 'stop'],
     ];
 }

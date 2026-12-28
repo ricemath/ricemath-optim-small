@@ -55,12 +55,17 @@ def clean(text: str) -> str:
 
 
 def statements(text: str) -> list[str]:
-    """Split the cleaned header text into one-line statements."""
+    """Split the cleaned header text into one-line statements; braces nest."""
     out = []
-    for raw in text.split(";"):
-        one = " ".join(raw.split())
-        if one:
-            out.append(one + ";")
+    depth = 0
+    start = 0
+    for pos, char in enumerate(text):
+        depth += (char == "{") - (char == "}")
+        if char == ";" and depth == 0:
+            one = " ".join(text[start:pos].split())
+            start = pos + 1
+            if one:
+                out.append(one + ";")
     return out
 
 

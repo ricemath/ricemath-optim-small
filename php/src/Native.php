@@ -130,8 +130,7 @@ final class Native
             throw $error;
         }
         if ($detail === null) {
-            return $spec['ret'] === 'const char *' || $spec['ret'] === 'constchar*'
-                ? \FFI::string($status) : (int) $status;
+            return is_string($status) ? $status : (int) $status;
         }
         $result = new Result(self::collect($outs));
         if ($status !== 0) {
