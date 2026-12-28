@@ -633,57 +633,9 @@ step "C#: tests (console program, non-zero exit on a failure)"
 RICEMATH_OPTIM_SMALL_LIB="$PWD/target/release/libricemath_optim_small_capi.so" dotnet target/csharp/Tests/bin/Debug/net10.0/Tests.dll
 
 step "C#: NuGet package for this platform, then the replay against that package alone"
-(
-  version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
-  [ -n "$version" ] || fail "no version in Cargo.toml"
-  [ "$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' csharp/src/RiceMath.OptimSmall.csproj)" = "$version" ] || fail "csharp/src/RiceMath.OptimSmall.csproj Version is not $version of Cargo.toml"
-  case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) rid=linux-x64; lib=libricemath_optim_small_capi.so ;;
-    Linux-aarch64) rid=linux-arm64; lib=libricemath_optim_small_capi.so ;;
-    Darwin-x86_64) rid=osx-x64; lib=libricemath_optim_small_capi.dylib ;;
-    Darwin-arm64) rid=osx-arm64; lib=libricemath_optim_small_capi.dylib ;;
-    *) fail "no NuGet runtime id for this platform" ;;
-  esac
-  stage="$PWD/target/nuget-stage"
-  rm -rf "$stage" target/nuget target/nuget-packages target/csharp/PackageTests
-  mkdir -p "$stage/runtimes/$rid/native" target/nuget
-  cp "target/release/$lib" "$stage/runtimes/$rid/native/"
-  dotnet pack csharp/src/RiceMath.OptimSmall.csproj -c Release --configfile csharp/nuget.config -p:NativeStage="$stage" -o target/nuget --nologo -v q
-  package="target/nuget/RiceMath.OptimSmall.$version.nupkg"
-  [ -f "$package" ] || fail "$package was not made"
-  python3 -I - "$package" "$version" "$rid" "$lib" <<'PY_NUPKG'
-import re
-import sys
-import zipfile
+bash csharp/pack.sh
 
-package, version, rid, lib = sys.argv[1:]
-with zipfile.ZipFile(package) as z:
-    names = z.namelist()
-    spec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode()
-for want in (f"runtimes/{rid}/native/{lib}", "README.md", "lib/net10.0/RiceMath.OptimSmall.dll", "lib/net10.0/RiceMath.OptimSmall.xml"):
-    if want not in names:
-        sys.exit(f"nupkg: {want} is missing")
-checks = {
-    "id": r"<id>RiceMath\.OptimSmall</id>",
-    "version": "<version>" + re.escape(version) + "</version>",
-    "readme": r"<readme>README\.md</readme>",
-    "licence": r"<license type=\"expression\">MIT OR Apache-2\.0</license>",
-    "repository": r"<repository [^>]*url=\"https://github\.com/ricemath/ricemath-optim-small\"",
-    "project url": r"<projectUrl>https://ricemath\.com/?</projectUrl>",
-}
-for name, pattern in checks.items():
-    if not re.search(pattern, spec):
-        sys.exit(f"nupkg: nuspec field {name} is wrong or missing")
-if "<dependency " in spec:
-    sys.exit("nupkg: the package must have no dependency")
-PY_NUPKG
-  # A private package folder: a same-version package in the global cache must not stand in for the new one.
-  rm -rf target/nuget-cache
-  env -u RICEMATH_OPTIM_SMALL_LIB NUGET_PACKAGES="$PWD/target/nuget-cache" dotnet build csharp/package-tests/PackageTests.csproj --configfile csharp/package-tests/nuget.config -p:PackageVersion="$version" -warnaserror --nologo -v q
-  env -u RICEMATH_OPTIM_SMALL_LIB dotnet target/csharp/PackageTests/bin/Debug/net10.0/PackageTests.dll
-)
-
-step "nuget.yml: v* tag publish only, environment nuget, pinned actions, no remote workflow"
+step "nuget.yml: artifact nuget-package, no publish step, no key, pinned actions"
 python3 -I - <<'PY_NUGET'
 import re
 import sys
@@ -691,14 +643,16 @@ from pathlib import Path
 
 text = Path(".github/workflows/nuget.yml").read_text()
 problems = []
+if "name: nuget-package" not in text:
+    problems.append("must upload the artifact nuget-package")
 if "tags: ['v*']" not in text:
     problems.append("trigger must be the v* tag")
 if "workflow_dispatch:" not in text:
     problems.append("no manual start")
-if not re.search(r"^  publish:\n(?:    .*\n|\n)*?    if: .*startsWith\(github\.ref, 'refs/tags/v'\)", text, re.M):
-    problems.append("publish job must run only on a v* tag")
-if not re.search(r"^    environment: nuget$", text, re.M):
-    problems.append("publish job needs environment nuget")
+if re.search(r"^  publish:\s*$", text, re.M):
+    problems.append("must have no publish job")
+if "NUGET_API_KEY" in text or "secrets." in text or "dotnet nuget push" in text:
+    problems.append("must have no key and no publish step")
 for line in text.splitlines():
     if re.match(r"^\s*(?:-\s+)?uses:", line):
         if not re.match(r"^\s*(?:-\s+)?uses:\s+[\w.-]+/[\w.-]+(?:/[\w.-]+)*@[0-9a-f]{40}\s+#\s+\S", line):
