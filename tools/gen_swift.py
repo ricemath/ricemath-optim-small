@@ -8,6 +8,7 @@ Run: python3 -I tools/gen_swift.py --write   or   python3 -I tools/gen_swift.py 
 import re
 import sys
 from dataclasses import dataclass, field
+from itertools import starmap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,7 +65,6 @@ class Func:
     """One C function."""
 
     name: str
-    ret: str
     params: list[Param]
 
 
@@ -112,7 +112,7 @@ def parse_funcs(text: str) -> list[Func]:
     for match in pattern.finditer(text):
         raw = match.group(3).strip()
         params = [] if raw == "void" else [parse_param(p) for p in raw.split(",")]
-        funcs.append(Func(match.group(2).removeprefix(PREFIX), match.group(1).strip(), params))
+        funcs.append(Func(match.group(2).removeprefix(PREFIX), params))
     return funcs
 
 
@@ -179,8 +179,7 @@ def struct_swift(name: str, fields: list[tuple[str, str]]) -> str:
     params = ", ".join(f"{m}: {t}" for m, t, _ in members)
     lines.append(f"    public init({params}) {{")
     lines += [f"        self.{m} = {m}" for m, _, _ in members]
-    lines.append("    }")
-    lines.append(f"    init(_ c: {name}) {{")
+    lines.extend(("    }", f"    init(_ c: {name}) {{"))
     for m, t, f in members:
         lines.append(f"        self.{m} = {'Stop(code: c.stop)' if t == 'Stop' else 'c.' + f}")
     lines.append("    }")
@@ -195,8 +194,7 @@ def stop_swift(stops: list[tuple[str, int]]) -> str:
     """Return the Swift text of the stop reason enum."""
     lines = ["public enum Stop: Int32, Sendable {"]
     lines += [f"    case {n} = {v}" for n, v in stops]
-    lines.append("    init(code: Int32) {")
-    lines.append("        self = Stop(rawValue: code) ?? .unknown")
+    lines.extend(("    init(code: Int32) {", "        self = Stop(rawValue: code) ?? .unknown"))
     lines += ["    }", "}"]
     return "\n".join(lines)
 
@@ -420,9 +418,7 @@ def _overload_suffix(func: Func, plan: Plan) -> str:
 
 def _nest(opens: list[str], call: str) -> list[str]:
     """Return the nested closure lines around a call."""
-    lines = []
-    for depth, text in enumerate(opens):
-        lines.append("    " * (depth + 1) + text)
+    lines = ["    " * (depth + 1) + text for depth, text in enumerate(opens)]
     lines.append("    " * (len(opens) + 1) + call)
     lines += ["    " * depth + "}" for depth in range(len(opens), 0, -1)]
     return lines
@@ -450,7 +446,9 @@ def generated_files(text: str) -> dict[str, str]:
     defs = parse_callbacks(text)
     structs = parse_structs(text)
     types = [stop_swift(parse_stops(text))]
-    types += [struct_swift(n, f) for n, f in structs.items() if "error_detail" not in n]
+    types += starmap(
+        struct_swift, ((n, f) for n, f in structs.items() if "error_detail" not in n)
+    )
     files = {"GeneratedDouble.swift": [], "GeneratedFloat.swift": []}
     for func in funcs:
         kind = kind_of(func)
