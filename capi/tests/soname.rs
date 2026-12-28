@@ -3,6 +3,7 @@
 #![cfg(target_os = "linux")]
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::OnceLock;
 
 const SHORT: &str = "libricemath_optim_small_capi.so";
 
@@ -11,29 +12,45 @@ fn repo() -> PathBuf {
 }
 
 fn shared_library() -> PathBuf {
-    // A separate target folder: the test runs inside `cargo test`, which holds the lock of the
-    // default target folder.
-    let target = repo().join("target").join("soname-check");
-    let built = Command::new(env!("CARGO"))
-        .args([
-            "build",
-            "--offline",
-            "--locked",
-            "-p",
-            "ricemath-optim-small-capi",
-            "--target-dir",
-        ])
-        .arg(&target)
-        .status()
-        .is_ok_and(|s| s.success());
-    assert!(built, "building the shared library failed");
-    let path = target.join("debug").join(SHORT);
+    // Both tests need the library: build it once, so two cargo runs never race on one folder.
+    static BUILT: OnceLock<Result<PathBuf, String>> = OnceLock::new();
+    let result = BUILT.get_or_init(|| {
+        // A separate target folder: the test runs inside `cargo test`, which holds the lock of the
+        // default target folder.
+        let target = repo().join("target").join("soname-check");
+        let out = Command::new(env!("CARGO"))
+            .args([
+                "build",
+                "--offline",
+                "--locked",
+                "-p",
+                "ricemath-optim-small-capi",
+                "--target-dir",
+            ])
+            .arg(&target)
+            .output();
+        match out {
+            Ok(o) if o.status.success() => {
+                let path = target.join("debug").join(SHORT);
+                if path.exists() {
+                    Ok(path)
+                } else {
+                    Err(format!("shared library {} was not built", path.display()))
+                }
+            }
+            Ok(o) => Err(format!(
+                "building the shared library failed: {}",
+                String::from_utf8_lossy(&o.stderr)
+            )),
+            Err(e) => Err(format!("building the shared library failed: {e}")),
+        }
+    });
     assert!(
-        path.exists(),
-        "shared library {} was not built",
-        path.display()
+        result.is_ok(),
+        "{}",
+        result.as_ref().err().map_or("", |m| m.as_str())
     );
-    path
+    result.clone().unwrap_or_default()
 }
 
 fn readelf(args: &[&str], file: &PathBuf) -> String {
