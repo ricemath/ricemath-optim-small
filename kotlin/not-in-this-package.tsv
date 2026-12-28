@@ -1,0 +1,10 @@
+rm_optimsmall_error_kind	The Java package reads the error itself and throws OptimSmallException.
+rm_optimsmall_error_kind_name	The Java package reads the error itself and throws OptimSmallException.
+rm_optimsmall_nelder_mead_work_len	Java makes the work space by itself.
+rm_optimsmall_powell_work_len	Java makes the work space by itself.
+rm_optimsmall_bfgs_work_len	Java makes the work space by itself.
+rm_optimsmall_bfgs_fd_work_len	Java makes the work space by itself.
+rm_optimsmall_lbfgs_work_len	Java makes the work space by itself.
+rm_optimsmall_lm_work_len	Java makes the work space by itself.
+rm_optimsmall_lm_robust_work_len	Java makes the work space by itself.
+rm_optimsmall_nnls_work_len	Java makes the work space by itself.

@@ -197,7 +197,9 @@ def render_method(method: Method, cbs: dict[str, Callback]) -> list[str]:
     lines = kdoc(method.summary, docs, method.ret_doc)
     if is_f32(method) and not method.name.endswith("F32"):
         lines.append(f'@JvmName("{method.name}F32")')
-    head = f"fun {method.name}(\n    " + ",\n    ".join(kt_params(method, cbs)) + ",\n)"
+    decls = kt_params(method, cbs)
+    body = "\n    " + ",\n    ".join(decls) + ",\n" if decls else ""
+    head = f"fun {method.name}({body})"
     if method.ret != "void":
         head += f": {ktype(method.ret, cbs)}"
     args = ", ".join(kt_arg(p, cbs) for p in method.params)

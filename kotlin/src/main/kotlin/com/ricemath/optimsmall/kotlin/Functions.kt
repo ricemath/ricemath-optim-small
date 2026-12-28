@@ -747,9 +747,7 @@ fun curveHalfResponseU(
  *
  * @return the version text
  */
-fun version(
-    ,
-): String =
+fun version(): String =
     OptimSmall.version()
 
 /**
@@ -757,9 +755,7 @@ fun version(
  *
  * @return the options
  */
-fun optionsDefault(
-    ,
-): Options =
+fun optionsDefault(): Options =
     OptimSmall.optionsDefault()
 
 /**
@@ -767,9 +763,7 @@ fun optionsDefault(
  *
  * @return the options
  */
-fun optionsDefaultF32(
-    ,
-): Options =
+fun optionsDefaultF32(): Options =
     OptimSmall.optionsDefaultF32()
 
 /**
