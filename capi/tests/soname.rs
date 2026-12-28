@@ -45,10 +45,12 @@ fn shared_library() -> PathBuf {
             Err(e) => Err(format!("building the shared library failed: {e}")),
         }
     });
-    match result {
-        Ok(path) => path.clone(),
-        Err(message) => panic!("{message}"),
-    }
+    assert!(
+        result.is_ok(),
+        "{}",
+        result.as_ref().err().map_or("", |m| m.as_str())
+    );
+    result.clone().unwrap_or_default()
 }
 
 fn readelf(args: &[&str], file: &PathBuf) -> String {
