@@ -1,0 +1,5 @@
+module CRiceMathOptimSmall [system] {
+    header "../../../capi/include/ricemath_optimsmall.h"
+    link "ricemath_optim_small_capi"
+    export *
+}
