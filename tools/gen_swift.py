@@ -308,7 +308,8 @@ def add_out(plan: Plan, param: Param, real: str) -> None:
     label = "value" if param.name == "out" else camel(param.name.removeprefix("out_"))
     if param.ctype.startswith(PREFIX):
         plan.pre.append(f"var c_{param.name} = {param.ctype}()")
-        plan.outs.append(("result", struct_name(param.ctype), f"{struct_name(param.ctype)}(c_{param.name})"))
+        sname = struct_name(param.ctype)
+        plan.outs.append(("result", sname, f"{sname}(c_{param.name})"))
     else:
         stype = swift_scalar(param.ctype, real)
         zero = "0" if stype in ("Int", "UInt32") else f"{stype}(0)"
@@ -403,8 +404,8 @@ def wrapper_swift(func: Func, defs: dict[str, list[Param]]) -> str:
     lines += _nest(plan.opens, call)
     if plan.callbacks:
         lines.append("    withExtendedLifetime(box) {}")
-    lines += ["    if status != 0 {", "        throw OptimSmallError(status: status, detail: detail)",
-              "    }"]
+    lines += ["    if status != 0 {",
+              "        throw OptimSmallError(status: status, detail: detail)", "    }"]
     if rexpr:
         lines.append(f"    return {rexpr}")
     lines.append("}")
@@ -467,7 +468,7 @@ def generated_files(text: str) -> dict[str, str]:
         files[target].append(wrapper_swift(func, defs))
     head = BANNER + "\nimport CRiceMathOptimSmall\n\n"
     out = {name: head + "\n\n".join(parts) + "\n" for name, parts in files.items()}
-    out["GeneratedTypes.swift"] = BANNER + "\nimport CRiceMathOptimSmall\n\n" + "\n\n".join(types) + "\n"
+    out["GeneratedTypes.swift"] = head + "\n\n".join(types) + "\n"
     return out
 
 
@@ -477,7 +478,8 @@ def plain_words() -> dict[str, str]:
     out = {}
     head = r"^### +`?(\w+)[^\n]*\n(.*?)(?=^#{1,3} |\Z)"
     for match in re.finditer(head, text, re.MULTILINE | re.DOTALL):
-        para = re.search(r"\*\*In plain words:\*\*\s*(.*?)(?=\n\s*\n|\Z)", match.group(2), re.DOTALL)
+        pattern = r"\*\*In plain words:\*\*\s*(.*?)(?=\n\s*\n|\Z)"
+        para = re.search(pattern, match.group(2), re.DOTALL)
         if para:
             sentence = para.group(1).replace("\n", " ").split(". ")[0].rstrip(".")
             out[re.sub(r"[^a-z0-9]", "", match.group(1).lower())] = sentence.replace("|", "/")

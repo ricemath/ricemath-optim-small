@@ -11,7 +11,7 @@ final class ErrorTests: XCTestCase {
 
     func testInvalidInputNamesTheField() throws {
         let options = try optionsDefault()
-        XCTAssertThrowsError(try golden({ $0 * $0 }, 5.0, 0.0, options)) { error in
+        XCTAssertThrowsError(try golden({ $0 * $0 }, Double.nan, 1.0, options)) { error in
             guard let found = error as? OptimSmallError else { return XCTFail("wrong error type") }
             XCTAssertEqual(found.kind, .invalidInput)
             XCTAssertFalse(found.field.isEmpty)
