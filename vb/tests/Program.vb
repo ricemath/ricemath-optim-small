@@ -121,12 +121,12 @@ Module Program
             If line.StartsWith("#", StringComparison.Ordinal) Then Continue For
             Dim c = line.Split(vbTab(0))
             If c(0) <> "value_u" Then Continue For
-            Dim curve = If(c(1) = "logistic4", Curve.Logistic4, If(c(1) = "logistic5", Curve.Logistic5, Curve.MichaelisMenten))
+            Dim kind As Curve = If(c(1) = "logistic4", Curve.Logistic4, If(c(1) = "logistic5", Curve.Logistic5, Curve.MichaelisMenten))
             Dim p = List(c(2))
             Dim x = List(c(3))(0)
             Dim cov = List(c(6))
             Dim e = List(c(8))
-            Dim r = OptimSmall.CurveValueU(curve, p, cov, x)
+            Dim r = OptimSmall.CurveValueU(kind, p, cov, x)
             Check(Math.Abs(r.Value - e(0)) <= (0.0000000000001 * Math.Abs(e(0))) + 0.00000000000001, "value " & r.Value & " vs " & e(0))
             Check(Math.Abs(r.Sd - e(1)) <= (0.000000001 * Math.Abs(e(1))) + 0.00000000000001, "sd " & r.Sd & " vs " & e(1))
             rows += 1
