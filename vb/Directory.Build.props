@@ -1,0 +1,13 @@
+<Project>
+
+  <PropertyGroup>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <BuildRoot>$(MSBuildThisFileDirectory)../target/vb/$(MSBuildProjectName)/</BuildRoot>
+    <BaseIntermediateOutputPath>$(BuildRoot)obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(BuildRoot)bin/</BaseOutputPath>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>
