@@ -100,9 +100,8 @@ def clean_doc(raw: str) -> str:
     """Remove the comment marks of a Javadoc block and the inline tags."""
     lines = [re.sub(r"^\s*\*? ?", "", ln) for ln in raw.strip().splitlines()]
     text = "\n".join(lines).strip()
-    text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
-    text = re.sub(r"\{@link #?([^}]*)\}", r"`\1`", text)
-    return text.replace("`#", "`")
+    coded = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
+    return re.sub(r"\{@link #?([^}]*)\}", r"`\1`", coded).replace("`#", "`")
 
 
 def parse_doc(raw: str) -> tuple[str, dict[str, str], str]:
@@ -282,12 +281,17 @@ def render_types(src: str) -> str:
         "typealias StopReason = OptimSmall.StopReason\n",
     ]
     for name in records:
-        out.append(f"/** The result type `{name}` of the Java package. */")
-        out.append(f"typealias {name} = OptimSmall.{name}\n")
+        out.extend(
+            (
+                f"/** The result type `{name}` of the Java package. */",
+                f"typealias {name} = OptimSmall.{name}\n",
+            )
+        )
     for name, value, summary in parse_constants(src):
         out.append(f"/** {summary} */\nconst val {name}: Int = {value}\n")
-    out.append("\n".join(options_helper(records["Options"], "")) + "\n")
-    out.append("\n".join(options_helper(records["Options"], "F32")) + "\n")
+    out.extend(
+        "\n".join(options_helper(records["Options"], suffix)) + "\n" for suffix in ("", "F32")
+    )
     return "\n".join(out)
 
 
