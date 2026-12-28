@@ -44,12 +44,12 @@ PAGES = [
 ]
 STRICT = (
     "docs/c-api.md", "r/README.md", "java/README.md", "csharp/README.md",
-    "cobol/README.md", "swift/README.md", "php/README.md",
+    "cobol/README.md", "swift/README.md", "php/README.md", "vb/README.md",
 )
 FUNCS = "docs/pages/functions.md"
 NO_RELEASE = (FUNCS, "docs/pages/under-construction.md")
 PREP = "<!-- package: in preparation -->"
-PREP_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
+PREP_PAGES = ("kotlin/README.md", "php/README.md", "swift/README.md")
 
 
 def crate_functions(lib: str) -> list[str]:
