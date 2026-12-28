@@ -216,23 +216,12 @@ final class Native
             ? 'rm_optimsmall_options_default_f32' : 'rm_optimsmall_options_default';
         $ffi->$fn(\FFI::addr($options), null);
         foreach ($given ?? [] as $field => $value) {
-            if (!is_string($field) || !property_exists($options, $field) && !self::hasField($options, $field)) {
+            if (!is_string($field) || !in_array($field, Spec::STRUCTS[$ctype], true)) {
                 throw new OptimSmallException(ErrorKind::InvalidInput, 'unknown option: ' . $field);
             }
             $options->$field = $value;
         }
         return $options;
-    }
-
-    /** Tell whether a struct has a field. */
-    private static function hasField(\FFI\CData $struct, string $field): bool
-    {
-        try {
-            $struct->$field;
-            return true;
-        } catch (\Throwable) {
-            return false;
-        }
     }
 
     /** Return the length of the work buffer of a function, from its C length function. */

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gate of the PHP package: generator check, build, syntax, tests and the example of the page.
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel 2>/dev/null || dirname "$(dirname "$(readlink -f "$0")")")"
+case "$0" in */*) here="${0%/*}" ;; *) here="." ;; esac
+cd "$here/.."
 
 command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
 
