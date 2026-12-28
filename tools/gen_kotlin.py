@@ -71,7 +71,8 @@ def clean_doc(raw: str) -> str:
     lines = [re.sub(r"^\s*\*? ?", "", ln) for ln in raw.strip().splitlines()]
     text = "\n".join(lines).strip()
     text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
-    return re.sub(r"\{@link ([^}]*)\}", r"`\1`", text)
+    text = re.sub(r"\{@link #?([^}]*)\}", r"`\1`", text)
+    return text.replace("`#", "`")
 
 
 def parse_doc(raw: str) -> tuple[str, dict[str, str], str]:

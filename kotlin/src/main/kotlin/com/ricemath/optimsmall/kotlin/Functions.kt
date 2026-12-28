@@ -343,7 +343,7 @@ fun odrFixed(
 /**
  * Fits a fixed model (a line, a polynomial, a exp(b x), a x^b or the circle) with errors in x and in y.
  *
- * @param model the model number: `#ODR_LINE`, `#ODR_POLYNOMIAL`, `#ODR_EXPONENTIAL`, `#ODR_POWER` or `#ODR_CIRCLE`
+ * @param model the model number: `ODR_LINE`, `ODR_POLYNOMIAL`, `ODR_EXPONENTIAL`, `ODR_POWER` or `ODR_CIRCLE`
  * @param n the number of points
  * @param x the x values
  * @param y the y values
@@ -392,9 +392,9 @@ fun odrFitModel(
     OptimSmall.odrFitModel(model, n, x, y, sigmaX, sigmaY, beta, options)
 
 /**
- * Returns the number of workspace values that `#curveFit(int, double[], double[], double[], double[], Options)` needs.
+ * Returns the number of workspace values that `curveFit(int, double[], double[], double[], double[], Options)` needs.
  *
- * @param curve the curve code, `#LOGISTIC4`, `#LOGISTIC5` or `#MICHAELIS_MENTEN`
+ * @param curve the curve code, `LOGISTIC4`, `LOGISTIC5` or `MICHAELIS_MENTEN`
  * @param m the number of readings
  * @return the length, or 0 when the curve code is unknown
  */
