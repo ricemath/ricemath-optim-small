@@ -1,0 +1,16 @@
+{
+    "name": "ricemath/optim-small",
+    "description": "Small optimisation routines: PHP package over the ricemath-optim-small C library with FFI.",
+    "type": "library",
+    "license": ["MIT", "Apache-2.0"],
+    "homepage": "https://ricemath.com",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\OptimSmall\\": "src/"
+        }
+    }
+}
