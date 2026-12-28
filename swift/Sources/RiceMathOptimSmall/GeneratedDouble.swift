@@ -283,7 +283,7 @@ public func bfgs(_ f: @escaping (UnsafeBufferPointer<Double>, UnsafeMutableBuffe
     let ctx = Unmanaged.passUnretained(box).toOpaque()
     let t_f: @convention(c) (UnsafePointer<Double>?, Int, UnsafeMutablePointer<Double>?, UnsafeMutableRawPointer?) -> Double = { a0, a1, a2, a3 in
     let cb = Unmanaged<Box_bfgs>.fromOpaque(a3!).takeUnretainedValue()
-    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a3)) }
+    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a1)) }
     var detail = rm_optimsmall_error_detail()
     var status: Int32 = 0
     let c_options = options.c
@@ -349,7 +349,7 @@ public func lbfgs(_ f: @escaping (UnsafeBufferPointer<Double>, UnsafeMutableBuff
     let ctx = Unmanaged.passUnretained(box).toOpaque()
     let t_f: @convention(c) (UnsafePointer<Double>?, Int, UnsafeMutablePointer<Double>?, UnsafeMutableRawPointer?) -> Double = { a0, a1, a2, a3 in
     let cb = Unmanaged<Box_lbfgs>.fromOpaque(a3!).takeUnretainedValue()
-    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a3)) }
+    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a1)) }
     var detail = rm_optimsmall_error_detail()
     var status: Int32 = 0
     let c_options = options.c
@@ -1252,7 +1252,7 @@ public func curveHalfResponseU(_ curve: UInt32, _ p: [Double], _ cov: [Double]) 
 }
 
 /// Calls `rm_optimsmall_curve_work_len`.
-public func curveWorkLen(_ curve: Int, _ m: Int) -> Int {
+public func curveWorkLen(_ curve: UInt32, _ m: Int) -> Int {
     rm_optimsmall_curve_work_len(curve, m)
 }
 

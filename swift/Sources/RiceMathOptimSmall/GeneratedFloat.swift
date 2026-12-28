@@ -283,7 +283,7 @@ public func bfgs(_ f: @escaping (UnsafeBufferPointer<Float>, UnsafeMutableBuffer
     let ctx = Unmanaged.passUnretained(box).toOpaque()
     let t_f: @convention(c) (UnsafePointer<Float>?, Int, UnsafeMutablePointer<Float>?, UnsafeMutableRawPointer?) -> Float = { a0, a1, a2, a3 in
     let cb = Unmanaged<Box_bfgs_f32>.fromOpaque(a3!).takeUnretainedValue()
-    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a3)) }
+    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a1)) }
     var detail = rm_optimsmall_error_detail()
     var status: Int32 = 0
     let c_options = options.c
@@ -349,7 +349,7 @@ public func lbfgs(_ f: @escaping (UnsafeBufferPointer<Float>, UnsafeMutableBuffe
     let ctx = Unmanaged.passUnretained(box).toOpaque()
     let t_f: @convention(c) (UnsafePointer<Float>?, Int, UnsafeMutablePointer<Float>?, UnsafeMutableRawPointer?) -> Float = { a0, a1, a2, a3 in
     let cb = Unmanaged<Box_lbfgs_f32>.fromOpaque(a3!).takeUnretainedValue()
-    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a3)) }
+    return cb.f(UnsafeBufferPointer(start: a0, count: a1), UnsafeMutableBufferPointer(start: a2, count: a1)) }
     var detail = rm_optimsmall_error_detail()
     var status: Int32 = 0
     let c_options = options.c

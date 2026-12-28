@@ -230,13 +230,15 @@ def trampoline(func: Func, param: Param, defs: dict[str, list[Param]]) -> str:
     rtype = real if rtype != "Void" else rtype
     types = ", ".join(c_arg_type(p, real) for p in cps)
     names = [f"a{i}" for i in range(len(cps))]
-    call, i = [], 0
+    call, i, last = [], 0, ""
     while i < len(cps):
         if cps[i].name == "ctx":
             i += 1
         elif cps[i].ptr:
-            call.append(f"{_buf(cps[i])}(start: {names[i]}, count: {names[i + 1]})")
-            i += 2
+            paired = i + 1 < len(cps) and cps[i + 1].ctype == "size_t" and not cps[i + 1].ptr
+            last = names[i + 1] if paired else last
+            call.append(f"{_buf(cps[i])}(start: {names[i]}, count: {last})")
+            i += 2 if paired else 1
         else:
             call.append(names[i])
             i += 1
@@ -421,7 +423,7 @@ def _nest(opens: list[str], call: str) -> list[str]:
 
 def plain_wrapper(func: Func) -> str:
     """Return the Swift text of a wrapper of a work length function."""
-    sig = ", ".join(f"_ {camel(p.name)}: Int" for p in func.params)
+    sig = ", ".join(f"_ {camel(p.name)}: {SCALARS[p.ctype]}" for p in func.params)
     args = ", ".join(camel(p.name) for p in func.params)
     return (f"/// Calls `{PREFIX}{func.name}`.\n"
             f"public func {camel(func.name)}({sig}) -> Int {{\n"
