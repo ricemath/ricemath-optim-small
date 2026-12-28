@@ -13,7 +13,7 @@
     <Description>Small optimization routines (searches, curve fitting, derivatives, matrices) over the ricemath_optim_small_capi library.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <PackageId>RiceMath.OptimSmall</PackageId>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ricemath/ricemath-optim-small</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -25,9 +25,9 @@
     <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
-  <!-- NativeStage: a folder that holds runtimes/<rid>/native/<library file>. Set by the gate and by nuget.yml. -->
-  <ItemGroup Condition="'$(NativeStage)' != ''">
-    <None Include="$(NativeStage)/runtimes/**" Pack="true" PackagePath="runtimes" />
+  <!-- NativeDir holds <rid>/native/<library file>. pack.sh and nuget.yml set it. Each file is packed at runtimes/<rid>/native/<file>. -->
+  <ItemGroup Condition="'$(NativeDir)' != ''">
+    <None Include="$(NativeDir)/**/*.*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
