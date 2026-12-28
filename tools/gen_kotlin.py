@@ -37,6 +37,36 @@ PRIM = {
 RENAME = {"o": "options"}
 
 
+FIELDS = "`xtolAbs`, `xtolRel`, `ftolAbs`, `ftolRel`, `gtol`, `maxIter` and `maxEvals`"
+OPTIONS_ROW = (
+    f"| `options` | {FIELDS}: Double, the tolerances; Int, the limits "
+    "(each has the default of the library) | `Options`: the options |"
+)
+OPTIONS_F32_ROW = (
+    f"| `optionsF32` | {FIELDS}: the same fields, with the f32 defaults | `Options`: the options |"
+)
+OPTIONS_SECTIONS = [
+    "### options",
+    "",
+    "Makes the options of a search. Each argument that you leave out has the default.",
+    "",
+    "```kotlin",
+    "fun options(xtolAbs: Double, xtolRel: Double, ftolAbs: Double, ftolRel: Double,",
+    "    gtol: Double, maxIter: Int, maxEvals: Int): Options",
+    "```",
+    "",
+    "### optionsF32",
+    "",
+    "Makes the options of a search with the defaults of the f32 form.",
+    "",
+    "```kotlin",
+    "fun optionsF32(xtolAbs: Double, xtolRel: Double, ftolAbs: Double, ftolRel: Double,",
+    "    gtol: Double, maxIter: Int, maxEvals: Int): Options",
+    "```",
+    "",
+]
+
+
 @dataclass
 class Param:
     """One parameter: a Java type and a name."""
@@ -329,12 +359,13 @@ def render_block(methods: list[Method], cbs: dict[str, Callback]) -> str:
     grouped = group(methods)
     out = ["| Function | Inputs | Result |", "| --- | --- | --- |"]
     out += [table_row(n, forms, cbs) for n, forms in grouped.items()]
-    out.append("")
+    out += [OPTIONS_ROW, OPTIONS_F32_ROW, ""]
     for name, forms in grouped.items():
         out += [f"### {name}", ""]
         if norm(name) in words:
             out += [words[norm(name)], ""]
         out += ["```kotlin"] + [signature(f, cbs) for f in forms] + ["```", ""]
+    out += OPTIONS_SECTIONS
     tsv = TSV.read_text(encoding="utf-8") if TSV.exists() else ""
     out.append(not_here(tsv))
     return "\n".join(out).rstrip() + "\n"

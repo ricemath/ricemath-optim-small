@@ -149,6 +149,8 @@ Each line of the table is one function. The `Float` form shares the line of the 
 | `levenbergMarquardtFd` | `residual`: (DoubleArray, DoubleArray) -> Unit or (FloatArray, FloatArray) -> Unit, the function that fills the m residuals; `x`: DoubleArray or FloatArray, the start point; it holds the best point after the call; `m`: Int, the number of residuals; `options`: Options, the options | `Minimum`: the result |
 | `levenbergMarquardtWeighted` | `residual`: (DoubleArray, DoubleArray) -> Unit or (FloatArray, FloatArray) -> Unit, the function that fills the m residuals; `jacobian`: (DoubleArray, DoubleArray) -> Unit or (FloatArray, FloatArray) -> Unit, the function that fills the m by n Jacobian, row by row; `weights`: DoubleArray or FloatArray, the m weights; `x`: DoubleArray or FloatArray, the start point; it holds the best point after the call; `m`: Int, the number of residuals; `options`: Options, the options | `Minimum`: the result |
 | `levenbergMarquardtRobust` | `residual`: (DoubleArray, DoubleArray) -> Unit or (FloatArray, FloatArray) -> Unit, the function that fills the m residuals; `jacobian`: (DoubleArray, DoubleArray) -> Unit or (FloatArray, FloatArray) -> Unit, the function that fills the m by n Jacobian, row by row; `loss`: Int, the loss: 0 linear, 1 soft L1, 2 Huber, 3 Cauchy; `fScale`: Double or Float, the scale of the residuals for the loss; `x`: DoubleArray or FloatArray, the start point; it holds the best point after the call; `m`: Int, the number of residuals; `options`: Options, the options | `Minimum`: the result |
+| `options` | `xtolAbs`, `xtolRel`, `ftolAbs`, `ftolRel`, `gtol`, `maxIter` and `maxEvals`: Double, the tolerances; Int, the limits (each has the default of the library) | `Options`: the options |
+| `optionsF32` | `xtolAbs`, `xtolRel`, `ftolAbs`, `ftolRel`, `gtol`, `maxIter` and `maxEvals`: the same fields, with the f32 defaults | `Options`: the options |
 
 ### odrWorkLen
 
@@ -609,6 +611,24 @@ fun levenbergMarquardtWeighted(residual: (FloatArray, FloatArray) -> Unit, jacob
 ```kotlin
 fun levenbergMarquardtRobust(residual: (DoubleArray, DoubleArray) -> Unit, jacobian: (DoubleArray, DoubleArray) -> Unit, loss: Int, fScale: Double, x: DoubleArray, m: Int, options: Options = OptimSmall.optionsDefault()): Minimum
 fun levenbergMarquardtRobust(residual: (FloatArray, FloatArray) -> Unit, jacobian: (FloatArray, FloatArray) -> Unit, loss: Int, fScale: Float, x: FloatArray, m: Int, options: Options = OptimSmall.optionsDefaultF32()): Minimum
+```
+
+### options
+
+Makes the options of a search. Each argument that you leave out has the default.
+
+```kotlin
+fun options(xtolAbs: Double, xtolRel: Double, ftolAbs: Double, ftolRel: Double,
+    gtol: Double, maxIter: Int, maxEvals: Int): Options
+```
+
+### optionsF32
+
+Makes the options of a search with the defaults of the f32 form.
+
+```kotlin
+fun optionsF32(xtolAbs: Double, xtolRel: Double, ftolAbs: Double, ftolRel: Double,
+    gtol: Double, maxIter: Int, maxEvals: Int): Options
 ```
 
 Not in this language: error_kind, error_kind_name, nelder_mead_work_len, powell_work_len, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len, lm_work_len, lm_robust_work_len, nnls_work_len.
