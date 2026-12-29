@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- CI: the GitHub gate runs with corrected tool versions in the updated shared image.
+
 - Pages: new pages for Kotlin, PHP, Swift and Visual Basic (package in preparation); the Languages line links to them; `tools/gate.sh` runs the `gate.sh` of each folder when it exists.
 - C library: the shared library now names itself (`libricemath_optim_small_capi.so` on Linux, `@rpath/libricemath_optim_small_capi.dylib` on macOS), so a program that links with it no longer looks for the build folder of the build machine.
 - CI: each wheel build of `wheels.yml` stages `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` first (`tools/python/stage_licences.sh`), and each wheel job checks their copies in its wheels before the upload (`tools/python/check_wheel_licences.py`); `tests/wheel_licences.rs` refuses a workflow without these calls.
