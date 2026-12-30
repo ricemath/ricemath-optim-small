@@ -26,7 +26,7 @@
 //! and [`nnls_with_sum_constraint`] the first `n` elements of `work` hold the dual vector `w`
 //! (`A'(b - A x)`; for the sum constraint, of the augmented problem).
 
-use crate::error::{Error, invalid};
+use crate::error::{Error, check_result, invalid};
 use crate::float::Float;
 
 /// Largest number of unknowns `n` that this module accepts.
@@ -306,6 +306,19 @@ fn solve_free<T: Float>(p: &Prob<'_, T>, work: &mut [T], l: &Lay, fixed: &[T]) -
     true
 }
 
+/// An error when the outcome or the solution is not finite: the arithmetic overflowed.
+fn finite_outcome<T: Float>(
+    outcome: Result<NnlsOutcome<T>, Error<T>>,
+    x: &[T],
+) -> Result<NnlsOutcome<T>, Error<T>> {
+    let outcome = outcome?;
+    if !outcome.residual_norm.is_finite() {
+        return Err(invalid("residual_norm", "the result is not finite (overflow)"));
+    }
+    check_result("x", x)?;
+    Ok(outcome)
+}
+
 fn rank_error<T: Float>() -> Error<T> {
     invalid("a", "free columns are rank deficient")
 }
@@ -463,7 +476,7 @@ pub fn nnls<T: Float>(
         m,
         n,
     };
-    nnls_core(&p, x, work)
+    finite_outcome(nnls_core(&p, x, work), x)
 }
 
 /// Solves the non-negative problem after scaling row `i` of `A` and `b` by `1/sigma_i`.
@@ -533,7 +546,7 @@ pub fn nnls_weighted<T: Float>(
         m,
         n,
     };
-    nnls_core(&p, x, work)
+    finite_outcome(nnls_core(&p, x, work), x)
 }
 
 /// Solves `min ||A x - b||_2` with `lower_j <= x_j <= upper_j` (three-set active-set method).
@@ -607,7 +620,7 @@ pub fn bounded_least_squares<T: Float>(
         m,
         n,
     };
-    bounded_core(&p, lower, upper, x, work)
+    finite_outcome(bounded_core(&p, lower, upper, x, work), x)
 }
 
 /// Largest step `alpha <= 1` from `x` toward `s` that keeps the free unknowns in their bounds;
@@ -875,7 +888,7 @@ pub fn nnls_covariance<T: Float>(
             st(cov, jr * n + jc, s2 * g(inv, r * p + c));
         }
     }
-    Ok(())
+    check_result("cov", cov.get(..n * n).unwrap_or_default())
 }
 
 /// Non-negative least squares for shares that sum to `total`.
@@ -955,5 +968,5 @@ pub fn nnls_with_sum_constraint<T: Float>(
         m: m + 1,
         n,
     };
-    nnls_core(&p, x, work)
+    finite_outcome(nnls_core(&p, x, work), x)
 }
