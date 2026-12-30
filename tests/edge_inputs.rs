@@ -32,7 +32,7 @@ const SPECIAL: [f64; 12] = [
     -1.0,
 ];
 
-/// The first fault of each function: a test names all of them at its end.
+// The first fault of each function: a test names all of them at its end.
 thread_local! {
     static FAULTS: RefCell<BTreeMap<String, String>> = const { RefCell::new(BTreeMap::new()) };
 }
