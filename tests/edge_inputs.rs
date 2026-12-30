@@ -57,10 +57,28 @@ fn done() {
 
 /// Runs the call; a panic gives the name of the function.
 fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+    run_with(false, name, a, call);
+}
+
+/// A second form of `run`: NaN is a permitted input and result. Only the two tolerance helpers of `Options` use it,
+/// because their documentation says that they do not reject NaN.
+fn run_nan<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+    run_with(true, name, a, call);
+}
+
+fn run_with<R: Debug, E: Debug>(
+    nan_is_allowed: bool,
+    name: &str,
+    a: &[f64],
+    call: impl FnOnce() -> Result<R, E>,
+) {
     let Ok(result) = catch_unwind(AssertUnwindSafe(call)) else {
         return fault(name, format!("panic in {name}{a:?}"));
     };
     if let Ok(value) = result {
+        if nan_is_allowed {
+            return;
+        }
         if a.iter().any(|x| x.is_nan()) {
             return fault(name, format!("{name}{a:?}: NaN was accepted"));
         }
@@ -77,6 +95,15 @@ fn sweep<const N: usize, R: Debug, E: Debug>(
     good: [f64; N],
     call: impl Fn([f64; N]) -> Result<R, E>,
 ) {
+    sweep_with(false, name, good, call);
+}
+
+fn sweep_with<const N: usize, R: Debug, E: Debug>(
+    nan_is_allowed: bool,
+    name: &str,
+    good: [f64; N],
+    call: impl Fn([f64; N]) -> Result<R, E>,
+) {
     assert!(call(good).is_ok(), "{name}: the good input fails");
     for i in 0..N {
         for j in i..N {
@@ -85,7 +112,7 @@ fn sweep<const N: usize, R: Debug, E: Debug>(
                     let mut a = good;
                     a[j] = y;
                     a[i] = x;
-                    run(name, &a, || call(a));
+                    run_with(nan_is_allowed, name, &a, || call(a));
                 }
             }
         }
@@ -398,22 +425,22 @@ fn curves() {
 #[test]
 fn options() {
     sweeps! {
-        x_tolerance(scale = 2.7, xtol_abs = 1e-8, xtol_rel = 1e-8) => {
-            let mut o = opt();
-            (o.xtol_abs, o.xtol_rel) = (xtol_abs, xtol_rel);
-            Ok::<_, ()>(o.x_tolerance(scale))
-        };
-        f_tolerance(f = -13.9, ftol_abs = 1e-8, ftol_rel = 1e-8) => {
-            let mut o = opt();
-            (o.ftol_abs, o.ftol_rel) = (ftol_abs, ftol_rel);
-            Ok::<_, ()>(o.f_tolerance(f))
-        };
         validate(xtol_abs = 1e-8, ftol_abs = 1e-8, gtol = 1e-8) => {
             let mut o = opt();
             (o.xtol_abs, o.ftol_abs, o.gtol) = (xtol_abs, ftol_abs, gtol);
             o.validate()
         };
     }
+    sweep_with(true, "x_tolerance", [2.7, 1e-8, 1e-8], |[scale, xtol_abs, xtol_rel]| {
+        let mut o = opt();
+        (o.xtol_abs, o.xtol_rel) = (xtol_abs, xtol_rel);
+        Ok::<_, ()>(o.x_tolerance(scale))
+    });
+    sweep_with(true, "f_tolerance", [-13.9, 1e-8, 1e-8], |[f, ftol_abs, ftol_rel]| {
+        let mut o = opt();
+        (o.ftol_abs, o.ftol_rel) = (ftol_abs, ftol_rel);
+        Ok::<_, ()>(o.f_tolerance(f))
+    });
     for curve in [Curve::Logistic4, Curve::Logistic5, Curve::MichaelisMenten] {
         assert!(curve.param_count() >= 2, "param_count");
     }
