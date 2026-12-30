@@ -134,6 +134,14 @@ fn curve_y(curve: Curve) -> Vec<f64> {
 
 const CX: [f64; 7] = [0.3, 0.9, 1.7, 2.9, 4.1, 6.3, 8.7];
 
+fn libm_cos(x: f64) -> f64 {
+    x.cos()
+}
+
+fn libm_sin(x: f64) -> f64 {
+    x.sin()
+}
+
 fn calls_one_dimension() -> Vec<(&'static str, String)> {
     pins! {
         golden(bowl, -2.1, 4.7, &opt());
@@ -242,9 +250,47 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         let r = call(&mut beta, &mut out, &mut [0.0; 512]);
         (r, beta, delta, cov)
     };
+    let mut covs = [0.0; 40];
+    for i in 0..10 {
+        covs[i * 4] = sx[i] * sx[i];
+        covs[i * 4 + 3] = sy[i] * sy[i];
+    }
+    let data_cov = OdrDataCov { n: 10, m: 1, q: 1, x: &x, y: &y, cov: &covs };
+    let run_cov = |call: &dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>>| {
+        let (mut beta, mut delta, mut cov) = ([5.0, -0.5], [0.0; 10], [0.0; 4]);
+        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+        let r = call(&mut beta, &mut out, &mut [0.0; 512]);
+        (r, beta, delta, cov)
+    };
+    let angles = [0.2, 0.9, 1.7, 2.4, 3.3, 4.1, 5.0, 5.8];
+    let ring: Vec<f64> = angles
+        .iter()
+        .enumerate()
+        .flat_map(|(i, a)| {
+            let r = 2.0 + 0.01 * (i as f64 - 3.5);
+            [1.0 + r * libm_cos(*a), -0.5 + r * libm_sin(*a)]
+        })
+        .collect();
+    let sig = [0.05; 16];
+    let data_ring = OdrData { n: 8, m: 2, q: 1, x: &ring, y: &[], sigma_x: &sig, sigma_y: &[] };
+    let run_ring = |call: &dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>>| {
+        let (mut beta, mut delta, mut cov) = ([0.8, -0.3, 1.7], [0.0; 16], [0.0; 9]);
+        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+        let r = call(&mut beta, &mut out, &mut [0.0; 1024]);
+        (r, beta, delta, cov)
+    };
+    let circle = |x: &[f64], b: &[f64], o: &mut [f64]| {
+        o[0] = (x[0] - b[0]).powi(2) + (x[1] - b[1]).powi(2) - b[2] * b[2];
+    };
+    let circle_d = |x: &[f64], b: &[f64], g: &mut [f64], xd: &mut [f64]| {
+        g.copy_from_slice(&[-2.0 * (x[0] - b[0]), -2.0 * (x[1] - b[1]), -2.0 * b[2]]);
+        xd.copy_from_slice(&[2.0 * (x[0] - b[0]), 2.0 * (x[1] - b[1])]);
+    };
     let free = OdrLimits { fixed: Some(&[false, false]), lower: None, upper: None };
     pins! {
         run(&|b, o, w| odr_fit(line, line_d, &data, b, o, &opt(), w));
+        run_cov(&|b, o, w| odr_fit_cov(line, line_d, &data_cov, b, o, &opt(), w));
+        run_ring(&|b, o, w| odr_fit_implicit(circle, circle_d, &data_ring, b, o, &opt(), w));
         run(&|b, o, w| odr_fit_fd(line, &data, b, o, &opt(), w));
         run(&|b, o, w| odr_fixed(line, line_d, &data, &free, b, o, &opt(), w));
     }
