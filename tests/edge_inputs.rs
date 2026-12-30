@@ -12,7 +12,10 @@ use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
 use ricemath_optim_small::nnls::*;
 use ricemath_optim_small::powell::powell_bounded;
 use ricemath_optim_small::*;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::panic::catch_unwind;
+
 
 const SPECIAL: [f64; 12] = [
     f64::NAN,
@@ -29,17 +32,36 @@ const SPECIAL: [f64; 12] = [
     -1.0,
 ];
 
+/// The first fault of each function: a test names all of them at its end.
+thread_local! {
+    static FAULTS: RefCell<BTreeMap<String, String>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+fn fault(name: &str, message: String) {
+    FAULTS.with(|f| {
+        f.borrow_mut().entry(name.to_string()).or_insert(message);
+    });
+}
+
+/// Fails with one line for each function that had a fault.
+fn done() {
+    let all: Vec<String> = FAULTS.with(|f| f.take().into_values().collect());
+    assert!(all.is_empty(), "{}", all.join("\n"));
+}
+
 /// Runs the call; a panic gives the name of the function.
 fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
-    let result = catch_unwind(AssertUnwindSafe(call));
-    let result = result.unwrap_or_else(|_| panic!("panic in {name}{a:?}"));
+    let Ok(result) = catch_unwind(AssertUnwindSafe(call)) else {
+        return fault(name, format!("panic in {name}{a:?}"));
+    };
     if let Ok(value) = result {
-        assert!(
-            !a.iter().any(|x| x.is_nan()),
-            "{name}{a:?}: NaN was accepted"
-        );
+        if a.iter().any(|x| x.is_nan()) {
+            return fault(name, format!("{name}{a:?}: NaN was accepted"));
+        }
         let text = format!("{value:?}");
-        assert!(!text.contains("NaN"), "{name}{a:?} gave {text}");
+        if text.contains("NaN") {
+            fault(name, format!("{name}{a:?} gave {text}"));
+        }
     }
 }
 
@@ -95,8 +117,8 @@ const Y: [f64; 4] = [0.52, 1.34, 2.21, 3.78];
 
 fn res(s: f64) -> impl Fn(&[f64], &mut [f64]) {
     move |x, r| {
-        for i in 0..4 {
-            r[i] = s * (x[0] + x[1] * T[i] - Y[i]);
+        for ((r, t), y) in r.iter_mut().zip(T).zip(Y) {
+            *r = s * (x[0] + x[1] * t - y);
         }
     }
 }
@@ -178,6 +200,7 @@ fn one_dimension_and_differences() {
             jacobian_fd(res(s), &mut x, &r0, &mut j, &mut [0.0; 64]).map(|n| (n, j))
         };
     }
+    done();
 }
 
 #[test]
@@ -212,6 +235,7 @@ fn minimizers() {
             powell_bounded(rosen(1.0), &mut p, &[lo, -2.0], &[hi, 2.0], &opt(), &mut [0.0; 64]).map(|m| (m, p))
         };
     }
+    done();
 }
 
 #[test]
@@ -250,6 +274,7 @@ fn least_squares_and_covariance() {
             correlation(&[a, b, b, c], 2, &mut s).map(|()| s)
         };
     }
+    done();
 }
 
 #[test]
@@ -311,6 +336,7 @@ fn linear_algebra_and_nnls() {
             nnls_with_sum_constraint(&matrix(a, 0.3), 4, 2, &rhs, total, &mut x, &mut [0.0; 64]).map(|o| (o, x))
         };
     }
+    done();
 }
 
 #[test]
@@ -360,6 +386,7 @@ fn curves() {
             curve_covariance(curve, &x, &ww, &curve_p(curve, a0, c0), cost, &mut c, work).map(|()| c)
         });
     }
+    done();
 }
 
 #[test]
@@ -428,6 +455,7 @@ fn errors_in_both_variables() {
         odr_fit_implicit(circle, circle_d, &data, &mut beta, &mut out, &opt(), &mut [0.0; 1024])
             .map(|o| (o, beta, delta, cov))
     });
+    done();
 }
 
 /// Whole numbers: 0, 1 and the largest value. The helpers that give a length must not panic.
@@ -437,13 +465,13 @@ fn whole_numbers_and_empty_or_short_lists() {
     for n in WHOLE {
         for m in WHOLE {
             let name = format!("work_len({n}, {m})");
-            catch_unwind(|| {
+            let _ = catch_unwind(|| {
                 let _ = (lm_work_len(m, n), lm_robust_work_len(m, n), nnls_work_len(m, n));
                 let _ = (odr_work_len(n, m, 1, 1), curve_work_len(Curve::Logistic4, m));
                 let _ = (bfgs_work_len(n), bfgs_fd_work_len(n), lbfgs_work_len(n, m));
                 let _ = (nelder_mead_work_len(n), powell_work_len(n));
             })
-            .unwrap_or_else(|_| panic!("panic in {name}"));
+            .map_err(|_| fault("work_len", format!("panic in {name}")));
         }
         // A size that does not match the slices: an error or a value, never a panic.
         let result = catch_unwind(AssertUnwindSafe(|| {
@@ -463,7 +491,9 @@ fn whole_numbers_and_empty_or_short_lists() {
             let _ = levenberg_marquardt_fd(res(1.0), &mut p, n, &opt(), &mut [0.0; 64]);
             let _ = curve_work_len(Curve::MichaelisMenten, n);
         }));
-        assert!(result.is_ok(), "panic with the size {n}");
+        if result.is_err() {
+            fault("size", format!("panic with the size {n}"));
+        }
     }
     // The options with the smallest and the largest counts.
     for count in [0, 1, u32::MAX] {
@@ -472,6 +502,7 @@ fn whole_numbers_and_empty_or_short_lists() {
         let mut x = [-1.2, 1.1];
         run("nelder_mead", &[], || nelder_mead(rosen(1.0), &mut x, &o, &mut [0.0; 64]).map(|m| (m, x)));
     }
+    done();
 }
 
 /// Empty lists and lists of a wrong length.
@@ -532,4 +563,5 @@ fn empty_lists_and_lists_of_a_wrong_length() {
     run("golden", &[], || golden(|x: f64| x, 1.0, 1.0, &o));
     run("brent_min", &[], || brent_min(|x: f64| x, 1.0, 1.0, &o));
     run("bracket_min", &[], || bracket_min(|x: f64| x, 1.0, 1.0, &o));
+    done();
 }
