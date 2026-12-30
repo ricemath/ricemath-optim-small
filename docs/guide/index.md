@@ -10,6 +10,7 @@ covariance, numerical derivatives or a Cholesky solve in Rust. Parameter, object
 - [Fit nonlinear least squares](fit-nonlinear-least-squares.md): Levenberg-Marquardt with your Jacobian or forward differences.
 - [Compute fitted parameter covariance](compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
 - [Compute finite-difference derivatives](compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): a standard deviation for each reading in `nnls_weighted`.
 - [Solve a positive definite linear system](solve-positive-definite-system.md): Cholesky factorization and solve.
 
 ## Which function do I need?
@@ -25,3 +26,4 @@ covariance, numerical derivatives or a Cholesky solve in Rust. Parameter, object
 | Numerical gradient; numerical differentiation | `gradient_fd` | [Finite differences](compute-finite-difference-derivatives.md) |
 | Numerical Jacobian matrix; sensitivity of residuals | `jacobian_fd` | [Finite differences](compute-finite-difference-derivatives.md) |
 | Solve `A x = b`; SPD matrix; matrix square root factor `L Lᵀ` | `cholesky_factor`, `cholesky_solve` | [Positive definite solve](solve-positive-definite-system.md) |
+| Standard deviation of each reading; weighted non-negative fit; sigma | `nnls_weighted` | [Numbers with an uncertainty](numbers-with-an-uncertainty.md) |
