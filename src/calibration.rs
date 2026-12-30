@@ -61,7 +61,7 @@
 //! of a response, use the weight `1 / s^2`.
 
 use crate::covariance::covariance;
-use crate::error::{Error, invalid};
+use crate::error::{Error, check_result, invalid};
 use crate::float::Float;
 use crate::lm::{levenberg_marquardt_weighted, lm_work_len};
 use crate::options::Options;
@@ -268,9 +268,9 @@ pub fn curve_value<T: Float>(curve: Curve, p: &[T], x: T) -> Result<T, Error<T>>
     check_params(curve, p)?;
     check_x(curve, x)?;
     let mut g = [T::ZERO; MAX_P];
-    eval(curve, p, x, &mut g)
-        .map(|e| e.f)
-        .ok_or_else(|| invalid("p", "not valid"))
+    let e = eval(curve, p, x, &mut g).ok_or_else(|| invalid("p", "not valid"))?;
+    check_result("p", &[e.f])?;
+    Ok(e.f)
 }
 
 /// The derivatives of a calibration curve with respect to each parameter at a concentration,
@@ -324,6 +324,8 @@ pub fn curve_gradient<T: Float>(
     }
     let mut g = [T::ZERO; MAX_P];
     let e = eval(curve, p, x, &mut g).ok_or_else(|| invalid("p", "not valid"))?;
+    check_result("p", &[e.f])?;
+    check_result("p", g.get(..n).unwrap_or_default())?;
     for (out, v) in grad.iter_mut().zip(g.iter().take(n)) {
         *out = *v;
     }

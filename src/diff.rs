@@ -38,7 +38,7 @@
 //! Source provenance for the method citations in the spec: read: none; locator: missing.
 //! The method descriptions here state the implemented mathematics; no source text was read.
 
-use crate::error::invalid;
+use crate::error::{check_result, invalid};
 use crate::{Error, Float};
 
 fn check_x<T: Float>(x: &[T]) -> Result<(), Error<T>> {
@@ -454,6 +454,7 @@ pub fn hessian_fd<T: Float, F: FnMut(&[T]) -> T>(
             set(hess, j * n + i, entry);
         }
     }
+    check_result("hess", hess.get(..n * n).unwrap_or_default())?;
     Ok(evaluations)
 }
 fn hessian_step<T: Float>(x: T, h0: T) -> T {

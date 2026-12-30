@@ -39,7 +39,7 @@
 
 use core::cmp::Ordering;
 
-use crate::error::invalid;
+use crate::error::{check_result, invalid};
 use crate::{Error, Float};
 
 /// Splits a symmetric matrix into a triangle that you can reuse. Use it as the first step to solve equations with that matrix, as many times as you wish.
@@ -176,7 +176,7 @@ pub fn cholesky_factor<T: Float>(a: &mut [T], n: usize) -> Result<(), Error<T>> 
 /// [`cholesky_factor`] produces the required lower factor;
 /// [`covariance`](fn@crate::covariance) assembles a scaled inverse by repeated solves.
 pub fn cholesky_solve<T: Float>(l: &[T], n: usize, b: &mut [T]) -> Result<(), Error<T>> {
-    check_matrix::<T>(l.len(), n, "l")?;
+    check_factor(l, n)?;
     if b.len() < n {
         return Err(invalid("b", "must have at least n elements"));
     }
@@ -203,7 +203,7 @@ pub fn cholesky_solve<T: Float>(l: &[T], n: usize, b: &mut [T]) -> Result<(), Er
         }
         *value = s / *row.get(i).ok_or_else(|| invalid("l", "missing pivot"))?;
     }
-    Ok(())
+    check_result("b", b)
 }
 
 fn check_matrix<T>(len: usize, n: usize, name: &'static str) -> Result<(), Error<T>> {
@@ -286,7 +286,7 @@ pub fn cholesky_inverse<T: Float>(l: &[T], n: usize, out: &mut [T]) -> Result<()
             out.swap(i * n + j, j * n + i);
         }
     }
-    Ok(())
+    check_result("out", out.get(..n * n).unwrap_or_default())
 }
 /// Updates the lower factor in place to factor `L L^T + v v^T`, overwriting `v`.
 /// Arithmetic uses the caller type T: `f32` operations and accumulations stay in `f32`;
@@ -336,15 +336,16 @@ pub fn cholesky_rank1_update<T: Float>(l: &mut [T], n: usize, v: &mut [T]) -> Re
             *vi = c * *vi - s * *value;
         }
     }
-    Ok(())
+    check_result("l", l.get(..n * n).unwrap_or_default())
 }
 fn check_factor<T: Float>(l: &[T], n: usize) -> Result<(), Error<T>> {
     check_matrix::<T>(l.len(), n, "l")?;
     if l.chunks_exact(n).take(n).enumerate().any(|(i, row)| {
         row.get(i)
-            .is_none_or(|d| d.partial_cmp(&T::ZERO) != Some(Ordering::Greater))
+            .is_none_or(|d| d.partial_cmp(&T::ZERO) != Some(Ordering::Greater) || !d.is_finite())
+            || row.iter().take(i).any(|v| !v.is_finite())
     }) {
-        return Err(invalid("l", "pivots must be positive"));
+        return Err(invalid("l", "pivots must be positive and finite"));
     }
     Ok(())
 }

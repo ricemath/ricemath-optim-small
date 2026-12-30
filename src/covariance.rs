@@ -32,7 +32,7 @@
 //! Source provenance for the method citations in the spec: read: none; locator: missing.
 //! The method descriptions here state the implemented mathematics; no source text was read.
 
-use crate::error::invalid;
+use crate::error::{check_result, invalid};
 use crate::linalg::{cholesky_factor, cholesky_solve};
 use crate::{Error, Float};
 
@@ -200,7 +200,8 @@ pub fn covariance_unscaled<T: Float>(
 ///
 /// [`correlation`] gives the correlation matrix; [`covariance`] gives the matrix.
 pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<(), Error<T>> {
-    square_size(cov.len(), n)?;
+    let size = square_size(cov.len(), n)?;
+    check_finite_input(cov, size)?;
     if se.len() < n {
         return Err(invalid("se", "must have at least n elements"));
     }
@@ -258,6 +259,7 @@ pub fn standard_errors<T: Float>(cov: &[T], n: usize, se: &mut [T]) -> Result<()
 /// [`standard_errors`] gives the square roots of the diagonal; [`covariance`] gives the matrix.
 pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), Error<T>> {
     let size = square_size(cov.len(), n)?;
+    check_finite_input(cov, size)?;
     if corr.len() < size {
         return Err(invalid("corr", "must have at least n * n elements"));
     }
@@ -297,6 +299,14 @@ pub fn correlation<T: Float>(cov: &[T], n: usize, corr: &mut [T]) -> Result<(), 
         }
     }
     Ok(())
+}
+
+fn check_finite_input<T: Float>(cov: &[T], size: usize) -> Result<(), Error<T>> {
+    if cov.iter().take(size).all(|v| v.is_finite()) {
+        Ok(())
+    } else {
+        Err(invalid("cov", "must be finite"))
+    }
 }
 
 fn square_size<T: Float>(len: usize, n: usize) -> Result<usize, Error<T>> {
@@ -349,7 +359,7 @@ fn scaled_covariance<T: Float>(
                 .ok_or_else(|| invalid("cov", "missing column"))? = s2 * value;
         }
     }
-    Ok(())
+    check_result("cov", cov.get(..size).unwrap_or_default())
 }
 
 fn check_inputs<T: Float>(

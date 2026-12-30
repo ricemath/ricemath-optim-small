@@ -87,7 +87,10 @@ use crate::outcome::{Minimum, Stop, value};
 /// [`nelder_mead`] and [`nelder_mead_bounded`] use the same workspace layout.
 #[must_use]
 pub const fn nelder_mead_work_len(n: usize) -> usize {
-    (n + 1) * n + (n + 1) + 3 * n
+    let n1 = n.saturating_add(1);
+    n1.saturating_mul(n)
+        .saturating_add(n1)
+        .saturating_add(n.saturating_mul(3))
 }
 
 /// Finds the inputs that give the lowest value of a function with a few inputs, without slopes. Use it for rough or noisy functions.
