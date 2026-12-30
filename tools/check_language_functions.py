@@ -9,7 +9,6 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 """
 
 import re
-import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -33,7 +32,9 @@ LANGUAGES = {  # folder: the endings of its source files
     "excel": (".ts", ".js", ".mjs", ".json"),
     "excel-xll": (".c", ".h", ".rs"),
 }
-SKIP = re.compile(r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/")
+SKIP = re.compile(
+    r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/"
+)
 TEST = re.compile(r"_test\.go$|Test\.java$|(^|/)test_|\.test\.")
 NAME = re.compile(r"\b(rm_\w+)\s*\(")
 WORD = re.compile(r"[A-Za-z0-9_]+")
@@ -62,7 +63,9 @@ def c_names(root: Path) -> set[str]:
     found: set[str] = set()
     for path in root.glob("capi/include/*.h"):
         text = path.read_text(encoding="utf-8")
-        text = re.sub(r"/\*.*?\*/|//[^\n]*|^\s*#.*?$", " ", text, flags=re.DOTALL | re.MULTILINE)
+        text = re.sub(
+            r"/\*.*?\*/|//[^\n]*|^\s*#.*?$", " ", text, flags=re.DOTALL | re.MULTILINE
+        )
         found |= set(NAME.findall(text))
     return found
 
@@ -70,10 +73,14 @@ def c_names(root: Path) -> set[str]:
 def functions(root: Path) -> list[str]:
     """Return the functions without the common start of their C names and without helpers."""
     parts = [name.split("_")[1:] for name in c_names(root)]
-    own = {plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")}
+    own = {
+        plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")
+    }
     own |= {name.removeprefix("ricemath") for name in own}
     for pieces in parts:  # the start `rm_LIBRARY_`, where LIBRARY can have underscores
-        size = next((i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0)
+        size = next(
+            (i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0
+        )
         del pieces[:size]
     while parts:  # another start that nine of ten names have
         first, count = Counter(p[0] for p in parts).most_common(1)[0]
@@ -102,9 +109,16 @@ def names(root: Path, language: str) -> set[str]:
     folder = root / language
     for path in folder.rglob("*"):
         name = str(path.relative_to(folder))
-        if path.suffix not in LANGUAGES[language] or SKIP.search(name) or TEST.search(name):
+        if (
+            path.suffix not in LANGUAGES[language]
+            or SKIP.search(name)
+            or TEST.search(name)
+        ):
             continue
-        for word in {path.stem, *WORD.findall(path.read_text(encoding="utf-8", errors="replace"))}:
+        for word in {
+            path.stem,
+            *WORD.findall(path.read_text(encoding="utf-8", errors="replace")),
+        }:
             pieces = word.split("_")
             found |= {plain("_".join(pieces[i:])) for i in range(min(len(pieces), 6))}
     return found
@@ -114,43 +128,66 @@ def exceptions(root: Path) -> list[Row]:
     """Return the rows of the table of exceptions."""
     path = root / TABLE
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    rows = [[c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()]
+    rows = [
+        [c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()
+    ]
     return [(r[0], r[1], r[2]) for r in rows if len(r) == 3 and r[0] in LANGUAGES]
 
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
     """Return each language with each function that it does not have."""
-    return {(x, n) for x, there in have.items() for n in all_names if not spellings(n) & there}
+    return {
+        (x, n)
+        for x, there in have.items()
+        for n in all_names
+        if not spellings(n) & there
+    }
 
 
-def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]) -> list[str]:
+def check(
+    lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]
+) -> list[str]:
     """Return the functions with no reason and no gap line, and the lines that are wrong."""
-    out = [f"{x}: {f}: this is no reason: {why}" for x, f, why in rows if BAD_REASON.search(why)]
-    excused = {(x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    out = [
+        f"{x}: {f}: this is no reason: {why}"
+        for x, f, why in rows
+        if BAD_REASON.search(why)
+    ]
+    excused = {
+        (x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)
+    }
     out += [f"{x}: {n} is absent" for x, n in sorted(lost - excused - gaps)]
-    out += [f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))]
-    unused = [r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)]
+    out += [
+        f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))
+    ]
+    unused = [
+        r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)
+    ]
     return out + [f"{r[0]}: {r[1]}: the exception is not necessary" for r in unused]
 
 
 def read_gaps(path: Path) -> set[tuple[str, str]]:
     """Return the list of functions that are not written yet."""
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    lines = [x.split(":", 1) for x in text.splitlines() if ":" in x and not x.startswith("#")]
+    lines = [
+        x.split(":", 1) for x in text.splitlines() if ":" in x and not x.startswith("#")
+    ]
     return {(x, name) for name, where in lines for x in where.split()}
 
 
 def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
     """Write the gap list; a list that exists only becomes shorter."""
-    now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    now = {
+        (x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)
+    }
     if path.is_file():
         now &= read_gaps(path)
     lines = [
-        f"{n}: {' '.join(sorted(x for x, m in now if m == n))}" for n in sorted({n for _, n in now})
+        f"{n}: {' '.join(sorted(x for x, m in now if m == n))}"
+        for n in sorted({n for _, n in now})
     ]
-    head = (
-        "# Functions of the C header that a language does not have yet. Write them; add no line.\n"
-    )
+    head = "# Functions of the C header that a language does not have yet."
+    head += " Write them; add no line.\n"
     path.write_text(head + "".join(line + "\n" for line in lines), encoding="utf-8")
 
 
@@ -164,18 +201,53 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
             continue
         lost = absent(all_names, {language: there - spellings(name)})
         if f"{language}: {name} is absent" not in check(lost, [], set()):
-            out.append(f"self-test: {language}: the absent function {name} was not found")
+            out.append(
+                f"self-test: {language}: the absent function {name} was not found"
+            )
+    return out
+
+
+def dynamic_symbols(data: bytes) -> set[str]:
+    """Return the defined dynamic symbol names of a 64-bit little-endian ELF file."""
+    if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+        sys.exit("the library is not a 64-bit little-endian ELF file")
+    shoff, shentsize, shnum = (
+        int.from_bytes(data[o : o + n], "little")
+        for o, n in ((0x28, 8), (0x3A, 2), (0x3C, 2))
+    )
+    sections = []
+    for i in range(shnum):
+        head = data[shoff + i * shentsize : shoff + (i + 1) * shentsize]
+        sections.append(
+            [
+                int.from_bytes(head[o : o + n], "little")
+                for o, n in ((4, 4), (24, 8), (32, 8), (40, 4), (56, 8))
+            ]
+        )
+    out: set[str] = set()
+    for kind, offset, size, link, entry in sections:
+        if kind != 11:  # SHT_DYNSYM
+            continue
+        strings = sections[link][1]
+        for pos in range(offset, offset + size, entry):
+            name = int.from_bytes(data[pos : pos + 4], "little")
+            index = int.from_bytes(data[pos + 6 : pos + 8], "little")
+            if index:  # defined symbol
+                end = data.index(b"\0", strings + name)
+                out.add(data[strings + name : end].decode("ascii", "replace"))
     return out
 
 
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.run(command, capture_output=True, text=True, check=True)
-    there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
+    there = {
+        n for n in dynamic_symbols(Path(library).read_bytes()) if n.startswith("rm_")
+    }
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
-    return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
+    return out + [
+        f"{n} is in the library and not in the header" for n in sorted(there - want)
+    ]
 
 
 def main() -> None:
