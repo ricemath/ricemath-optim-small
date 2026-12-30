@@ -2,6 +2,12 @@
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
 
+// not here: error_kind: C API only, it turns an error code into a kind number
+// not here: error_kind_name: C API only, it gives a text
+// not here: version: C API only, it gives a text
+// not here: options_default: C API only, the Rust form is Options::default (pinned in every call)
+// not here: odr_fit_model: C API only, it picks a built-in model by number for odr_fit
+
 use core::fmt::Debug;
 use ricemath_optim_small::calibration::*;
 use ricemath_optim_small::covariance::*;
@@ -233,6 +239,19 @@ fn calls_curves() -> Vec<(&'static str, String)> {
     .to_vec()
 }
 
+fn calls_options() -> Vec<(&'static str, String)> {
+    pins! {
+        Curve::Logistic4.param_count();
+        Curve::Logistic5.param_count();
+        Curve::MichaelisMenten.param_count();
+        opt().x_tolerance(2.7);
+        opt().f_tolerance(-13.9);
+        opt().validate();
+        opt();
+    }
+    .to_vec()
+}
+
 fn calls_odr() -> Vec<(&'static str, String)> {
     let x = [0.0, 0.9, 1.8, 2.6, 3.3, 4.4, 5.2, 6.1, 6.5, 7.4];
     let y = [5.9, 5.4, 4.4, 4.6, 3.5, 3.7, 2.8, 2.8, 2.4, 1.5];
@@ -306,6 +325,7 @@ fn calls() -> String {
         calls_linear_algebra(),
         calls_curves(),
         calls_odr(),
+        calls_options(),
     ];
     for (call, result) in all.concat() {
         let call: Vec<&str> = call.split_whitespace().collect();

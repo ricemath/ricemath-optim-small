@@ -1,6 +1,12 @@
 //! Edge inputs: NaN, infinity, -0.0, the smallest and the largest numbers in each argument of each plain function,
 //! and wrong lengths. The result is an error or a value without NaN, never a panic. The message names the function.
 
+// not here: error_kind: C API only, it turns an error code into a kind number
+// not here: error_kind_name: C API only, it gives a text
+// not here: version: C API only, it gives a text
+// not here: options_default: C API only, the Rust form is Options::default (pinned in every call)
+// not here: odr_fit_model: C API only, it picks a built-in model by number for odr_fit
+
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
 use ricemath_optim_small::calibration::*;
@@ -385,6 +391,31 @@ fn curves() {
             let work = &mut vec![0.0; curve_work_len(curve, 7)];
             curve_covariance(curve, &x, &ww, &curve_p(curve, a0, c0), cost, &mut c, work).map(|()| c)
         });
+    }
+    done();
+}
+
+#[test]
+fn options() {
+    sweeps! {
+        x_tolerance(scale = 2.7, xtol_abs = 1e-8, xtol_rel = 1e-8) => {
+            let mut o = opt();
+            (o.xtol_abs, o.xtol_rel) = (xtol_abs, xtol_rel);
+            Ok::<_, ()>(o.x_tolerance(scale))
+        };
+        f_tolerance(f = -13.9, ftol_abs = 1e-8, ftol_rel = 1e-8) => {
+            let mut o = opt();
+            (o.ftol_abs, o.ftol_rel) = (ftol_abs, ftol_rel);
+            Ok::<_, ()>(o.f_tolerance(f))
+        };
+        validate(xtol_abs = 1e-8, ftol_abs = 1e-8, gtol = 1e-8) => {
+            let mut o = opt();
+            (o.xtol_abs, o.ftol_abs, o.gtol) = (xtol_abs, ftol_abs, gtol);
+            o.validate()
+        };
+    }
+    for curve in [Curve::Logistic4, Curve::Logistic5, Curve::MichaelisMenten] {
+        assert!(curve.param_count() >= 2, "param_count");
     }
     done();
 }
