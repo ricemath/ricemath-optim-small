@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - CI: the GitHub gate runs with corrected tool versions in the updated shared image.
 
 - Pages: new pages for Kotlin, PHP, Swift and Visual Basic (package in preparation); the Languages line links to them; `tools/gate.sh` runs the `gate.sh` of each folder when it exists.
