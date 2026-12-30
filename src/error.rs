@@ -87,6 +87,15 @@ pub(crate) fn check_finite<T: Float>(name: &'static str, v: T) -> Result<(), Err
     }
 }
 
+/// An error when a result has a value that is not finite: the arithmetic overflowed.
+pub(crate) fn check_result<T: Float>(name: &'static str, values: &[T]) -> Result<(), Error<T>> {
+    if values.iter().all(|v| v.is_finite()) {
+        Ok(())
+    } else {
+        Err(invalid(name, "the result is not finite (overflow)"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Error, check_finite};
