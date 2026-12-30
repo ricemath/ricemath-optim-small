@@ -21,6 +21,7 @@
 //! `cholesky_logdet` evaluates each logarithm in f64 before rounding to T; robust LM
 //! does the same for the Cauchy log1p and Arctan atan, then accumulates in T.
 //! Callback arithmetic is controlled by the caller.
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 //!
 //! ```
 //! use ricemath_optim_small::{Options, golden};
@@ -65,6 +66,7 @@
 
 mod error;
 mod float;
+mod number;
 mod options;
 mod outcome;
 
@@ -85,6 +87,7 @@ pub mod powell;
 
 pub use error::Error;
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 pub use options::Options;
 pub use outcome::{Bracket, Minimum, Scalar, Stop};
 
