@@ -6,15 +6,23 @@ use std::path::Path;
 use std::process::Command;
 
 fn read(name: &str) -> String {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows").join(name))
-        .expect("workflow file")
+    fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(".github/workflows")
+            .join(name),
+    )
+    .expect("workflow file")
 }
 
 fn workflows() -> Vec<(String, String)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
     let mut out = Vec::new();
     for entry in fs::read_dir(dir).expect("workflow folder") {
-        let name = entry.expect("entry").file_name().to_string_lossy().into_owned();
+        let name = entry
+            .expect("entry")
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
         if name.ends_with(".yml") {
             let text = read(&name);
             out.push((name, text));
@@ -75,6 +83,7 @@ fn jobs(text: &str) -> Vec<(String, String)> {
 fn is_call(line: &str, words: &[&str]) -> bool {
     let t = line.trim_start();
     !t.starts_with('#')
+        && !t.starts_with("- name:")
         && t.split(|c: char| c.is_whitespace() || "(;&|\"'=".contains(c))
             .any(|w| words.contains(&w))
 }
@@ -85,10 +94,15 @@ fn first_line(job: &str, test: impl Fn(&str) -> bool) -> Option<usize> {
 
 #[test]
 fn given_workflow_with_undefined_lib_name_when_checked_then_it_is_named() {
-    let bad = "env:\n  LIB_A: x\njobs:\n  j:\n    steps:\n      - run: echo \"$LIB_A $LIB_MISSING\"\n";
+    let bad =
+        "env:\n  LIB_A: x\njobs:\n  j:\n    steps:\n      - run: echo \"$LIB_A $LIB_MISSING\"\n";
     assert_eq!(undefined_lib_names(bad), vec!["LIB_MISSING".to_string()]);
     for (name, text) in workflows() {
-        assert!(undefined_lib_names(&text).is_empty(), "{name}: {:?}", undefined_lib_names(&text));
+        assert!(
+            undefined_lib_names(&text).is_empty(),
+            "{name}: {:?}",
+            undefined_lib_names(&text)
+        );
     }
 }
 
@@ -97,23 +111,41 @@ fn given_each_job_when_read_then_cpanm_pytest_and_java_are_installed_first() {
     for (name, text) in workflows() {
         for (job, body) in jobs(&text) {
             let at = format!("{name} job {job}");
-            if let Some(call) = first_line(&body, |l| is_call(l, &["cpanm"]) && !l.contains("cpanminus")) {
-                let install = first_line(&body, |l| l.contains("install") && l.contains("cpanminus"));
-                assert!(install.is_some_and(|i| i < call), "{at}: cpanm not installed first");
-                let env = first_line(&body, |l| l.contains("PERL5LIB=") && l.contains("GITHUB_ENV"));
-                assert!(env.is_some_and(|i| i < call), "{at}: PERL5LIB not in GITHUB_ENV first");
+            if let Some(call) = first_line(&body, |l| {
+                is_call(l, &["cpanm"]) && !l.contains("cpanminus")
+            }) {
+                let install =
+                    first_line(&body, |l| l.contains("install") && l.contains("cpanminus"));
+                assert!(
+                    install.is_some_and(|i| i < call),
+                    "{at}: cpanm not installed first"
+                );
+                let env = first_line(&body, |l| {
+                    l.contains("PERL5LIB=") && l.contains("GITHUB_ENV")
+                });
+                assert!(
+                    env.is_some_and(|i| i < call),
+                    "{at}: PERL5LIB not in GITHUB_ENV first"
+                );
             }
             let pytest_call = first_line(&body, |l| {
                 is_call(l, &["pytest"]) && !l.contains("pip install") && !l.contains("-e ")
             });
             if let Some(call) = pytest_call {
-                let install = first_line(&body, |l| l.contains("pip install") && l.contains("pytest"));
-                assert!(install.is_some_and(|i| i <= call), "{at}: pytest not installed first");
+                let install =
+                    first_line(&body, |l| l.contains("pip install") && l.contains("pytest"));
+                assert!(
+                    install.is_some_and(|i| i <= call),
+                    "{at}: pytest not installed first"
+                );
             }
             let java_call = first_line(&body, |l| is_call(l, &["javac", "java", "mvn"]));
             if let Some(call) = java_call {
                 let setup = first_line(&body, |l| l.contains("actions/setup-java@"));
-                assert!(setup.is_some_and(|i| i < call), "{at}: no setup-java before first use");
+                assert!(
+                    setup.is_some_and(|i| i < call),
+                    "{at}: no setup-java before first use"
+                );
             }
             assert!(
                 !(body.contains("JAVA_HOME_") || body.contains("RUNNER_ARCH}")),
@@ -153,8 +185,16 @@ fn step_run(text: &str, step: &str) -> String {
 fn tag_check(tag: &str, tarball: &str) -> bool {
     let text = read("cpan.yml");
     let run = step_run(&text, "Check tag version and skip an existing release");
-    let script = run.split("status=$(").next().expect("script head").to_string();
-    let dir = std::env::temp_dir().join(format!("cpan-tag-{}-{}", std::process::id(), tag.replace('/', "_")));
+    let script = run
+        .split("status=$(")
+        .next()
+        .expect("script head")
+        .to_string();
+    let dir = std::env::temp_dir().join(format!(
+        "cpan-tag-{}-{}",
+        std::process::id(),
+        tag.replace('/', "_")
+    ));
     fs::create_dir_all(dir.join("dist")).expect("mkdir");
     fs::write(dir.join("dist").join(tarball), "").expect("tarball");
     let ok = Command::new("bash")
