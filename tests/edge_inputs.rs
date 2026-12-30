@@ -543,6 +543,11 @@ fn errors_in_both_variables() {
         )
         .map(|o| (o, beta, delta, cov))
     });
+    done();
+}
+
+#[test]
+fn errors_in_both_variables_implicit() {
     let circle = |x: &[f64], b: &[f64], o: &mut [f64]| {
         o[0] = (x[0] - b[0]).powi(2) + (x[1] - b[1]).powi(2) - b[2] * b[2];
     };
@@ -689,6 +694,15 @@ fn empty_lists_and_lists_of_a_wrong_length() {
     run("covariance_unscaled", &[], || {
         covariance_unscaled(&[1.0], 4, 2, &mut [0.0; 4], work)
     });
+    done();
+}
+
+/// Empty lists and wrong lengths in the least squares functions.
+#[test]
+fn wrong_lengths_in_least_squares_and_curves() {
+    let mut e: [f64; 0] = [];
+    let work = &mut [0.0; 64];
+    let o = opt();
     run("nnls", &[], || {
         nnls(&[1.0], 4, 2, &[1.0], &mut [0.0; 2], work)
     });
@@ -765,6 +779,14 @@ fn empty_lists_and_lists_of_a_wrong_length() {
     run("curve_half_response_u", &[], || {
         curve_half_response_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[])
     });
+    done();
+}
+
+/// Empty lists in the ODR functions, and in the line search functions.
+#[test]
+fn empty_lists_in_odr_and_line_search() {
+    let work = &mut [0.0; 64];
+    let o = opt();
     let data = OdrData {
         n: 3,
         m: 1,
