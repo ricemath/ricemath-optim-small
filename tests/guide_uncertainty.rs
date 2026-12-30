@@ -12,18 +12,23 @@ fn example() -> Result<String, Error<f64>> {
     let mut x = [0.0];
     let mut work = [0.0; 16];
     let plain = nnls(&a, 2, 1, &b, &mut x, &mut work)?;
-    let mut out = format!("plain: x={:.4} norm={:.4}\n", x[0], plain.residual_norm);
+    let plain_x = x[0];
     let sigma = [0.5, 2.0];
     let weighted = nnls_weighted(&a, 2, 1, &b, &sigma, &mut x, &mut work)?;
-    out += &format!(
-        "weighted: x={:.4} norm={:.4}\n",
-        x[0], weighted.residual_norm
-    );
+    let weighted_x = x[0];
     let same = nnls_weighted(&a, 2, 1, &b, &[1.0, 1.0], &mut x, &mut work)?;
-    out += &format!(
-        "equal sigma: x={:.4} norm={:.4}\n",
-        x[0], same.residual_norm
-    );
+    let lines = [
+        format!("plain: x={:.4} norm={:.4}\n", plain_x, plain.residual_norm),
+        format!(
+            "weighted: x={:.4} norm={:.4}\n",
+            weighted_x, weighted.residual_norm
+        ),
+        format!(
+            "equal sigma: x={:.4} norm={:.4}\n",
+            x[0], same.residual_norm
+        ),
+    ];
+    let out = lines.concat();
     Ok(out)
 }
 
