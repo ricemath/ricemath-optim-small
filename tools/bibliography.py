@@ -23,6 +23,7 @@ GAPS = "docs/missing-citations.txt"
 FIRST = BIB + "/first-gaps.txt"
 PAGE = "docs/pages/bibliography.md"
 FUNCS = "docs/pages/functions.md"
+MADE = (BIB + "/works.bib", PAGE)
 CITE_KEYS = ("container", "publisher")
 BIB_KEYS = ("year", "container", "volume", "issue", "pages", "publisher", "edition", "doi", "url")
 
@@ -350,29 +351,9 @@ class Reg:
             res += sec
         return {FUNCS: "\n".join(res)}
 
-    def readme(self) -> dict[str, str]:
-        """Return README.md with one Sources line that has the true counts."""
-        rp = self.root / "README.md"
-        if not rp.exists():
-            return {}
-        done = sum(1 for n in self.found if self.complete(n))
-        line = (
-            f"**Sources:** {done} of {len(self.found)} public functions have a complete source and "
-            "method; the others are listed with a reason. "
-            "See [the register](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/bibliography.md)."
-        )
-        rl = rp.read_text().split("\n")
-        k = next((n for n, x in enumerate(rl) if x.startswith("**Sources:**")), None)
-        if k is not None:
-            rl[k] = line
-        else:
-            i = next((n for n, x in enumerate(rl) if x.startswith("**Languages:**")), 0)
-            rl[i + 1 : i + 1] = ["", line]
-        return {"README.md": "\n".join(rl)}
-
     def generate(self) -> dict[str, str]:
         """Return every generated file: path -> text."""
-        return self.bibliography() | self.rust_files() | self.functions_page() | self.readme()
+        return self.bibliography() | self.rust_files() | self.functions_page()
 
 
 def patch_rust(lines: list[str], idx: int, block: list[str]) -> list[str]:
@@ -423,7 +404,10 @@ def run_check(reg: Reg) -> int:
     if not errs:
         for path, text in reg.generate().items():
             p = reg.root / path
-            if not p.exists() or p.read_text() != text:
+            if path in MADE:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text)
+            elif not p.exists() or p.read_text() != text:
                 errs.append(
                     f"{path}: differs from what --write gives; run tools/bibliography.py --write"
                 )

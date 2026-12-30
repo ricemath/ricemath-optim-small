@@ -137,8 +137,20 @@ fn given_stale_generated_file_when_checked_then_fail() {
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("stale", &funcs, "beta\tcited work not read\n", "beta\n");
     assert!(tool(&root, "--write").0);
-    fs::write(root.join("docs/bibliography/works.bib"), "stale").expect("write");
-    fails_with(&root, "works.bib: differs");
+    fs::write(root.join("src/m.rs"), SRC).expect("write");
+    fails_with(&root, "src/m.rs: differs");
+}
+
+#[test]
+fn given_stale_made_file_when_checked_then_check_writes_it() {
+    let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
+    let root = sample("made", &funcs, "beta\tcited work not read\n", "beta\n");
+    assert!(tool(&root, "--write").0);
+    let bib = root.join("docs/bibliography/works.bib");
+    let good = fs::read_to_string(&bib).expect("read");
+    fs::write(&bib, "stale").expect("write");
+    assert!(tool(&root, "--check").0);
+    assert_eq!(fs::read_to_string(&bib).expect("read"), good);
 }
 
 #[test]
