@@ -1,0 +1,37 @@
+# function	reason (a function with no rows in docs/validation-report.json)
+function	reason
+bfgs_fd_work_len	helper: returns a length, no reference rows
+bfgs_work_len	helper: returns a length, no reference rows
+cholesky_factor	no reference rows of its own: the factor is checked only through the cholesky_solve rows and by properties
+cholesky_inverse	no reference rows: tests/properties.rs checks that A times the inverse is the identity
+cholesky_logdet	no reference rows: tests/properties.rs compares it with the log of the determinant
+cholesky_rank1_update	no reference rows: tests/properties.rs compares it with the factor of the updated matrix
+correlation	no reference rows: tests/properties.rs checks the unit diagonal and the range of the entries
+covariance_unscaled	no reference rows: tests/properties.rs checks the scale law against covariance
+curve_start	no reference values: the start guess is checked only by error rows and through the curve_fit rows
+curve_work_len	helper: returns a length, no reference rows
+error_kind	C API only: gives an error code number
+error_kind_name	C API only: gives a text
+f_tolerance	one formula, ftol_abs + ftol_rel * |f|: pinned in tests/plain_api.rs, no reference rows
+lbfgs_work_len	helper: returns a length, no reference rows
+lm_robust_work_len	helper: returns a length, no reference rows
+lm_work_len	helper: returns a length, no reference rows
+nelder_mead_work_len	helper: returns a length, no reference rows
+nnls_covariance	no reference file: checked by two hand-computed values and by properties
+nnls_weighted	no reference file: checked by equality with the pre-scaled nnls problem (a property)
+nnls_with_sum_constraint	no reference file: checked by the sum property (to 1e-6) and by signs
+nnls_work_len	helper: returns a length, no reference rows
+odr_fit	checked in tests/odr.rs against the independent minimum of tools/oracle/gen_odr.py; not yet a row of the report
+odr_fit_cov	checked in tests/odr.rs against the independent oracle values; not yet a row of the report
+odr_fit_fd	checked in tests/odr.rs by agreement with odr_fit; not yet a row of the report
+odr_fit_implicit	checked in tests/odr.rs on a circle and an ellipse against oracle values; not yet a row of the report
+odr_fit_model	C API only: picks a built-in model by number for odr_fit
+odr_fixed	checked in tests/odr.rs for fixed parameters and bounds; not yet a row of the report
+odr_work_len	helper: returns a length, no reference rows
+options_default	C API only: gives the default options, the Rust form is Options::default
+param_count	gives a small whole number: exact in tests/plain_api.rs
+powell_work_len	helper: returns a length, no reference rows
+standard_errors	no reference rows: tests/properties.rs checks that its square is the diagonal of the covariance
+validate	gives Ok or an error, no number: edge values in tests/edge_inputs.rs
+version	C API only: gives a text
+x_tolerance	one formula, xtol_abs + xtol_rel * |x|: pinned in tests/plain_api.rs, no reference rows
