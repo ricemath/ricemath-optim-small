@@ -1,0 +1,1 @@
+- Gate: `tools/check_language_functions.py` compares each language folder with the C header, and the header with the exports of the C library. Functions that a language does not have yet are in `tools/language_gaps.txt`; the page `docs/language-coverage.md` lists the exceptions.
