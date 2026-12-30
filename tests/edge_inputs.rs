@@ -18,7 +18,7 @@ use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
 use ricemath_optim_small::nnls::*;
 use ricemath_optim_small::powell::powell_bounded;
 use ricemath_optim_small::*;
-use std::cell::RefCell;
+use core::cell::RefCell;
 use std::collections::BTreeMap;
 use std::panic::catch_unwind;
 
@@ -58,12 +58,6 @@ fn done() {
 /// Runs the call; a panic gives the name of the function.
 fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
     run_with(false, name, a, call);
-}
-
-/// A second form of `run`: NaN is a permitted input and result. Only the two tolerance helpers of `Options` use it,
-/// because their documentation says that they do not reject NaN.
-fn run_nan<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
-    run_with(true, name, a, call);
 }
 
 fn run_with<R: Debug, E: Debug>(
@@ -123,6 +117,11 @@ macro_rules! sweeps {
     ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {
         $(sweep(stringify!($name), [$($good),+], |[$($a),+]| $call);)+
     };
+}
+
+/// An index as a float.
+fn index(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
 }
 
 fn opt() -> Options<f64> {
@@ -190,7 +189,7 @@ fn curve_p(curve: Curve, a: f64, ln_c: f64) -> Vec<f64> {
 fn diag(n: usize, first: f64) -> Vec<f64> {
     let mut c = vec![0.0; n * n];
     for i in 0..n {
-        c[i * n + i] = 0.01 * (i as f64 + 1.3);
+        c[i * n + i] = 0.01 * (index(i) + 1.3);
     }
     c[0] = first;
     c
@@ -202,7 +201,7 @@ fn curve_y(curve: Curve) -> Vec<f64> {
     let p = curve_p(curve, 0.1, 0.4);
     CX.iter()
         .enumerate()
-        .map(|(i, &x)| curve_value(curve, &p, x).unwrap() * (1.0 + 0.003 * (i as f64 - 3.0)))
+        .map(|(i, &x)| curve_value(curve, &p, x).unwrap() * (1.0 + 0.003 * (index(i) - 3.0)))
         .collect()
 }
 

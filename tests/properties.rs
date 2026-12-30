@@ -184,7 +184,7 @@ fn the_covariance_scales_with_the_cost_and_is_symmetric() {
         standard_errors(&sc, 2, &mut se).unwrap();
         correlation(&sc, 2, &mut corr).unwrap();
         close("se", se[0] * se[0], sc[0], 1e-12);
-        assert!(corr[1].abs() <= 1.0 + 1e-12 && corr[0] == 1.0);
+        assert!(corr[1].abs() <= 1.0 + 1e-12 && corr[0].to_bits() == 1.0_f64.to_bits());
     });
 }
 

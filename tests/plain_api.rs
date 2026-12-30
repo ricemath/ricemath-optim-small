@@ -62,6 +62,13 @@ fn changes(old: &str, new: &str) -> Vec<String> {
         .collect()
 }
 
+type OdrCall<'a> = dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>> + 'a;
+
+/// An index as a float.
+fn index(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
+
 fn opt() -> Options<f64> {
     Options::default()
 }
@@ -117,7 +124,7 @@ fn chol() -> Vec<f64> {
 fn diag(n: usize) -> Vec<f64> {
     let mut c = vec![0.0; n * n];
     for i in 0..n {
-        c[i * n + i] = 0.01 * (i as f64 + 1.3);
+        c[i * n + i] = 0.01 * (index(i) + 1.3);
     }
     c
 }
@@ -134,7 +141,7 @@ fn curve_y(curve: Curve) -> Vec<f64> {
     let p = curve_p(curve);
     CX.iter()
         .enumerate()
-        .map(|(i, &x)| curve_value(curve, &p, x).unwrap() * (1.0 + 0.003 * (i as f64 - 3.0)))
+        .map(|(i, &x)| curve_value(curve, &p, x).unwrap() * (1.0 + 0.003 * (index(i) - 3.0)))
         .collect()
 }
 
@@ -263,7 +270,7 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         g[1] = x[0];
         xd[0] = b[1];
     };
-    let run = |call: &dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>>| {
+    let run = |call: &OdrCall<'_>| {
         let (mut beta, mut delta, mut cov) = ([5.0, -0.5], [0.0; 10], [0.0; 4]);
         let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
         let r = call(&mut beta, &mut out, &mut [0.0; 512]);
@@ -275,7 +282,7 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         covs[i * 4 + 3] = sy[i] * sy[i];
     }
     let data_cov = OdrDataCov { n: 10, m: 1, q: 1, x: &x, y: &y, cov: &covs };
-    let run_cov = |call: &dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>>| {
+    let run_cov = |call: &OdrCall<'_>| {
         let (mut beta, mut delta, mut cov) = ([5.0, -0.5], [0.0; 10], [0.0; 4]);
         let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
         let r = call(&mut beta, &mut out, &mut [0.0; 512]);
@@ -286,13 +293,13 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         .iter()
         .enumerate()
         .flat_map(|(i, a)| {
-            let r = 2.0 + 0.01 * (i as f64 - 3.5);
+            let r = 2.0 + 0.01 * (index(i) - 3.5);
             [1.0 + r * libm_cos(*a), -0.5 + r * libm_sin(*a)]
         })
         .collect();
     let sig = [0.05; 16];
     let data_ring = OdrData { n: 8, m: 2, q: 1, x: &ring, y: &[], sigma_x: &sig, sigma_y: &[] };
-    let run_ring = |call: &dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>>| {
+    let run_ring = |call: &OdrCall<'_>| {
         let (mut beta, mut delta, mut cov) = ([0.8, -0.3, 1.7], [0.0; 16], [0.0; 9]);
         let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
         let r = call(&mut beta, &mut out, &mut [0.0; 1024]);
