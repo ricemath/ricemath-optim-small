@@ -239,11 +239,18 @@ def noqa_faults(rel: str, text: str) -> list[str]:
 
 def baseline(root: pathlib.Path) -> dict[str, int]:
     """Read tools/lint/baseline.txt."""
+    folder = root / "tools" / "lint" / "baseline.d"
+    texts = [p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.txt"))]
+    if not texts:
+        texts = [(root / "tools" / "lint" / "baseline.txt").read_text(encoding="utf-8")]
     out = {}
-    for ln in (root / "tools" / "lint" / "baseline.txt").read_text(encoding="utf-8").splitlines():
+    for ln in "\n".join(texts).splitlines():
         if ln.strip() and not ln.startswith("#"):
             path, n = ln.split()
-            out[path] = int(n)
+            if path[0] == "-":
+                out.pop(path[1:], None)
+            else:
+                out[path] = int(n)
     return out
 
 
