@@ -23,7 +23,10 @@ fn workflows() -> Vec<(String, String)> {
             .file_name()
             .to_string_lossy()
             .into_owned();
-        if name.ends_with(".yml") {
+        if Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("yml"))
+        {
             let text = read(&name);
             out.push((name, text));
         }
@@ -45,9 +48,7 @@ fn undefined_lib_names(text: &str) -> Vec<String> {
                 .unwrap_or(tail.len());
             let name = tail[..end].to_string();
             let starts_line = trimmed.starts_with(&name) && trimmed[name.len()..].starts_with(':');
-            if starts_line {
-                defined.push(name.clone());
-            } else if rest[..at].ends_with("echo \"") && tail[end..].starts_with('=') {
+            if starts_line || (rest[..at].ends_with("echo \"") && tail[end..].starts_with('=')) {
                 defined.push(name.clone());
             } else {
                 used.push(name.clone());
