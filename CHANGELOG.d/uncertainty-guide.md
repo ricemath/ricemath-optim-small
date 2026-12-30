@@ -1,0 +1,1 @@
+- Guide page: `docs/guide/numbers-with-an-uncertainty.md` explains `sigma` of `nnls_weighted`; its example is checked by `tests/guide_uncertainty.rs`.
