@@ -313,7 +313,10 @@ fn finite_outcome<T: Float>(
 ) -> Result<NnlsOutcome<T>, Error<T>> {
     let outcome = outcome?;
     if !outcome.residual_norm.is_finite() {
-        return Err(invalid("residual_norm", "the result is not finite (overflow)"));
+        return Err(invalid(
+            "residual_norm",
+            "the result is not finite (overflow)",
+        ));
     }
     check_result("x", x)?;
     Ok(outcome)

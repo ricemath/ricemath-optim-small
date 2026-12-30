@@ -7,6 +7,7 @@
 // not here: options_default: C API only, the Rust form is Options::default (pinned in every call)
 // not here: odr_fit_model: C API only, it picks a built-in model by number for odr_fit
 
+use core::cell::RefCell;
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
 use ricemath_optim_small::calibration::*;
@@ -18,10 +19,8 @@ use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
 use ricemath_optim_small::nnls::*;
 use ricemath_optim_small::powell::powell_bounded;
 use ricemath_optim_small::*;
-use core::cell::RefCell;
 use std::collections::BTreeMap;
 use std::panic::catch_unwind;
-
 
 const SPECIAL: [f64; 12] = [
     f64::NAN,
@@ -377,7 +376,9 @@ fn curves() {
     for (k, curve) in [l4, l5, mm].into_iter().enumerate() {
         let n = curve.param_count();
         let (a0, c0) = if k == 2 { (3.7, 0.6) } else { (0.1, 0.4) };
-        sweep("curve_value", [a0, c0, 1.37], |[a, c, x]| curve_value(curve, &curve_p(curve, a, c), x));
+        sweep("curve_value", [a0, c0, 1.37], |[a, c, x]| {
+            curve_value(curve, &curve_p(curve, a, c), x)
+        });
         sweep("curve_value_u", [a0, 0.01, 1.37], |[a, v, x]| {
             curve_value_u(curve, &curve_p(curve, a, c0), &diag(n, v), x)
         });
@@ -385,11 +386,15 @@ fn curves() {
             let mut g = vec![0.0; n];
             curve_gradient(curve, &curve_p(curve, a, c), x, &mut g).map(|v| (v, g))
         });
-        sweep("curve_inverse", [a0, c0, 1.9], |[a, c, y]| curve_inverse(curve, &curve_p(curve, a, c), y));
+        sweep("curve_inverse", [a0, c0, 1.9], |[a, c, y]| {
+            curve_inverse(curve, &curve_p(curve, a, c), y)
+        });
         sweep("curve_inverse_u", [a0, 1.9, 0.05], |[a, y, s]| {
             curve_inverse_u(curve, &curve_p(curve, a, c0), &diag(n, 0.01), y, s)
         });
-        sweep("curve_half_response", [a0, c0], |[a, c]| curve_half_response(curve, &curve_p(curve, a, c)));
+        sweep("curve_half_response", [a0, c0], |[a, c]| {
+            curve_half_response(curve, &curve_p(curve, a, c))
+        });
         sweep("curve_half_response_u", [a0, 0.01], |[a, v]| {
             curve_half_response_u(curve, &curve_p(curve, a, c0), &diag(n, v))
         });
@@ -406,7 +411,11 @@ fn curves() {
             x[0] = x0;
             yy[0] = y0;
             ww[0] = w;
-            let mut p = if k == 2 { vec![3.0, 0.2] } else { curve_p(curve, 0.2, 0.0) };
+            let mut p = if k == 2 {
+                vec![3.0, 0.2]
+            } else {
+                curve_p(curve, 0.2, 0.0)
+            };
             let work = &mut vec![0.0; curve_work_len(curve, 7)];
             curve_fit(curve, &x, &yy, &ww, &mut p, &opt(), work).map(|m| (m, p))
         });
@@ -415,7 +424,8 @@ fn curves() {
             x[0] = x0;
             ww[0] = w;
             let work = &mut vec![0.0; curve_work_len(curve, 7)];
-            curve_covariance(curve, &x, &ww, &curve_p(curve, a0, c0), cost, &mut c, work).map(|()| c)
+            curve_covariance(curve, &x, &ww, &curve_p(curve, a0, c0), cost, &mut c, work)
+                .map(|()| c)
         });
     }
     done();
@@ -430,16 +440,26 @@ fn options() {
             o.validate()
         };
     }
-    sweep_with(true, "x_tolerance", [2.7, 1e-8, 1e-8], |[scale, xtol_abs, xtol_rel]| {
-        let mut o = opt();
-        (o.xtol_abs, o.xtol_rel) = (xtol_abs, xtol_rel);
-        Ok::<_, ()>(o.x_tolerance(scale))
-    });
-    sweep_with(true, "f_tolerance", [-13.9, 1e-8, 1e-8], |[f, ftol_abs, ftol_rel]| {
-        let mut o = opt();
-        (o.ftol_abs, o.ftol_rel) = (ftol_abs, ftol_rel);
-        Ok::<_, ()>(o.f_tolerance(f))
-    });
+    sweep_with(
+        true,
+        "x_tolerance",
+        [2.7, 1e-8, 1e-8],
+        |[scale, xtol_abs, xtol_rel]| {
+            let mut o = opt();
+            (o.xtol_abs, o.xtol_rel) = (xtol_abs, xtol_rel);
+            Ok::<_, ()>(o.x_tolerance(scale))
+        },
+    );
+    sweep_with(
+        true,
+        "f_tolerance",
+        [-13.9, 1e-8, 1e-8],
+        |[f, ftol_abs, ftol_rel]| {
+            let mut o = opt();
+            (o.ftol_abs, o.ftol_rel) = (ftol_abs, ftol_rel);
+            Ok::<_, ()>(o.f_tolerance(f))
+        },
+    );
     for curve in [Curve::Logistic4, Curve::Logistic5, Curve::MichaelisMenten] {
         assert!(curve.param_count() >= 2, "param_count");
     }
@@ -460,15 +480,30 @@ fn errors_in_both_variables() {
         let (mut xs, mut ys, mut sx) = (x, y, [1.0; 10]);
         (xs[0], ys[0], sx[0]) = (x0, y0, s0);
         let sy = [1.0; 10];
-        let data = OdrData { n: 10, m: 1, q: 1, x: &xs, y: &ys, sigma_x: &sx, sigma_y: &sy };
+        let data = OdrData {
+            n: 10,
+            m: 1,
+            q: 1,
+            x: &xs,
+            y: &ys,
+            sigma_x: &sx,
+            sigma_y: &sy,
+        };
         let (mut beta, mut delta, mut cov) = ([b0, -0.5], [0.0; 10], [0.0; 4]);
-        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+        let mut out = OdrOut {
+            delta: &mut delta,
+            cov: &mut cov,
+        };
         let w = &mut [0.0; 512];
         let r = match which {
             0 => odr_fit(line, line_d, &data, &mut beta, &mut out, &opt(), w),
             1 => odr_fit_fd(line, &data, &mut beta, &mut out, &opt(), w),
             _ => {
-                let limits = OdrLimits { fixed: Some(&[false, false]), lower: None, upper: None };
+                let limits = OdrLimits {
+                    fixed: Some(&[false, false]),
+                    lower: None,
+                    upper: None,
+                };
                 odr_fixed(line, line_d, &data, &limits, &mut beta, &mut out, &opt(), w)
             }
         };
@@ -484,10 +519,29 @@ fn errors_in_both_variables() {
             cv[i * 4 + 3] = 1.0;
         }
         (xs[0], ys[0], cv[0]) = (x0, y0, s0);
-        let data = OdrDataCov { n: 10, m: 1, q: 1, x: &xs, y: &ys, cov: &cv };
+        let data = OdrDataCov {
+            n: 10,
+            m: 1,
+            q: 1,
+            x: &xs,
+            y: &ys,
+            cov: &cv,
+        };
         let (mut beta, mut delta, mut cov) = ([b0, -0.5], [0.0; 10], [0.0; 4]);
-        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
-        odr_fit_cov(line, line_d, &data, &mut beta, &mut out, &opt(), &mut [0.0; 512]).map(|o| (o, beta, delta, cov))
+        let mut out = OdrOut {
+            delta: &mut delta,
+            cov: &mut cov,
+        };
+        odr_fit_cov(
+            line,
+            line_d,
+            &data,
+            &mut beta,
+            &mut out,
+            &opt(),
+            &mut [0.0; 512],
+        )
+        .map(|o| (o, beta, delta, cov))
     });
     let circle = |x: &[f64], b: &[f64], o: &mut [f64]| {
         o[0] = (x[0] - b[0]).powi(2) + (x[1] - b[1]).powi(2) - b[2] * b[2];
@@ -502,16 +556,39 @@ fn errors_in_both_variables() {
             [1.0 + r * libm::cos(a), -0.5 + r * libm::sin(a)]
         })
         .collect();
-    sweep("odr_fit_implicit", [ring[0], ring[1], 0.05, 0.8], |[x0, x1, s, b0]| {
-        let mut xs = ring.clone();
-        (xs[0], xs[1]) = (x0, x1);
-        let sig = [s; 16];
-        let data = OdrData { n: 8, m: 2, q: 1, x: &xs, y: &[], sigma_x: &sig, sigma_y: &[] };
-        let (mut beta, mut delta, mut cov) = ([b0, -0.3, 1.7], [0.0; 16], [0.0; 9]);
-        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
-        odr_fit_implicit(circle, circle_d, &data, &mut beta, &mut out, &opt(), &mut [0.0; 1024])
+    sweep(
+        "odr_fit_implicit",
+        [ring[0], ring[1], 0.05, 0.8],
+        |[x0, x1, s, b0]| {
+            let mut xs = ring.clone();
+            (xs[0], xs[1]) = (x0, x1);
+            let sig = [s; 16];
+            let data = OdrData {
+                n: 8,
+                m: 2,
+                q: 1,
+                x: &xs,
+                y: &[],
+                sigma_x: &sig,
+                sigma_y: &[],
+            };
+            let (mut beta, mut delta, mut cov) = ([b0, -0.3, 1.7], [0.0; 16], [0.0; 9]);
+            let mut out = OdrOut {
+                delta: &mut delta,
+                cov: &mut cov,
+            };
+            odr_fit_implicit(
+                circle,
+                circle_d,
+                &data,
+                &mut beta,
+                &mut out,
+                &opt(),
+                &mut [0.0; 1024],
+            )
             .map(|o| (o, beta, delta, cov))
-    });
+        },
+    );
     done();
 }
 
@@ -523,8 +600,15 @@ fn whole_numbers_and_empty_or_short_lists() {
         for m in WHOLE {
             let name = format!("work_len({n}, {m})");
             let _ = catch_unwind(|| {
-                let _ = (lm_work_len(m, n), lm_robust_work_len(m, n), nnls_work_len(m, n));
-                let _ = (odr_work_len(n, m, 1, 1), curve_work_len(Curve::Logistic4, m));
+                let _ = (
+                    lm_work_len(m, n),
+                    lm_robust_work_len(m, n),
+                    nnls_work_len(m, n),
+                );
+                let _ = (
+                    odr_work_len(n, m, 1, 1),
+                    curve_work_len(Curve::Logistic4, m),
+                );
                 let _ = (bfgs_work_len(n), bfgs_fd_work_len(n), lbfgs_work_len(n, m));
                 let _ = (nelder_mead_work_len(n), powell_work_len(n));
             })
@@ -557,7 +641,9 @@ fn whole_numbers_and_empty_or_short_lists() {
         let mut o = opt();
         (o.max_iter, o.max_evals) = (count, count);
         let mut x = [-1.2, 1.1];
-        run("nelder_mead", &[], || nelder_mead(rosen(1.0), &mut x, &o, &mut [0.0; 64]).map(|m| (m, x)));
+        run("nelder_mead", &[], || {
+            nelder_mead(rosen(1.0), &mut x, &o, &mut [0.0; 64]).map(|m| (m, x))
+        });
     }
     done();
 }
@@ -569,54 +655,160 @@ fn empty_lists_and_lists_of_a_wrong_length() {
     let work = &mut [0.0; 64];
     let o = opt();
     run("bfgs", &[], || bfgs(rosen_g(1.0), &mut e, &o, work));
-    run("nelder_mead", &[], || nelder_mead(rosen(1.0), &mut e, &o, work));
+    run("nelder_mead", &[], || {
+        nelder_mead(rosen(1.0), &mut e, &o, work)
+    });
     run("powell", &[], || powell(rosen(1.0), &mut e, &o, work));
-    run("gradient_fd", &[], || gradient_fd(rosen(1.0), &mut e, &mut []));
-    run("hessian_fd", &[], || hessian_fd(rosen(1.0), &mut e, &mut []));
+    run("gradient_fd", &[], || {
+        gradient_fd(rosen(1.0), &mut e, &mut [])
+    });
+    run("hessian_fd", &[], || {
+        hessian_fd(rosen(1.0), &mut e, &mut [])
+    });
     run("cholesky_factor", &[], || cholesky_factor(&mut e, 0));
-    run("cholesky_factor", &[], || cholesky_factor(&mut [1.0, 2.0], 2));
-    run("cholesky_solve", &[], || cholesky_solve(&[1.0], 2, &mut [1.0]));
+    run("cholesky_factor", &[], || {
+        cholesky_factor(&mut [1.0, 2.0], 2)
+    });
+    run("cholesky_solve", &[], || {
+        cholesky_solve(&[1.0], 2, &mut [1.0])
+    });
     run("cholesky_logdet", &[], || cholesky_logdet(&[1.0], 2));
-    run("cholesky_inverse", &[], || cholesky_inverse(&[1.0; 4], 2, &mut [0.0]));
-    run("cholesky_rank1_update", &[], || cholesky_rank1_update(&mut [1.0; 4], 2, &mut [0.0]));
-    run("standard_errors", &[], || standard_errors(&[1.0], 2, &mut [0.0; 2]));
+    run("cholesky_inverse", &[], || {
+        cholesky_inverse(&[1.0; 4], 2, &mut [0.0])
+    });
+    run("cholesky_rank1_update", &[], || {
+        cholesky_rank1_update(&mut [1.0; 4], 2, &mut [0.0])
+    });
+    run("standard_errors", &[], || {
+        standard_errors(&[1.0], 2, &mut [0.0; 2])
+    });
     run("correlation", &[], || correlation(&[1.0], 2, &mut [0.0; 4]));
-    run("covariance", &[], || covariance(&[1.0], 4, 2, 1.0, &mut [0.0; 4], work));
-    run("covariance_unscaled", &[], || covariance_unscaled(&[1.0], 4, 2, &mut [0.0; 4], work));
-    run("nnls", &[], || nnls(&[1.0], 4, 2, &[1.0], &mut [0.0; 2], work));
-    run("nnls_weighted", &[], || nnls_weighted(&[1.0], 4, 2, &[1.0], &[1.0], &mut [0.0; 2], work));
-    run("bounded_least_squares", &[], || bounded_least_squares(&[1.0], 4, 2, &[1.0], &[0.0], &[1.0], &mut [0.0; 2], work));
-    run("nnls_covariance", &[], || nnls_covariance(&[1.0], 4, 2, &[1.0], 1.0, &mut [0.0; 4], work));
-    run("nnls_with_sum_constraint", &[], || nnls_with_sum_constraint(&[1.0], 4, 2, &[1.0], 1.0, &mut [0.0; 2], work));
-    run("levenberg_marquardt", &[], || levenberg_marquardt(res(1.0), jac(1.0), &mut e, 4, &o, work));
-    run("levenberg_marquardt_weighted", &[], || levenberg_marquardt_weighted(res(1.0), jac(1.0), &[1.0], &mut [0.3, 0.2], 4, &o, work));
-    run("levenberg_marquardt_robust", &[], || levenberg_marquardt_robust(res(1.0), jac(1.0), Loss::Huber, 1.0, &mut e, 4, &o, work));
-    run("jacobian_fd", &[], || jacobian_fd(res(1.0), &mut [0.3, 0.2], &[1.0], &mut [0.0; 8], work));
-    run("bfgs_short_work", &[], || bfgs(rosen_g(1.0), &mut [0.3, 0.2], &o, &mut []));
-    run("lbfgs", &[], || lbfgs(rosen_g(1.0), &mut [0.3, 0.2], 0, &o, work));
-    run("curve_value", &[], || curve_value(Curve::Logistic4, &[1.0], 1.0));
-    run("curve_gradient", &[], || curve_gradient(Curve::Logistic4, &[1.0; 4], 1.0, &mut []));
-    run("curve_start", &[], || curve_start(Curve::Logistic4, &[], &[], &mut [0.0; 4]));
-    run("curve_start", &[], || curve_start(Curve::Logistic4, &[1.0], &[1.0, 2.0], &mut [0.0; 4]));
-    run("curve_fit", &[], || curve_fit(Curve::MichaelisMenten, &[], &[], &[], &mut [1.0, 1.0], &o, work));
-    run("curve_covariance", &[], || curve_covariance(Curve::MichaelisMenten, &[1.0], &[], &[1.0, 1.0], 1.0, &mut [0.0; 4], work));
-    run("curve_inverse_u", &[], || curve_inverse_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[0.0], 1.0, 0.1));
-    run("curve_value_u", &[], || curve_value_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[], 1.0));
-    run("curve_half_response_u", &[], || curve_half_response_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[]));
-    let data = OdrData { n: 3, m: 1, q: 1, x: &[], y: &[], sigma_x: &[], sigma_y: &[] };
+    run("covariance", &[], || {
+        covariance(&[1.0], 4, 2, 1.0, &mut [0.0; 4], work)
+    });
+    run("covariance_unscaled", &[], || {
+        covariance_unscaled(&[1.0], 4, 2, &mut [0.0; 4], work)
+    });
+    run("nnls", &[], || {
+        nnls(&[1.0], 4, 2, &[1.0], &mut [0.0; 2], work)
+    });
+    run("nnls_weighted", &[], || {
+        nnls_weighted(&[1.0], 4, 2, &[1.0], &[1.0], &mut [0.0; 2], work)
+    });
+    run("bounded_least_squares", &[], || {
+        bounded_least_squares(&[1.0], 4, 2, &[1.0], &[0.0], &[1.0], &mut [0.0; 2], work)
+    });
+    run("nnls_covariance", &[], || {
+        nnls_covariance(&[1.0], 4, 2, &[1.0], 1.0, &mut [0.0; 4], work)
+    });
+    run("nnls_with_sum_constraint", &[], || {
+        nnls_with_sum_constraint(&[1.0], 4, 2, &[1.0], 1.0, &mut [0.0; 2], work)
+    });
+    run("levenberg_marquardt", &[], || {
+        levenberg_marquardt(res(1.0), jac(1.0), &mut e, 4, &o, work)
+    });
+    run("levenberg_marquardt_weighted", &[], || {
+        levenberg_marquardt_weighted(res(1.0), jac(1.0), &[1.0], &mut [0.3, 0.2], 4, &o, work)
+    });
+    run("levenberg_marquardt_robust", &[], || {
+        levenberg_marquardt_robust(res(1.0), jac(1.0), Loss::Huber, 1.0, &mut e, 4, &o, work)
+    });
+    run("jacobian_fd", &[], || {
+        jacobian_fd(res(1.0), &mut [0.3, 0.2], &[1.0], &mut [0.0; 8], work)
+    });
+    run("bfgs_short_work", &[], || {
+        bfgs(rosen_g(1.0), &mut [0.3, 0.2], &o, &mut [])
+    });
+    run("lbfgs", &[], || {
+        lbfgs(rosen_g(1.0), &mut [0.3, 0.2], 0, &o, work)
+    });
+    run("curve_value", &[], || {
+        curve_value(Curve::Logistic4, &[1.0], 1.0)
+    });
+    run("curve_gradient", &[], || {
+        curve_gradient(Curve::Logistic4, &[1.0; 4], 1.0, &mut [])
+    });
+    run("curve_start", &[], || {
+        curve_start(Curve::Logistic4, &[], &[], &mut [0.0; 4])
+    });
+    run("curve_start", &[], || {
+        curve_start(Curve::Logistic4, &[1.0], &[1.0, 2.0], &mut [0.0; 4])
+    });
+    run("curve_fit", &[], || {
+        curve_fit(
+            Curve::MichaelisMenten,
+            &[],
+            &[],
+            &[],
+            &mut [1.0, 1.0],
+            &o,
+            work,
+        )
+    });
+    run("curve_covariance", &[], || {
+        curve_covariance(
+            Curve::MichaelisMenten,
+            &[1.0],
+            &[],
+            &[1.0, 1.0],
+            1.0,
+            &mut [0.0; 4],
+            work,
+        )
+    });
+    run("curve_inverse_u", &[], || {
+        curve_inverse_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[0.0], 1.0, 0.1)
+    });
+    run("curve_value_u", &[], || {
+        curve_value_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[], 1.0)
+    });
+    run("curve_half_response_u", &[], || {
+        curve_half_response_u(Curve::Logistic4, &[0.1, 1.3, 0.4, 2.1], &[])
+    });
+    let data = OdrData {
+        n: 3,
+        m: 1,
+        q: 1,
+        x: &[],
+        y: &[],
+        sigma_x: &[],
+        sigma_y: &[],
+    };
     let (mut delta, mut cov) = ([0.0; 1], [0.0; 1]);
-    let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+    let mut out = OdrOut {
+        delta: &mut delta,
+        cov: &mut cov,
+    };
     let m = |_: &[f64], _: &[f64], o: &mut [f64]| o[0] = 0.0;
     let d = |_: &[f64], _: &[f64], _: &mut [f64], _: &mut [f64]| {};
-    run("odr_fit", &[], || odr_fit(m, d, &data, &mut [1.0, 1.0], &mut out, &o, work));
-    run("odr_fit_fd", &[], || odr_fit_fd(m, &data, &mut [1.0, 1.0], &mut out, &o, work));
+    run("odr_fit", &[], || {
+        odr_fit(m, d, &data, &mut [1.0, 1.0], &mut out, &o, work)
+    });
+    run("odr_fit_fd", &[], || {
+        odr_fit_fd(m, &data, &mut [1.0, 1.0], &mut out, &o, work)
+    });
     run("odr_fixed", &[], || {
-        let l = OdrLimits { fixed: Some(&[true]), lower: Some(&[]), upper: None };
+        let l = OdrLimits {
+            fixed: Some(&[true]),
+            lower: Some(&[]),
+            upper: None,
+        };
         odr_fixed(m, d, &data, &l, &mut [1.0, 1.0], &mut out, &o, work)
     });
-    let cdata = OdrDataCov { n: 3, m: 1, q: 1, x: &[], y: &[], cov: &[] };
-    run("odr_fit_cov", &[], || odr_fit_cov(m, d, &cdata, &mut [1.0, 1.0], &mut out, &o, work));
-    run("odr_fit_implicit", &[], || odr_fit_implicit(m, d, &data, &mut [1.0, 1.0], &mut out, &o, work));
+    let cdata = OdrDataCov {
+        n: 3,
+        m: 1,
+        q: 1,
+        x: &[],
+        y: &[],
+        cov: &[],
+    };
+    run("odr_fit_cov", &[], || {
+        odr_fit_cov(m, d, &cdata, &mut [1.0, 1.0], &mut out, &o, work)
+    });
+    run("odr_fit_implicit", &[], || {
+        odr_fit_implicit(m, d, &data, &mut [1.0, 1.0], &mut out, &o, work)
+    });
     run("golden", &[], || golden(|x: f64| x, 1.0, 1.0, &o));
     run("brent_min", &[], || brent_min(|x: f64| x, 1.0, 1.0, &o));
     run("bracket_min", &[], || bracket_min(|x: f64| x, 1.0, 1.0, &o));

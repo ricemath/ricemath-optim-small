@@ -198,7 +198,8 @@ fn add<T: Float>(s: &mut [T], i: usize, v: T) {
 /// [`odr_fit`], [`odr_fit_cov`], [`odr_fit_fd`], [`odr_fit_implicit`] and [`odr_fixed`].
 #[must_use]
 pub const fn odr_work_len(n: usize, p: usize, m: usize, q: usize) -> usize {
-    let point = m.saturating_mul(m)
+    let point = m
+        .saturating_mul(m)
         .saturating_add(2_usize.saturating_mul(q).saturating_mul(q))
         .saturating_add(3_usize.saturating_mul(m).saturating_mul(q))
         .saturating_add(2_usize.saturating_mul(q).saturating_mul(p))

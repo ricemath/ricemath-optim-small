@@ -11,12 +11,12 @@
 use core::fmt::Debug;
 use ricemath_optim_small::calibration::*;
 use ricemath_optim_small::covariance::*;
-use ricemath_optim_small::lm::*;
-use ricemath_optim_small::nnls::*;
-use ricemath_optim_small::powell::powell_bounded;
-use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
 use ricemath_optim_small::diff::*;
 use ricemath_optim_small::linalg::*;
+use ricemath_optim_small::lm::*;
+use ricemath_optim_small::nelder_mead::nelder_mead_bounded;
+use ricemath_optim_small::nnls::*;
+use ricemath_optim_small::powell::powell_bounded;
 use ricemath_optim_small::*;
 use std::collections::BTreeMap;
 
@@ -62,7 +62,8 @@ fn changes(old: &str, new: &str) -> Vec<String> {
         .collect()
 }
 
-type OdrCall<'a> = dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>> + 'a;
+type OdrCall<'a> = dyn Fn(&mut [f64], &mut OdrOut<'_, f64>, &mut [f64]) -> Result<OdrOutcome<f64>, Error<f64>>
+    + 'a;
 
 /// An index as a float.
 fn index(i: usize) -> f64 {
@@ -262,8 +263,19 @@ fn calls_options() -> Vec<(&'static str, String)> {
 fn calls_odr() -> Vec<(&'static str, String)> {
     let x = [0.0, 0.9, 1.8, 2.6, 3.3, 4.4, 5.2, 6.1, 6.5, 7.4];
     let y = [5.9, 5.4, 4.4, 4.6, 3.5, 3.7, 2.8, 2.8, 2.4, 1.5];
-    let (sx, sy) = ([0.03, 0.04, 0.5, 0.8, 1.0, 1.0, 1.2, 1.5, 1.7, 2.0], [1.0; 10]);
-    let data = OdrData { n: 10, m: 1, q: 1, x: &x, y: &y, sigma_x: &sx, sigma_y: &sy };
+    let (sx, sy) = (
+        [0.03, 0.04, 0.5, 0.8, 1.0, 1.0, 1.2, 1.5, 1.7, 2.0],
+        [1.0; 10],
+    );
+    let data = OdrData {
+        n: 10,
+        m: 1,
+        q: 1,
+        x: &x,
+        y: &y,
+        sigma_x: &sx,
+        sigma_y: &sy,
+    };
     let line = |x: &[f64], b: &[f64], o: &mut [f64]| o[0] = b[0] + b[1] * x[0];
     let line_d = |x: &[f64], b: &[f64], g: &mut [f64], xd: &mut [f64]| {
         g[0] = 1.0;
@@ -272,7 +284,10 @@ fn calls_odr() -> Vec<(&'static str, String)> {
     };
     let run = |call: &OdrCall<'_>| {
         let (mut beta, mut delta, mut cov) = ([5.0, -0.5], [0.0; 10], [0.0; 4]);
-        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+        let mut out = OdrOut {
+            delta: &mut delta,
+            cov: &mut cov,
+        };
         let r = call(&mut beta, &mut out, &mut [0.0; 512]);
         (r, beta, delta, cov)
     };
@@ -281,10 +296,20 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         covs[i * 4] = sx[i] * sx[i];
         covs[i * 4 + 3] = sy[i] * sy[i];
     }
-    let data_cov = OdrDataCov { n: 10, m: 1, q: 1, x: &x, y: &y, cov: &covs };
+    let data_cov = OdrDataCov {
+        n: 10,
+        m: 1,
+        q: 1,
+        x: &x,
+        y: &y,
+        cov: &covs,
+    };
     let run_cov = |call: &OdrCall<'_>| {
         let (mut beta, mut delta, mut cov) = ([5.0, -0.5], [0.0; 10], [0.0; 4]);
-        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+        let mut out = OdrOut {
+            delta: &mut delta,
+            cov: &mut cov,
+        };
         let r = call(&mut beta, &mut out, &mut [0.0; 512]);
         (r, beta, delta, cov)
     };
@@ -298,10 +323,21 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         })
         .collect();
     let sig = [0.05; 16];
-    let data_ring = OdrData { n: 8, m: 2, q: 1, x: &ring, y: &[], sigma_x: &sig, sigma_y: &[] };
+    let data_ring = OdrData {
+        n: 8,
+        m: 2,
+        q: 1,
+        x: &ring,
+        y: &[],
+        sigma_x: &sig,
+        sigma_y: &[],
+    };
     let run_ring = |call: &OdrCall<'_>| {
         let (mut beta, mut delta, mut cov) = ([0.8, -0.3, 1.7], [0.0; 16], [0.0; 9]);
-        let mut out = OdrOut { delta: &mut delta, cov: &mut cov };
+        let mut out = OdrOut {
+            delta: &mut delta,
+            cov: &mut cov,
+        };
         let r = call(&mut beta, &mut out, &mut [0.0; 1024]);
         (r, beta, delta, cov)
     };
@@ -312,7 +348,11 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         g.copy_from_slice(&[-2.0 * (x[0] - b[0]), -2.0 * (x[1] - b[1]), -2.0 * b[2]]);
         xd.copy_from_slice(&[2.0 * (x[0] - b[0]), 2.0 * (x[1] - b[1])]);
     };
-    let free = OdrLimits { fixed: Some(&[false, false]), lower: None, upper: None };
+    let free = OdrLimits {
+        fixed: Some(&[false, false]),
+        lower: None,
+        upper: None,
+    };
     pins! {
         run(&|b, o, w| odr_fit(line, line_d, &data, b, o, &opt(), w));
         run_cov(&|b, o, w| odr_fit_cov(line, line_d, &data_cov, b, o, &opt(), w));
