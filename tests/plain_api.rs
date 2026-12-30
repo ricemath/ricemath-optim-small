@@ -313,6 +313,21 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         let r = call(&mut beta, &mut out, &mut [0.0; 512]);
         (r, beta, delta, cov)
     };
+    let free = OdrLimits {
+        fixed: Some(&[false, false]),
+        lower: None,
+        upper: None,
+    };
+    pins! {
+        run(&|b, o, w| odr_fit(line, line_d, &data, b, o, &opt(), w));
+        run_cov(&|b, o, w| odr_fit_cov(line, line_d, &data_cov, b, o, &opt(), w));
+        run(&|b, o, w| odr_fit_fd(line, &data, b, o, &opt(), w));
+        run(&|b, o, w| odr_fixed(line, line_d, &data, &free, b, o, &opt(), w));
+    }
+    .to_vec()
+}
+
+fn calls_odr_ring() -> Vec<(&'static str, String)> {
     let angles = [0.2, 0.9, 1.7, 2.4, 3.3, 4.1, 5.0, 5.8];
     let ring: Vec<f64> = angles
         .iter()
@@ -348,17 +363,8 @@ fn calls_odr() -> Vec<(&'static str, String)> {
         g.copy_from_slice(&[-2.0 * (x[0] - b[0]), -2.0 * (x[1] - b[1]), -2.0 * b[2]]);
         xd.copy_from_slice(&[2.0 * (x[0] - b[0]), 2.0 * (x[1] - b[1])]);
     };
-    let free = OdrLimits {
-        fixed: Some(&[false, false]),
-        lower: None,
-        upper: None,
-    };
     pins! {
-        run(&|b, o, w| odr_fit(line, line_d, &data, b, o, &opt(), w));
-        run_cov(&|b, o, w| odr_fit_cov(line, line_d, &data_cov, b, o, &opt(), w));
         run_ring(&|b, o, w| odr_fit_implicit(circle, circle_d, &data_ring, b, o, &opt(), w));
-        run(&|b, o, w| odr_fit_fd(line, &data, b, o, &opt(), w));
-        run(&|b, o, w| odr_fixed(line, line_d, &data, &free, b, o, &opt(), w));
     }
     .to_vec()
 }
@@ -372,6 +378,7 @@ fn calls() -> String {
         calls_linear_algebra(),
         calls_curves(),
         calls_odr(),
+        calls_odr_ring(),
         calls_options(),
     ];
     for (call, result) in all.concat() {
