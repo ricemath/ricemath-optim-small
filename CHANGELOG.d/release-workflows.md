@@ -1,0 +1,1 @@
+- Release workflows: `cpan.yml` installs `cpanm` and sets PERL5LIB, and its tag check takes the v from both sides; `maven.yml` uses `actions/setup-java` (Temurin 25) in each Java job. `tests/release_workflows.rs` checks each `LIB_` name, each `cpanm`, `pytest` and Java use.
