@@ -510,7 +510,7 @@ fn run<T: Float, F: FnMut(&[T], &mut [T]) -> T>(
 /// [`bfgs`] uses this workspace; [`bfgs_fd_work_len`] adds the room of the difference gradient.
 #[must_use]
 pub const fn bfgs_work_len(n: usize) -> usize {
-    n * n + 7 * n
+    n.saturating_mul(n).saturating_add(n.saturating_mul(7))
 }
 
 /// Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` slice.
@@ -543,7 +543,7 @@ pub const fn bfgs_work_len(n: usize) -> usize {
 /// [`bfgs_work_len`] is the size for a caller gradient.
 #[must_use]
 pub const fn bfgs_fd_work_len(n: usize) -> usize {
-    bfgs_work_len(n) + n
+    bfgs_work_len(n).saturating_add(n)
 }
 
 /// Tells you how many spare numbers `lbfgs` needs. Call it before you make the `work` slice.
@@ -576,7 +576,11 @@ pub const fn bfgs_fd_work_len(n: usize) -> usize {
 /// [`bfgs_work_len`] is the size for the full-matrix method.
 #[must_use]
 pub const fn lbfgs_work_len(n: usize, history: usize) -> usize {
-    2 * history * n + 2 * history + 6 * n
+    history
+        .saturating_mul(n)
+        .saturating_mul(2)
+        .saturating_add(history.saturating_mul(2))
+        .saturating_add(n.saturating_mul(6))
 }
 
 fn bfgs_core<T: Float, F: FnMut(&[T], &mut [T]) -> T>(

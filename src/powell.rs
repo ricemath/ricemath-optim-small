@@ -82,7 +82,7 @@ use crate::outcome::{Minimum, Stop, value};
 /// [`powell`] uses this workspace for directions and line searches.
 #[must_use]
 pub const fn powell_work_len(n: usize) -> usize {
-    n * n + 3 * n
+    n.saturating_mul(n).saturating_add(n.saturating_mul(3))
 }
 
 /// Finds the inputs that give the lowest value of a function with a few inputs, without slopes. Use it when the function is smooth.
