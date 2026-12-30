@@ -135,11 +135,11 @@ fn curve_y(curve: Curve) -> Vec<f64> {
 const CX: [f64; 7] = [0.3, 0.9, 1.7, 2.9, 4.1, 6.3, 8.7];
 
 fn libm_cos(x: f64) -> f64 {
-    x.cos()
+    libm::cos(x)
 }
 
 fn libm_sin(x: f64) -> f64 {
-    x.sin()
+    libm::sin(x)
 }
 
 fn calls_one_dimension() -> Vec<(&'static str, String)> {
