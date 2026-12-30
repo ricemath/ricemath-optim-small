@@ -3,7 +3,17 @@
 use ricemath_optim_small::Error;
 use ricemath_optim_small::nnls::{nnls, nnls_weighted};
 
-const PAGE: &str = include_str!("../docs/guide/numbers-with-an-uncertainty.md");
+/// Reads the page at run time. `None` when the docs folder is absent (unpacked crate file).
+fn page() -> Option<String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/guide").is_dir() {
+        println!("docs/guide is absent: the guide check is skipped");
+        return None;
+    }
+    let text = std::fs::read_to_string(root.join("docs/guide/numbers-with-an-uncertainty.md"))
+        .expect("guide page is readable");
+    Some(text)
+}
 
 /// Runs the example of the page and returns what it prints.
 fn example() -> Result<String, Error<f64>> {
@@ -35,7 +45,8 @@ fn example() -> Result<String, Error<f64>> {
 #[test]
 fn page_output_is_the_example_output() -> Result<(), Error<f64>> {
     // Given the guide, when its example runs, then each output line is the one on the page.
-    let (_, tail) = PAGE
+    let Some(page) = page() else { return Ok(()) };
+    let (_, tail) = page
         .split_once("Output:\n\n```text\n")
         .expect("output block");
     let (shown, _) = tail.split_once("```").expect("closed block");
@@ -46,7 +57,8 @@ fn page_output_is_the_example_output() -> Result<(), Error<f64>> {
 #[test]
 fn page_explains_std_dev_before_the_end_of_section_two() {
     // Given a reader who does not know std_dev, when they read two sections, then the term is explained.
-    let (head, _) = PAGE.split_once("\n## Inputs").expect("third section");
+    let Some(page) = page() else { return };
+    let (head, _) = page.split_once("\n## Inputs").expect("third section");
     assert!(head.contains("## Without uncertainty nothing changes"));
     assert!(head.contains("`std_dev` means"));
     assert!(head.contains("one standard deviation"));
@@ -56,13 +68,16 @@ fn page_explains_std_dev_before_the_end_of_section_two() {
 fn page_example_code_is_the_tested_code() {
     // Given the page, when its Rust block is compared with this file, then the calls are the same.
     let compact = |s: &str| s.split_whitespace().collect::<String>();
-    let (_, tail) = PAGE.split_once("```rust\n").expect("rust block");
+    let Some(page) = page() else { return };
+    let (_, tail) = page.split_once("```rust\n").expect("rust block");
     let (body, _) = tail.split_once("```").expect("closed block");
+    let this = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/guide_uncertainty.rs"
+    ))
+    .expect("test source is readable");
     for line in body.lines().filter(|l| l.contains("nnls")) {
-        assert!(
-            compact(include_str!("guide_uncertainty.rs")).contains(&compact(line)),
-            "drift: {line}"
-        );
+        assert!(compact(&this).contains(&compact(line)), "drift: {line}");
     }
 }
 
