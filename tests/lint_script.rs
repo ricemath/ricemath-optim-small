@@ -30,7 +30,7 @@ struct Setup {
 
 fn setup(tag: &str, with_perl_tools: bool) -> Option<Setup> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !root.join("tools").is_dir() {
+    if !root.join("tools/lint.sh").is_file() {
         println!("tools/ is not in this tree (unpacked crate); lint script test skipped");
         return None;
     }
@@ -82,7 +82,9 @@ fn text(o: &Output) -> String {
 
 #[test]
 fn clean_branch_names_no_language() {
-    let Some(s) = setup("clean", true) else { return };
+    let Some(s) = setup("clean", true) else {
+        return;
+    };
     let o = run(&s, &[]);
     assert!(o.status.success(), "{}", text(&o));
     assert!(!text(&o).contains("lint:"), "{}", text(&o));
@@ -101,7 +103,9 @@ fn new_file_lints_only_its_language() {
 
 #[test]
 fn finding_exits_one_and_names_language() {
-    let Some(s) = setup("finding", true) else { return };
+    let Some(s) = setup("finding", true) else {
+        return;
+    };
     fs::write(s.repo.join("perl/lib/bad"), "x\n").unwrap();
     let o = run(&s, &[]);
     let t = text(&o);
@@ -111,7 +115,9 @@ fn finding_exits_one_and_names_language() {
 
 #[test]
 fn missing_tool_fails() {
-    let Some(s) = setup("missing", false) else { return };
+    let Some(s) = setup("missing", false) else {
+        return;
+    };
     let o = run(&s, &["perl"]);
     let t = text(&o);
     assert_eq!(o.status.code(), Some(1), "{t}");
