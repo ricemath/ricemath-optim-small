@@ -1,0 +1,1 @@
+- Gate: `tools/lint.sh` lints the languages other than Rust and Python. With no argument it takes only the languages that the branch changed; the gate runs it with `--all`. A missing tool is an error.
