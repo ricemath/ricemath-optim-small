@@ -22,7 +22,7 @@ def test_import_keeps_gil_state() -> None:
     done = subprocess.run(
         [sys.executable, "-"],
         input=PROBE.read_text(encoding="utf-8"),
-        env={**os.environ, "PYTHONPATH": str(ROOT / "python")},
+        env=os.environ | {"PYTHONPATH": str(ROOT / "python")},
         capture_output=True,
         text=True,
         check=True,
