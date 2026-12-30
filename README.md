@@ -102,6 +102,7 @@ Start at the [how-to guide index](https://github.com/ricemath/ricemath-optim-sma
 - [Compute fitted parameter covariance](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/compute-parameter-covariance.md): linearized covariance from the final Jacobian and cost.
 - [Compute finite-difference derivatives](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/compute-finite-difference-derivatives.md): central-difference gradient and forward-difference Jacobian.
 - [Solve a positive definite linear system](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/solve-positive-definite-system.md): Cholesky factorization and solve.
+- [Numbers with an uncertainty](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/guide/numbers-with-an-uncertainty.md): a standard deviation for each reading in `nnls_weighted`.
 
 The table lists every function. Each name links to its section.
 
