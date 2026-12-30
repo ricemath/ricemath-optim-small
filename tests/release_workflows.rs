@@ -14,8 +14,22 @@ fn read(name: &str) -> String {
     .expect("workflow file")
 }
 
+/// True when the workflow folder exists. It is absent in the unpacked crate file.
+fn present() -> bool {
+    let ok = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(".github/workflows")
+        .is_dir();
+    if !ok {
+        println!(".github/workflows is absent: the workflow check is skipped");
+    }
+    ok
+}
+
 fn workflows() -> Vec<(String, String)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/workflows");
+    if !present() {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     for entry in fs::read_dir(dir).expect("workflow folder") {
         let name = entry
@@ -158,6 +172,9 @@ fn given_each_job_when_read_then_cpanm_pytest_and_java_are_installed_first() {
 
 #[test]
 fn given_maven_workflow_when_read_then_setup_java_is_temurin_25() {
+    if !present() {
+        return;
+    }
     let text = read("maven.yml");
     assert!(text.contains("distribution: temurin"));
     assert!(text.contains("java-version: '25'"));
@@ -210,6 +227,9 @@ fn tag_check(tag: &str, tarball: &str) -> bool {
 
 #[test]
 fn given_cpan_tag_step_when_run_then_v_is_taken_from_both_sides() {
+    if !present() {
+        return;
+    }
     for tarball in [
         "Math-RiceMath-OptimSmall-0.2.0.tar.gz",
         "Math-RiceMath-OptimSmall-v0.2.0.tar.gz",
