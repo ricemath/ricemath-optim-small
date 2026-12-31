@@ -54,6 +54,13 @@ CALLBACKS: dict[str, Function] = {
         slice(None), [x[0] + x[1] * t - y for t, y in ((0.0, 1.0), (1.0, 3.0), (2.0, 5.0))]
     ),
     "line_jacobian": lambda _x, r: r.__setitem__(slice(None), [1.0, 0.0, 1.0, 1.0, 1.0, 2.0]),
+    "line_model": lambda x, b: [b[0] + b[1] * x[0]],
+    "line_slopes": lambda x, b: ([1.0, x[0]], [b[1]]),
+    "circle_model": lambda x, b: [(x[0] - b[0]) ** 2 + (x[1] - b[1]) ** 2 - b[2] ** 2],
+    "circle_slopes": lambda x, b: (
+        [-2 * (x[0] - b[0]), -2 * (x[1] - b[1]), -2 * b[2]],
+        [2 * (x[0] - b[0]), 2 * (x[1] - b[1])],
+    ),
     "pair": lambda x, r: r.__setitem__(slice(None), [x[0] ** 2, x[0] * x[1]]),
 }
 RECORDS: dict[str, Callable[..., object]] = {}  # the records of the package that an example may name
