@@ -1,2 +1,3 @@
 Plan: add docs/assistant data, tools/check_assistant.py, gate step, package data. Why: task OPTIM-ASSISTANT-DESCRIPTIONS.
 built capi lib; listing public functions; next write check_assistant.py and data
+turn ~15: reading functions.md; next: write tool + generator for data
