@@ -16,18 +16,18 @@ impl Rng {
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^= z >> 31;
-        ((z >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        (f64::from(u32::try_from(z >> 32).unwrap_or(0)) + 0.5) / 4_294_967_296.0
     }
 
     /// A standard normal number (Box-Muller).
     fn normal(&mut self) -> f64 {
         let (u1, u2) = (self.uniform(), self.uniform());
-        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+        (-2.0 * u1.ln()).sqrt() * (2.0 * core::f64::consts::PI * u2).cos()
     }
 }
 
 fn std_dev(v: &[f64]) -> f64 {
-    let n = v.len() as f64;
+    let n = f64::from(u32::try_from(v.len()).unwrap_or(1));
     let mean = v.iter().sum::<f64>() / n;
     (v.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1.0)).sqrt()
 }
