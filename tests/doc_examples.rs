@@ -356,7 +356,6 @@ fn compute_parameter_covariance_block_1() -> Result<(), ricemath_optim_small::Er
     Ok::<(), Error<f64>>(())
 }
 
-
 #[test]
 fn worked_examples_run_and_match_the_page() {
     // Given the worked examples, when the Rust blocks run, then each shown result matches.
