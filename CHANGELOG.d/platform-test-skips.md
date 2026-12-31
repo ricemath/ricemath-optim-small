@@ -1,0 +1,1 @@
+- Tests: the lint-script test is Unix-only (`#![cfg(unix)]`); the SONAME test looks for the shared library in the target folders and skips with one line on musl or a cross build that has none; the bibliography test skips with one line when `tools/` is absent. The Alpine job builds the C library before its tests.

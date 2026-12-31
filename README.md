@@ -29,6 +29,8 @@ Or add this line to the `[dependencies]` table of your `Cargo.toml`:
 ricemath-optim-small = "0.1"
 ```
 
+- [Worked examples](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/examples.md): valve settings, meter calibration, and a two-node solve.
+
 - Versions: 0.1.0 and 0.1.1 (both 2026-12-08) and 0.1.2 (2026-12-14) are on crates.io. Use 0.1.2.
 - Rust: version 1.85 or newer (edition 2024).
 - Platforms: any target that Rust supports. The crate has no system dependency.
