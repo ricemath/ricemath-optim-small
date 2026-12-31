@@ -1,0 +1,1 @@
+- Install texts: no user page says that a package is absent from a registry; a page with the fallback "If the registry does not have this version, build it from the source:" has its install command before it (`tests/install_text.rs`).
