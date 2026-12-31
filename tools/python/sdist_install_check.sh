@@ -18,14 +18,25 @@ python3 -m venv --system-site-packages "$work/venv"
 py="$work/venv/bin/python"
 [ -x "$py" ] || py="$work/venv/Scripts/python"
 unset RICEMATH_OPTIM_SMALL_LIB PYTHONPATH
-if "$py" -c 'import maturin' >/dev/null 2>&1; then
-  "$py" -m pip install --quiet --no-deps --no-build-isolation "$archive"
-else
-  mkdir "$work/src"
-  tar -xzf "$archive" -C "$work/src"
-  (cd "$work"/src/pyrmathoptimsmall-* && maturin build --quiet --release --offline --out "$work/wheels")
-  "$py" -m pip install --quiet --no-deps --no-index "$work"/wheels/pyrmathoptimsmall-*.whl
-fi
+mkdir "$work/src"
+tar -xzf "$archive" -C "$work/src"
+core=${RICEMATH_CORE_DIR:-"$root/vendor/generated/num-core"}
+export RICEMATH_CORE_DIR="$core"
+python3 -I - "$work/src/pyrmathoptimsmall-"* "$core" <<'PY_PATCH'
+import sys
+from pathlib import Path
+
+folder = Path(sys.argv[1])
+core = str(Path(sys.argv[2]).resolve()).replace("\\", "\\\\").replace('"', '\\"')
+for manifest in (folder / "Cargo.toml", folder / "python/pyo3/Cargo.toml"):
+    text = manifest.read_text(encoding="utf-8")
+    for relative in ("vendor/generated/num-core", "../../vendor/generated/num-core"):
+        text = text.replace(f'path = "{relative}"', f'path = "{core}"')
+    manifest.write_text(text, encoding="utf-8")
+PY_PATCH
+mkdir "$work/wheels"
+(cd "$work"/src/pyrmathoptimsmall-* && maturin build --quiet --release --offline --out "$work/wheels")
+"$py" -m pip install --quiet --no-deps --no-index "$work"/wheels/pyrmathoptimsmall-*.whl
 site=$("$py" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
 if [ -d "$site/pyrmathoptimsmall/_lib" ]; then
   echo "sdist install check: _lib/ exists in the install"
