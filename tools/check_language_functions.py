@@ -21,9 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
 GAPS = "tools/language_gaps"
-GAP_HEADER = (
-    "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
-)
+GAP_HEADER = "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -39,7 +37,9 @@ LANGUAGES = {  # folder: the endings of its source files
     "excel": (".ts", ".js", ".mjs", ".json"),
     "excel-xll": (".c", ".h", ".rs"),
 }
-SKIP = re.compile(r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/")
+SKIP = re.compile(
+    r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/"
+)
 TEST = re.compile(r"_test\.go$|Test\.java$|(^|/)test_|\.test\.")
 NAME = re.compile(r"\b(rm_\w+)\s*\(")
 WORD = re.compile(r"[A-Za-z0-9_]+")
@@ -68,7 +68,9 @@ def c_names(root: Path) -> set[str]:
     found: set[str] = set()
     for path in root.glob("capi/include/*.h"):
         text = path.read_text(encoding="utf-8")
-        text = re.sub(r"/\*.*?\*/|//[^\n]*|^\s*#.*?$", " ", text, flags=re.DOTALL | re.MULTILINE)
+        text = re.sub(
+            r"/\*.*?\*/|//[^\n]*|^\s*#.*?$", " ", text, flags=re.DOTALL | re.MULTILINE
+        )
         found |= set(NAME.findall(text))
     return found
 
@@ -76,10 +78,14 @@ def c_names(root: Path) -> set[str]:
 def functions(root: Path) -> list[str]:
     """Return the functions without the common start of their C names and without helpers."""
     parts = [name.split("_")[1:] for name in c_names(root)]
-    own = {plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")}
+    own = {
+        plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")
+    }
     own |= {name.removeprefix("ricemath") for name in own}
     for pieces in parts:  # the start `rm_LIBRARY_`, where LIBRARY can have underscores
-        size = next((i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0)
+        size = next(
+            (i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0
+        )
         del pieces[:size]
     while parts:  # another start that nine of ten names have
         first, count = Counter(p[0] for p in parts).most_common(1)[0]
@@ -108,7 +114,11 @@ def names(root: Path, language: str) -> set[str]:
     folder = root / language
     for path in folder.rglob("*"):
         name = str(path.relative_to(folder))
-        if path.suffix not in LANGUAGES[language] or SKIP.search(name) or TEST.search(name):
+        if (
+            path.suffix not in LANGUAGES[language]
+            or SKIP.search(name)
+            or TEST.search(name)
+        ):
             continue
         for word in {
             path.stem,
@@ -123,22 +133,41 @@ def exceptions(root: Path) -> list[Row]:
     """Return the rows of the table of exceptions."""
     path = root / TABLE
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    rows = [[c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()]
+    rows = [
+        [c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()
+    ]
     return [(r[0], r[1], r[2]) for r in rows if len(r) == 3 and r[0] in LANGUAGES]
 
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
     """Return each language with each function that it does not have."""
-    return {(x, n) for x, there in have.items() for n in all_names if not spellings(n) & there}
+    return {
+        (x, n)
+        for x, there in have.items()
+        for n in all_names
+        if not spellings(n) & there
+    }
 
 
-def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]) -> list[str]:
+def check(
+    lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]
+) -> list[str]:
     """Return the functions with no reason and no gap line, and the lines that are wrong."""
-    out = [f"{x}: {f}: this is no reason: {why}" for x, f, why in rows if BAD_REASON.search(why)]
-    excused = {(x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    out = [
+        f"{x}: {f}: this is no reason: {why}"
+        for x, f, why in rows
+        if BAD_REASON.search(why)
+    ]
+    excused = {
+        (x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)
+    }
     out += [f"{x}: {n} is absent" for x, n in sorted(lost - excused - gaps)]
-    out += [f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))]
-    unused = [r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)]
+    out += [
+        f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))
+    ]
+    unused = [
+        r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)
+    ]
     return out + [f"{r[0]}: {r[1]}: the exception is not necessary" for r in unused]
 
 
@@ -160,7 +189,9 @@ def read_gaps(path: Path) -> set[tuple[str, str]]:
         if not lines or lines[0] != GAP_HEADER.rstrip("\n"):
             sys.exit(f"{file}: invalid gap header")
         entries = lines[1:]
-        if entries != sorted(set(entries)) or any(not WORD.fullmatch(n) for n in entries):
+        if entries != sorted(set(entries)) or any(
+            not WORD.fullmatch(n) for n in entries
+        ):
             sys.exit(f"{file}: expected unique sorted function names, one per line")
         found.update((file.stem, name) for name in entries)
     return found
@@ -169,7 +200,9 @@ def read_gaps(path: Path) -> set[tuple[str, str]]:
 def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
     """Write only changed language lists; existing lists only become shorter."""
     previous = read_gaps(path)
-    now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    now = {
+        (x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)
+    }
     if path.exists():
         now &= previous
     path.mkdir(parents=True, exist_ok=True)
@@ -179,8 +212,12 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
         if not entries:
             if file.exists():
                 file.unlink()
-        elif {(language, n) for n in entries} != {pair for pair in previous if pair[0] == language}:
-            file.write_text(GAP_HEADER + "".join(n + "\n" for n in entries), encoding="utf-8")
+        elif {(language, n) for n in entries} != {
+            pair for pair in previous if pair[0] == language
+        }:
+            file.write_text(
+                GAP_HEADER + "".join(n + "\n" for n in entries), encoding="utf-8"
+            )
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
@@ -188,6 +225,7 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     test_gap_files()
     test_gap_errors()
     test_gap_merge()
+    print("self-test: gap files, strict validation, independent language merge: good")
     out = []
     for language, there in have.items():
         name = next((n for n in all_names if spellings(n) & there), None)
@@ -196,15 +234,24 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
             continue
         lost = absent(all_names, {language: there - spellings(name)})
         if f"{language}: {name} is absent" not in check(lost, [], set()):
-            out.append(f"self-test: {language}: the absent function {name} was not found")
+            out.append(
+                f"self-test: {language}: the absent function {name} was not found"
+            )
     return out
 
 
 def test_gap_files() -> None:
     """Given two languages missing one function, write two sorted files without adding gaps."""
     with tempfile.TemporaryDirectory() as temp:
-        path = Path(temp) / "language_gaps"
-        original = {("go", "golden"), ("java", "golden"), ("go", "brent_min")}
+        root = Path(temp)
+        path = root / "language_gaps"
+        for language in ("go", "java"):
+            (root / language).mkdir()
+        (root / "java/Api.java").write_text("brent_min", encoding="utf-8")
+        original = absent(
+            ["golden", "brent_min"], {x: names(root, x) for x in ("go", "java")}
+        )
+        assert original == {("go", "golden"), ("java", "golden"), ("go", "brent_min")}
         write_gaps(path, original, [])
         assert read_gaps(path) == original
         assert sorted(p.name for p in path.iterdir()) == ["go.txt", "java.txt"]
@@ -214,7 +261,11 @@ def test_gap_files() -> None:
         java = path / "java.txt"
         java.write_bytes(java.read_bytes().replace(b"\n", b"\r\n"))
         before = java.read_bytes(), java.stat().st_mtime_ns
-        lost = original - {("go", "golden")}
+        (root / "go/api.go").write_text("func golden() {}", encoding="utf-8")
+        lost = absent(
+            ["golden", "brent_min"], {x: names(root, x) for x in ("go", "java")}
+        )
+        assert lost == original - {("go", "golden")}
         assert "go: golden is there: run --write" in check(lost, [], original)
         write_gaps(path, lost, [])
         assert read_gaps(path) == lost
@@ -242,7 +293,10 @@ def test_gap_errors() -> None:
         ):
             bad = path / filename
             bad.write_text(text, encoding="utf-8")
-            for operation in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+            for operation in (
+                lambda: read_gaps(path),
+                lambda: write_gaps(path, set(), []),
+            ):
                 message = ""
                 try:
                     operation()
@@ -326,7 +380,8 @@ def dynamic_symbols(data: bytes) -> set[str]:
     if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
         sys.exit("the library is not a 64-bit little-endian ELF file")
     shoff, shentsize, shnum = (
-        int.from_bytes(data[o : o + n], "little") for o, n in ((0x28, 8), (0x3A, 2), (0x3C, 2))
+        int.from_bytes(data[o : o + n], "little")
+        for o, n in ((0x28, 8), (0x3A, 2), (0x3C, 2))
     )
     sections = []
     for i in range(shnum):
@@ -353,10 +408,14 @@ def dynamic_symbols(data: bytes) -> set[str]:
 
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    there = {n for n in dynamic_symbols(Path(library).read_bytes()) if n.startswith("rm_")}
+    there = {
+        n for n in dynamic_symbols(Path(library).read_bytes()) if n.startswith("rm_")
+    }
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
-    return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
+    return out + [
+        f"{n} is in the library and not in the header" for n in sorted(there - want)
+    ]
 
 
 def main() -> None:
