@@ -6,6 +6,7 @@ PACKAGE is the Python package. --write puts the results of the examples and the 
 
 import copy
 import dataclasses
+import functools
 import importlib
 import inspect
 import json
@@ -96,13 +97,27 @@ def build(kind: object, value: object) -> object:
 
 def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
-    if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in value._asdict().items()}
+    as_dict = getattr(value, "_asdict", None)
+    if as_dict is not None:
+        return {k: simple(v) for k, v in as_dict().items()}
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return {f.name: simple(getattr(value, f.name)) for f in dataclasses.fields(value)}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
+
+
+def dump(data: Entry) -> str:
+    """Write the data with one line for each group and each function."""
+    one = functools.partial(json.dumps, ensure_ascii=False)
+    lines = [one(g) for g in data["groups"]], [one(e) for e in data["functions"]]
+    return (
+        f'{{"library": {one(data["library"])},\n"groups": [\n'
+        + ",\n".join(lines[0])
+        + '\n],\n"functions": [\n'
+        + ",\n".join(lines[1])
+        + "\n]}\n"
+    )
 
 
 def same(a: object, b: object) -> bool:
@@ -140,7 +155,7 @@ def run(function: Function, entry: Entry) -> object:
         kinds = {}
     arguments = copy.deepcopy(entry["example"]["arguments"])
     made = {k: build(kinds.get(k), v) for k, v in arguments.items()}
-    before, held = copy.deepcopy(made), dict(made)
+    before, held = copy.deepcopy(made), made.copy()
     places = [made.pop(k) for k in positional(function, made)]
     given = simple(function(*places, **made))
     changed = {
@@ -249,7 +264,7 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        text = dump(data)
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
