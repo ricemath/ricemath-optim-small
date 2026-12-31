@@ -83,7 +83,6 @@ also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, 
 | `OPTIMSMALL.CURVE_COVARIANCE` | `curve`; `x`: `m` concentrations; `m`; `w`: `m` weights; `p`: fitted parameters; `np`; `cost`: cost of the fit. Returns the `np*np` covariance in one row. | `rm_optimsmall_curve_covariance` |
 | `OPTIMSMALL.CURVE_FIT` | `curve`; `x`: `m` concentrations; `y`: `m` signals; `w`: `m` weights; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the cost. | `rm_optimsmall_curve_fit` |
 | `OPTIMSMALL.ODR_FIT_MODEL` | `model`; `x`: `m` values; `y`: `m` values; `sigma_x`: `m` standard deviations; `sigma_y`: `m` standard deviations; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the sum of squares. | `rm_optimsmall_odr_fit_model` |
-
 | `OPTIMSMALL.CURVE_VALUE` | `curve`; `p`: parameters; `np`; `x`: concentration. Returns the signal. | `rm_optimsmall_curve_value` |
 | `OPTIMSMALL.CURVE_GRADIENT` | As `CURVE_VALUE`. Returns signal followed by the `np` derivatives with respect to the parameters, in parameter order. | `rm_optimsmall_curve_gradient` |
 | `OPTIMSMALL.CURVE_VALUE_U` | `curve`; `p`; `np`; `cov`: `np*np` parameter covariance; `x`. Returns signal, standard deviation and note. | `rm_optimsmall_curve_value_u` |
@@ -108,9 +107,11 @@ makes itself. Use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R o
 ### Calibration curves
 
 The worksheet has `CURVE_VALUE`, `CURVE_GRADIENT`, `CURVE_START`, `CURVE_VALUE_U`, `CURVE_FIT`,
-`CURVE_COVARIANCE`, `CURVE_INVERSE`, `CURVE_INVERSE_U`, `CURVE_HALF_RESPONSE` and `CURVE_HALF_RESPONSE_U`. The forms that end in `_U` take a standard deviation for each input (the
-covariance of the parameters, and `sigma_y`) and return three cells: value, std_dev and note. The note is text.
-The add-in allocates curve workspace internally; for `curve_work_len`, use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them.
+`CURVE_COVARIANCE`, `CURVE_INVERSE`, `CURVE_INVERSE_U`, `CURVE_HALF_RESPONSE` and `CURVE_HALF_RESPONSE_U`.
+The forms that end in `_U` take the parameter covariance; `CURVE_INVERSE_U` also takes `sigma_y`.
+They return three cells: value, std_dev and note. The note is text.
+The add-in allocates curve workspace internally. For `curve_work_len`, use the [C library](c-api.md),
+C#, Java, Python, Perl, MATLAB, R or Fortran.
 
 ## Errors
 
