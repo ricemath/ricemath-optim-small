@@ -135,7 +135,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 0.0,
+      "iterations": 3,
+      "evaluations": 4,
+      "jacobians": 4,
+      "stop": 1
+     },
+     "changed": {
+      "x": [
+       1.0,
+       1.0
+      ]
+     }
+    }
    },
    "source": "wikipedia-lbfgs"
   },
@@ -239,7 +253,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 0.0,
+      "iterations": 3,
+      "evaluations": 20,
+      "jacobians": 4,
+      "stop": 0
+     },
+     "changed": {
+      "x": [
+       1.0,
+       1.0
+      ]
+     }
+    }
    },
    "source": "wikipedia-lbfgs"
   },
@@ -274,7 +302,7 @@
     "arguments": {
      "n": 2
     },
-    "result": null
+    "result": 20
    },
    "source": "definition"
   },
@@ -309,7 +337,7 @@
     "arguments": {
      "n": 2
     },
-    "result": null
+    "result": 18
    },
    "source": "definition"
   },
@@ -391,7 +419,13 @@
       5.0
      ]
     },
-    "result": null
+    "result": [
+     [
+      1.0000000000000002,
+      2.0
+     ],
+     3.1401849173675503e-16
+    ]
    },
    "source": "lawson1974"
   },
@@ -446,7 +480,15 @@
      "a": 0.0,
      "b": 1.0
     },
-    "result": null
+    "result": {
+     "a": 1.0,
+     "b": 2.618033988749895,
+     "c": 5.23606797749979,
+     "fa": 2.0,
+     "fb": 1.381966011250105,
+     "fc": 11.47213595499958,
+     "evaluations": 4
+    }
    },
    "source": "derivation"
   },
@@ -501,7 +543,15 @@
      "a": 0.0,
      "b": 5.0
     },
-    "result": null
+    "result": {
+     "x": 2.0,
+     "value": 1.0,
+     "lo": 1.9999999552965164,
+     "hi": 2.0000000447034836,
+     "iterations": 5,
+     "evaluations": 6,
+     "stop": 0
+    }
    },
    "source": "brent1973"
   },
@@ -548,7 +598,17 @@
      ],
      "n": 2
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "a": [
+       2.0,
+       2.0,
+       1.0,
+       1.4142135623730951
+      ]
+     }
+    }
    },
    "source": "golub-vanloan"
   },
@@ -606,7 +666,17 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "out": [
+       0.375,
+       -0.24999999999999997,
+       -0.24999999999999997,
+       0.49999999999999994
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -653,7 +723,7 @@
      ],
      "n": 2
     },
-    "result": null
+    "result": 2.079441541679836
    },
    "source": "derivation"
   },
@@ -709,7 +779,21 @@
       1.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "l": [
+       2.23606797749979,
+       0.0,
+       1.3416407864998738,
+       1.4832396974191326
+      ],
+      "v": [
+       1.0,
+       0.447213595499958
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -765,7 +849,15 @@
       5.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "b": [
+       -0.4999999999999999,
+       1.9999999999999998
+      ]
+     }
+    }
    },
    "source": "golub-vanloan"
   },
@@ -823,7 +915,17 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "corr": [
+       1.0,
+       0.5,
+       0.5,
+       1.0
+      ]
+     }
+    }
    },
    "source": "definition"
   },
@@ -908,7 +1010,17 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "cov": [
+       0.8333333333333337,
+       -0.5000000000000002,
+       -0.5000000000000002,
+       0.5000000000000001
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -987,7 +1099,17 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "cov": [
+       0.8333333333333337,
+       -0.5000000000000002,
+       -0.5000000000000002,
+       0.5000000000000001
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1062,7 +1184,12 @@
      ],
      "cost": 0.1
     },
-    "result": null
+    "result": [
+     0.018197738717067626,
+     0.006496629500254756,
+     0.006496629500254756,
+     0.003151098255024189
+    ]
    },
    "source": "derivation"
   },
@@ -1150,7 +1277,21 @@
       }
      }
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 0.000887111703275714,
+      "iterations": 5,
+      "evaluations": 5,
+      "jacobians": 5,
+      "stop": 2
+     },
+     "changed": {
+      "p": [
+       10.040458796178447,
+       0.7027598041878527
+      ]
+     }
+    }
    },
    "source": "levenberg1944"
   },
@@ -1213,7 +1354,15 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": 5.0,
+     "changed": {
+      "grad": [
+       0.5,
+       -2.5
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1264,7 +1413,7 @@
       0.0
      ]
     },
-    "result": null
+    "result": 1.0
    },
    "source": "derivation"
   },
@@ -1320,7 +1469,7 @@
      ],
      "y": 5.0
     },
-    "result": null
+    "result": 1.0
    },
    "source": "derivation"
   },
@@ -1392,7 +1541,15 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "p": [
+       9.99011606562933,
+       0.6944644741176749
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1449,7 +1606,7 @@
      ],
      "x": 1.0
     },
-    "result": null
+    "result": 5.0
    },
    "source": "definition"
   },
@@ -1488,7 +1645,7 @@
      "curve": 2,
      "m": 5
     },
-    "result": null
+    "result": 34
    },
    "source": "definition"
   },
@@ -1496,7 +1653,8 @@
    "function": "derivative_richardson",
    "summary": "Slope of a rule with one input at one point, more exact than a plain difference",
    "other_names": [
-    "derivative",
+    "slope at a point",
+    "derivative at a point",
     "numerical derivative",
     "richardson extrapolation",
     "diff"
@@ -1532,7 +1690,10 @@
      },
      "x": 3.0
     },
-    "result": null
+    "result": {
+     "value": 2.00000000000008,
+     "evaluations": 4
+    }
    },
    "source": "derivation"
   },
@@ -1587,7 +1748,15 @@
      "a": 0.0,
      "b": 5.0
     },
-    "result": null
+    "result": {
+     "x": 1.9999999912597393,
+     "value": 1.0,
+     "lo": 1.9999999559046417,
+     "hi": 2.000000013110391,
+     "iterations": 38,
+     "evaluations": 40,
+     "stop": 0
+    }
    },
    "source": "kiefer1953"
   },
@@ -1643,7 +1812,15 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": 4,
+     "changed": {
+      "g": [
+       4.0,
+       -6.000000000091672
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1699,7 +1876,15 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": 8,
+     "changed": {
+      "g": [
+       4.000000000000281,
+       -5.999999999999384
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1757,7 +1942,17 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": 9,
+     "changed": {
+      "hess": [
+       2.0,
+       0.0,
+       0.0,
+       2.0
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1833,7 +2028,17 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": 2,
+     "changed": {
+      "jac": [
+       6.00000003973643,
+       0.0,
+       -2.0,
+       3.0
+      ]
+     }
+    }
    },
    "source": "derivation"
   },
@@ -1959,7 +2164,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 0.0,
+      "iterations": 2,
+      "evaluations": 3,
+      "jacobians": 3,
+      "stop": 1
+     },
+     "changed": {
+      "x": [
+       1.0,
+       1.0
+      ]
+     }
+    }
    },
    "source": "wikipedia-lbfgs"
   },
@@ -2000,7 +2219,7 @@
      "n": 2,
      "history": 3
     },
-    "result": null
+    "result": 30
    },
    "source": "definition"
   },
@@ -2110,7 +2329,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 3.2783562374595286e-18,
+      "iterations": 4,
+      "evaluations": 4,
+      "jacobians": 4,
+      "stop": 2
+     },
+     "changed": {
+      "x": [
+       1.000000002252367,
+       1.9999999983423369
+      ]
+     }
+    }
    },
    "source": "levenberg1944"
   },
@@ -2212,7 +2445,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 3.2783006888703562e-18,
+      "iterations": 4,
+      "evaluations": 12,
+      "jacobians": 4,
+      "stop": 2
+     },
+     "changed": {
+      "x": [
+       1.0000000022523534,
+       1.9999999983423573
+      ]
+     }
+    }
    },
    "source": "levenberg1944"
   },
@@ -2344,7 +2591,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 2.058548239963947e-19,
+      "iterations": 2,
+      "evaluations": 8,
+      "jacobians": 5,
+      "stop": 0
+     },
+     "changed": {
+      "x": [
+       1.0000000003817224,
+       1.9999999995533175
+      ]
+     }
+    }
    },
    "source": "levenberg1944"
   },
@@ -2463,7 +2724,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 1.1857706664755851e-17,
+      "iterations": 4,
+      "evaluations": 4,
+      "jacobians": 4,
+      "stop": 2
+     },
+     "changed": {
+      "x": [
+       1.000000004084413,
+       1.9999999967817172
+      ]
+     }
+    }
    },
    "source": "levenberg1944"
   },
@@ -2504,7 +2779,7 @@
      "m": 3,
      "n": 2
     },
-    "result": null
+    "result": 34
    },
    "source": "definition"
   },
@@ -2545,7 +2820,7 @@
      "m": 3,
      "n": 2
     },
-    "result": null
+    "result": 26
    },
    "source": "definition"
   },
@@ -2645,13 +2920,27 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 8.252726414117298e-17,
+      "iterations": 70,
+      "evaluations": 136,
+      "jacobians": 0,
+      "stop": 0
+     },
+     "changed": {
+      "x": [
+       1.0000000089913108,
+       0.9999999987024661
+      ]
+     }
+    }
    },
    "source": "definition"
   },
   {
    "function": "nelder_mead_bounded",
-   "summary": "Lowest point of a rule with several inputs when each input has a lower and an upper limit, with no slopes",
+   "summary": "Lowest point of a rule with several inputs kept between limits, with no slopes",
    "other_names": [
     "bounded simplex search",
     "box constraints",
@@ -2763,7 +3052,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 8.252726414117298e-17,
+      "iterations": 70,
+      "evaluations": 136,
+      "jacobians": 0,
+      "stop": 0
+     },
+     "changed": {
+      "x": [
+       1.0000000089913108,
+       0.9999999987024661
+      ]
+     }
+    }
    },
    "source": "definition"
   },
@@ -2798,7 +3101,7 @@
     "arguments": {
      "n": 2
     },
-    "result": null
+    "result": 15
    },
    "source": "definition"
   },
@@ -2864,7 +3167,13 @@
       3.0
      ]
     },
-    "result": null
+    "result": [
+     [
+      1.0000000000000002,
+      2.0
+     ],
+     3.1401849173675503e-16
+    ]
    },
    "source": "lawson1974"
   },
@@ -2928,7 +3237,16 @@
      ],
      "residual_norm": 0.5
     },
-    "result": null
+    "result": [
+     [
+      0.16666666666666663,
+      -0.08333333333333334
+     ],
+     [
+      -0.08333333333333333,
+      0.1666666666666667
+     ]
+    ]
    },
    "source": "derivation"
   },
@@ -3002,7 +3320,13 @@
       1.0
      ]
     },
-    "result": null
+    "result": [
+     [
+      1.0000000000000002,
+      2.0
+     ],
+     3.1401849173675503e-16
+    ]
    },
    "source": "lawson1974"
   },
@@ -3072,7 +3396,13 @@
      ],
      "total": 3.0
     },
-    "result": null
+    "result": [
+     [
+      0.9999999999999999,
+      1.9999999999999998
+     ],
+     4.656612873078584e-10
+    ]
    },
    "source": "lawson1974"
   },
@@ -3113,7 +3443,7 @@
      "m": 3,
      "n": 2
     },
-    "result": null
+    "result": 20
    },
    "source": "definition"
   },
@@ -3271,7 +3601,30 @@
       }
      }
     },
-    "result": null
+    "result": {
+     "beta": [
+      0.0445825907403516,
+      1.992166963703842
+     ],
+     "delta": [
+      0.025359693136415524,
+      -0.051687910049025475,
+      0.03164086301755707,
+      -0.005312646104877358
+     ],
+     "cov": [
+      0.07458494700991776,
+      -0.02486524959269395,
+      -0.024865249592693945,
+      0.00994609983707751
+     ],
+     "s": 0.543871028373981,
+     "dof": 2,
+     "scale": 0.2719355141869905,
+     "iterations": 6,
+     "evaluations": 112,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -3421,7 +3774,30 @@
       }
      }
     },
-    "result": null
+    "result": {
+     "beta": [
+      0.044582590740351986,
+      1.9921669637038417
+     ],
+     "delta": [
+      0.025359693136415427,
+      -0.051687910049025496,
+      0.03164086301755729,
+      -0.0053126461048773
+     ],
+     "cov": [
+      0.07458494700991758,
+      -0.02486524959269388,
+      -0.024865249592693876,
+      0.009946099837077482
+     ],
+     "s": 0.5438710283739822,
+     "dof": 2,
+     "scale": 0.2719355141869911,
+     "iterations": 6,
+     "evaluations": 112,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -3570,7 +3946,30 @@
       }
      }
     },
-    "result": null
+    "result": {
+     "beta": [
+      0.044582550762208586,
+      1.9921669770650412
+     ],
+     "delta": [
+      0.025359703706135123,
+      -0.051687904527204516,
+      0.03164086285339285,
+      -0.005312651483736125
+     ],
+     "cov": [
+      0.07458491242706161,
+      -0.024865253263897526,
+      -0.024865253263897526,
+      0.009946106129268365
+     ],
+     "s": 0.5438710283740027,
+     "dof": 2,
+     "scale": 0.27193551418700135,
+     "iterations": 13,
+     "evaluations": 482,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -3702,7 +4101,42 @@
      },
      "m": 2
     },
-    "result": null
+    "result": {
+     "beta": [
+      -0.0020288544010483595,
+      -0.002028854401048344,
+      0.9985653919150005
+     ],
+     "delta": [
+      -0.0034655093382607344,
+      -7.016777852177855e-06,
+      -7.016777852177909e-06,
+      -0.0034655093382607344,
+      -0.0005921827852186102,
+      1.2038951780462233e-06,
+      1.2038951780462648e-06,
+      -0.0005921827852186261,
+      0.004063505680251064,
+      0.004063505680251064
+     ],
+     "cov": [
+      0.0010717933836558089,
+      -0.0001781963258881737,
+      -0.00012709890364612429,
+      -0.00017819632588817372,
+      0.0010717933836558086,
+      -0.00012709890364612426,
+      -0.00012709890364612429,
+      -0.00012709890364612426,
+      0.0005361552920695661
+     ],
+     "s": 0.023098051618119616,
+     "dof": 2,
+     "scale": 0.011549025809059808,
+     "iterations": 4,
+     "evaluations": 903,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -3886,7 +4320,30 @@
       10.0
      ]
     },
-    "result": null
+    "result": {
+     "beta": [
+      0.0,
+      2.007048139541048
+     ],
+     "delta": [
+      0.03710220190336032,
+      -0.04554210278335982,
+      0.03147560131669389,
+      -0.011253201173332467
+     ],
+     "cov": [
+      0.0,
+      0.0,
+      0.0,
+      0.0016763359951454321
+     ],
+     "s": 0.5701999024019527,
+     "dof": 3,
+     "scale": 0.19006663413398425,
+     "iterations": 6,
+     "evaluations": 112,
+     "stop": 2
+    }
    },
    "source": "derivation"
   },
@@ -3939,7 +4396,7 @@
      "m": 1,
      "q": 1
     },
-    "result": null
+    "result": 35
    },
    "source": "derivation"
   },
@@ -3965,7 +4422,15 @@
    "forms": [],
    "example": {
     "arguments": {},
-    "result": null
+    "result": {
+     "xtol_abs": 1.4901161193847656e-08,
+     "xtol_rel": 1.4901161193847656e-08,
+     "ftol_abs": 2.220446049250313e-16,
+     "ftol_rel": 2.220446049250313e-16,
+     "gtol": 0.0,
+     "max_iter": 10000,
+     "max_evals": 100000
+    }
    },
    "source": "definition"
   },
@@ -4065,7 +4530,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 0.0,
+      "iterations": 2,
+      "evaluations": 38,
+      "jacobians": 0,
+      "stop": 0
+     },
+     "changed": {
+      "x": [
+       1.0,
+       1.0
+      ]
+     }
+    }
    },
    "source": "definition"
   },
@@ -4183,7 +4662,21 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": {
+      "value": 0.0,
+      "iterations": 2,
+      "evaluations": 26,
+      "jacobians": 0,
+      "stop": 0
+     },
+     "changed": {
+      "x": [
+       1.0,
+       1.0
+      ]
+     }
+    }
    },
    "source": "definition"
   },
@@ -4218,7 +4711,7 @@
     "arguments": {
      "n": 2
     },
-    "result": null
+    "result": 10
    },
    "source": "definition"
   },
@@ -4274,7 +4767,15 @@
       0.0
      ]
     },
-    "result": null
+    "result": {
+     "returned": null,
+     "changed": {
+      "se": [
+       2.0,
+       3.0
+      ]
+     }
+    }
    },
    "source": "definition"
   }

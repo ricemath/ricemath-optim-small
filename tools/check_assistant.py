@@ -136,7 +136,8 @@ def run(function: Function, entry: Entry) -> object:
     arguments = copy.deepcopy(entry["example"]["arguments"])
     made = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     before, held = copy.deepcopy(made), dict(made)
-    given = simple(function(*(made.pop(k) for k in positional(function, made)), **made))
+    places = [made.pop(k) for k in positional(function, made)]
+    given = simple(function(*places, **made))
     changed = {k: simple(v) for k, v in held.items() if isinstance(v, list) and k != "work" and v != before[k]}
     return {"returned": given, "changed": changed} if changed else given
 
