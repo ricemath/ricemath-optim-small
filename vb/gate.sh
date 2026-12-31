@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate of the Visual Basic package: build, tests and the examples of the page.
 set -euo pipefail
-command -v dotnet >/dev/null 2>&1 || { echo "SKIPPED: Visual Basic: dotnet is not installed, nothing was tested"; exit 0; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet"; exit 1; }
 cd "$(dirname "$(readlink -f "$0")")/.."
 for tool in python3 cargo; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: Visual Basic: $tool is not installed"; exit 1; }

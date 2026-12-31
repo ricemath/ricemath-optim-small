@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 
-command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
+command -v kotlinc >/dev/null 2>&1 || { echo "MISSING TOOL: kotlinc"; exit 1; }
 for tool in javac java python3 cargo; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: Kotlin: $tool is not installed"; exit 1; }
 done

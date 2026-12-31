@@ -4,7 +4,7 @@ set -euo pipefail
 case "$0" in */*) here="${0%/*}" ;; *) here="." ;; esac
 cd "$here/.."
 
-command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
+command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php"; exit 1; }
 
 if ! php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);'; then
   echo "FAIL: PHP is older than 8.2: $(php -r 'echo PHP_VERSION;')"
