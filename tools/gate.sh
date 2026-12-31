@@ -36,7 +36,7 @@ require_tools() {
   for item in "$@"; do
     name=${item#*:}
     case "$item" in
-      target:*) printf '%s\n' "$targets" | grep -qx "$name" ;;
+      target:*) [[ $'\n'$targets$'\n' == *$'\n'"$name"$'\n'* ]] ;;
       perl:*) perl "-M$name" -e1 >/dev/null 2>&1 ;;
       python:*) python3 -c "import $name" >/dev/null 2>&1 ;;
       R:*) Rscript -e "library($name)" >/dev/null 2>&1 ;;

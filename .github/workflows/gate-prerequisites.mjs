@@ -15,10 +15,11 @@ const tools = [
   'gofumpt', 'goimports', 'golangci-lint', 'gprbuild', 'java', 'javac', 'javadoc', 'mh_lint', 'mh_metric', 'mh_style',
   'mkoctfile', 'node', 'octave', 'perl', 'perlcritic',
   'perltidy', 'podchecker', 'prove', 'python3', 'R', 'Rscript', 'ruff', 'rustup', 'staticcheck', 'tsc',
+  'maturin', 'eslint', 'prettier', 'wine', 'x86_64-w64-mingw32-gcc', 'kotlinc', 'php', 'swift',
 ];
-const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
 
-function runGate({ missingTool, missingTarget, rustupFails, failedProbe, workflow } = {}) {
+function runGate({ missingTool, missingTools, missingTarget, rustupFails, failedProbe, workflow } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
   try {
     const bin = join(root, 'bin');
@@ -26,8 +27,11 @@ function runGate({ missingTool, missingTarget, rustupFails, failedProbe, workflo
     mkdirSync(join(root, 'tools'));
     writeFileSync(join(root, 'tools/gate.sh'), gate);
     symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+    for (const dir of ['@types/node', 'typescript-eslint']) {
+      mkdirSync(join(root, '.local/share/ricemath-js-tools/node_modules', dir), { recursive: true });
+    }
     for (const tool of tools) {
-      if (tool === missingTool) continue;
+      if (tool === missingTool || missingTools?.includes(tool)) continue;
       let body = 'exit 0';
       if (tool === 'cargo') {
         body = `if [[ "$*" == 'fmt --version' || "$*" == 'clippy --version' ]]; then
@@ -63,29 +67,29 @@ exit 73`;
 function assertFailure(options, message) {
   const result = runGate(options);
   assert.equal(result.status, 1, result.output);
-  assert.ok(result.output.includes(`gate: ERROR: ${message}`), result.output);
+  assert.ok(result.output.includes(message), result.output);
   assert.doesNotMatch(result.output, /SKIPPED|GATE GREEN|unexpected cargo invocation/);
 }
 
 for (const tool of tools) {
   test(`Given no ${tool}, when the gate runs, then it fails before cargo`, () => {
-    assertFailure({ missingTool: tool }, `required tool ${tool} is not installed`);
+    assertFailure({ missingTool: tool }, `MISSING TOOL: ${tool}`);
   });
 }
 for (const target of targets) {
   test(`Given no ${target}, when the gate runs, then it fails before cargo`, () => {
-    assertFailure({ missingTarget: target }, `required Rust target ${target} is not installed (rustup target add ${target})`);
+    assertFailure({ missingTarget: target }, `MISSING TOOL: ${target}`);
   });
 }
 test('Given failing rustup, when the gate runs, then target discovery fails', () => {
-  assertFailure({ rustupFails: true }, 'cannot list installed Rust targets');
+  assertFailure({ rustupFails: true }, 'gate: ERROR: cannot list installed Rust targets');
 });
 for (const [probe, message] of [
-  ['-MFFI::Platypus -e1', 'required Perl module FFI::Platypus is missing'],
-  ['-MTest2::V0 -e1', 'required Perl module Test2::V0 is missing'],
-  ['-c import pytest', 'required Python module pytest is missing'],
-  ['fmt --version', 'required Rust component rustfmt is missing'],
-  ['clippy --version', 'required Rust component clippy is missing'],
+  ['-MFFI::Platypus -e1', 'MISSING TOOL: FFI::Platypus'],
+  ['-MTest2::V0 -e1', 'MISSING TOOL: Test2::V0'],
+  ['-c import pytest', 'MISSING TOOL: pytest'],
+  ['fmt --version', 'MISSING TOOL: fmt'],
+  ['clippy --version', 'MISSING TOOL: clippy'],
 ]) {
   test(`Given failing ${probe}, when the gate runs, then the prerequisite fails`, () => {
     assertFailure({ failedProbe: probe }, message);
@@ -110,20 +114,15 @@ for (const workflow of [undefined, '', `steps:\n  - uses: actions/checkout@${'a'
     assert.doesNotMatch(result.output, /SKIPPED|GATE GREEN|gate: ERROR:/);
   });
 }
-test('Given gate steps, when inspected, then only repository file guards and Excel and XLL prerequisites may skip', () => {
-  const [existing, addins] = gate.split('\nJS_TOOLS=');
-  const [excel, xll] = (addins ?? '').split('\nXLL_CC=');
-  assert.ok(excel, 'Excel gate steps must exist');
-  assert.ok(xll, 'XLL gate steps must exist');
-  const skips = existing.split('\n').filter((line) => line.includes('SKIPPED'));
-  assert.equal(skips.length, 5);
-  for (const line of skips) assert.match(line, /no C files|no JavaScript files|WebAssembly module file|maturin is not installed/);
-  const excelSkips = excel.split('\n').filter((line) => line.includes('SKIPPED'));
-  assert.equal(excelSkips.length, 8);
-  for (const line of excelSkips) assert.match(line, /^ +echo "SKIPPED: (?:node or excel\/tools\/addin\.mjs is missing|@types\/node is missing; Excel test types|tsc is missing|eslint or typescript-eslint is missing|prettier is missing|node or excel\/manifest\.xml is missing|node or WebAssembly module file is missing; Excel tests|node, tsc or excel\/tools\/addin\.mjs is missing)"$/);
-  const xllSkips = xll.split('\n').filter((line) => line.includes('SKIPPED'));
-  assert.equal(xllSkips.length, 5);
-  for (const line of xllSkips) assert.match(line, /echo "SKIPPED: (?:XLL compiler \$XLL_CC is missing|XLL Rust target \$XLL_TARGET is missing|clang-tidy is missing; XLL|cppcheck is missing; XLL|wine is missing; XLL harness)"; (?:return 1; )?fi$/);
+test('Given two missing tools, when the gate runs, then one run names both', () => {
+  const result = runGate({ missingTools: ['wine', 'prettier'] });
+  assert.equal(result.status, 1, result.output);
+  assert.ok(result.output.includes('MISSING TOOL: wine'), result.output);
+  assert.ok(result.output.includes('MISSING TOOL: prettier'), result.output);
+});
+test('Given gate steps, when inspected, then no SKIPPED line is about a missing tool', () => {
+  for (const line of gate.split('\n').filter((l) => l.includes('SKIPPED'))) assert.doesNotMatch(line, /missing|not installed|not available/);
+  assert.equal(gate.split('\n').filter((l) => l.includes('SKIPPED')).length, 0);
   assert.doesNotMatch(gate, /\b(?:if|elif) have(?:_go)?\b|\bhave(?:_go)?\(\)|CGO_ENABLED=0 go test/);
 });
 test('Given the complete gate, when bash parses it, then every step has valid syntax', () => {
