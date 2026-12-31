@@ -1,0 +1,1 @@
+- Store unfinished language functions in one gap file per language; preserve strict checks and avoid merge conflicts between language completions.
