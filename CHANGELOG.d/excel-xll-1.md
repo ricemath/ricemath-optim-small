@@ -1,0 +1,1 @@
+- Add Excel XLL curve value, gradient, uncertain value, start, NNLS covariance and version adapters with reference replay tests; document callback-only coverage exclusions.

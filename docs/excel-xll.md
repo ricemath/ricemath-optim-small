@@ -84,6 +84,13 @@ also require `n <= 32767`; other matrix operations require `n*n <= 2147483647`, 
 | `OPTIMSMALL.CURVE_FIT` | `curve`; `x`: `m` concentrations; `y`: `m` signals; `w`: `m` weights; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the cost. | `rm_optimsmall_curve_fit` |
 | `OPTIMSMALL.ODR_FIT_MODEL` | `model`; `x`: `m` values; `y`: `m` values; `sigma_x`: `m` standard deviations; `sigma_y`: `m` standard deviations; `m`; `p`: `np` start values; `np`. Returns the fitted parameters, then the sum of squares. | `rm_optimsmall_odr_fit_model` |
 
+| `OPTIMSMALL.CURVE_VALUE` | `curve`; `p`: parameters; `np`; `x`: concentration. Returns the signal. | `rm_optimsmall_curve_value` |
+| `OPTIMSMALL.CURVE_GRADIENT` | As `CURVE_VALUE`. Returns signal followed by the `np` derivatives with respect to the parameters, in parameter order. | `rm_optimsmall_curve_gradient` |
+| `OPTIMSMALL.CURVE_VALUE_U` | `curve`; `p`; `np`; `cov`: `np*np` parameter covariance; `x`. Returns signal, standard deviation and note. | `rm_optimsmall_curve_value_u` |
+| `OPTIMSMALL.CURVE_START` | `curve`; `x`: concentrations; `y`: signals; `m`: point count (1 to 32767); `np`: parameter count (1 to 32). Returns `np` starting parameters. | `rm_optimsmall_curve_start` |
+| `OPTIMSMALL.NNLS_COVARIANCE` | `a`: `m*n` matrix entries; `m` (1 to 32767); `n` (1 to 64); `x`: `n` fitted unknowns; `residual_norm`. Returns `n*n` covariance entries in one row, with zeros for fixed parameters. | `rm_optimsmall_nnls_covariance` |
+| `OPTIMSMALL.VERSION` | No arguments. Returns the C library version as text. | `rm_optimsmall_version` |
+
 Not offered: `bfgs`, `bfgs_fd`, `lbfgs`, `bfgs_work_len`, `bfgs_fd_work_len` and `lbfgs_work_len`. These functions need a rule that the library calls many times, and a worksheet cell cannot hold a rule. The work-size functions are of use only with the minimizers, so the add-in has none for them.
 
 No argument takes an enum. Boundary types: `xltypeNum = 1`, `xltypeStr = 2`, `xltypeErr = 16`, `xltypeMulti =
@@ -100,11 +107,10 @@ makes itself. Use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R o
 
 ### Calibration curves
 
-The worksheet has `CURVE_FIT`, `CURVE_COVARIANCE`, `CURVE_INVERSE`, `CURVE_INVERSE_U`, `CURVE_HALF_RESPONSE`
-and `CURVE_HALF_RESPONSE_U`. The two forms that end in `_U` take a standard deviation for each input (the
+The worksheet has `CURVE_VALUE`, `CURVE_GRADIENT`, `CURVE_START`, `CURVE_VALUE_U`, `CURVE_FIT`,
+`CURVE_COVARIANCE`, `CURVE_INVERSE`, `CURVE_INVERSE_U`, `CURVE_HALF_RESPONSE` and `CURVE_HALF_RESPONSE_U`. The forms that end in `_U` take a standard deviation for each input (the
 covariance of the parameters, and `sigma_y`) and return three cells: value, std_dev and note. The note is text.
-The worksheet has no function for `curve_value`, `curve_gradient`, `curve_value_u`, `curve_start` and
-`curve_work_len`: use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them.
+The add-in allocates curve workspace internally; for `curve_work_len`, use the [C library](c-api.md), C#, Java, Python, Perl, MATLAB, R or Fortran for them.
 
 ## Errors
 
