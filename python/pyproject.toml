@@ -55,4 +55,7 @@ python-packages = ["pyrmathoptimsmall"]
 features = ["pyo3/extension-module"]
 locked = true
 strip = true
-include = [{ path = "pyrmathoptimsmall/_lib/*", format = "wheel" }]
+include = [
+    { path = "pyrmathoptimsmall/_lib/*", format = "wheel" },
+    { path = "pyrmathoptimsmall/assistant.json", format = "wheel" },
+]

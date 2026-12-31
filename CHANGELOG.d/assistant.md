@@ -1,0 +1,1 @@
+- Assistant data: `docs/assistant/functions.json` describes each Python function for assistants, `docs/assistant/questions.tsv` tests the word search, and `tools/check_assistant.py` checks both. The wheel holds a copy, `assistant.json`.

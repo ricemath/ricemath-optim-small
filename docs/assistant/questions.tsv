@@ -1,0 +1,33 @@
+How do I find the lowest point of a curve between two limits when it is rough?	golden
+How do I find the lowest point of a smooth curve with few calls?	brent_min
+I only know two start points, how do I find an interval that holds a valley?	bracket_min
+Minimize a noisy rule with several inputs and no slopes	nelder_mead
+Minimize a smooth rule with several inputs without slopes	powell
+Minimize with several inputs when each input must stay between limits using a simplex	nelder_mead_bounded
+Minimize a smooth rule with a quasi newton method when I can give the slopes	bfgs
+Minimize a smooth rule with very many inputs and little memory	lbfgs
+Fit a nonlinear model to my measurements and I can write the slopes	levenberg_marquardt
+Fit a nonlinear model to measurements when the slopes are hard to write	levenberg_marquardt_fd
+Fit a model when some measurements are more certain than others using weights	levenberg_marquardt_weighted
+Fit a model that ignores outliers and wrong measurements	levenberg_marquardt_robust
+How big a work list do I need for the least squares fit?	lm_work_len
+What is the slope of my rule at one point with one input?	derivative_richardson
+How sharp is the valley, the table of second derivatives at a point?	hessian_fd
+I need the table of slopes of a rule with several results	jacobian_fd
+Give me error bars on my fitted values from the slope table and cost	covariance
+How are my fitted values correlated with each other?	correlation
+Take the square root of the diagonal of the uncertainty table	standard_errors
+Fit a four parameter logistic curve to dose response readings	curve_fit
+What concentration gives half the maximum response, the EC50?	curve_half_response
+Read the concentration of an unknown sample back from the calibration curve	curve_inverse
+Factor a symmetric positive matrix with the cholesky method	cholesky_factor
+Solve linear equations with a symmetric positive matrix after factoring	cholesky_solve
+What is the log determinant of my symmetric matrix?	cholesky_logdet
+Invert a symmetric positive definite matrix	cholesky_inverse
+Find mixing fractions that cannot be negative	nnls
+Find amounts between a lower and an upper bound that fit my data	bounded_least_squares
+Find shares that add up to a given total and are never negative	nnls_with_sum_constraint
+Fit a line when both x and y have measurement errors	odr_fit
+Fit a circle to points with errors	odr_fit_implicit
+Fit with errors in x and y while keeping one parameter fixed	odr_fixed
+What are the default tolerances for the search?	options_default
