@@ -356,6 +356,40 @@ fn compute_parameter_covariance_block_1() -> Result<(), ricemath_optim_small::Er
     Ok::<(), Error<f64>>(())
 }
 
+
+#[test]
+fn worked_examples_run_and_match_the_page() {
+    // Given the worked examples, when the Rust blocks run, then each shown result matches.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page_path = root.join("docs/pages/examples.md");
+    if !page_path.is_file() {
+        eprintln!("worked examples page is absent in this package copy; skipping");
+        return;
+    }
+    let page = std::fs::read_to_string(page_path).expect("read worked examples page");
+    let source = include_str!("doc_examples.rs");
+    let compact = |s: &str| s.split_whitespace().collect::<String>();
+    let runs = [
+        readme_examples::worked_valve::run(),
+        readme_examples::worked_meter::run(),
+        readme_examples::worked_nodes::run(),
+    ];
+    let sections: Vec<&str> = page.split("\n## ").skip(1).collect();
+    assert_eq!(sections.len(), runs.len(), "one tested block per example");
+    for (section, run) in sections.iter().zip(runs) {
+        let rust = section.split("```rust\n").nth(1).expect("Rust block");
+        let (rust, _) = rust.split_once("\n```").expect("closed Rust block");
+        assert!(compact(source).contains(&compact(rust)), "Rust block drift");
+        assert!(section.contains("```python\n"), "Python block missing");
+        let shown = section
+            .split("Result:\n\n```text\n")
+            .nth(1)
+            .and_then(|tail| tail.split("\n```").next())
+            .expect("printed result");
+        assert_eq!(shown, run.trim_end());
+    }
+}
+
 #[test]
 fn numerical_docs_state_precision_and_units() {
     // Given numerical functions, when their docs are read, then arithmetic and units are explicit.
@@ -731,6 +765,45 @@ mod readme_examples {
         cholesky_factor(&mut a, 2)?;
         cholesky_solve(&a, 2, &mut b)?;
         println!("x = [{:.5}, {:.5}]", b[0], b[1]);
+        Ok::<(), Error<f64>>(())
+    });
+
+    example!(worked_valve, {
+        use ricemath_optim_small::{Error, Options, brent_min};
+
+        let options = Options::<f64>::default();
+        let minimum = brent_min(|x| (10.0 * (x - 0.65)).powi(2), 0.0, 1.0, &options)?;
+        println!("Valve opening: {:.1} %", minimum.x * 100.0);
+        Ok::<(), Error<f64>>(())
+    });
+
+    example!(worked_meter, {
+        use ricemath_optim_small::{Error, Options, levenberg_marquardt, lm_work_len};
+
+        let raw = [1.0, 2.0, 3.0];
+        let known = [1.5, 3.0, 4.5];
+        let residual = |p: &[f64], r: &mut [f64]| {
+            for ((out, raw), known) in r.iter_mut().zip(raw).zip(known) {
+                *out = p[0] * raw - known;
+            }
+        };
+        let jacobian = |_: &[f64], j: &mut [f64]| j.copy_from_slice(&raw);
+        let options = Options::<f64>::default();
+        let mut gain = [1.0];
+        let mut work = vec![0.0; lm_work_len(3, 1)];
+        levenberg_marquardt(residual, jacobian, &mut gain, 3, &options, &mut work)?;
+        println!("Flow gain: {:.3}", gain[0]);
+        Ok::<(), Error<f64>>(())
+    });
+
+    example!(worked_nodes, {
+        use ricemath_optim_small::{Error, cholesky_factor, cholesky_solve};
+
+        let mut matrix = [4.0_f64, 2.0, 2.0, 3.0];
+        let mut current = [6.0, 5.0];
+        cholesky_factor(&mut matrix, 2)?;
+        cholesky_solve(&matrix, 2, &mut current)?;
+        println!("Node voltages: {:.3} V, {:.3} V", current[0], current[1]);
         Ok::<(), Error<f64>>(())
     });
 }
