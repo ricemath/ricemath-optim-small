@@ -166,7 +166,7 @@ function build(out) {
   );
   if (existsSync(wasm) || existsSync(release))
     copy(existsSync(wasm) ? wasm : release, "excel/src/ricemath_optim_small_wasm.wasm");
-  else console.log("SKIPPED: WebAssembly module is not built");
+  else throw new Error("MISSING TOOL: WebAssembly module is not built");
 }
 try {
   const [command, arg] = process.argv.slice(2);

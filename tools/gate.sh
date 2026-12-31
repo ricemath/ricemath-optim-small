@@ -24,27 +24,40 @@ step() { printf '\n== %s\n' "$*"; }
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 [ ! -d "$HOME/.local/opt/gnatcheck/gate-bin" ] || PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
-require_target() {
-  local installed target
-  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  while IFS= read -r target; do
-    if [ "$target" = "$1" ]; then return; fi
-  done <<< "$installed"
-  fail "required Rust target $1 is not installed (rustup target add $1)"
+# Check every prerequisite at once: a plain name is a program on PATH; "target:T" is an installed Rust
+# target; "perl:M", "python:M" and "R:P" are a module or package; "cargo:C" is a cargo component;
+# "dir:D" is a folder. Each missing item prints "MISSING TOOL: name"; any missing item ends the run
+# with exit code 1 after the whole list was checked.
+require_tools() {
+  local item name missing=0 targets=""
+  if command -v rustup >/dev/null 2>&1; then
+    targets=$(rustup target list --installed) || fail "cannot list installed Rust targets"
+  fi
+  for item in "$@"; do
+    name=${item#*:}
+    case "$item" in
+      target:*) [[ $'\n'$targets$'\n' == *$'\n'"$name"$'\n'* ]] ;;
+      perl:*) perl "-M$name" -e1 >/dev/null 2>&1 ;;
+      python:*) python3 -c "import $name" >/dev/null 2>&1 ;;
+      R:*) Rscript -e "library($name)" >/dev/null 2>&1 ;;
+      cargo:*) cargo "$name" --version >/dev/null 2>&1 ;;
+      dir:*) [ -d "$name" ] ;;
+      *) command -v "$item" >/dev/null 2>&1 ;;
+    esac || { printf 'MISSING TOOL: %s\n' "$name" >&2; missing=1; }
+  done
+  [ "$missing" -eq 0 ] || exit 1
 }
 
-for tool in c++ cargo cc clang-tidy cobc cppcheck dotnet fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc; do
-  require_tool "$tool"
-done
-require_target thumbv7em-none-eabihf
-require_target wasm32-unknown-unknown
-perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
-perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
-Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
-python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
-cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is missing"
-cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is missing"
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+GATE_TOOLS=(c++ cargo cc clang-tidy cobc cppcheck dotnet fpm g++ gcc gfortran gnat gnatcheck gnatformat gnatprove go gofumpt goimports golangci-lint gprbuild java javac javadoc mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy podchecker prove python3 R Rscript ruff rustup staticcheck tsc
+  maturin eslint prettier wine "$XLL_CC" kotlinc php swift
+  "target:thumbv7em-none-eabihf" "target:wasm32-unknown-unknown" "target:$XLL_TARGET"
+  perl:FFI::Platypus perl:Test2::V0 R:testthat python:pytest cargo:fmt cargo:clippy
+  "dir:$JS_TOOLS/node_modules/@types/node" "dir:$JS_TOOLS/node_modules/typescript-eslint")
+if [ -z "${GATE_TOOLS_ONLY:-}" ]; then require_tools "${GATE_TOOLS[@]}"; fi
 
 python3 -I tools/parts.py --write
 python3 -I tools/parts.py --check
@@ -442,7 +455,7 @@ python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "no C files in this repository"
 else
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -455,7 +468,7 @@ fi
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
 if [ -z "$JS_FILES" ]; then
-  echo "SKIPPED: no JavaScript files"
+  echo "no JavaScript files in this repository"
 else
   for f in $JS_FILES; do node --check "$f"; done
 fi
@@ -707,7 +720,7 @@ if [ -f "$WASM_FILE" ]; then
   node wasm/js/example.mjs "$WASM_FILE" > target/wasm/example.actual
   diff -u target/wasm/example.expected target/wasm/example.actual
 else
-  echo "SKIPPED: WebAssembly module file is not available; WebAssembly example"
+  echo "MISSING TOOL: WebAssembly module file $WASM_FILE" >&2; exit 1
 fi
 
 step "Python: ruff check and ruff format --check (python/)"
@@ -726,11 +739,7 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_OPTIM_SMALL_LIB="$PWD/targe
 
 rm -f python/pyrmathoptimsmall/_native_pyo3.abi3.so
 step "Python: maturin wheel (pyo3 module and ctypes layer), fresh venv, import and replay"
-if command -v maturin >/dev/null 2>&1; then
-  J="$J" bash tools/python/wheel_step.sh || fail "Python wheel step failed"
-else
-  echo "SKIPPED: maturin is not installed"
-fi
+J="$J" bash tools/python/wheel_step.sh || fail "Python wheel step failed"
 
 step "Python: keep.rs lists every exported C function (self-test first)"
 python3 -I tools/gen_keep.py --check
@@ -742,12 +751,11 @@ fi
 rm -f "$keep_copy"
 step "Python: free-threaded feature of python/pyo3 checks with the normal Python"
 cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --no-default-features --features free-threaded
-if command -v maturin >/dev/null 2>&1; then
-  step "Python: source package holds the Rust sources and no built library, installs with no C library"
-  rm -rf target/sdist-out
-  mkdir -p target/sdist-out
-  (cd python && maturin sdist --out ../target/sdist-out)
-  python3 -I - target/sdist-out <<'PY_SDIST'
+step "Python: source package holds the Rust sources and no built library, installs with no C library"
+rm -rf target/sdist-out
+mkdir -p target/sdist-out
+(cd python && maturin sdist --out ../target/sdist-out)
+python3 -I - target/sdist-out <<'PY_SDIST'
 import sys
 import tarfile
 from pathlib import Path
@@ -766,13 +774,9 @@ if missing or binary:
     raise SystemExit(f"source package: missing {missing}, built files {binary}")
 print("source package:", archives[0].name, "has the sources, the lock files, both licences, no built file")
 PY_SDIST
-  mkdir -p target/python
-  cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
-  bash tools/python/sdist_install_check.sh target/sdist-out target/python/fixture_results.tsv || fail "source package install check failed"
-else
-  echo "SKIPPED: maturin is not installed; source package check"
-fi
-
+mkdir -p target/python
+cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/python/fixture_results.tsv
+bash tools/python/sdist_install_check.sh target/sdist-out target/python/fixture_results.tsv || fail "source package install check failed"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 
 step "Perl: perl -c and podchecker (perl/)"
@@ -849,25 +853,11 @@ CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/
 cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/matlab/fixture_results.tsv
 RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
-JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 step "Excel: functions.json matches the JSDoc"
-if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1; then
-  node excel/tools/addin.mjs functions-json --check
-else
-  echo "SKIPPED: node or excel/tools/addin.mjs is missing"
-fi
+node excel/tools/addin.mjs functions-json --check
 step "Excel: tsc --strict --noEmit"
-if command -v tsc >/dev/null 2>&1; then
-  tsc -p excel/tsconfig.json --noEmit
-  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
-    tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
-  else
-    echo "SKIPPED: @types/node is missing; Excel test types"
-  fi
-else
-  echo "SKIPPED: tsc is missing"
-fi
+tsc -p excel/tsconfig.json --noEmit
+tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
 python3 -I - <<'PY_EXCEL'
 from pathlib import Path
@@ -882,76 +872,37 @@ for path in sorted(Path("excel").rglob("*")):
         ):
             raise SystemExit(f"{path}:{number}: lint exception needs a rule and -- <reason>")
 PY_EXCEL
-if command -v eslint >/dev/null 2>&1 && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
-  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
-else
-  echo "SKIPPED: eslint or typescript-eslint is missing"
-fi
-if command -v prettier >/dev/null 2>&1; then
-  prettier --config excel/package.json --check excel
-else
-  echo "SKIPPED: prettier is missing"
-fi
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
 step "Excel: manifest check"
-if [ -f excel/manifest.xml ] && command -v node >/dev/null 2>&1; then
-  node excel/tools/addin.mjs check-manifest
-else
-  echo "SKIPPED: node or excel/manifest.xml is missing"
-fi
+node excel/tools/addin.mjs check-manifest
 step "Excel: custom functions under Node over the wasm module"
-if command -v node >/dev/null 2>&1 && [ -f "$WASM_FILE" ]; then
-  cp "$WASM_FILE" target/wasm/ricemath_optim_small_wasm.wasm
-  cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/wasm/fixture_results.tsv
-  RICEMATH_OPTIM_SMALL_WASM="$PWD/target/wasm/ricemath_optim_small_wasm.wasm" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
-else
-  echo "SKIPPED: node or WebAssembly module file is missing; Excel tests"
-fi
+mkdir -p target/wasm
+cp "$WASM_FILE" target/wasm/ricemath_optim_small_wasm.wasm
+cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/wasm/fixture_results.tsv
+RICEMATH_OPTIM_SMALL_WASM="$PWD/target/wasm/ricemath_optim_small_wasm.wasm" RICEMATH_OPTIM_SMALL_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 step "Excel: add-in build"
-if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1 && command -v tsc >/dev/null 2>&1; then
-  node excel/tools/addin.mjs build target/excel/dist
-else
-  echo "SKIPPED: node, tsc or excel/tools/addin.mjs is missing"
-fi
+node excel/tools/addin.mjs build target/excel/dist
 
-XLL_CC=x86_64-w64-mingw32-gcc
-XLL_TARGET=x86_64-pc-windows-gnu
-xll_ready() {
-  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: XLL compiler $XLL_CC is missing"; return 1; fi
-  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: XLL Rust target $XLL_TARGET is missing"; return 1; fi
-}
 XLL_FLAGS="-std=c11 -O2 -static-libgcc -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
-if xll_ready; then
-  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-optim-small-capi
-fi
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-optim-small-capi
 step "XLL: cross build with -Werror"
-if xll_ready; then
-  mkdir -p target/xll
-  XLL_NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
-  XLL_NATIVE=${XLL_NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
-  XLL_LIB="target/$XLL_TARGET/release/libricemath_optim_small_capi.a"
-  $XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_optimsmall.xll
-  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c excel-xll/tests/docs.c excel-xll/tests/reference.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
-fi
+mkdir -p target/xll
+XLL_NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-optim-small-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+XLL_NATIVE=${XLL_NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+XLL_LIB="target/$XLL_TARGET/release/libricemath_optim_small_capi.a"
+$XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_optimsmall.xll
+$XLL_CC $XLL_FLAGS excel-xll/tests/harness.c excel-xll/tests/docs.c excel-xll/tests/reference.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
 step "XLL: clang-tidy and cppcheck"
-if xll_ready; then
-  XLL_SYSROOT=$($XLL_CC -print-sysroot)
-  XLL_WINDOWS_INCLUDE="${XLL_SYSROOT}/usr/$($XLL_CC -dumpmachine)/include"
-  if [ ! -d "$XLL_WINDOWS_INCLUDE" ]; then XLL_WINDOWS_INCLUDE="/usr/$($XLL_CC -dumpmachine)/include"; fi
-  if command -v clang-tidy >/dev/null 2>&1; then
-    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/docs.c excel-xll/tests/reference.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_WINDOWS_INCLUDE"
-  else echo "SKIPPED: clang-tidy is missing; XLL"; fi
-  if command -v cppcheck >/dev/null 2>&1; then
-    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/docs.c excel-xll/tests/reference.c
-  else echo "SKIPPED: cppcheck is missing; XLL"; fi
-fi
+XLL_SYSROOT=$($XLL_CC -print-sysroot)
+XLL_WINDOWS_INCLUDE="${XLL_SYSROOT}/usr/$($XLL_CC -dumpmachine)/include"
+if [ ! -d "$XLL_WINDOWS_INCLUDE" ]; then XLL_WINDOWS_INCLUDE="/usr/$($XLL_CC -dumpmachine)/include"; fi
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/docs.c excel-xll/tests/reference.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_WINDOWS_INCLUDE"
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/docs.c excel-xll/tests/reference.c
 step "XLL: UDF harness under wine"
-if xll_ready; then
-  if command -v wine >/dev/null 2>&1; then
-    cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/xll/fixture_results.tsv
-    WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_optimsmall.xll target/xll/fixture_results.tsv tests/fixtures
-  else echo "SKIPPED: wine is missing; XLL harness"; fi
-fi
+cargo run --offline --locked $J --quiet -p ricemath-optim-small-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_optimsmall.xll target/xll/fixture_results.tsv tests/fixtures
 
 step "Fortran: fpm build and test over the C library (fortran/)"
 cargo build --offline --locked $J --release -p ricemath-optim-small-capi
