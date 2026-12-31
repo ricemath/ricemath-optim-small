@@ -56,7 +56,7 @@ CALLBACKS: dict[str, Function] = {
     "line_jacobian": lambda _x, r: r.__setitem__(slice(None), [1.0, 0.0, 1.0, 1.0, 1.0, 2.0]),
     "pair": lambda x, r: r.__setitem__(slice(None), [x[0] ** 2, x[0] * x[1]]),
 }
-RECORDS: dict[str, type] = {}  # the records of the package that an example may name
+RECORDS: dict[str, Callable[..., object]] = {}  # the records of the package that an example may name
 
 
 def words(value: object) -> list[str]:
@@ -213,6 +213,7 @@ def main() -> None:
     """Run the check that the arguments name."""
     package = importlib.import_module(sys.argv[1])
     RECORDS.update({n: f for n, f in vars(package).items() if isinstance(f, type)})
+    RECORDS["Options"] = lambda **o: dataclasses.replace(package.options_default(), **o)
     functions, mode = public(package), sys.argv[2] if sys.argv[2:] else ""
     source, target = ROOT / DATA, ROOT / "python" / sys.argv[1] / "assistant.json"
     data = json.loads(source.read_text(encoding="utf-8"))
