@@ -30,3 +30,7 @@ dependencies = [
  "ricemath-optim-small",
  "ricemath-optim-small-capi",
 ]
+
+[[patch.unused]]
+name = "ricemath-core"
+version = "0.1.3"

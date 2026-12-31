@@ -367,7 +367,9 @@ fn worked_examples_run_and_match_the_page() {
     }
     let page = std::fs::read_to_string(page_path).expect("read worked examples page");
     let readme = std::fs::read_to_string(root.join("README.md")).expect("read README");
-    assert!(readme.contains("[Worked examples](docs/pages/examples.md)"));
+    assert!(readme.contains(
+        "[Worked examples](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/pages/examples.md)"
+    ));
     let source = include_str!("doc_examples.rs");
     let compact = |s: &str| s.split_whitespace().collect::<String>();
     let runs = [
