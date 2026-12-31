@@ -1,0 +1,2 @@
+- Plan: add num_core dependency (Cargo.toml patch), src/number.rs from the spec, lib.rs exports, tests, CHANGELOG.d part.
+- Check first: vendor/generated/num-core/src/fraction.rs and SNAPSHOT exist.
