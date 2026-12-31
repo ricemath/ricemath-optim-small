@@ -21,7 +21,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
 GAPS = "tools/language_gaps"
-GAP_HEADER = "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+GAP_HEADER = (
+    "# Functions of the C header that this language does not have yet."
+    " Write them; add no line.\n"
+)
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
