@@ -58,8 +58,26 @@ fn fails_with(root: &Path, needle: &str) {
     );
 }
 
+/// The tool sits in `tools/`, which the unpacked crate does not carry: then print one line and let
+/// the test end. With the folder present, a missing `tools/bibliography.py` is a failure.
+fn tools_present() -> bool {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").is_dir() {
+        println!("tools/ is not in this tree (unpacked crate); bibliography test skipped");
+        return false;
+    }
+    assert!(
+        root.join("tools/bibliography.py").is_file(),
+        "tools/ is present but tools/bibliography.py is missing"
+    );
+    true
+}
+
 #[test]
 fn given_good_sample_when_written_then_check_passes() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("good", &funcs, "beta\tcited work not read\n", "beta\n");
     assert!(tool(&root, "--write").0);
@@ -69,12 +87,18 @@ fn given_good_sample_when_written_then_check_passes() {
 
 #[test]
 fn given_function_without_entry_when_checked_then_fail_and_name_it() {
+    if !tools_present() {
+        return;
+    }
     let root = sample("noentry", ALPHA, "", "");
     fails_with(&root, "beta");
 }
 
 #[test]
 fn given_read_none_function_not_in_gap_list_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("notgap", &funcs, "", "");
     fails_with(&root, "beta: not complete");
@@ -82,6 +106,9 @@ fn given_read_none_function_not_in_gap_list_when_checked_then_fail() {
 
 #[test]
 fn given_gap_name_not_in_first_gaps_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("firstgaps", &funcs, "beta\tnot read\n", "");
     fails_with(&root, "beta: gap name is not in");
@@ -89,6 +116,9 @@ fn given_gap_name_not_in_first_gaps_when_checked_then_fail() {
 
 #[test]
 fn given_complete_function_in_gap_list_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("direct", "page 3"));
     let root = sample("complete", &funcs, "beta\tnot read\n", "beta\n");
     fails_with(&root, "beta: complete");
@@ -96,6 +126,9 @@ fn given_complete_function_in_gap_list_when_checked_then_fail() {
 
 #[test]
 fn given_name_not_in_src_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!(
         "{ALPHA}\n{}\n[\"gamma\"]\nkind = \"same-as\"\nof = \"alpha\"\n",
         beta("direct", "page 3")
@@ -106,6 +139,9 @@ fn given_name_not_in_src_when_checked_then_fail() {
 
 #[test]
 fn given_ref_with_unknown_work_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!(
         "{ALPHA}\n{}",
         beta("direct", "page 3").replace("paper1990", "nobody2000")
@@ -116,6 +152,9 @@ fn given_ref_with_unknown_work_when_checked_then_fail() {
 
 #[test]
 fn given_via_without_work_or_heading_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let mut f = beta("via", "page 3");
     f = f
         .replace("role", "via = \"nobody2000\", role")
@@ -127,6 +166,9 @@ fn given_via_without_work_or_heading_when_checked_then_fail() {
 
 #[test]
 fn given_direct_ref_without_locator_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("direct", ""));
     let root = sample("noloc", &funcs, "", "");
     fails_with(&root, "needs a locator");
@@ -134,6 +176,9 @@ fn given_direct_ref_without_locator_when_checked_then_fail() {
 
 #[test]
 fn given_stale_generated_file_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("stale", &funcs, "beta\tcited work not read\n", "beta\n");
     assert!(tool(&root, "--write").0);
@@ -143,6 +188,9 @@ fn given_stale_generated_file_when_checked_then_fail() {
 
 #[test]
 fn given_stale_made_file_when_checked_then_check_writes_it() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("made", &funcs, "beta\tcited work not read\n", "beta\n");
     assert!(tool(&root, "--write").0);
@@ -155,6 +203,9 @@ fn given_stale_made_file_when_checked_then_check_writes_it() {
 
 #[test]
 fn given_spec_citation_that_reads_more_than_register_when_checked_then_fail() {
+    if !tools_present() {
+        return;
+    }
     let funcs = format!("{ALPHA}\n{}", beta("none", "missing"));
     let root = sample("spec", &funcs, "beta\tcited work not read\n", "beta\n");
     let spec = "citations:\n  - source: \"Doe 1990\"\n    work: paper1990\n    read: direct\n";
