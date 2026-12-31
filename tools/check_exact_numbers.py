@@ -8,6 +8,7 @@
 # A mark with no text after the colon stops the check. Only code before `#[cfg(test)]` is read.
 """Check that decimal literals in the scope files are exact or marked."""
 
+import string
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -15,7 +16,7 @@ from pathlib import Path
 SCOPE = "tools/exact_scope.txt"
 IDENT = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
 LETTERS = IDENT[:52] + "_"
-DIGITS = "0123456789"
+DIGITS = string.digits
 POINT_MARKS = ("cited:", "exact-ok:")
 BEGIN_MARKS = ("cited-begin:", "exact-ok-begin:")
 END_MARKS = ("cited-end", "exact-ok-end")
