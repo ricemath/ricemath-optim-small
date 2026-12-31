@@ -23,7 +23,7 @@ def test_worked_example_output() -> None:
             [sys.executable, "-"],
             input=code,
             cwd=ROOT,
-            env={**os.environ, "PYTHONPATH": str(ROOT / "python")},
+            env=os.environ | {"PYTHONPATH": str(ROOT / "python")},
             capture_output=True,
             text=True,
             check=True,
