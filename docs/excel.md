@@ -895,7 +895,7 @@ Report a problem or ask a question on the [issues page](https://github.com/ricem
 
 ### Status
 
-The Office add-in is implemented and not published (no AppSource listing, no npm package). The package in `excel/` is private and has no runtime npm dependency. The XLL has [its own page](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel-xll.md).
+The Office add-in is implemented. Build it from the source in `excel/`, which has no runtime npm dependency. The XLL has [its own page](https://github.com/ricemath/ricemath-optim-small/blob/main/docs/excel-xll.md).
 
 ### How it works
 

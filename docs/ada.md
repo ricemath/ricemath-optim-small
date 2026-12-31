@@ -11,7 +11,7 @@ Each result is a value. An error is a value too. The packages are generic: use `
 
 ## Install
 
-The package is not on the Alire index yet, so `alr with ricemath_optim_small` does not work. Use a copy of this repository:
+Install the package with `alr with ricemath_optim_small`. If the registry does not have this version, build it from the source. Use a copy of this repository:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-optim-small
