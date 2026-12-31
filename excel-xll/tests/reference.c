@@ -170,6 +170,7 @@ static int curve_value_case(double c, int uncertain) {
     check(near_to(cell(procs.value(c, fill(0, cp, cnp), (double)cnp, cxs[0]), 0), want[0], 1e-9, 1e-12));
     const XLOPER12 *answer = procs.gradient(c, fill(0, cp, cnp), (double)cnp, cxs[0]);
     check(columns(answer) == cnr);
+    check(same(&handles[0], cp, cnp));
     for (size_t j = 0; j < cnr; ++j) { check(near_to(cell(answer, j), want[j], 1e-9, 1e-12)); }
     return 1;
 }
@@ -216,6 +217,14 @@ static void invalid_inputs(void) {
     check(is_error(procs.gradient(0, fill(4, curve_p, 4), 3.5, 1)));
     check(is_error(procs.value_u(0, fill(4, curve_p, 4), 4, fill(5, one, 4), 1)));
     check(is_error(procs.start(0, a_range, b_range, 0, 4)));
+    check(is_error(procs.start(9, a_range, b_range, 2, 4)));
+    check(is_error(procs.start(0, a_range, b_range, 3, 4)));
+    check(is_error(procs.value(0, NULL, 4, 1)));
+    check(is_error(procs.value(0, fill(4, curve_p, 4), 4, (double)NAN)));
+    check(is_error(procs.gradient(0, fill(4, curve_p, 4), 33, 1)));
+    check(is_error(procs.nnls_cov(a_range, 2, 2, b_range, -1)));
+    check(is_error(procs.nnls_cov(a_range, 2, 2.5, b_range, 1)));
+    check(is_error(procs.nnls_cov(NULL, 2, 2, b_range, 1)));
     check(is_error(procs.nnls(a_range, 0, 2, b_range)));
     check(is_error(procs.weighted(a_range, 2, 2, b_range, fill(2, bad, 2))));
     check(is_error(procs.summed(a_range, 2, 2, b_range, -1)));
