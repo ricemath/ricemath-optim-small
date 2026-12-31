@@ -13,12 +13,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cpanm
+        shell: bash
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Build the C library and Perl distribution
         shell: bash
         run: |
           cargo build --locked --release -p ricemath-optim-small-capi
-          sudo apt-get update
-          sudo apt-get install --yes cpanminus
           cpanm --notest FFI::Platypus Test2::V0
           cd perl
           perl Makefile.PL
@@ -60,8 +64,9 @@ jobs:
           archive=$(find dist -maxdepth 1 -name 'Math-RiceMath-OptimSmall-*.tar.gz' -print -quit)
           test -n "$archive"
           version=$(basename "$archive" | sed -E 's/^Math-RiceMath-OptimSmall-(.*)\.tar\.gz$/\1/')
-          if [ "$tag" != "$version" ]; then
-            echo "tag version '$tag' does not match archive version '$version'"
+          same="${version#v}"
+          if [ "$tag" != "$same" ]; then
+            echo "tag version '$tag' does not match archive version '$same'"
             exit 1
           fi
           status=$(perl -MHTTP::Tiny -e 'my $r = HTTP::Tiny->new(timeout => 20)->get($ARGV[0]); print $r->{status}' \
@@ -75,6 +80,13 @@ jobs:
             echo "MetaCPAN returned HTTP $status"
             exit 1
           fi
+      - name: Install cpanm
+        if: steps.release.outputs.exists == 'false'
+        shell: bash
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Upload to CPAN
         if: steps.release.outputs.exists == 'false'
         shell: bash
@@ -82,7 +94,5 @@ jobs:
           PAUSE_USER: ${{ secrets.PAUSE_USER }}
           PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes cpanminus
           cpanm --notest CPAN::Uploader
           cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-OptimSmall-*.tar.gz
