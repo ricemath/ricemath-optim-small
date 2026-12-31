@@ -1,3 +1,4 @@
+#![cfg(unix)]
 //! Given `tools/lint.sh` in a temporary git repository with two language folders and false linters,
 //! it lints only the changed language, exits 1 with the language name on a finding, and fails
 //! when a tool is missing.
