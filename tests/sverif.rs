@@ -554,10 +554,21 @@ fn external_crate_cannot_implement_float() {
     let root = env!("CARGO_MANIFEST_DIR");
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("sealing_probe");
     std::fs::create_dir_all(dir.join("src")).unwrap();
+    // The shared number crate: the folder of RICEMATH_CORE_DIR, else the checked copy of this repository, else no patch.
+    let core = std::env::var("RICEMATH_CORE_DIR")
+        .ok()
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            let copy = std::path::Path::new(root).join("vendor/generated/num-core");
+            copy.is_dir().then_some(copy)
+        });
+    let patch = core.map_or(String::new(), |folder| {
+        format!("\n[patch.crates-io]\nricemath-core = {{ path = '{}' }}\n", folder.display())
+    });
     let toml = |name: &str| {
         format!(
             "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n\
-             [dependencies]\nricemath-optim-small = {{ path = '{root}' }}\n\n[workspace]\n"
+             [dependencies]\nricemath-optim-small = {{ path = '{root}' }}\n\n[workspace]\n{patch}"
         )
     };
     let run = |name: &str, source: &str| {

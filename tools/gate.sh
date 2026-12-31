@@ -396,6 +396,7 @@ try:
     env["PATH"] = bindir
     env["CARGO_TARGET_DIR"] = os.path.join(repo, "target", "package-test")
     env["CARGO_NET_OFFLINE"] = "true"
+    env["RICEMATH_CORE_DIR"] = os.path.join(repo, "vendor", "generated", "num-core")
     run = subprocess.run(
         ["cargo", "--config", PATCH, "test", "--offline"], cwd=folders[0], env=env, capture_output=True, text=True, check=False
     )
