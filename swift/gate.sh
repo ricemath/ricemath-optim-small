@@ -3,7 +3,7 @@
 # and the example of the page gives the output of the page.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift"; exit 1; }
 fail() { echo "swift gate: $*" >&2; exit 1; }
 
 echo "== Swift: generated files are current"

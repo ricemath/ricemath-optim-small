@@ -1,0 +1,1 @@
+- Gate: a missing tool no longer prints SKIPPED. `tools/gate.sh` checks the whole tool list first, prints `MISSING TOOL: name` for each missing tool and ends with exit code 1.
