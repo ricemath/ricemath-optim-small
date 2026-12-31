@@ -120,7 +120,7 @@ def run(function: Function, entry: Entry) -> object:
     made = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     before = copy.deepcopy(made)
     given = simple(function(**made))
-    changed = {k: simple(v) for k, v in made.items() if isinstance(v, list) and v != before[k]}
+    changed = {k: simple(v) for k, v in made.items() if isinstance(v, list) and k != "work" and v != before[k]}
     return {"returned": given, "changed": changed} if changed else given
 
 
