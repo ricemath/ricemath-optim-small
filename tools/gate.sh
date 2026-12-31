@@ -754,13 +754,7 @@ cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --no-de
 step "Python: source package holds the Rust sources and no built library, installs with no C library"
 rm -rf target/sdist-out
 mkdir -p target/sdist-out
-(
-  mkdir -p python/vendor/generated
-  cp -a vendor/generated/num-core python/vendor/generated/num-core
-  trap 'python3 -c "import shutil; shutil.rmtree(\"python/vendor\", ignore_errors=True)"' EXIT
-  cd python
-  maturin sdist --out ../target/sdist-out
-)
+(cd python && maturin sdist --out ../target/sdist-out)
 python3 -I - target/sdist-out <<'PY_SDIST'
 import sys
 import tarfile
@@ -771,8 +765,7 @@ if len(archives) != 1:
     raise SystemExit("expected one source package, found " + str(len(archives)))
 with tarfile.open(archives[0]) as tar:
     names = [n.split("/", 1)[1] for n in tar.getnames() if "/" in n]
-need = ["Cargo.toml", "Cargo.lock", "src/lib.rs", "vendor/generated/num-core/Cargo.toml",
-        "vendor/generated/num-core/src/fraction.rs", "capi/Cargo.toml", "capi/src/lib.rs",
+need = ["Cargo.toml", "Cargo.lock", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
         "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
         "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE"]
 missing = [n for n in need if n not in names]
