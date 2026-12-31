@@ -8,7 +8,7 @@ This package lets a PHP program call the optimsmall library: small routines to m
 
 ## Install
 
-The package is not on Packagist. Do these steps:
+Install the package with `composer require ricemath/optim-small:0.1.2`. If the registry does not have this version, build it from the source. Do these steps:
 
 1. Copy the `php/` folder of this project to your project.
 2. Build the C library with cargo: `cargo build --release -p ricemath-optim-small-capi`. The library file is `target/release/libricemath_optim_small_capi.so` (`.dylib` on macOS, `.dll` on Windows).

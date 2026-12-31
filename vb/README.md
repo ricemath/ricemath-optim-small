@@ -11,7 +11,7 @@ There is no second wrapper. The C# page [C# and .NET](https://github.com/ricemat
 
 ## Install
 
-The package is not on a package index. Build it from the source:
+Install the assembly with `dotnet add package RiceMath.OptimSmall --version 0.1.2`. If the registry does not have this version, build it from the source:
 
 ```text
 cargo build --release -p ricemath-optim-small-capi
