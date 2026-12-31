@@ -10,6 +10,7 @@
 
 import sys
 from fractions import Fraction
+from pathlib import Path
 
 SCOPE = "tools/exact_scope.txt"
 IDENT = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
@@ -72,6 +73,23 @@ def skip_char(text: str, i: int) -> int:
     return i + 1
 
 
+def skip_digits(text: str, j: int) -> int:
+    """Return the index after the digits and underscores from j."""
+    while j < len(text) and (text[j] in DIGITS or text[j] == "_"):
+        j += 1
+    return j
+
+
+def skip_exponent(text: str, j: int) -> int:
+    """Return the index after an exponent at j, or j when there is none."""
+    k = j + 1 if text[j : j + 1] in ("e", "E") else j
+    if k > j and text[k : k + 1] in ("+", "-"):
+        k += 1
+    if k > j and text[k : k + 1] in tuple(DIGITS):
+        return skip_digits(text, k)
+    return j
+
+
 def scan_number(text: str, i: int) -> tuple[int, str]:
     """Return the end index and the text of a decimal literal ('' if not decimal)."""
     n = len(text)
@@ -80,31 +98,19 @@ def scan_number(text: str, i: int) -> tuple[int, str]:
         while j < n and text[j] in IDENT:
             j += 1
         return j, ""
-    j = i
-    while j < n and (text[j] in DIGITS or text[j] == "_"):
-        j += 1
-    decimal = False
-    if text[j : j + 1] == "." and text[j + 1 : j + 2] != "." and text[j + 1 : j + 2] not in LETTERS:
-        decimal = True
-        j += 1
-        while j < n and (text[j] in DIGITS or text[j] == "_"):
-            j += 1
-    k = j + 1 if text[j : j + 1] in ("e", "E") else j
-    if k > j and text[k : k + 1] in ("+", "-"):
-        k += 1
-    if k > j and text[k : k + 1] in tuple(DIGITS):
-        decimal = True
-        j = k
-        while j < n and (text[j] in DIGITS or text[j] == "_"):
-            j += 1
-    body = text[i:j]
-    s = j
+    j = skip_digits(text, i)
+    nxt = text[j + 1 : j + 2]
+    point = text[j : j + 1] == "." and nxt != "." and nxt not in LETTERS
+    if point:
+        j = skip_digits(text, j + 1)
+    k = skip_exponent(text, j)
+    decimal = point or k > j
+    s = j = k
     while j < n and text[j] in IDENT:
         j += 1
     suffix = text[s:j]
-    if suffix in ("f32", "f64"):
-        decimal = True
-    return j, (body + suffix) if decimal else ""
+    decimal = decimal or suffix in ("f32", "f64")
+    return j, (text[i:s] + suffix) if decimal else ""
 
 
 def literal_value(token: str) -> Fraction:
@@ -117,27 +123,53 @@ def literal_value(token: str) -> Fraction:
 
 
 def is_exact(value: Fraction) -> bool:
-    """True when the denominator of value is a power of two."""
+    """Return True when the denominator of value is a power of two."""
     d = value.denominator
     return d & (d - 1) == 0
 
 
-def scan(text: str) -> tuple[list[tuple[int, str]], dict[int, str]]:
-    """Return the decimal literals (line, token) and the `//` comments by line."""
+def cut_tests(text: str) -> str:
+    """Return the text before the first `#[cfg(test)]` line."""
     lines = text.split("\n")
     for idx, row in enumerate(lines):
         if row.strip() == "#[cfg(test)]":
-            text = "\n".join(lines[:idx]) + "\n"
-            break
+            return "\n".join(lines[:idx]) + "\n"
+    return text
+
+
+def skip_word(text: str, i: int, line: int) -> tuple[int, int]:
+    """Return the index after a word or raw string that starts at i."""
+    j = i
+    while j < len(text) and text[j] in IDENT:
+        j += 1
+    if text[i:j] in ("r", "br") and text[j : j + 1] in ('"', "#"):
+        return skip_raw(text, j, line)
+    return j, line
+
+
+def skip_digit_run(text: str, i: int, lits: list[tuple[int, str]], line: int) -> int:
+    """Return the index after a number at i; add it to lits when it is decimal."""
+    before = text[max(0, i - 2) : i]
+    if before.endswith(".") and before != "..":
+        j = i
+        while j < len(text) and text[j] in DIGITS:
+            j += 1
+        return j
+    end, token = scan_number(text, i)
+    if token:
+        lits.append((line, token))
+    return end
+
+
+def scan(text: str) -> tuple[list[tuple[int, str]], dict[int, str]]:
+    """Return the decimal literals (line, token) and the `//` comments by line."""
+    text = cut_tests(text)
     lits: list[tuple[int, str]] = []
     comments: dict[int, str] = {}
     i, line, n = 0, 1, len(text)
     while i < n:
         c = text[i]
-        if c == "\n":
-            line += 1
-            i += 1
-        elif text.startswith("//", i):
+        if text.startswith("//", i):
             end = text.find("\n", i)
             end = n if end < 0 else end
             comments[line] = text[i + 2 : end]
@@ -149,32 +181,13 @@ def scan(text: str) -> tuple[list[tuple[int, str]], dict[int, str]]:
         elif c == "'":
             i = skip_char(text, i)
         elif c in LETTERS:
-            j = i
-            while j < n and text[j] in IDENT:
-                j += 1
-            if text[i:j] in ("r", "br") and text[j : j + 1] in ('"', "#"):
-                i, line = skip_raw(text, j, line)
-            else:
-                i = j
+            i, line = skip_word(text, i, line)
         elif c in DIGITS:
-            before = text[max(0, i - 2) : i]
-            if before.endswith(".") and before != "..":
-                j = i
-                while j < n and text[j] in DIGITS:
-                    j += 1
-                i = j
-            else:
-                i, token = scan_number(text, i)
-                if token:
-                    lits.append((line, token))
+            i = skip_digit_run(text, i, lits, line)
         else:
+            line += c == "\n"
             i += 1
     return lits, comments
-
-
-def starts_with(comment: str, mark: str) -> bool:
-    """True when the comment starts with the mark."""
-    return comment.strip().startswith(mark)
 
 
 def marked_lines(comments: dict[int, str], errors: list[str], name: str) -> set[int]:
@@ -284,7 +297,7 @@ def self_test() -> int:
 def run_scope() -> int:
     """Check each file of the scope; return the exit code."""
     try:
-        with open(SCOPE, encoding="utf-8") as handle:
+        with Path(SCOPE).open(encoding="utf-8") as handle:
             paths = [p.strip() for p in handle.read().split("\n") if p.strip()]
     except OSError as err:
         print(f"check_exact_numbers: cannot read {SCOPE}: {err}")
@@ -292,7 +305,7 @@ def run_scope() -> int:
     errors: list[str] = []
     for path in paths:
         try:
-            with open(path, encoding="utf-8") as handle:
+            with Path(path).open(encoding="utf-8") as handle:
                 text = handle.read()
         except OSError:
             print(f"check_exact_numbers: {path} is not a file")
