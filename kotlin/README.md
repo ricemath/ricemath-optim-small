@@ -10,7 +10,7 @@ You give it a rule that calculates a number. It tries many inputs and tells you 
 
 ## Install
 
-You need Java 22 or newer on a desktop or a server. The package does not run on Android. The package is not on a package index. Build it from the source folder with `javac` and `kotlinc`:
+You need Java 22 or newer on a desktop or a server. The package does not run on Android. Install the Java package first, with the Maven or Gradle line of the Java page. If the registry does not have this version, build it from the source folder with `javac` and `kotlinc`:
 
 ```sh
 cargo build --release -p ricemath-optim-small-capi
