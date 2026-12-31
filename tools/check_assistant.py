@@ -48,8 +48,9 @@ Function = Callable[..., object]
 CALLBACKS: dict[str, Function] = {
     "square": lambda x: (x - 2.0) ** 2 + 1.0,
     "sum_squares": lambda x: sum((v - 1.0) ** 2 for v in x),
-    "sum_squares_slopes": lambda x, g: g.__setitem__(slice(None), [2.0 * (v - 1.0) for v in x])
-    or sum((v - 1.0) ** 2 for v in x),
+    "sum_squares_slopes": lambda x, g: (
+        g.__setitem__(slice(None), [2.0 * (v - 1.0) for v in x]) or sum((v - 1.0) ** 2 for v in x)
+    ),
     "line_residual": lambda x, r: r.__setitem__(
         slice(None), [x[0] + x[1] * t - y for t, y in ((0.0, 1.0), (1.0, 3.0), (2.0, 5.0))]
     ),
@@ -63,7 +64,8 @@ CALLBACKS: dict[str, Function] = {
     ),
     "pair": lambda x, r: r.__setitem__(slice(None), [x[0] ** 2, x[0] * x[1]]),
 }
-RECORDS: dict[str, Callable[..., object]] = {}  # the records of the package that an example may name
+# The records of the package that an example may name.
+RECORDS: dict[str, Callable[..., object]] = {}
 
 
 def words(value: object) -> list[str]:
@@ -118,7 +120,10 @@ def positional(function: Function, made: dict[str, object]) -> list[str]:
     """Return the names that the function takes by place, as far as the example gives them."""
     names = []
     for name, parameter in inspect.signature(function).parameters.items():
-        if name not in made or parameter.kind not in (parameter.POSITIONAL_ONLY, parameter.POSITIONAL_OR_KEYWORD):
+        if name not in made or parameter.kind not in (
+            parameter.POSITIONAL_ONLY,
+            parameter.POSITIONAL_OR_KEYWORD,
+        ):
             break
         names.append(name)
     return names
@@ -138,7 +143,11 @@ def run(function: Function, entry: Entry) -> object:
     before, held = copy.deepcopy(made), dict(made)
     places = [made.pop(k) for k in positional(function, made)]
     given = simple(function(*places, **made))
-    changed = {k: simple(v) for k, v in held.items() if isinstance(v, list) and k != "work" and v != before[k]}
+    changed = {
+        k: simple(v)
+        for k, v in held.items()
+        if isinstance(v, list) and k != "work" and v != before[k]
+    }
     return {"returned": given, "changed": changed} if changed else given
 
 

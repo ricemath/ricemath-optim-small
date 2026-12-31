@@ -4,3 +4,4 @@ turn ~15: reading functions.md; next: write tool + generator for data
 tool written+committed; next: generator /tmp/gen.py for functions.json, questions.tsv
 gen.py wrote functions.json; next run --write and fix
 check passes except questions; writing questions.tsv
+done: gate.d/70, test, changelog; final checks
