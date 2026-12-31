@@ -11,17 +11,14 @@ fn fresh_table_guard() {
     let text = include_str!("sverif/generated/fresh_points.tsv");
     assert!(table_intact(text));
     let head = text.lines().next().unwrap();
-    assert!(
-        ["mpmath 1.4.1", "scipy 1.18.1", "numpy 2.5.5"]
-            .iter()
-            .all(|version| head.contains(version))
-    );
-    assert!(
-        text.lines()
-            .filter(|l| !l.starts_with('#'))
-            .skip(1)
-            .all(|line| line.split('\t').count() == 7)
-    );
+    assert!(["mpmath 1.4.1", "scipy 1.18.1", "numpy 2.5.5"]
+        .iter()
+        .all(|version| head.contains(version)));
+    assert!(text
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .skip(1)
+        .all(|line| line.split('\t').count() == 7));
     require_groups(
         text,
         "golden brent_min bracket_min gradient_fd gradient_richardson derivative_richardson
@@ -388,12 +385,11 @@ fn optimizer_sweep<T: Float>(name: &str, regime: T) -> [T; 3] {
     let bounded = name.ends_with("bounded");
     let f = |v: &[T]| {
         if bounded {
-            assert!(
-                v.iter()
-                    .zip(lo)
-                    .zip(hi)
-                    .all(|((&v, l), h)| v >= l && v <= h)
-            );
+            assert!(v
+                .iter()
+                .zip(lo)
+                .zip(hi)
+                .all(|((&v, l), h)| v >= l && v <= h));
         }
         let mut r = [T::ZERO; 4];
         residual(v, &mut r);
@@ -563,7 +559,10 @@ fn external_crate_cannot_implement_float() {
             copy.is_dir().then_some(copy)
         });
     let patch = core.map_or(String::new(), |folder| {
-        format!("\n[patch.crates-io]\nricemath-core = {{ path = '{}' }}\n", folder.display())
+        format!(
+            "\n[patch.crates-io]\nricemath-core = {{ path = '{}' }}\n",
+            folder.display()
+        )
     });
     let toml = |name: &str| {
         format!(
@@ -608,16 +607,16 @@ fn external_crate_cannot_implement_float() {
 // ---- Special-value matrix: every floating input position of every public function. ----
 mod special_matrix {
     use ricemath_optim_small::lm::{
-        Loss, levenberg_marquardt_robust, levenberg_marquardt_weighted, lm_robust_work_len,
+        levenberg_marquardt_robust, levenberg_marquardt_weighted, lm_robust_work_len, Loss,
     };
     use ricemath_optim_small::{
-        Float, Options, bracket::bracket_min, brent::brent_min, cholesky_factor, cholesky_solve,
-        covariance, covariance::correlation, covariance::covariance_unscaled,
-        covariance::standard_errors, diff::derivative_richardson, diff::gradient_richardson,
-        diff::hessian_fd, golden::golden, gradient_fd, jacobian_fd, levenberg_marquardt,
-        levenberg_marquardt_fd, linalg::cholesky_inverse, linalg::cholesky_logdet,
-        linalg::cholesky_rank1_update, lm_work_len, nelder_mead, nelder_mead::nelder_mead_bounded,
-        nelder_mead_work_len, powell, powell::powell_bounded, powell_work_len,
+        bracket::bracket_min, brent::brent_min, cholesky_factor, cholesky_solve, covariance,
+        covariance::correlation, covariance::covariance_unscaled, covariance::standard_errors,
+        diff::derivative_richardson, diff::gradient_richardson, diff::hessian_fd, golden::golden,
+        gradient_fd, jacobian_fd, levenberg_marquardt, levenberg_marquardt_fd,
+        linalg::cholesky_inverse, linalg::cholesky_logdet, linalg::cholesky_rank1_update,
+        lm_work_len, nelder_mead, nelder_mead::nelder_mead_bounded, nelder_mead_work_len, powell,
+        powell::powell_bounded, powell_work_len, Float, Options,
     };
 
     fn specials<T: Float>() -> [T; 7] {
