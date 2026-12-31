@@ -25,8 +25,8 @@ Which packages exist for which platform:
 | Platform | Package | State |
 | --- | --- | --- |
 | Linux, macOS and Windows (the platforms above) | wheel | on PyPI |
-| Any other platform with Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
-| Free-threaded Python 3.14t on Linux, macOS and Windows | wheel for free-threaded Python | built on a release tag, not on PyPI yet |
+| Any other platform with Rust (for example FreeBSD, riscv64 or ppc64le) | source package | build it from the source |
+| Free-threaded Python 3.14t on Linux, macOS and Windows | wheel for free-threaded Python | built on a release tag |
 
 Import it in your program:
 

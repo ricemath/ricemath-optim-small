@@ -1,0 +1,1 @@
+- Install texts: no user page says that a package is absent from a registry; each build fallback comes after an install command (`tests/install_text.rs`).
