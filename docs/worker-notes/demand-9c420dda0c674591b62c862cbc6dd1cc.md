@@ -1,3 +1,4 @@
 - Plan: add num_core dependency (Cargo.toml patch), src/number.rs from the spec, lib.rs exports, tests, CHANGELOG.d part.
 - Check first: vendor/generated/num-core/src/fraction.rs and SNAPSHOT exist.
 - Checked: number unit tests 5/5 pass, sverif 16/16 pass, sdist includes vendor+licences. Next: fmt/clippy focused.
+- Final: focused checks pass (number unit 5/5, doctest, sverif 16/16, fmt, clippy -D warnings, check_lints, sdist includes vendor). Whole gate not run (refused in session). Committing notes only.
