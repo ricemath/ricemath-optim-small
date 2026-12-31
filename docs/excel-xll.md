@@ -138,8 +138,8 @@ semicolons separate array rows and output entries.
 The build has no signing step or certificate placeholder.
 
 From the checkout root, run `nice -n 10 tools/gate.sh`. The owner installs mingw-w64
-(`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate. Missing tools
-print `SKIPPED`, leaving compatibility unverified. The commands in Install build the static C library.
+(`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine outside the gate. A missing tool
+prints `MISSING TOOL: name` and stops the gate. The commands in Install build the static C library.
 
 The gate links `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` (with `docs.c`) against
 `target/x86_64-pc-windows-gnu/release/libricemath_optim_small_capi.a` plus reported native libraries in order.
@@ -166,8 +166,8 @@ The gate uses mingw-w64 gcc for the XLL and harness with:
 ```
 
 It runs Windows-target `clang-tidy` with `excel-xll/.clang-tidy` and `cppcheck --platform=win64
---enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. Missing analyzers
-print `SKIPPED`. Exceptions use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>` at
+--enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11`. A missing analyzer
+prints `MISSING TOOL: name` and stops the gate. Exceptions use `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>` at
 the affected code. The Wine host checks 24 registrations, invalid inputs, and bit equality with C and
 native Rust fixtures. Its document check, `excel-xll/tests/docs.c`, requires one table row per id, compares live UDF
 output with the marked block, and prints the first differing line (expected/actual). Missing
