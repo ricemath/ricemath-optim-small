@@ -35,7 +35,7 @@ for manifest in (folder / "Cargo.toml", folder / "python/pyo3/Cargo.toml"):
     manifest.write_text(text, encoding="utf-8")
 PY_PATCH
 mkdir "$work/wheels"
-(cd "$work"/src/pyrmathoptimsmall-*/python && maturin build --quiet --release --offline --out "$work/wheels")
+(cd "$work"/src/pyrmathoptimsmall-* && maturin build --quiet --release --offline --out "$work/wheels")
 "$py" -m pip install --quiet --no-deps --no-index "$work"/wheels/pyrmathoptimsmall-*.whl
 site=$("$py" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
 if [ -d "$site/pyrmathoptimsmall/_lib" ]; then
