@@ -1,0 +1,4282 @@
+{
+ "library": "ricemath-optim-small",
+ "groups": [
+  {
+   "id": "one-input",
+   "title": "Lowest point of a curve with one input"
+  },
+  {
+   "id": "several-inputs",
+   "title": "Lowest point with several inputs"
+  },
+  {
+   "id": "fitting",
+   "title": "Fit a model to measurements"
+  },
+  {
+   "id": "slopes",
+   "title": "Slopes and second derivatives"
+  },
+  {
+   "id": "uncertainty",
+   "title": "Uncertainty of fitted values"
+  },
+  {
+   "id": "curves",
+   "title": "Calibration curves for assays"
+  },
+  {
+   "id": "matrix",
+   "title": "Symmetric matrix equations"
+  },
+  {
+   "id": "nonneg",
+   "title": "Least squares with limits on the amounts"
+  },
+  {
+   "id": "odr",
+   "title": "Fit with errors in x and in y"
+  }
+ ],
+ "functions": [
+  {
+   "function": "bfgs",
+   "summary": "Inputs that give the lowest value of a smooth rule when you give the slopes",
+   "other_names": [
+    "bfgs",
+    "quasi newton",
+    "minimize with gradient",
+    "fmin bfgs"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule that writes the slopes into g and gives the value"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "bfgs_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares_slopes"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "wikipedia-lbfgs"
+  },
+  {
+   "function": "bfgs_fd",
+   "summary": "Inputs that give the lowest value of a smooth rule when you cannot give the slopes",
+   "other_names": [
+    "bfgs without gradient",
+    "quasi newton",
+    "minimize with finite differences",
+    "fmin bfgs"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "bfgs_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "wikipedia-lbfgs"
+  },
+  {
+   "function": "bfgs_fd_work_len",
+   "summary": "Number of spare numbers that bfgs_fd needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for bfgs_fd"
+   ],
+   "group": "several-inputs",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of inputs of the rule"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "bfgs_fd_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "bfgs_work_len",
+   "summary": "Number of spare numbers that bfgs needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for bfgs"
+   ],
+   "group": "several-inputs",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of inputs of the rule"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "bfgs_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "bounded_least_squares",
+   "summary": "Amounts between a lower and an upper bound that make the model close to the measurements",
+   "other_names": [
+    "bounded least squares",
+    "lsq linear with bounds",
+    "box constrained least squares",
+    "lsqlin"
+   ],
+   "group": "nonneg",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "units of the measurements per unit of the amount",
+     "meaning": "model table, m rows and n columns"
+    },
+    {
+     "name": "b",
+     "unit": "units of the measurements",
+     "meaning": "m measurements"
+    },
+    {
+     "name": "lower",
+     "unit": "units of the amounts",
+     "meaning": "lower bound of each amount"
+    },
+    {
+     "name": "upper",
+     "unit": "units of the amounts",
+     "meaning": "upper bound of each amount"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "units of the amounts",
+     "meaning": "amounts inside the bounds"
+    },
+    {
+     "name": "residual_norm",
+     "unit": "units of the measurements",
+     "meaning": "size of the misfit"
+    }
+   ],
+   "forms": [
+    "bounded_least_squares_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0
+      ]
+     ],
+     "b": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "lower": [
+      0.0,
+      0.0
+     ],
+     "upper": [
+      5.0,
+      5.0
+     ]
+    },
+    "result": null
+   },
+   "source": "lawson1974"
+  },
+  {
+   "function": "bracket_min",
+   "summary": "Interval that surely holds a valley of a curve with one input, from two start points",
+   "other_names": [
+    "bracket a minimum",
+    "find interval for minimum",
+    "bracketing",
+    "valley interval"
+   ],
+   "group": "one-input",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with one input"
+    },
+    {
+     "name": "a",
+     "unit": "units of the input",
+     "meaning": "first start point"
+    },
+    {
+     "name": "b",
+     "unit": "units of the input",
+     "meaning": "second start point, not equal to a"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bracket",
+     "unit": "units of the input",
+     "meaning": "outer points a and c, middle point b, and their values"
+    }
+   ],
+   "forms": [
+    "bracket_min_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "square"
+     },
+     "a": 0.0,
+     "b": 1.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "brent_min",
+   "summary": "Lowest point of a smooth curve with one valley between two limits, with few calls",
+   "other_names": [
+    "brent method",
+    "fminbound",
+    "minimize scalar bounded",
+    "one dimensional minimum"
+   ],
+   "group": "one-input",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with one input"
+    },
+    {
+     "name": "a",
+     "unit": "units of the input",
+     "meaning": "first limit"
+    },
+    {
+     "name": "b",
+     "unit": "units of the input",
+     "meaning": "second limit, not equal to a"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "scalar",
+     "unit": "units of the input",
+     "meaning": "best input x, its value, the last interval and the counts"
+    }
+   ],
+   "forms": [
+    "brent_min_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "square"
+     },
+     "a": 0.0,
+     "b": 5.0
+    },
+    "result": null
+   },
+   "source": "brent1973"
+  },
+  {
+   "function": "cholesky_factor",
+   "summary": "Triangle factor of a symmetric positive matrix, for solving many equation sets",
+   "other_names": [
+    "cholesky decomposition",
+    "cholesky",
+    "matrix factorization",
+    "chol"
+   ],
+   "group": "matrix",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "units of the matrix",
+     "meaning": "matrix, row by row; the lower triangle is replaced"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "size of the matrix"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "a",
+     "unit": "units of the square root of the matrix",
+     "meaning": "lower triangle holds the factor"
+    }
+   ],
+   "forms": [
+    "cholesky_factor_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      4.0,
+      2.0,
+      2.0,
+      3.0
+     ],
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "golub-vanloan"
+  },
+  {
+   "function": "cholesky_inverse",
+   "summary": "Inverse of a symmetric positive matrix, from its factor",
+   "other_names": [
+    "matrix inverse",
+    "invert matrix",
+    "inv",
+    "inverse of covariance"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "l",
+     "unit": "units of the square root of the matrix",
+     "meaning": "factor from cholesky_factor"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "size of the matrix"
+    },
+    {
+     "name": "out",
+     "unit": "1 per unit of the matrix",
+     "meaning": "output table"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "out",
+     "unit": "1 per unit of the matrix",
+     "meaning": "inverse, row by row"
+    }
+   ],
+   "forms": [
+    "cholesky_inverse_f32"
+   ],
+   "example": {
+    "arguments": {
+     "l": [
+      2.0,
+      0.0,
+      1.0,
+      1.4142135623730951
+     ],
+     "n": 2,
+     "out": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "cholesky_logdet",
+   "summary": "Natural logarithm of the determinant of a symmetric positive matrix, from its factor",
+   "other_names": [
+    "log determinant",
+    "logdet",
+    "determinant",
+    "slogdet"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "l",
+     "unit": "units of the square root of the matrix",
+     "meaning": "factor from cholesky_factor"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "size of the matrix"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "logdet",
+     "unit": "1",
+     "meaning": "natural logarithm of the determinant"
+    }
+   ],
+   "forms": [
+    "cholesky_logdet_f32"
+   ],
+   "example": {
+    "arguments": {
+     "l": [
+      2.0,
+      0.0,
+      1.0,
+      1.4142135623730951
+     ],
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "cholesky_rank1_update",
+   "summary": "Updated factor of a symmetric matrix after a rank one change, with no new factoring",
+   "other_names": [
+    "rank one update",
+    "update factorization",
+    "cholupdate",
+    "add outer product"
+   ],
+   "group": "matrix",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "l",
+     "unit": "units of the square root of the matrix",
+     "meaning": "factor; the new factor replaces it"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "size of the matrix"
+    },
+    {
+     "name": "v",
+     "unit": "units of the square root of the matrix",
+     "meaning": "vector of the change; it is used as spare space"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "l",
+     "unit": "units of the square root of the matrix",
+     "meaning": "factor of the matrix plus v v transpose"
+    }
+   ],
+   "forms": [
+    "cholesky_rank1_update_f32"
+   ],
+   "example": {
+    "arguments": {
+     "l": [
+      2.0,
+      0.0,
+      1.0,
+      1.4142135623730951
+     ],
+     "n": 2,
+     "v": [
+      1.0,
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "cholesky_solve",
+   "summary": "Solution of equations with a symmetric positive matrix, after its factor is made",
+   "other_names": [
+    "solve linear system",
+    "cholesky solve",
+    "solve symmetric system",
+    "linear equations"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "l",
+     "unit": "units of the square root of the matrix",
+     "meaning": "factor from cholesky_factor"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "size of the matrix"
+    },
+    {
+     "name": "b",
+     "unit": "units of b",
+     "meaning": "right-hand side; the answer replaces it"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "b",
+     "unit": "units of b per unit of the matrix",
+     "meaning": "solution"
+    }
+   ],
+   "forms": [
+    "cholesky_solve_f32"
+   ],
+   "example": {
+    "arguments": {
+     "l": [
+      2.0,
+      0.0,
+      1.0,
+      1.4142135623730951
+     ],
+     "n": 2,
+     "b": [
+      2.0,
+      5.0
+     ]
+    },
+    "result": null
+   },
+   "source": "golub-vanloan"
+  },
+  {
+   "function": "correlation",
+   "summary": "Correlation between each pair of fitted values, from the covariance table",
+   "other_names": [
+    "correlation matrix",
+    "corrcoef",
+    "parameter correlation",
+    "dependence between parameters"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "cov",
+     "unit": "units of the model values squared",
+     "meaning": "covariance table, n by n"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of model values"
+    },
+    {
+     "name": "corr",
+     "unit": "1",
+     "meaning": "output table"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "corr",
+     "unit": "1",
+     "meaning": "n by n table with 1 on the diagonal"
+    }
+   ],
+   "forms": [
+    "correlation_f32"
+   ],
+   "example": {
+    "arguments": {
+     "cov": [
+      4.0,
+      3.0,
+      3.0,
+      9.0
+     ],
+     "n": 2,
+     "corr": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "covariance",
+   "summary": "Uncertainty table of fitted values, from the slopes and the cost of a fit",
+   "other_names": [
+    "covariance matrix",
+    "parameter uncertainty",
+    "error bars",
+    "confidence of fit"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "jac",
+     "unit": "units of the measurements per model unit",
+     "meaning": "slope table at the fit, row by row"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals, above n"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of model values"
+    },
+    {
+     "name": "cost",
+     "unit": "units of the measurements squared",
+     "meaning": "half the sum of squared residuals"
+    },
+    {
+     "name": "cov",
+     "unit": "units of the model values squared",
+     "meaning": "output table"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cov",
+     "unit": "units of the model values squared",
+     "meaning": "n by n covariance table"
+    }
+   ],
+   "forms": [
+    "covariance_f32"
+   ],
+   "example": {
+    "arguments": {
+     "jac": [
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0
+     ],
+     "m": 3,
+     "n": 2,
+     "cost": 0.5,
+     "cov": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "covariance_unscaled",
+   "summary": "Uncertainty table of fitted values with no scale from the cost, for known errors",
+   "other_names": [
+    "covariance matrix",
+    "parameter uncertainty",
+    "error bars",
+    "unscaled covariance"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "jac",
+     "unit": "units of the measurements per model unit",
+     "meaning": "slope table at the fit, row by row"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of model values"
+    },
+    {
+     "name": "cov",
+     "unit": "units of the model values squared",
+     "meaning": "output table"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cov",
+     "unit": "units of the model values squared",
+     "meaning": "n by n covariance table"
+    }
+   ],
+   "forms": [
+    "covariance_unscaled_f32"
+   ],
+   "example": {
+    "arguments": {
+     "jac": [
+      1.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      2.0
+     ],
+     "m": 3,
+     "n": 2,
+     "cov": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "curve_covariance",
+   "summary": "Error bars table of the fitted parameters of a calibration curve",
+   "other_names": [
+    "parameter uncertainty",
+    "covariance of fit",
+    "fit error bars",
+    "confidence of calibration"
+   ],
+   "group": "curves",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "data",
+     "unit": "units of the concentration and readings",
+     "meaning": "concentrations and readings"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "fitted parameters"
+    },
+    {
+     "name": "cost",
+     "unit": "units of the readings squared",
+     "meaning": "cost of the fit"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cov",
+     "unit": "units of the parameters squared",
+     "meaning": "covariance table, row by row"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "data": [
+      [
+       0.5,
+       1.0,
+       2.0,
+       4.0,
+       8.0
+      ],
+      [
+       2.0,
+       3.3,
+       5.0,
+       6.7,
+       8.0
+      ]
+     ],
+     "p": [
+      10.0,
+      0.0
+     ],
+     "cost": 0.1
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "curve_fit",
+   "summary": "Calibration curve fitted to readings, by weighted least squares",
+   "other_names": [
+    "fit 4PL",
+    "fit logistic curve",
+    "dose response fit",
+    "fit michaelis menten",
+    "calibration fit"
+   ],
+   "group": "curves",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "data",
+     "unit": "units of the concentration, readings and weights",
+     "meaning": "concentrations, readings and weights"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "start values; the fit replaces it"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "minimum",
+     "unit": "units of the readings squared",
+     "meaning": "final cost and counts; the parameters are in p"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "data": [
+      [
+       0.5,
+       1.0,
+       2.0,
+       4.0,
+       8.0
+      ],
+      [
+       2.0,
+       3.3,
+       5.0,
+       6.7,
+       8.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ]
+     ],
+     "p": [
+      9.0,
+      0.5
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     }
+    },
+    "result": null
+   },
+   "source": "levenberg1944"
+  },
+  {
+   "function": "curve_gradient",
+   "summary": "Response of a calibration curve and its slope for each parameter",
+   "other_names": [
+    "curve derivative",
+    "sensitivity of curve",
+    "jacobian of curve",
+    "parameter slopes"
+   ],
+   "group": "curves",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "parameters of the curve"
+    },
+    {
+     "name": "x",
+     "unit": "units of the concentration",
+     "meaning": "concentration"
+    },
+    {
+     "name": "grad",
+     "unit": "units of the readings per parameter unit",
+     "meaning": "output list of slopes"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "response",
+     "unit": "units of the readings",
+     "meaning": "response; the slopes are in grad"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "p": [
+      10.0,
+      0.0
+     ],
+     "x": 1.0,
+     "grad": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "curve_half_response",
+   "summary": "Concentration where the curve is half way between its two plateaus",
+   "other_names": [
+    "EC50",
+    "IC50",
+    "half maximal concentration",
+    "km",
+    "midpoint of curve"
+   ],
+   "group": "curves",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "parameters of the curve"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "concentration",
+     "unit": "units of the concentration",
+     "meaning": "half-response concentration"
+    }
+   ],
+   "forms": [
+    "curve_half_response_u"
+   ],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "p": [
+      10.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "curve_inverse",
+   "summary": "Concentration that gives a given reading on a calibration curve",
+   "other_names": [
+    "read concentration back",
+    "inverse of curve",
+    "interpolate unknown sample",
+    "back calculation"
+   ],
+   "group": "curves",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "parameters of the curve"
+    },
+    {
+     "name": "y",
+     "unit": "units of the readings",
+     "meaning": "reading"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "concentration",
+     "unit": "units of the concentration",
+     "meaning": "concentration for the reading"
+    }
+   ],
+   "forms": [
+    "curve_inverse_u"
+   ],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "p": [
+      10.0,
+      0.0
+     ],
+     "y": 5.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "curve_start",
+   "summary": "Start values for a curve fit, taken from the readings",
+   "other_names": [
+    "initial guess",
+    "starting parameters",
+    "guess curve parameters",
+    "init 4PL"
+   ],
+   "group": "curves",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "x",
+     "unit": "units of the concentration",
+     "meaning": "concentrations"
+    },
+    {
+     "name": "y",
+     "unit": "units of the readings",
+     "meaning": "readings"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "output start values"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "start values of the parameters"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "x": [
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0
+     ],
+     "y": [
+      2.0,
+      3.3,
+      5.0,
+      6.7,
+      8.0
+     ],
+     "p": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "curve_value",
+   "summary": "Response of a calibration curve at one concentration",
+   "other_names": [
+    "four parameter logistic",
+    "4PL",
+    "dose response",
+    "sigmoid curve",
+    "michaelis menten"
+   ],
+   "group": "curves",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve: 0 logistic4, 1 logistic5, 2 Michaelis-Menten"
+    },
+    {
+     "name": "p",
+     "unit": "units of the readings",
+     "meaning": "parameters of the curve"
+    },
+    {
+     "name": "x",
+     "unit": "units of the concentration",
+     "meaning": "concentration"
+    },
+    {
+     "name": "single",
+     "unit": "1",
+     "meaning": "true for 32 bit numbers"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "response",
+     "unit": "units of the readings",
+     "meaning": "response of the curve"
+    }
+   ],
+   "forms": [
+    "curve_value_u"
+   ],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "p": [
+      10.0,
+      0.0
+     ],
+     "x": 1.0
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "curve_work_len",
+   "summary": "Number of spare numbers that the curve fit needs for m points",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for curve fit"
+   ],
+   "group": "curves",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "curve",
+     "unit": "1",
+     "meaning": "kind of curve"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of points"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "curve": 2,
+     "m": 5
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "derivative_richardson",
+   "summary": "Slope of a rule with one input at one point, more exact than a plain difference",
+   "other_names": [
+    "derivative",
+    "numerical derivative",
+    "richardson extrapolation",
+    "diff"
+   ],
+   "group": "slopes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with one input"
+    },
+    {
+     "name": "x",
+     "unit": "units of the input",
+     "meaning": "the point"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "derivative",
+     "unit": "units of f per unit of the input",
+     "meaning": "slope and number of calls"
+    }
+   ],
+   "forms": [
+    "derivative_richardson_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "square"
+     },
+     "x": 3.0
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "golden",
+   "summary": "Lowest point of a curve with one valley between two limits, by a safe search",
+   "other_names": [
+    "golden section search",
+    "line search",
+    "minimize scalar",
+    "one dimensional minimum"
+   ],
+   "group": "one-input",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with one input"
+    },
+    {
+     "name": "a",
+     "unit": "units of the input",
+     "meaning": "first limit"
+    },
+    {
+     "name": "b",
+     "unit": "units of the input",
+     "meaning": "second limit, not equal to a"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "scalar",
+     "unit": "units of the input",
+     "meaning": "best input x, its value, the last interval and the counts"
+    }
+   ],
+   "forms": [
+    "golden_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "square"
+     },
+     "a": 0.0,
+     "b": 5.0
+    },
+    "result": null
+   },
+   "source": "kiefer1953"
+  },
+  {
+   "function": "gradient_fd",
+   "summary": "Slopes of a rule with several inputs at one point, by central differences",
+   "other_names": [
+    "gradient",
+    "numerical gradient",
+    "finite differences",
+    "partial derivatives"
+   ],
+   "group": "slopes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the inputs",
+     "meaning": "the point"
+    },
+    {
+     "name": "g",
+     "unit": "units of f per unit of the input",
+     "meaning": "output list of slopes"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls; the slopes are in g"
+    }
+   ],
+   "forms": [
+    "gradient_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "g": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "gradient_richardson",
+   "summary": "Slopes of a rule with several inputs at one point, more exact than a plain difference",
+   "other_names": [
+    "gradient",
+    "numerical gradient",
+    "richardson extrapolation",
+    "partial derivatives"
+   ],
+   "group": "slopes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the inputs",
+     "meaning": "the point"
+    },
+    {
+     "name": "g",
+     "unit": "units of f per unit of the input",
+     "meaning": "output list of slopes"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls; the slopes are in g"
+    }
+   ],
+   "forms": [
+    "gradient_richardson_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "g": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "hessian_fd",
+   "summary": "How fast the slopes of a rule change at one point, as a square table",
+   "other_names": [
+    "hessian",
+    "second derivatives",
+    "curvature",
+    "sharpness of a valley"
+   ],
+   "group": "slopes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the inputs",
+     "meaning": "the point"
+    },
+    {
+     "name": "hess",
+     "unit": "units of f per unit of the input squared",
+     "meaning": "output table, row by row"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls; the table is in hess"
+    }
+   ],
+   "forms": [
+    "hessian_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "hess": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "jacobian_fd",
+   "summary": "Table of slopes of a rule that gives several results, at one point",
+   "other_names": [
+    "jacobian",
+    "numerical jacobian",
+    "finite differences",
+    "derivative table"
+   ],
+   "group": "slopes",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of the results",
+     "meaning": "rule that writes a list of results"
+    },
+    {
+     "name": "x",
+     "unit": "units of the inputs",
+     "meaning": "the point"
+    },
+    {
+     "name": "r0",
+     "unit": "units of the results",
+     "meaning": "results of f at x"
+    },
+    {
+     "name": "jac",
+     "unit": "units of the results per unit of the input",
+     "meaning": "output table, row by row"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls; the table is in jac"
+    }
+   ],
+   "forms": [
+    "jacobian_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "pair"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "r0": [
+      9.0,
+      -6.0
+     ],
+     "jac": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "work": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "lbfgs",
+   "summary": "Inputs that give the lowest value of a smooth rule with many inputs, keeping little memory",
+   "other_names": [
+    "l-bfgs",
+    "limited memory bfgs",
+    "large scale minimize",
+    "minimize with gradient"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule that writes the slopes into g and gives the value"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "history",
+     "unit": "1",
+     "meaning": "number of past steps to keep"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "lbfgs_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares_slopes"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "history": 3,
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "wikipedia-lbfgs"
+  },
+  {
+   "function": "lbfgs_work_len",
+   "summary": "Number of spare numbers that lbfgs needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for lbfgs"
+   ],
+   "group": "several-inputs",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of inputs of the rule"
+    },
+    {
+     "name": "history",
+     "unit": "1",
+     "meaning": "number of past steps to keep"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "lbfgs_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2,
+     "history": 3
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "levenberg_marquardt",
+   "summary": "Model values that match your measurements best, when you give the slopes of the model",
+   "other_names": [
+    "least squares fit",
+    "nonlinear least squares",
+    "curve fitting",
+    "lsqnonlin",
+    "leastsq"
+   ],
+   "group": "fitting",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "residual",
+     "unit": "units of the measurements",
+     "meaning": "rule that writes the m residuals"
+    },
+    {
+     "name": "jacobian",
+     "unit": "units of the measurements per model unit",
+     "meaning": "rule that writes the slope table row by row"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model values",
+     "meaning": "start values; the best values replace it"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "minimum",
+     "unit": "units of the measurements squared",
+     "meaning": "final cost, counts and reason for the stop"
+    }
+   ],
+   "forms": [
+    "levenberg_marquardt_f32"
+   ],
+   "example": {
+    "arguments": {
+     "residual": {
+      "callback": "line_residual"
+     },
+     "jacobian": {
+      "callback": "line_jacobian"
+     },
+     "x": [
+      0.0,
+      0.0
+     ],
+     "m": 3,
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "levenberg1944"
+  },
+  {
+   "function": "levenberg_marquardt_fd",
+   "summary": "Model values that match your measurements best, when you cannot write the slopes",
+   "other_names": [
+    "least squares fit",
+    "nonlinear least squares",
+    "curve fitting",
+    "lsqnonlin",
+    "leastsq"
+   ],
+   "group": "fitting",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "residual",
+     "unit": "units of the measurements",
+     "meaning": "rule that writes the m residuals"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model values",
+     "meaning": "start values; the best values replace it"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "minimum",
+     "unit": "units of the measurements squared",
+     "meaning": "final cost, counts and reason for the stop"
+    }
+   ],
+   "forms": [
+    "levenberg_marquardt_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "residual": {
+      "callback": "line_residual"
+     },
+     "x": [
+      0.0,
+      0.0
+     ],
+     "m": 3,
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "levenberg1944"
+  },
+  {
+   "function": "levenberg_marquardt_robust",
+   "summary": "Model values that match measurements when a few of them are wrong, so outliers pull less",
+   "other_names": [
+    "robust least squares",
+    "outlier resistant fit",
+    "huber loss",
+    "soft l1 loss",
+    "robust regression"
+   ],
+   "group": "fitting",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "residual",
+     "unit": "units of the measurements",
+     "meaning": "rule that writes the m residuals"
+    },
+    {
+     "name": "jacobian",
+     "unit": "units of the measurements per model unit",
+     "meaning": "rule that writes the slope table row by row"
+    },
+    {
+     "name": "loss",
+     "unit": "1",
+     "meaning": "kind of loss, 0 to 4"
+    },
+    {
+     "name": "f_scale",
+     "unit": "units of the measurements",
+     "meaning": "size of a residual that counts as large"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model values",
+     "meaning": "start values; the best values replace it"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "minimum",
+     "unit": "units of the measurements squared",
+     "meaning": "final cost, counts and reason for the stop"
+    }
+   ],
+   "forms": [
+    "levenberg_marquardt_robust_f32"
+   ],
+   "example": {
+    "arguments": {
+     "residual": {
+      "callback": "line_residual"
+     },
+     "jacobian": {
+      "callback": "line_jacobian"
+     },
+     "loss": 1,
+     "f_scale": 1.0,
+     "x": [
+      0.0,
+      0.0
+     ],
+     "m": 3,
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "levenberg1944"
+  },
+  {
+   "function": "levenberg_marquardt_weighted",
+   "summary": "Model values that match measurements of unequal certainty, each with a weight",
+   "other_names": [
+    "weighted least squares",
+    "weighted fit",
+    "nonlinear least squares",
+    "lsqnonlin"
+   ],
+   "group": "fitting",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "residual",
+     "unit": "units of the measurements",
+     "meaning": "rule that writes the m residuals"
+    },
+    {
+     "name": "jacobian",
+     "unit": "units of the measurements per model unit",
+     "meaning": "rule that writes the slope table row by row"
+    },
+    {
+     "name": "weights",
+     "unit": "1",
+     "meaning": "weight of each measurement"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model values",
+     "meaning": "start values; the best values replace it"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "minimum",
+     "unit": "units of the measurements squared",
+     "meaning": "final cost, counts and reason for the stop"
+    }
+   ],
+   "forms": [
+    "levenberg_marquardt_weighted_f32"
+   ],
+   "example": {
+    "arguments": {
+     "residual": {
+      "callback": "line_residual"
+     },
+     "jacobian": {
+      "callback": "line_jacobian"
+     },
+     "weights": [
+      1.0,
+      2.0,
+      1.0
+     ],
+     "x": [
+      0.0,
+      0.0
+     ],
+     "m": 3,
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "levenberg1944"
+  },
+  {
+   "function": "lm_robust_work_len",
+   "summary": "Number of spare numbers that the robust fitting function needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for robust fit"
+   ],
+   "group": "fitting",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of model values"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "lm_robust_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "m": 3,
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "lm_work_len",
+   "summary": "Number of spare numbers that the fitting functions need",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for least squares"
+   ],
+   "group": "fitting",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of residuals"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of model values"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "lm_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "m": 3,
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nelder_mead",
+   "summary": "Inputs that give the lowest value of a rough or noisy rule, with no slopes",
+   "other_names": [
+    "simplex search",
+    "fminsearch",
+    "downhill simplex",
+    "minimize without derivatives"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "nelder_mead_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nelder_mead_bounded",
+   "summary": "Lowest point of a rule with several inputs when each input has a lower and an upper limit, with no slopes",
+   "other_names": [
+    "bounded simplex search",
+    "box constraints",
+    "minimize with bounds",
+    "constrained minimum"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "lower",
+     "unit": "units of the model inputs",
+     "meaning": "lower limit of each input"
+    },
+    {
+     "name": "upper",
+     "unit": "units of the model inputs",
+     "meaning": "upper limit of each input"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "nelder_mead_bounded_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "lower": [
+      -5.0,
+      -5.0
+     ],
+     "upper": [
+      5.0,
+      5.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nelder_mead_work_len",
+   "summary": "Number of spare numbers that nelder_mead needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for nelder_mead"
+   ],
+   "group": "several-inputs",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of inputs of the rule"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "nelder_mead_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nnls",
+   "summary": "Non-negative amounts that make the model close to the measurements",
+   "other_names": [
+    "non negative least squares",
+    "nnls",
+    "mixing fractions",
+    "unmixing",
+    "spectral unmixing",
+    "lsqnonneg"
+   ],
+   "group": "nonneg",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "units of the measurements per unit of the amount",
+     "meaning": "model table, m rows and n columns"
+    },
+    {
+     "name": "b",
+     "unit": "units of the measurements",
+     "meaning": "m measurements"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "units of the amounts",
+     "meaning": "amounts, none below 0"
+    },
+    {
+     "name": "residual_norm",
+     "unit": "units of the measurements",
+     "meaning": "size of the misfit"
+    }
+   ],
+   "forms": [
+    "nnls_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0
+      ]
+     ],
+     "b": [
+      1.0,
+      2.0,
+      3.0
+     ]
+    },
+    "result": null
+   },
+   "source": "lawson1974"
+  },
+  {
+   "function": "nnls_covariance",
+   "summary": "Uncertainty table of the amounts that nnls left above zero",
+   "other_names": [
+    "nnls uncertainty",
+    "error bars of shares",
+    "covariance of unmixing",
+    "confidence of fractions"
+   ],
+   "group": "nonneg",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "units of the measurements per unit of the amount",
+     "meaning": "model table"
+    },
+    {
+     "name": "x",
+     "unit": "units of the amounts",
+     "meaning": "result of nnls"
+    },
+    {
+     "name": "residual_norm",
+     "unit": "units of the measurements",
+     "meaning": "from nnls"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cov",
+     "unit": "units of the amounts squared",
+     "meaning": "covariance table, 0 for amounts held at zero"
+    }
+   ],
+   "forms": [
+    "nnls_covariance_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0
+      ]
+     ],
+     "x": [
+      1.0,
+      2.0
+     ],
+     "residual_norm": 0.5
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nnls_weighted",
+   "summary": "Non-negative amounts for measurements that each have their own standard deviation",
+   "other_names": [
+    "weighted nnls",
+    "weighted non negative least squares",
+    "unmixing with errors",
+    "weighted unmixing"
+   ],
+   "group": "nonneg",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "units of the measurements per unit of the amount",
+     "meaning": "model table, m rows and n columns"
+    },
+    {
+     "name": "b",
+     "unit": "units of the measurements",
+     "meaning": "m measurements"
+    },
+    {
+     "name": "sigma",
+     "unit": "units of the measurements",
+     "meaning": "standard deviation of each measurement"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "units of the amounts",
+     "meaning": "amounts, none below 0"
+    },
+    {
+     "name": "residual_norm",
+     "unit": "1",
+     "meaning": "square root of chi-square"
+    }
+   ],
+   "forms": [
+    "nnls_weighted_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0
+      ]
+     ],
+     "b": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "sigma": [
+      1.0,
+      2.0,
+      1.0
+     ]
+    },
+    "result": null
+   },
+   "source": "lawson1974"
+  },
+  {
+   "function": "nnls_with_sum_constraint",
+   "summary": "Non-negative shares that add up to a given total",
+   "other_names": [
+    "shares that sum to one",
+    "compositional fractions",
+    "simplex constrained least squares",
+    "mixture proportions"
+   ],
+   "group": "nonneg",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "units of the measurements per unit of the amount",
+     "meaning": "model table, m rows and n columns"
+    },
+    {
+     "name": "b",
+     "unit": "units of the measurements",
+     "meaning": "m measurements"
+    },
+    {
+     "name": "total",
+     "unit": "units of the amounts",
+     "meaning": "sum that the amounts must reach"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "units of the amounts",
+     "meaning": "shares, none below 0"
+    },
+    {
+     "name": "residual_norm",
+     "unit": "units of the measurements",
+     "meaning": "size of the misfit"
+    }
+   ],
+   "forms": [
+    "nnls_with_sum_constraint_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0
+      ]
+     ],
+     "b": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "total": 3.0
+    },
+    "result": null
+   },
+   "source": "lawson1974"
+  },
+  {
+   "function": "nnls_work_len",
+   "summary": "Number of spare numbers that nnls needs for m rows and n columns",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for nnls"
+   ],
+   "group": "nonneg",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of measurements"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of amounts"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "nnls_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "m": 3,
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "odr_fit",
+   "summary": "Model fitted to points with errors in both x and y, when you give the slopes",
+   "other_names": [
+    "orthogonal distance regression",
+    "total least squares",
+    "errors in variables",
+    "scipy odr",
+    "deming regression"
+   ],
+   "group": "odr",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "model",
+     "unit": "units of y",
+     "meaning": "rule that writes the model values"
+    },
+    {
+     "name": "deriv",
+     "unit": "1",
+     "meaning": "rule that writes the slopes"
+    },
+    {
+     "name": "x",
+     "unit": "units of x",
+     "meaning": "x values of the points"
+    },
+    {
+     "name": "y",
+     "unit": "units of y",
+     "meaning": "y values of the points"
+    },
+    {
+     "name": "sigma_x",
+     "unit": "units of x",
+     "meaning": "standard deviation of each x"
+    },
+    {
+     "name": "sigma_y",
+     "unit": "units of y",
+     "meaning": "standard deviation of each y"
+    },
+    {
+     "name": "beta0",
+     "unit": "units of the model values",
+     "meaning": "start values"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of x columns"
+    },
+    {
+     "name": "q",
+     "unit": "1",
+     "meaning": "number of y columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "beta",
+     "unit": "units of the model values",
+     "meaning": "fitted model values"
+    },
+    {
+     "name": "outcome",
+     "unit": "1",
+     "meaning": "sum of squares, degrees of freedom and reason for the stop"
+    }
+   ],
+   "forms": [
+    "odr_fit_f32"
+   ],
+   "example": {
+    "arguments": {
+     "model": {
+      "callback": "line_model"
+     },
+     "deriv": {
+      "callback": "line_slopes"
+     },
+     "x": [
+      [
+       1.0
+      ],
+      [
+       2.0
+      ],
+      [
+       3.0
+      ],
+      [
+       4.0
+      ]
+     ],
+     "y": [
+      [
+       2.1
+      ],
+      [
+       3.9
+      ],
+      [
+       6.1
+      ],
+      [
+       8.0
+      ]
+     ],
+     "sigma_x": [
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ]
+     ],
+     "sigma_y": [
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ]
+     ],
+     "beta0": [
+      0.0,
+      1.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     }
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "odr_fit_cov",
+   "summary": "Model fitted to points whose x and y errors are linked, with one covariance table for each point",
+   "other_names": [
+    "correlated errors",
+    "orthogonal distance regression",
+    "total least squares",
+    "errors in variables"
+   ],
+   "group": "odr",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "model",
+     "unit": "units of y",
+     "meaning": "rule that writes the model values"
+    },
+    {
+     "name": "deriv",
+     "unit": "1",
+     "meaning": "rule that writes the slopes"
+    },
+    {
+     "name": "x",
+     "unit": "units of x",
+     "meaning": "x values of the points"
+    },
+    {
+     "name": "y",
+     "unit": "units of y",
+     "meaning": "y values of the points"
+    },
+    {
+     "name": "err_cov",
+     "unit": "units of x and y squared",
+     "meaning": "covariance table of each point"
+    },
+    {
+     "name": "beta0",
+     "unit": "units of the model values",
+     "meaning": "start values"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of x columns"
+    },
+    {
+     "name": "q",
+     "unit": "1",
+     "meaning": "number of y columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "beta",
+     "unit": "units of the model values",
+     "meaning": "fitted model values"
+    },
+    {
+     "name": "outcome",
+     "unit": "1",
+     "meaning": "sum of squares, degrees of freedom and reason for the stop"
+    }
+   ],
+   "forms": [
+    "odr_fit_cov_f32"
+   ],
+   "example": {
+    "arguments": {
+     "model": {
+      "callback": "line_model"
+     },
+     "deriv": {
+      "callback": "line_slopes"
+     },
+     "x": [
+      [
+       1.0
+      ],
+      [
+       2.0
+      ],
+      [
+       3.0
+      ],
+      [
+       4.0
+      ]
+     ],
+     "y": [
+      [
+       2.1
+      ],
+      [
+       3.9
+      ],
+      [
+       6.1
+      ],
+      [
+       8.0
+      ]
+     ],
+     "err_cov": [
+      [
+       0.01,
+       0.0,
+       0.0,
+       0.01
+      ],
+      [
+       0.01,
+       0.0,
+       0.0,
+       0.01
+      ],
+      [
+       0.01,
+       0.0,
+       0.0,
+       0.01
+      ],
+      [
+       0.01,
+       0.0,
+       0.0,
+       0.01
+      ]
+     ],
+     "beta0": [
+      0.0,
+      1.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     }
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "odr_fit_fd",
+   "summary": "Model fitted to points with errors in both x and y, when you cannot give the slopes",
+   "other_names": [
+    "orthogonal distance regression",
+    "total least squares",
+    "errors in variables",
+    "scipy odr"
+   ],
+   "group": "odr",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "model",
+     "unit": "units of y",
+     "meaning": "rule that writes the model values"
+    },
+    {
+     "name": "x",
+     "unit": "units of x",
+     "meaning": "x values of the points"
+    },
+    {
+     "name": "y",
+     "unit": "units of y",
+     "meaning": "y values of the points"
+    },
+    {
+     "name": "sigma_x",
+     "unit": "units of x",
+     "meaning": "standard deviation of each x"
+    },
+    {
+     "name": "sigma_y",
+     "unit": "units of y",
+     "meaning": "standard deviation of each y"
+    },
+    {
+     "name": "beta0",
+     "unit": "units of the model values",
+     "meaning": "start values"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of x columns"
+    },
+    {
+     "name": "q",
+     "unit": "1",
+     "meaning": "number of y columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "beta",
+     "unit": "units of the model values",
+     "meaning": "fitted model values"
+    },
+    {
+     "name": "outcome",
+     "unit": "1",
+     "meaning": "sum of squares, degrees of freedom and reason for the stop"
+    }
+   ],
+   "forms": [
+    "odr_fit_fd_f32"
+   ],
+   "example": {
+    "arguments": {
+     "model": {
+      "callback": "line_model"
+     },
+     "x": [
+      [
+       1.0
+      ],
+      [
+       2.0
+      ],
+      [
+       3.0
+      ],
+      [
+       4.0
+      ]
+     ],
+     "y": [
+      [
+       2.1
+      ],
+      [
+       3.9
+      ],
+      [
+       6.1
+      ],
+      [
+       8.0
+      ]
+     ],
+     "sigma_x": [
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ]
+     ],
+     "sigma_y": [
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ]
+     ],
+     "beta0": [
+      0.0,
+      1.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     }
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "odr_fit_implicit",
+   "summary": "Curve given by an equation, such as a circle, fitted to points with errors",
+   "other_names": [
+    "circle fit",
+    "ellipse fit",
+    "implicit curve fit",
+    "fit shape to points"
+   ],
+   "group": "odr",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "model",
+     "unit": "1",
+     "meaning": "rule that gives f(x, beta), zero on the curve"
+    },
+    {
+     "name": "deriv",
+     "unit": "1",
+     "meaning": "rule that writes the slopes"
+    },
+    {
+     "name": "x",
+     "unit": "units of x",
+     "meaning": "coordinates of the points"
+    },
+    {
+     "name": "sigma_x",
+     "unit": "units of x",
+     "meaning": "standard deviation of each coordinate"
+    },
+    {
+     "name": "beta0",
+     "unit": "units of the model values",
+     "meaning": "start values"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of coordinates of a point"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "beta",
+     "unit": "units of the model values",
+     "meaning": "fitted model values"
+    },
+    {
+     "name": "outcome",
+     "unit": "1",
+     "meaning": "sum of squares, degrees of freedom and reason for the stop"
+    }
+   ],
+   "forms": [
+    "odr_fit_implicit_f32"
+   ],
+   "example": {
+    "arguments": {
+     "model": {
+      "callback": "circle_model"
+     },
+     "deriv": {
+      "callback": "circle_slopes"
+     },
+     "x": [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0
+      ],
+      [
+       -1.0,
+       0.0
+      ],
+      [
+       0.0,
+       -1.0
+      ],
+      [
+       0.7,
+       0.7
+      ]
+     ],
+     "sigma_x": [
+      [
+       0.05,
+       0.05
+      ],
+      [
+       0.05,
+       0.05
+      ],
+      [
+       0.05,
+       0.05
+      ],
+      [
+       0.05,
+       0.05
+      ],
+      [
+       0.05,
+       0.05
+      ]
+     ],
+     "beta0": [
+      0.1,
+      0.1,
+      0.9
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "m": 2
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "odr_fixed",
+   "summary": "Model fitted to points with errors in x and y, with some values fixed or kept between bounds",
+   "other_names": [
+    "fixed parameters",
+    "bounded orthogonal regression",
+    "orthogonal distance regression",
+    "total least squares"
+   ],
+   "group": "odr",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "model",
+     "unit": "units of y",
+     "meaning": "rule that writes the model values"
+    },
+    {
+     "name": "deriv",
+     "unit": "1",
+     "meaning": "rule that writes the slopes"
+    },
+    {
+     "name": "x",
+     "unit": "units of x",
+     "meaning": "x values of the points"
+    },
+    {
+     "name": "y",
+     "unit": "units of y",
+     "meaning": "y values of the points"
+    },
+    {
+     "name": "sigma_x",
+     "unit": "units of x",
+     "meaning": "standard deviation of each x"
+    },
+    {
+     "name": "sigma_y",
+     "unit": "units of y",
+     "meaning": "standard deviation of each y"
+    },
+    {
+     "name": "beta0",
+     "unit": "units of the model values",
+     "meaning": "start values"
+    },
+    {
+     "name": "fixed_mask",
+     "unit": "1",
+     "meaning": "true for each value to keep fixed"
+    },
+    {
+     "name": "lower",
+     "unit": "units of the model values",
+     "meaning": "lower bounds"
+    },
+    {
+     "name": "upper",
+     "unit": "units of the model values",
+     "meaning": "upper bounds"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of x columns"
+    },
+    {
+     "name": "q",
+     "unit": "1",
+     "meaning": "number of y columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "beta",
+     "unit": "units of the model values",
+     "meaning": "fitted model values"
+    },
+    {
+     "name": "outcome",
+     "unit": "1",
+     "meaning": "sum of squares, degrees of freedom and reason for the stop"
+    }
+   ],
+   "forms": [
+    "odr_fixed_f32"
+   ],
+   "example": {
+    "arguments": {
+     "model": {
+      "callback": "line_model"
+     },
+     "deriv": {
+      "callback": "line_slopes"
+     },
+     "x": [
+      [
+       1.0
+      ],
+      [
+       2.0
+      ],
+      [
+       3.0
+      ],
+      [
+       4.0
+      ]
+     ],
+     "y": [
+      [
+       2.1
+      ],
+      [
+       3.9
+      ],
+      [
+       6.1
+      ],
+      [
+       8.0
+      ]
+     ],
+     "sigma_x": [
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ]
+     ],
+     "sigma_y": [
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ],
+      [
+       0.1
+      ]
+     ],
+     "beta0": [
+      0.0,
+      1.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "fixed_mask": [
+      true,
+      false
+     ],
+     "lower": [
+      -10.0,
+      -10.0
+     ],
+     "upper": [
+      10.0,
+      10.0
+     ]
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "odr_work_len",
+   "summary": "Number of spare numbers that the orthogonal fit needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for odr"
+   ],
+   "group": "odr",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of points"
+    },
+    {
+     "name": "p",
+     "unit": "1",
+     "meaning": "number of model values"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "number of x columns"
+    },
+    {
+     "name": "q",
+     "unit": "1",
+     "meaning": "number of y columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "odr_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 4,
+     "p": 2,
+     "m": 1,
+     "q": 1
+    },
+    "result": null
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "options_default",
+   "summary": "Default search settings with the tolerances and limits of the counts",
+   "other_names": [
+    "default options",
+    "tolerances",
+    "stopping criteria",
+    "solver settings"
+   ],
+   "group": "one-input",
+   "whole_task": false,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "default tolerances and limits"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {},
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "powell",
+   "summary": "Inputs that give the lowest value of a smooth rule, with no slopes",
+   "other_names": [
+    "powell method",
+    "direction set",
+    "minimize without derivatives",
+    "fmin powell"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "powell_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "powell_bounded",
+   "summary": "Lowest point of a smooth rule with several inputs inside limits, with no slopes",
+   "other_names": [
+    "bounded powell",
+    "box constraints",
+    "minimize with bounds",
+    "constrained minimum"
+   ],
+   "group": "several-inputs",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "f",
+     "unit": "units of f",
+     "meaning": "rule with a list of inputs"
+    },
+    {
+     "name": "x",
+     "unit": "units of the model inputs",
+     "meaning": "start point; the best point replaces it"
+    },
+    {
+     "name": "lower",
+     "unit": "units of the model inputs",
+     "meaning": "lower limit of each input"
+    },
+    {
+     "name": "upper",
+     "unit": "units of the model inputs",
+     "meaning": "upper limit of each input"
+    },
+    {
+     "name": "options",
+     "unit": "1",
+     "meaning": "search settings (tolerances and limits of the counts)"
+    },
+    {
+     "name": "work",
+     "unit": "1",
+     "meaning": "spare numbers; its length comes from the work_len function"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "units of f",
+     "meaning": "lowest value found"
+    },
+    {
+     "name": "iterations",
+     "unit": "1",
+     "meaning": "number of iterations"
+    },
+    {
+     "name": "evaluations",
+     "unit": "1",
+     "meaning": "number of calls of f"
+    },
+    {
+     "name": "stop",
+     "unit": "1",
+     "meaning": "reason for the stop"
+    }
+   ],
+   "forms": [
+    "powell_bounded_f32"
+   ],
+   "example": {
+    "arguments": {
+     "f": {
+      "callback": "sum_squares"
+     },
+     "x": [
+      3.0,
+      -2.0
+     ],
+     "lower": [
+      -5.0,
+      -5.0
+     ],
+     "upper": [
+      5.0,
+      5.0
+     ],
+     "options": {
+      "record": "Options",
+      "fields": {
+       "max_iter": 200
+      }
+     },
+     "work": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "powell_work_len",
+   "summary": "Number of spare numbers that powell needs",
+   "other_names": [
+    "work size",
+    "size of work list",
+    "buffer length for powell"
+   ],
+   "group": "several-inputs",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of inputs of the rule"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "1",
+     "meaning": "length of the work list"
+    }
+   ],
+   "forms": [
+    "powell_work_len_f32"
+   ],
+   "example": {
+    "arguments": {
+     "n": 2
+    },
+    "result": null
+   },
+   "source": "definition"
+  },
+  {
+   "function": "standard_errors",
+   "summary": "Error bar of each fitted value, from the covariance table",
+   "other_names": [
+    "standard error",
+    "standard deviation of parameters",
+    "error bars",
+    "sqrt of diagonal"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "cov",
+     "unit": "units of the model values squared",
+     "meaning": "covariance table, n by n"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of model values"
+    },
+    {
+     "name": "se",
+     "unit": "units of the model values",
+     "meaning": "output list"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "se",
+     "unit": "units of the model values",
+     "meaning": "error bar of each value"
+    }
+   ],
+   "forms": [
+    "standard_errors_f32"
+   ],
+   "example": {
+    "arguments": {
+     "cov": [
+      4.0,
+      1.0,
+      1.0,
+      9.0
+     ],
+     "n": 2,
+     "se": [
+      0.0,
+      0.0
+     ]
+    },
+    "result": null
+   },
+   "source": "definition"
+  }
+ ]
+}

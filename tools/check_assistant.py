@@ -114,6 +114,16 @@ def same(a: object, b: object) -> bool:
     return a == b
 
 
+def positional(function: Function, made: dict[str, object]) -> list[str]:
+    """Return the names that the function takes by place, as far as the example gives them."""
+    names = []
+    for name, parameter in inspect.signature(function).parameters.items():
+        if name not in made or parameter.kind not in (parameter.POSITIONAL_ONLY, parameter.POSITIONAL_OR_KEYWORD):
+            break
+        names.append(name)
+    return names
+
+
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example.
 
@@ -125,9 +135,9 @@ def run(function: Function, entry: Entry) -> object:
         kinds = {}
     arguments = copy.deepcopy(entry["example"]["arguments"])
     made = {k: build(kinds.get(k), v) for k, v in arguments.items()}
-    before = copy.deepcopy(made)
-    given = simple(function(**made))
-    changed = {k: simple(v) for k, v in made.items() if isinstance(v, list) and k != "work" and v != before[k]}
+    before, held = copy.deepcopy(made), dict(made)
+    given = simple(function(*(made.pop(k) for k in positional(function, made)), **made))
+    changed = {k: simple(v) for k, v in held.items() if isinstance(v, list) and k != "work" and v != before[k]}
     return {"returned": given, "changed": changed} if changed else given
 
 
