@@ -1,0 +1,1 @@
+- Docs: the README links the worked examples page (docs/pages/examples.md) by its full address. The doc test checks that page's Rust blocks against their printed results.
