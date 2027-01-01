@@ -1,0 +1,1 @@
+- Add scalar-preserving calibration value and inverse batches for tables in Rust, C and Python, and document SIMD eligibility without speed claims.

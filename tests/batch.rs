@@ -84,10 +84,11 @@ fn given_benchmark_page_when_read_then_choices_and_reasons() {
 
 #[test]
 fn scalar_oracle_routes_remain_available() {
-    common::replay("golden", |case| {
+    common::replay::<f64, _>("golden", |case| {
+        let problem = case.problem().unwrap();
         let result = ricemath_optim_small::golden(
-            |x| common::problems::f1(&case.problem, x), case.a(), case.b(), &case.options(),
-        );
-        common::Actual::scalar(result)
+            |x| problem.f1(x), case.a(), case.b(), &case.options(),
+        )?;
+        Ok(common::Outcome { values: vec![result.x, result.value], evals: Some(result.evaluations) })
     });
 }

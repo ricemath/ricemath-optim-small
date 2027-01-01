@@ -1518,3 +1518,22 @@ mod tests {
         }
     }
 }
+
+macro_rules! curve_value_batch {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,x:*const $t,x_len:usize,out:*mut $t,out_len:usize),detail,[],[p,x,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let mut index = None;
+        let result = caught(|| ricemath_optim_small::batch::curve_value_batch(curve,slice_ref!(p,p_len),slice_ref!(x,x_len),slice_mut!(out,out_len)).map_err(|(i,e)| {index=i; e}))?;
+        result.map_err(|e| { let mut fault = fault_of(&e,inputs); fault.index=index.and_then(|i| u64::try_from(i).ok()); fault })
+    }); };
+}
+macro_rules! curve_inverse_batch {
+    ($name:ident,$t:ty) => { slice_export!($name,(curve:u32,p:*const $t,p_len:usize,y:*const $t,y_len:usize,out:*mut $t,out_len:usize),detail,[],[p,y,out],inputs,{
+        let curve = curve_of(curve,inputs)?;
+        let mut index = None;
+        let result = caught(|| ricemath_optim_small::batch::curve_inverse_batch(curve,slice_ref!(p,p_len),slice_ref!(y,y_len),slice_mut!(out,out_len)).map_err(|(i,e)| {index=i; e}))?;
+        result.map_err(|e| { let mut fault = fault_of(&e,inputs); fault.index=index.and_then(|i| u64::try_from(i).ok()); fault })
+    }); };
+}
+curve_pair! { curve_value_batch,rm_optimsmall_curve_value_batch,rm_optimsmall_curve_value_batch_f32 }
+curve_pair! { curve_inverse_batch,rm_optimsmall_curve_inverse_batch,rm_optimsmall_curve_inverse_batch_f32 }

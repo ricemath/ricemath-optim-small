@@ -72,6 +72,7 @@ mod outcome;
 
 pub mod golden;
 
+pub mod batch;
 pub mod bfgs;
 pub mod bracket;
 pub mod brent;
