@@ -171,27 +171,7 @@ function evaluator = callbacks(root, cargo)
                                     '--message-format=json --manifest-path "' ...
                                     fullfile(root, 'Cargo.toml') ...
                                     '" -p ricemath-optim-small'])), '\n');
-    dependencies = {};
-    core = '';
-    for k = 1:numel(records)
-        record = jsondecode(records{k});
-        if isfield(record, 'filenames')
-            for j = 1:numel(record.filenames)
-                filename = record.filenames{j};
-                if endsWith(filename, '.rlib')
-                    dependency = fileparts(filename);
-                    if ~any(strcmp(dependencies, dependency))
-                        dependencies{end + 1} = dependency;
-                    end
-                end
-                if isfield(record, 'target') && ...
-                        strcmp(record.target.name, 'ricemath_optim_small') && ...
-                        endsWith(filename, '.rlib')
-                    core = filename;
-                end
-            end
-        end
-    end
+    [core, dependencies] = artifact_paths(records);
     assert(~isempty(core), 'Cargo did not report the optim-small rlib');
     search = '';
     for k = 1:numel(dependencies)
@@ -205,6 +185,33 @@ function evaluator = callbacks(root, cargo)
          fullfile(folder, 'replay_callback.mex') '"']);
     addpath(folder);
     evaluator = @replay_callback;
+end
+
+function [core, dependencies] = artifact_paths(records)
+    dependencies = {};
+    core = '';
+    for k = 1:numel(records)
+        record = jsondecode(records{k});
+        if isfield(record, 'filenames')
+            [core, dependencies] = add_artifacts(record, core, dependencies);
+        end
+    end
+    assert(~isempty(core), 'Cargo did not report the optim-small rlib');
+end
+
+function [core, dependencies] = add_artifacts(record, core, dependencies)
+    for j = 1:numel(record.filenames)
+        filename = record.filenames{j};
+        if endsWith(filename, '.rlib')
+            dependency = fileparts(filename);
+            if ~any(strcmp(dependencies, dependency))
+                dependencies{end + 1} = dependency;
+            end
+            if isfield(record, 'target') && strcmp(record.target.name, 'ricemath_optim_small')
+                core = filename;
+            end
+        end
+    end
 end
 
 function text = run(command)

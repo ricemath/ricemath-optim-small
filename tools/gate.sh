@@ -322,7 +322,8 @@ def fail(message):
 
 
 run = subprocess.run(
-    ["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+    ["cargo", "--config", "patch.crates-io.ricemath-core.path='" + os.getcwd() + "/vendor/generated/num-core'",
+     "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
 )
 if run.returncode != 0:
     fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip()[-400:])
