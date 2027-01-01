@@ -271,7 +271,7 @@ def self_test() -> int:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
     core, _ = shorten(text, {CORE_TAG})
     _, left = shorten(text, {CORE_TAG})
-    if any(CORE.match(t) for t in left) or any(language(t) for t in left) is False:
+    if any(CORE.match(t) for t in left) or not any(language(t) for t in left):
         errors.append("the gate for tests/ leaves out a core step")
     if not any(language(t) for t in left):
         errors.append("the gate for tests/ keeps the steps of a language")
