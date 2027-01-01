@@ -126,7 +126,7 @@ def main() -> int:
         errors = []
         for path in sorted((ROOT / "src").rglob("*.rs")):
             # Generated forms inherit their documentation from the plain functions.
-            if "generated" in path.relative_to(ROOT / "src").parts:
+            if path.is_relative_to(ROOT / "src" / "generated"):
                 continue
             errors.extend(check(path.read_text(encoding="utf-8"), str(path.relative_to(ROOT))))
     for error in errors:

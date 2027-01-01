@@ -143,7 +143,7 @@ fn given_generated_forms_when_scanned_then_only_handwritten_docs_are_required() 
         .args([
             "-I",
             "-c",
-            r#"
+            r"
 import pathlib
 import runpy
 import tempfile
@@ -159,7 +159,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert main() == 0, 'generated forms inherit their documentation'
     (root / 'src' / 'sample.rs').write_text('pub fn sample_ratio() {}\n', encoding='utf-8')
     assert main() == 1, 'handwritten functions still need all sections'
-"#,
+",
         ])
         .output()
         .expect("start directory scan regression");
