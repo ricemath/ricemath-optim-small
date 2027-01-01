@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 
-
 def camel(name: str) -> str:
     """Return a lower camel case name from a snake case name."""
     head, *rest = name.split("_")
