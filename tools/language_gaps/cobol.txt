@@ -3,7 +3,11 @@ bfgs_f32
 bfgs_fd_f32
 bounded_least_squares_f32
 bracket_min_f32
+bracket_min_i64
+bracket_min_ratio
 brent_min_f32
+brent_min_i64
+brent_min_ratio
 cholesky_factor_f32
 cholesky_inverse_f32
 cholesky_logdet_f32
@@ -23,7 +27,11 @@ curve_start_f32
 curve_value_f32
 curve_value_u_f32
 derivative_richardson_f32
+derivative_richardson_i64
+derivative_richardson_ratio
 golden_f32
+golden_i64
+golden_ratio
 gradient_fd_f32
 gradient_richardson_f32
 hessian_fd_f32
@@ -49,11 +57,3 @@ options_default_f32
 powell_bounded_f32
 powell_f32
 standard_errors_f32
-bracket_min_i64
-bracket_min_ratio
-brent_min_i64
-brent_min_ratio
-derivative_richardson_i64
-derivative_richardson_ratio
-golden_i64
-golden_ratio

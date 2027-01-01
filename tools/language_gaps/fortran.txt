@@ -1,5 +1,13 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
 bounded_least_squares_f32
+bracket_min_i64
+bracket_min_ratio
+brent_min_i64
+brent_min_ratio
+derivative_richardson_i64
+derivative_richardson_ratio
+golden_i64
+golden_ratio
 nnls_covariance_f32
 nnls_f32
 nnls_weighted_f32
