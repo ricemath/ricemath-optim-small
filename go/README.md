@@ -2145,3 +2145,18 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+
+### OdrFitModel
+
+```go
+func OdrFitModel[T Float](model uint32, data *OdrData[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error)
+```
+
+Fits a built-in model without callbacks. Codes: 0 line, 1 polynomial (1 to 6
+coefficients in ascending order), 2 `a*exp(b*x)`, 3 `a*x^b`, 4 implicit circle
+with parameters `[cx, cy, radius]`. Line, exponential and power law take two
+parameters. `data.M` and `data.Q` are inferred: 2 and 1 for the circle, 1 and 1
+otherwise. All other inputs, units, outputs and errors are those of `OdrFit`;
+size `work` with `OdrWorkLen`. Circle fits ignore `Y` and `SigmaY`.
+Unknown codes and wrong parameter counts return `InvalidInputError` with field
+`model` or `beta` before changing output. The replay test reads `tests/data/odr.tsv`.

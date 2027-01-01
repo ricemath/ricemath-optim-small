@@ -635,3 +635,12 @@ More: [the Java directory on GitHub](https://github.com/ricemath/ricemath-optim-
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### bfgsWorkLen and bfgsFdWorkLen
+
+`long bfgsWorkLen(long n)` gives the BFGS workspace length, `n*n + 6*n`.
+`long bfgsFdWorkLen(long n)` adds `n` entries for finite differences.
+The units are scalars. Both call the C workspace helpers and return unsigned
+`SIZE_MAX` (`-1L`) on overflow; `n` has the unsigned C `size_t` representation.
+The high-level fit methods allocate their own workspace. `BfgsTest` checks these
+helpers for each dimension in `tests/data/bfgs.tsv`, zero, and overflow.

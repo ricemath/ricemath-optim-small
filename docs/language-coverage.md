@@ -14,3 +14,12 @@ lines of finished functions.
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | lm_robust_work_len | the name is Generic_Lm.Robust_Work_Len |
+| ada | nelder_mead_work_len | the name is Generic_Nelder_Mead.Work_Len |
+| ada | options_default | the name is Generic_Types.Default_Options |
+| ada | powell_work_len | the name is Generic_Powell.Work_Len |
+| matlab | odr_fit | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
+| matlab | odr_fit_cov | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
+| matlab | odr_fit_fd | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
+| matlab | odr_fit_implicit | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
+| matlab | odr_fixed | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
