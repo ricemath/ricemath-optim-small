@@ -5,15 +5,14 @@ wasm/js/optim-small.d.ts and the C header. `--check` compares the files on disk 
 Standard library only.
 """
 
+import importlib
 import re
 import sys
 from pathlib import Path
 
-
-def camel(name: str) -> str:
-    """Return a lower camel case name from a snake case name."""
-    head, *rest = name.split("_")
-    return head + "".join(w.capitalize() for w in rest)
+# python -I drops the script folder from the path, so add it to reuse the swift generator's camel.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+camel = importlib.import_module("gen_swift").camel
 
 
 ROOT = Path(__file__).resolve().parent.parent
