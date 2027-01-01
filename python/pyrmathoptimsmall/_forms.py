@@ -61,7 +61,7 @@ def _is_f32(value: object) -> bool:
 
 def _mixed(name: str, params: tuple[str, ...], values: dict[str, Any]) -> dict[str, Any]:
     """Return `values` with each int checked and each Fraction rounded, for the plain form."""
-    result = dict(values)
+    result = values.copy()
     for p in params:
         v = values[p]
         if isinstance(v, int):
@@ -115,7 +115,7 @@ def _dispatch(
 
 def apply(public: dict[str, Callable[..., Any]]) -> dict[str, Callable[..., Any]]:
     """Return `public` with the form-aware functions in place of the plain ones."""
-    result = dict(public)
+    result = public.copy()
     for name in FORMS:
         result[name] = _dispatch(name, public[name], public[name + "_f32"])
     return result
