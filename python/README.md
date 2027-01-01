@@ -87,7 +87,7 @@ Fit with errors in x and in y: see the section "Fit with errors in x and in y" b
 - **Uncertainty of a fit:** [`covariance`](#covariance), [`covariance_unscaled`](#covariance_unscaled), [`standard_errors`](#standard_errors), [`correlation`](#correlation)
 - **Slopes:** [`gradient_fd`](#gradient_fd), [`gradient_richardson`](#gradient_richardson), [`derivative_richardson`](#derivative_richardson), [`hessian_fd`](#hessian_fd), [`jacobian_fd`](#jacobian_fd)
 - **Matrices with Cholesky factors:** [`cholesky_factor`](#cholesky_factor), [`cholesky_solve`](#cholesky_solve), [`cholesky_inverse`](#cholesky_inverse), [`cholesky_logdet`](#cholesky_logdet), [`cholesky_rank1_update`](#cholesky_rank1_update)
-- **Calibration curves:** [`curve_work_len`](#curve_work_len), [`curve_value`](#curve_value), [`curve_gradient`](#curve_gradient), [`curve_start`](#curve_start), [`curve_fit`](#curve_fit), [`curve_covariance`](#curve_covariance), [`curve_value_u`](#curve_value_u), [`curve_inverse`](#curve_inverse), [`curve_inverse_u`](#curve_inverse_u), [`curve_half_response`](#curve_half_response), [`curve_half_response_u`](#curve_half_response_u)
+- **Calibration curves:** [`curve_work_len`](#curve_work_len), [`curve_value`](#curve_value), [`curve_value_batch`](#curve_value_batch), [`curve_gradient`](#curve_gradient), [`curve_start`](#curve_start), [`curve_fit`](#curve_fit), [`curve_covariance`](#curve_covariance), [`curve_value_u`](#curve_value_u), [`curve_inverse`](#curve_inverse), [`curve_inverse_batch`](#curve_inverse_batch), [`curve_inverse_u`](#curve_inverse_u), [`curve_half_response`](#curve_half_response), [`curve_half_response_u`](#curve_half_response_u)
 - **Least squares with limits:** [`nnls`](#nnls), [`nnls_weighted`](#nnls_weighted), [`bounded_least_squares`](#bounded_least_squares), [`nnls_covariance`](#nnls_covariance), [`nnls_with_sum_constraint`](#nnls_with_sum_constraint), [`nnls_work_len`](#nnls_work_len)
 
 ## Settings
@@ -1703,6 +1703,40 @@ Output:
 
 - **Method:** It adds the room for the fit and for the covariance, and takes the larger.
 
+### `curve_value_batch`
+
+- **In plain words:** Gives a calibration response for each concentration in a table.
+- **Call:** `def curve_value_batch(curve: int, p: object, x: object, out: object) -> None`
+- **Inputs:** `curve` is a code of `Curve`. `p` holds the shared curve parameters.
+  `x` holds concentrations. Both accept one-dimensional buffers of native doubles.
+  `out` is a writable contiguous buffer of doubles with the same length as `x`.
+- **Result:** Returns `None` and writes each response into `out`, with the bits of `curve_value`.
+- **Errors:** `TypeError` for an unsupported buffer. `InvalidInputError` for an unknown
+  curve, invalid parameters, invalid concentration, or output length mismatch.
+  Failed rows become NaN and later rows are evaluated; the error's `index` names the
+  first failed row. A length error leaves `out` unchanged and has no row index.
+  Empty input succeeds without checking the shared parameters.
+- **Example:**
+
+```python
+from array import array
+import pyrmathoptimsmall as optim
+
+p = array("d", [2.0, 0.0])
+x = array("d", [1.0, 2.0])
+out = array("d", [0.0, 0.0])
+optim.curve_value_batch(optim.Curve.MICHAELIS_MENTEN, p, x, out)
+print([f"{v:.6f}" for v in out])
+```
+
+Output:
+
+```text
+['1.000000', '1.333333']
+```
+
+- **Method:** Calls `curve_value` separately for each concentration in double precision.
+
 ### `curve_value`
 
 - **In plain words:** Gives the response of a calibration curve at a concentration. Use it to draw a curve, or to predict a reading.
@@ -1953,6 +1987,40 @@ Output:
 ```
 
 - **Method:** It uses the first-order rule with the slopes of `curve_gradient`.
+
+### `curve_inverse_batch`
+
+- **In plain words:** Gives a concentration for each calibration response in a table.
+- **Call:** `def curve_inverse_batch(curve: int, p: object, y: object, out: object) -> None`
+- **Inputs:** `curve` is a code of `Curve`. `p` holds the shared curve parameters.
+  `y` holds responses. Both accept one-dimensional buffers of native doubles.
+  `out` is a writable contiguous buffer of doubles with the same length as `y`.
+- **Result:** Returns `None` and writes each concentration into `out`, with the bits of `curve_inverse`.
+- **Errors:** `TypeError` for an unsupported buffer. `InvalidInputError` for an unknown
+  curve, invalid parameters, a response outside the inverse domain, or output length mismatch.
+  Failed rows become NaN and later rows are evaluated; the error's `index` names the
+  first failed row. A length error leaves `out` unchanged and has no row index.
+  Empty input succeeds without checking the shared parameters.
+- **Example:**
+
+```python
+from array import array
+import pyrmathoptimsmall as optim
+
+p = array("d", [2.0, 0.0])
+y = array("d", [0.5, 1.0])
+out = array("d", [0.0, 0.0])
+optim.curve_inverse_batch(optim.Curve.MICHAELIS_MENTEN, p, y, out)
+print([f"{v:.6f}" for v in out])
+```
+
+Output:
+
+```text
+['0.333333', '1.000000']
+```
+
+- **Method:** Calls `curve_inverse` separately for each response in double precision.
 
 ### `curve_inverse`
 
