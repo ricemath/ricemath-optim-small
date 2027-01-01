@@ -1,0 +1,1 @@
+- Python: `bracket_min`, `brent_min`, `golden` and `derivative_richardson` take an `int` or a `fractions.Fraction` (exact ratio form) and `numpy.float32` (`f32` form); the page has a section `Number types`.
