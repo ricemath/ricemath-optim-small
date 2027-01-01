@@ -1175,10 +1175,9 @@ For least squares, `gtol` applies to the largest entry of `Jᵀr`. Scale paramet
 
 ## Number types
 
-- Use `f32` or `f64` in all closures and slices of one call. The sealed trait `Float` covers these two types.
-- `Options::<f32>::default()` and `Options::<f64>::default()` take their tolerances from the epsilon of the type.
-- Transcendental operations go through the `libm` crate.
-- `VERSION` is the version string of the crate.
+Each function `name` takes `f64`. Its `name_f32` form takes `f32`, calculates in `f64` and rounds the result one time. Its `name_u` form takes measured numbers with uncertainty. Its `name_ratio` form takes integers and exact ratios. A ratio result is exact when the list gives a formula; otherwise it is the plain function's `f64` result. A 64-bit integer that `f64` cannot hold is an error, not a rounded input. The full list is in `docs/number-forms.tsv`.
+
+For example, `brent_min` takes `f64`; `brent_min_f32` takes `f32`; `curve_value_u` takes measured values; and `curve_value_ratio` takes exact numbers and returns the same rounded result as `curve_value` when it has no exact formula.
 
 ## Accuracy
 

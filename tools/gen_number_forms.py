@@ -257,7 +257,7 @@ def reason_of(f: Function, *, real: bool, blocked: bool) -> str:
         return "?"
     if not f.reals():
         return "no real parameter"
-    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    inner = re.sub(r"^Result<(.*), Error(?:<.*>)?>$", r"\1", f.result)
     return (
         "uncertain: the result is not a real number"
         if inner in {*WHOLE, "bool"}
@@ -336,7 +336,7 @@ def signature(f: Function, form: str, params: list[str], result: str) -> str:
 
 def single_result(f: Function, *, fallible: bool) -> tuple[str, str]:
     """Return the result type of the `_f32` form and the lines that make it from `value`."""
-    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    inner = re.sub(r"^Result<(.*), Error(?:<.*>)?>$", r"\1", f.result)
     checked = fallible or inner != f.result
     if inner == "f64":
         return (
@@ -388,6 +388,9 @@ def body_of(f: Function, form: str) -> tuple[list[str], list[str], list[str]]:
             params.append(f"{p.name}: {'f32' if single else 'impl ExactNumber'}")
             exact = f'number::real({p.name}, "{p.name}")?'
             args.append(f"f64::from({p.name})" if single else exact)
+        elif p.kind == "same" and p.type == "F":
+            params.append(f"{p.name}: F")
+            args.append(p.name)
         else:
             params.append(f"{p.name}: {p.type}")
             args.append(p.name)
@@ -434,7 +437,7 @@ def f32_form(f: Function) -> str:
 def ratio_form(f: Function, formula: str) -> str:
     """Return the text of `name_ratio`."""
     params, lines, args = body_of(f, "ratio")
-    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    inner = re.sub(r"^Result<(.*), Error(?:<.*>)?>$", r"\1", f.result)
     mark = "?" if inner != f.result else ""
     if formula:
         reals = [p.name for p in f.params if p.kind == "real"]
@@ -468,9 +471,21 @@ def ratio_form(f: Function, formula: str) -> str:
         "/// # Errors",
         f"/// As the plain form, `Invalid` for a ratio with the denominator 0, and {error}.",
     ]
-    return "\n".join(
-        [*docs, signature(f, "ratio", params, f"Result<{inner}, Error>"), *lines, "}\n"]
+    result = f"Result<{inner}, Error<f64>>"
+    generic = "<F>" if any(p.kind == "same" and p.type == "F" for p in f.params) else ""
+    if generic:
+        callback = next(p.name for p in f.params if p.kind == "same" and p.type == "F")
+        call = next(p for p in f.params if p.name == callback)
+        trait = (
+            "FnMut(f64) -> f64"
+            if "&mut [" not in " ".join(p.type for p in f.params)
+            else "FnMut(&[f64], &mut [f64])"
+        )
+        generic = f"<F: {trait}>"
+    text = signature(f, "ratio", params, result).replace(
+        f"{f.name}_ratio(", f"{f.name}_ratio{generic}(", 1
     )
+    return "\n".join([*docs, text, *lines, "}\n"])
 
 
 def literal(value: Fraction) -> str:
@@ -524,7 +539,8 @@ def call_args(f: Function, args: list[str], form: str, big: str) -> str:
         "ratio",
     ):
         out.append("&mut [0.0; 64]")
-    return ", ".join(out)
+    text = ", ".join(out)
+    return re.sub(r"(?<![A-Za-z0-9_])\((\|[^()]*\|[^()]*)\)", r"\1", text)
 
 
 def f32_test(f: Function, args: list[str]) -> list[str]:
@@ -594,8 +610,13 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
     for p, arg in zip(f.params, args, strict=True):
         if p.kind == "out":
             size = arg.rsplit(";", 1)[-1].strip(" ]")
-            names = f"(mut {p.name}_f64, mut {p.name}_f32)"
-            lines += [f"        let {names} = ([0.0; {size}], [0.0; {size}]);"]
+            if row["f32"] == "rounded":
+                names = f"(mut {p.name}_f64, mut {p.name}_f32)"
+                values = f"([0.0; {size}], [0.0; {size}])"
+            else:
+                names = f"mut {p.name}_f64"
+                values = f"[0.0; {size}]"
+            lines += [f"        let {names} = {values};"]
     if row["f32"] == "rounded":
         lines += f32_test(f, args)
     if row["ratio"] != "-":

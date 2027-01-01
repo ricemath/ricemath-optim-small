@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+gradient_richardson	yes	native	-	-	-		&mut [2.0], &mut [0.0]	no exact formula: estimates derivatives by callback evaluations
+derivative_richardson	yes	native	-	rounded	yes		|x: f64| x * x, 2.0	no exact formula: estimates a derivative by callback evaluations
+gradient_fd	yes	native	-	-	-		&mut [2.0], &mut [0.0]	no exact formula: estimates derivatives by callback evaluations
+jacobian_fd	yes	native	-	rounded	yes		(|v, r| { r[0] = 3.0 * v[0] }), &mut [0.0; 1], &[6.0], &mut [0.0; 1], &mut [0.0; 1]	no exact formula: estimates derivatives by callback evaluations
+hessian_fd	yes	native	-	-	-		&mut [2.0], &mut [0.0]	no exact formula: estimates derivatives by callback evaluations

@@ -43,6 +43,10 @@ let m = golden(|x: f64| x.cos(), 2.0, 5.0, &Options::default()).unwrap();
 
 This is the example of the crate documentation, and its test checks both bounds.
 
+Each function `name` takes `f64`. Its `name_f32` form takes `f32`, calculates in `f64` and rounds the result one time. Its `name_u` form takes measured numbers with uncertainty. Its `name_ratio` form takes integers and exact ratios. A ratio result is exact when the list gives a formula; otherwise it is the plain function's `f64` result. A 64-bit integer that `f64` cannot hold is an error, not a rounded input. The full list is in `docs/number-forms.tsv`.
+
+For example, `brent_min` takes `f64`; `brent_min_f32` takes `f32`; `curve_value_u` takes measured values; and `curve_value_ratio` takes exact numbers and returns the same rounded result as `curve_value` when it has no exact formula.
+
 A fit works the same way. You measure how fast a cup of tea cools, at ten times. You give [levenberg_marquardt_fd](#levenberg_marquardt_fd) a rule that gives the gap between a guess and the ten readings. It returns the cooling rate that fits the readings best. [covariance](#covariance) then gives the error bar of that rate.
 
 The library is small. It uses no extra memory by itself, so it also runs on small devices.

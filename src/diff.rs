@@ -484,3 +484,8 @@ fn hessian_sample<T: Float, F: FnMut(&[T]) -> T>(
     }
     Ok(value)
 }
+
+#[rustfmt::skip]
+#[path = "generated/diff.rs"]
+mod forms;
+pub use forms::*;
