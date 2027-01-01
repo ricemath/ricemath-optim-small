@@ -60,6 +60,9 @@ def functions() -> tuple[list[tuple], dict]:
         prev = line[3:-3] if line.startswith("/* ") and line.endswith(" */") else ""
     result = []
     for full, (ret, params, doc) in raw.items():
+        # The number forms of this language come with their own task.
+        if full.rpartition("_")[2] in ("ratio", "i64") and full.rpartition("_")[0] in raw:
+            continue
         if not (full.endswith("_f32") and full[:-4] in raw):
             twin = raw.get(full + "_f32")
             name = full[len(PREFIX) :]
