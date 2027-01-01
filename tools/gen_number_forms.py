@@ -44,8 +44,23 @@ COLUMNS = [
 ]
 HEAD = "\t".join(COLUMNS) + "\n"
 FORM = re.compile(r"_(u|propagate|budget|f32|ratio)$")
-FUNCTION = re.compile(r"^pub (?:const )?fn (\w+)(<(?:[^(]|\([^()]*\))*?>)?\(", re.MULTILINE)
-WHOLE = {"u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize"}
+FUNCTION = re.compile(
+    r"^pub (?:const )?fn (\w+)(<(?:[^(]|\([^()]*\))*?>)?\(", re.MULTILINE
+)
+WHOLE = {
+    "u8",
+    "u16",
+    "u32",
+    "u64",
+    "u128",
+    "usize",
+    "i8",
+    "i16",
+    "i32",
+    "i64",
+    "i128",
+    "isize",
+}
 KNOWN = {"Result", "Option", "Error", "Some", "None", "Self"}
 METHODS = {ast.Add: "add", ast.Sub: "sub", ast.Mult: "mul", ast.Div: "div"}
 EXACT = {ast.Add: add, ast.Sub: sub, ast.Mult: mul, ast.Div: truediv}
@@ -114,21 +129,29 @@ def kind_of(type_: str) -> str:
 def names_of(root: Path) -> set[str]:
     """Return each word and each `fn NAME` in src/, without comments and generated files."""
     files = [p for p in root.rglob("*.rs") if p.parent.name != "generated"]
-    code = "\n".join(re.sub(r"//[^\n]*", "", p.read_text(encoding="utf-8")) for p in files)
+    code = "\n".join(
+        re.sub(r"//[^\n]*", "", p.read_text(encoding="utf-8")) for p in files
+    )
     return set(re.findall(r"\w+", code)) | set(re.findall(r"\bfn \w+", code))
 
 
 def read_module(module: str) -> list[Function]:
     """Return the public functions of a module, without the forms of a function."""
     names = names_of(ROOT / "src")
-    text = (ROOT / f"src/{module}.rs").read_text(encoding="utf-8").split("#[cfg(test)]")[0]
+    text = (
+        (ROOT / f"src/{module}.rs").read_text(encoding="utf-8").split("#[cfg(test)]")[0]
+    )
     found = []
     for m in FUNCTION.finditer(text):
         if FORM.search(m[1]) and "fn " + FORM.sub("", m[1]) in names:
             continue
         end = closing(text, m.end())
-        result = re.match(r"\s*(?:->\s*(.*?))?\s*(?:where\b.*?)?\{", text[end:], re.DOTALL)
-        number = re.search(r"\b([A-Z]\w*)\s*:\s*[\w:]*(?:Float|Real|Scalar)\b", m[2] or "")
+        result = re.match(
+            r"\s*(?:->\s*(.*?))?\s*(?:where\b.*?)?\{", text[end:], re.DOTALL
+        )
+        number = re.search(
+            r"\b([A-Z]\w*)\s*:\s*[\w:]*(?:Float|Real|Scalar)\b", m[2] or ""
+        )
         params = []
         for part in split_top(text[m.end() : end - 1]):
             name, type_ = (" ".join(x.split()) for x in part.split(":", 1))
@@ -214,7 +237,9 @@ def row_of(f: Function, old: dict[str, str]) -> dict[str, str]:
     ratio = "-" if f32 == "-" or not (f.reals() or row["formula"]) else "rounded"
     ratio = "exact" if row["formula"] else ratio
     off = [c for c in ("f32", "ratio") if row["reason"] and old.get(c) == "-"]
-    row |= {"f64": "yes" if real else "-", "f32": f32, "ratio": ratio} | dict.fromkeys(off, "-")
+    row |= {"f64": "yes" if real else "-", "f32": f32, "ratio": ratio} | dict.fromkeys(
+        off, "-"
+    )
     row["uncertain"] = "yes" if f"{f.name}_u" in names_of(ROOT / "src") else "-"
     row["integer"] = "-" if row["ratio"] == "-" else "yes"
     if "-" in (row["f32"], row["ratio"], row["uncertain"]):
@@ -233,7 +258,11 @@ def reason_of(f: Function, *, real: bool, blocked: bool) -> str:
     if not f.reals():
         return "no real parameter"
     inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
-    return "uncertain: the result is not a real number" if inner in {*WHOLE, "bool"} else "?"
+    return (
+        "uncertain: the result is not a real number"
+        if inner in {*WHOLE, "bool"}
+        else "?"
+    )
 
 
 class Formula:
@@ -267,7 +296,8 @@ class Formula:
                 out = self.step(f"{out}.checked_mul({base})")
             return out
         message = (
-            f"gen_number_forms: a formula has only + - * / and whole powers: {ast.unparse(node)}"
+            "gen_number_forms: a formula has only + - * / and whole powers: "
+            f"{ast.unparse(node)}"
         )
         raise SystemExit(message)
 
@@ -282,13 +312,16 @@ def signature(f: Function, form: str, params: list[str], result: str) -> str:
     head = "" if result.startswith("Result") else "#[must_use]\n"
     limit = ROOT / "tools/lint/clippy.toml"
     found = (
-        re.search(r"too-many-arguments-threshold = (\d+)", limit.read_text(encoding="utf-8"))
+        re.search(
+            r"too-many-arguments-threshold = (\d+)", limit.read_text(encoding="utf-8")
+        )
         if limit.is_file()
         else None
     )
     if len(params) > (int(found[1]) if found else 7):
         head += (
-            '#[expect(clippy::too_many_arguments, reason = "the plain form has the same inputs")]\n'
+            '#[expect(clippy::too_many_arguments, '
+            'reason = "the plain form has the same inputs")]\n'
         )
     line = f"pub fn {f.name}_{form}({', '.join(params)}) -> {result} {{"
     if len(line) <= WIDTH:
@@ -313,11 +346,19 @@ def single_result(f: Function, *, fallible: bool) -> tuple[str, str]:
         )
     if inner == "Option<f64>":
         end = "value.map(number::rounded)"
-        return ("Result<Option<f32>, Error>", f"Ok({end})") if checked else ("Option<f32>", end)
+        return (
+            ("Result<Option<f32>, Error>", f"Ok({end})")
+            if checked
+            else ("Option<f32>", end)
+        )
     if parts := re.fullmatch(r"\((f64(?:, f64)+)\)", inner):
         n = len(split_top(parts[1]))
         cast = "single" if checked else "rounded"
-        end = "(" + ", ".join(f"number::{cast}(value.{i}){'?' * checked}" for i in range(n)) + ")"
+        end = (
+            "("
+            + ", ".join(f"number::{cast}(value.{i}){'?' * checked}" for i in range(n))
+            + ")"
+        )
         kind = f"({', '.join(['f32'] * n)})"
         return (f"Result<{kind}, Error>", f"Ok({end})") if checked else (kind, end)
     return (f"Result<{inner}, Error>", "Ok(value)") if checked else (inner, "value")
@@ -332,10 +373,16 @@ def body_of(f: Function, form: str) -> tuple[list[str], list[str], list[str]]:
     for p in f.params:
         if p in lists:
             last = f"_{work}" if p is lists[-1] else work
-            call = f"widen({p.name}, {work})" if single else f'fill({p.name}, {work}, "{p.name}")'
+            call = (
+                f"widen({p.name}, {work})"
+                if single
+                else f'fill({p.name}, {work}, "{p.name}")'
+            )
             lines.append(f"    let ({p.name}_f64, {last}) = number::{call}?;")
             slot = "&mut " if p.kind == "out" else "&"
-            params.append(f"{p.name}: {slot}[{'f32' if single else 'impl ExactNumber'}]")
+            params.append(
+                f"{p.name}: {slot}[{'f32' if single else 'impl ExactNumber'}]"
+            )
             args.append(f"{p.name}_f64")
         elif p.kind == "real":
             params.append(f"{p.name}: {'f32' if single else 'impl ExactNumber'}")
@@ -357,9 +404,15 @@ def f32_form(f: Function) -> str:
     mark = "?" if f.result.startswith("Result") else ""
     call = f"super::{f.name}({', '.join(args)}){mark}"
     lines.append(
-        f"    {call};" if end == "Ok(value)" and "<(), " in result else f"    let value = {call};"
+        f"    {call};"
+        if end == "Ok(value)" and "<(), " in result
+        else f"    let value = {call};"
     )
-    lines += [f"    number::narrow({p.name}_f64, {p.name})?;" for p in f.params if p.kind == "out"]
+    lines += [
+        f"    number::narrow({p.name}_f64, {p.name})?;"
+        for p in f.params
+        if p.kind == "out"
+    ]
     lines.append("    Ok(())" if "<(), " in result else f"    {end}")
     text = "It calculates in `f64` and rounds the result one time."
     docs = [f"/// [`{f.name}`](super::{f.name}) with `f32` numbers. {text}"]
@@ -386,7 +439,10 @@ def ratio_form(f: Function, formula: str) -> str:
     if formula:
         reals = [p.name for p in f.params if p.kind == "real"]
         lines = [f'    let {n} = number::ratio({n}, "{n}")?;' for n in reals]
-        args = [f"number::nearest({p.name})" if p.kind == "real" else p.name for p in f.params]
+        args = [
+            f"number::nearest({p.name})" if p.kind == "real" else p.name
+            for p in f.params
+        ]
         lines += [
             "    // The plain form checks the range of the inputs.",
             f"    super::{f.name}({', '.join(args)}){mark};",
@@ -398,7 +454,9 @@ def ratio_form(f: Function, formula: str) -> str:
     else:
         call = f"super::{f.name}({', '.join(args)})"
         lines.append(f"    {call}" if mark else f"    Ok({call})")
-        text = "rounds each ratio one time to `f64` and gives the result of the plain form"
+        text = (
+            "rounds each ratio one time to `f64` and gives the result of the plain form"
+        )
         error = "`Invalid` for an integer that `f64` cannot hold (it is not rounded)"
     docs = [
         f"/// [`{f.name}`](super::{f.name}) with exact numbers: integers and ratios. It {text}."
@@ -439,7 +497,9 @@ def call_args(f: Function, args: list[str], form: str, big: str) -> str:
     out = []
     for p, arg in zip(f.params, args, strict=True):
         values = (
-            [number(x) or Fraction(0) for x in items_of(arg)] if p.kind in ("real", "list") else []
+            [number(x) or Fraction(0) for x in items_of(arg)]
+            if p.kind in ("real", "list")
+            else []
         )
         pair = p.kind == "list" and any(v.denominator > 1 for v in values)
         texts = {
@@ -457,7 +517,9 @@ def call_args(f: Function, args: list[str], form: str, big: str) -> str:
         else:
             whole = p.kind == "whole" and arg.isdecimal()
             out.append(texts[0] if texts else f"{int(arg):_}" if whole else arg)
-    if any(p.kind == "list" or (p.kind == "out" and form == "f32") for p in f.params) and form in (
+    if any(
+        p.kind == "list" or (p.kind == "out" and form == "f32") for p in f.params
+    ) and form in (
         "f32",
         "ratio",
     ):
@@ -469,7 +531,9 @@ def f32_test(f: Function, args: list[str]) -> list[str]:
     """Return the test lines of `name_f32`: it has the bits of the plain form, rounded one time."""
     plain = f"super::super::{f.name}({call_args(f, args, 'wide', '')})"
     lines = [f"        let single = {f.name}_f32({call_args(f, args, 'f32', '')});"]
-    result, _ = single_result(f, fallible=any(p.kind in ("list", "out") for p in f.params))
+    result, _ = single_result(
+        f, fallible=any(p.kind in ("list", "out") for p in f.params)
+    )
     if "f32" not in result:
         wrap = (
             plain
@@ -488,9 +552,13 @@ def f32_test(f: Function, args: list[str]) -> list[str]:
     else:
         plain = f"{plain}.unwrap()" if f.result.startswith("Result") else plain
         single = "single.unwrap()" if result.startswith("Result") else "single"
-        lines.append(f"        assert_eq!({single}.to_bits(), number::rounded({plain}).to_bits());")
+        lines.append(
+            f"        assert_eq!({single}.to_bits(), number::rounded({plain}).to_bits());"
+        )
     outs = [p.name for p in f.params if p.kind == "out"]
-    return lines + [f"        assert_eq!({p}_f32, {p}_f64.map(number::rounded));" for p in outs]
+    return lines + [
+        f"        assert_eq!({p}_f32, {p}_f64.map(number::rounded));" for p in outs
+    ]
 
 
 def ratio_test(f: Function, args: list[str], formula: str) -> list[str]:
@@ -518,7 +586,8 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
     args = example_of(f, row["example"])
     if args is None:
         message = (
-            f"gen_number_forms: {f.name}: the example does not fit the parameters: {row['example']}"
+            f"gen_number_forms: {f.name}: the example does not fit the parameters: "
+            f"{row['example']}"
         )
         raise SystemExit(message)
     lines = []
@@ -551,7 +620,9 @@ def render(
     text = "\n".join(forms)
     code = re.sub(r"//[^\n]*", "", text)
     names = {
-        n for n in ("Error", "ExactNumber", "Fraction", "number") if re.search(rf"\b{n}\b", code)
+        n
+        for n in ("Error", "ExactNumber", "Fraction", "number")
+        if re.search(rf"\b{n}\b", code)
     }
     types = " ".join(p.type for f in functions for p in f.params) + " ".join(
         f.result for f in functions
@@ -565,10 +636,14 @@ def render(
     head += f"Change docs/number-forms/{module}.tsv.\n"
     head += f"//! The `_f32` and `_ratio` forms of the module `{module}`.\n\n"
     for lint in (note.partition("expect:")[2].strip() for note in notes):
-        head += f'#![expect({lint}, reason = "the names are those of the plain forms")]\n'
+        head += (
+            f'#![expect({lint}, reason = "the names are those of the plain forms")]\n'
+        )
     head += f"use super::{{{', '.join(sorted(here))}}};\n" if here else ""
     head += f"use crate::{{{', '.join(sorted(names, key=lambda n: (n == 'number', n)))}}};\n\n"
-    test = "\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n" + "\n".join(tests) + "}\n"
+    test = (
+        "\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n" + "\n".join(tests) + "}\n"
+    )
     return head + text + test
 
 
@@ -606,7 +681,9 @@ def modules() -> list[str]:
         for p in sorted((ROOT / "src").rglob("*.rs"))
     ]
     skip = {"lib", "number"}
-    return [m for m in found if m not in skip and "generated/" not in m and read_module(m)]
+    return [
+        m for m in found if m not in skip and "generated/" not in m and read_module(m)
+    ]
 
 
 def joined(listed: list[str]) -> str:
@@ -620,9 +697,15 @@ def joined(listed: list[str]) -> str:
 
 def check(*, complete: bool) -> None:
     """Compare the files with the code and stop at a fault."""
-    listed = sorted(p.relative_to(LISTS).with_suffix("").as_posix() for p in LISTS.rglob("*.tsv"))
+    listed = sorted(
+        p.relative_to(LISTS).with_suffix("").as_posix() for p in LISTS.rglob("*.tsv")
+    )
     missing = [m for m in modules() if m not in listed]
-    bad = [f"{m}: no docs/number-forms/{m}.tsv; run --write {m}" for m in missing if complete]
+    bad = [
+        f"{m}: no docs/number-forms/{m}.tsv; run --write {m}"
+        for m in missing
+        if complete
+    ]
     for m in listed:
         for path, text in files_of(m).items():
             name = path.relative_to(ROOT).as_posix()
@@ -630,17 +713,25 @@ def check(*, complete: bool) -> None:
             if current != text:
                 bad.append(f"{name}: is old; run tools/gen_number_forms.py --write {m}")
             if path.suffix == ".tsv":
-                cells = [line.split("\t") for line in text.splitlines() if "?" in line.split("\t")]
+                cells = [
+                    line.split("\t")
+                    for line in text.splitlines()
+                    if "?" in line.split("\t")
+                ]
                 bad += [f"{name}: {c[0]}: replace the `?`" for c in cells]
     lines = JOINED.read_text(encoding="utf-8").splitlines() if JOINED.is_file() else []
     names = {line.split("\t")[0] for line in lines[1:]}
     if (complete or lines) and lines != joined(
         [m for m in listed if complete or m in names]
     ).splitlines():
-        bad.append("docs/number-forms.tsv: is old; run tools/gen_number_forms.py --join")
+        bad.append(
+            "docs/number-forms.tsv: is old; run tools/gen_number_forms.py --join"
+        )
     if bad:
         sys.exit("\n".join(bad))
-    print(f"number forms: ok, {len(listed)} modules; without a list: {' '.join(missing) or 'none'}")
+    print(
+        f"number forms: ok, {len(listed)} modules; without a list: {' '.join(missing) or 'none'}"
+    )
 
 
 def main() -> None:
@@ -656,7 +747,8 @@ def main() -> None:
                     path.unlink()
     elif args == ["--join"]:
         JOINED.write_text(
-            joined([m for m in modules() if (LISTS / f"{m}.tsv").is_file()]), encoding="utf-8"
+            joined([m for m in modules() if (LISTS / f"{m}.tsv").is_file()]),
+            encoding="utf-8",
         )
     elif args and set(args) <= {"--check", "--complete"}:
         check(complete="--complete" in args)
