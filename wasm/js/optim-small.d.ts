@@ -1,4 +1,6 @@
 // Hand-written declarations of optim-small.js.
+import type { Forms } from './optim-small-forms.js';
+export type { Exact, Forms } from './optim-small-forms.js';
 
 export const STATUS: Readonly<{ OK: 0; INVALID_INPUT: 1; NON_FINITE_VALUE: 2; ITERATION_LIMIT: 3; NOT_POSITIVE_DEFINITE: 4; NULL_POINTER: 5; PANIC: 6; UNKNOWN_ERROR: 7; BAD_CALL: 100 }>;
 
@@ -115,7 +117,7 @@ export interface Module {
   readonly version: string;
   readonly exports: WebAssembly.Exports;
   readonly functionNames: readonly string[];
-  readonly f64: Precision;
+  readonly f64: Precision & Forms;
   readonly f32: Precision;
 }
 

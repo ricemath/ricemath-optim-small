@@ -28,6 +28,8 @@ export class OptimSmallError extends Error {
   }
 }
 
+import { forms } from './optim-small-forms.js';
+
 const OPTION_FIELDS = ['xtol_abs', 'xtol_rel', 'ftol_abs', 'ftol_rel', 'gtol', 'max_iter', 'max_evals'];
 const LOSS = Object.freeze({ linear: 0, softL1: 1, huber: 2, cauchy: 3, arctan: 4 });
 const CURVE = Object.freeze({ logistic4: 0, logistic5: 1, michaelisMenten: 2 });
@@ -337,5 +339,38 @@ export async function load(source) {
     return Object.freeze(object);
   };
 
-  return { version, exports, functionNames, f64: precision('call'), f32: precision('call_f32') };
+  const single = precision('call_f32');
+  const plain = precision('call');
+  // Rounds each real number to single precision. Whole numbers pass: counts stay exact and the module rounds them too.
+  /** @param {any} v @returns {any} */
+  const round = (v) => {
+    if (typeof v === 'number') return Number.isInteger(v) ? v : Math.fround(v);
+    if (Array.isArray(v) || ArrayBuffer.isView(v)) return Array.from(/** @type {ArrayLike<any>} */ (v), round);
+    if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)]));
+    return v;
+  };
+  /**
+   * Turns the `bigint` or `{ num, den }` at the given positions into numbers. The bound is 2^53, as in the C library.
+   * @param {any[]} args @param {number[]} at @returns {any[]}
+   */
+  const exact = (args, at) => args.map((v, i) => {
+    if (!at.includes(i)) return v;
+    /** @param {string} why */
+    const refuse = (why) => new OptimSmallError(STATUS.INVALID_INPUT, 'INVALID_INPUT', `argument ${i + 1}`, why);
+    /** @param {unknown} b */
+    const whole = (b) => {
+      if (typeof b !== 'bigint') throw refuse('must be a bigint or { num, den } with bigint parts');
+      if (b < -(2n ** 63n) || b >= 2n ** 63n) throw refuse('is not in the range of a 64-bit integer');
+      if (b > 2n ** 53n || b < -(2n ** 53n)) throw refuse('is above 2^53 and has no exact double');
+      return Number(b);
+    };
+    if (typeof v === 'bigint') return whole(v);
+    if (v === null || typeof v !== 'object') throw refuse('must be a bigint or { num, den } with bigint parts');
+    const num = whole(v.num);
+    const den = whole(v.den);
+    if (den === 0) throw refuse('has a denominator of 0');
+    return num / den;
+  });
+  const helpers = { round, exact };
+  return { version, exports, functionNames, f64: Object.freeze({ ...plain, ...forms(plain, single, helpers) }), f32: single };
 }
