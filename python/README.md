@@ -2378,13 +2378,15 @@ A function that takes a real number looks at the type of the number you give it.
 from fractions import Fraction
 import pyrmathoptimsmall as optim
 
+
 def curve(x):
     return (x - 2.0) * (x - 2.0)
 
-print(round(optim.brent_min(curve, 0.0, 5.0).x, 6))            # plain form
-print(round(optim.brent_min(curve, Fraction(1, 3), 5).x, 6))   # ratio form
-print(round(optim.brent_min(curve, 0, 5).x, 6))                # integer form
-print(round(optim.brent_min_f32(curve, 0.0, 5.0).x, 3))        # f32 form
+
+print(round(optim.brent_min(curve, 0.0, 5.0).x, 6))  # plain form
+print(round(optim.brent_min(curve, Fraction(1, 3), 5).x, 6))  # ratio form
+print(round(optim.brent_min(curve, 0, 5).x, 6))  # integer form
+print(round(optim.brent_min_f32(curve, 0.0, 5.0).x, 3))  # f32 form
 ```
 
 Output:
