@@ -21,6 +21,19 @@ fn header_names() -> Vec<String> {
         }
         rest = after;
     }
+    // The number forms of these languages come with their own task: leave out a name with a
+    // form ending when its plain function is in the header.
+    let plain: Vec<String> = names
+        .iter()
+        .filter(|n| !n.ends_with("_ratio") && !n.ends_with("_i64"))
+        .cloned()
+        .collect();
+    names.retain(|n| {
+        ["_ratio", "_i64"].iter().all(|end| {
+            n.strip_suffix(end)
+                .is_none_or(|base| !plain.iter().any(|p| p == base))
+        })
+    });
     names
 }
 
