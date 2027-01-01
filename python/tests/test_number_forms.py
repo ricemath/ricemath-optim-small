@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import csv
-import sys
 from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "python"))
-
-import pyrmathoptimsmall as optim  # noqa: E402
-from pyrmathoptimsmall import _forms, _functions, _native  # noqa: E402
+import pyrmathoptimsmall as optim
+from pyrmathoptimsmall import _forms, _functions, _native
 
 
 def _rows() -> list[dict[str, str]]:
@@ -44,13 +41,20 @@ def test_each_form_of_the_list_is_here_or_named() -> None:
 
 
 def _other_layers() -> set[str]:
-    return {"curve_value", "curve_gradient", "curve_start", "curve_fit", "curve_covariance",
-            "curve_inverse", "curve_half_response"}
+    return {
+        "curve_value",
+        "curve_gradient",
+        "curve_start",
+        "curve_fit",
+        "curve_covariance",
+        "curve_inverse",
+        "curve_half_response",
+    }
 
 
 @pytest.mark.parametrize("name", sorted(_forms.FORMS))
 def test_forms_agree_with_the_plain_function(name: str) -> None:
-    """Given an int and a Fraction, when a function is called, then the forms give the plain bits."""
+    """Given an int and a Fraction, when called, then the forms give the plain bits."""
     function = getattr(optim, name)
     if name == "derivative_richardson":
         args = [(3,), (Fraction(7, 2),), (3.0,), (3.5,)]
@@ -86,7 +90,7 @@ def test_denominator_zero_is_an_error() -> None:
     bad = _native.Ratio(1, 0)
     values = {"f": _square, "a": bad, "b": _native.Ratio(5, 1), "options": None}
     with pytest.raises(optim.InvalidInputError):
-        _functions._invoke("golden_ratio", values, single=False)  # noqa: SLF001
+        _functions.invoke("golden_ratio", values)
     with pytest.raises(ZeroDivisionError):
         Fraction(1, 0)
 
@@ -100,7 +104,7 @@ def test_value_above_the_f32_range_is_an_error() -> None:
 def test_bool_is_refused() -> None:
     """Given a bool, when a function with forms gets it, then it raises TypeError."""
     with pytest.raises(TypeError):
-        optim.golden(_square, True, 5)
+        optim.golden(_square, *(True, 5))
     with pytest.raises(TypeError):
         optim.golden(_square, 0, "5")
 

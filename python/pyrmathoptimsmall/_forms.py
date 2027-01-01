@@ -31,13 +31,12 @@ MISSING = {
 _INT64 = 2**63
 _EXACT_FLOAT = 2**53
 
-for _name, _params in FORMS.items():
-    _row = _functions._TABLE[_name]  # noqa: SLF001
-    kinds = _native.PROTOTYPES[_name].split()
+for _name in FORMS:
+    _kinds = _native.PROTOTYPES[_name].split()
     for _suffix, _kind in (("ratio", "r"), ("i64", "i64")):
-        _key = f"{_name}_{_suffix}"
-        _functions._TABLE[_key] = _row  # noqa: SLF001
-        _native.PROTOTYPES[_key] = " ".join(_kind if k == "t" else k for k in kinds)
+        _functions.add_form(
+            _name, f"{_name}_{_suffix}", " ".join(_kind if k == "t" else k for k in _kinds)
+        )
 
 
 def _ratio(value: int | Fraction) -> _native.Ratio:
@@ -60,7 +59,36 @@ def _is_f32(value: object) -> bool:
     return numpy is not None and isinstance(value, numpy.float32)
 
 
-def _dispatch(name: str, plain: Callable[..., Any], single: Callable[..., Any]) -> Callable[..., Any]:
+def _mixed(name: str, params: tuple[str, ...], values: dict[str, Any]) -> dict[str, Any]:
+    """Return `values` with each int checked and each Fraction rounded, for the plain form."""
+    result = dict(values)
+    for p in params:
+        v = values[p]
+        if isinstance(v, int):
+            result[p] = _checked_float(v)
+        elif isinstance(v, Fraction):
+            result[p] = float(v)
+        elif not isinstance(v, float):
+            message = f"{name}: the real arguments are of types that have no form"
+            raise TypeError(message)
+    return result
+
+
+def _exact(name: str, params: tuple[str, ...], values: dict[str, Any]) -> object:
+    """Call the ratio form (a Fraction is there) or the integer form (only int)."""
+    reals = [values[p] for p in params]
+    if any(isinstance(v, Fraction) for v in reals):
+        values.update({p: _ratio(values[p]) for p in params})
+        return _functions.invoke(f"{name}_ratio", values)
+    for p, v in zip(params, reals, strict=True):
+        _ratio(v)
+        values[p] = int(v)
+    return _functions.invoke(f"{name}_i64", values)
+
+
+def _dispatch(
+    name: str, plain: Callable[..., Any], single: Callable[..., Any]
+) -> Callable[..., Any]:
     params = FORMS[name]
     signature = plain.__signature__  # type: ignore[attr-defined]
 
@@ -74,28 +102,13 @@ def _dispatch(name: str, plain: Callable[..., Any], single: Callable[..., Any]) 
             message = f"{name}: a bool is not a real number here"
             raise TypeError(message)
         if all(_is_f32(v) for v in reals):
-            values.update({p: float(values[p]) for p in params})
-            return single(**values)
+            return single(**{**values, **{p: float(values[p]) for p in params}})
         exact = [isinstance(v, int | Fraction) for v in reals]
         if not any(exact):
             return plain(**values)
-        if not all(isinstance(v, float) or e for v, e in zip(reals, exact, strict=True)):
-            message = f"{name}: the real arguments are of types that have no form"
-            raise TypeError(message)
-        if not all(exact):
-            for p, v in zip(params, reals, strict=True):
-                if isinstance(v, int):
-                    values[p] = _checked_float(v)
-                elif isinstance(v, Fraction):
-                    values[p] = float(v)
-            return plain(**values)
-        if any(isinstance(v, Fraction) for v in reals):
-            values.update({p: _ratio(values[p]) for p in params})
-            return _functions._invoke(f"{name}_ratio", values, single=False)  # noqa: SLF001
-        for p, v in zip(params, reals, strict=True):
-            _ratio(v)
-            values[p] = int(v)
-        return _functions._invoke(f"{name}_i64", values, single=False)  # noqa: SLF001
+        if all(exact):
+            return _exact(name, params, values)
+        return plain(**_mixed(name, params, values))
 
     return function
 
