@@ -20,32 +20,46 @@ def check_batches() -> None:
             batch(2, memoryview(params).toreadonly(), memoryview(values).toreadonly(), out)
             expected = array("d", [scalar(2, params, x) for x in values])
             assert out.tobytes() == expected.tobytes()
-        for bad in [math.nan, math.inf, -1.0]:
-            out = array("d", [0.0] * 3)
-            try:
-                batch(2, params, array("d", [0.5, bad, 0.75]), out)
-            except opt.OptimSmallError as error:
-                assert error.index == 1
-            else:
-                raise AssertionError("bad row accepted")
-            assert math.isnan(out[1])
-            assert struct.pack("d", out[2]) == struct.pack("d", scalar(2, params, 0.75))
-        for count in [0, 1, 3]:
-            out = array("d", [17.0] * count)
-            try:
-                batch(2, params, array("d", [0.5, 0.75]), out)
-            except opt.OptimSmallError as error:
-                assert error.index is None
-            else:
-                raise AssertionError("bad length accepted")
-            assert list(out) == [17.0] * count
-        for invalid in [b"abcd", memoryview(array("d", [0.0])).toreadonly()]:
-            try:
-                batch(2, params, array("d", [0.5]), invalid)
-            except TypeError:
-                pass
-            else:
-                raise AssertionError("invalid output buffer accepted")
+        check_bad_rows(batch, scalar, params)
+        check_lengths(batch, params)
+        check_buffers(batch, params)
+
+
+def failure(batch, params, values, out, expected):
+    """Return an expected failure for assertions outside the exception handler."""
+    try:
+        batch(2, params, values, out)
+    except expected as error:
+        return error
+    return None
+
+
+def check_bad_rows(batch, scalar, params) -> None:
+    """Bad rows retain the scalar error index and do not stop following rows."""
+    for bad in [math.nan, math.inf, -1.0]:
+        out = array("d", [0.0] * 3)
+        error = failure(batch, params, array("d", [0.5, bad, 0.75]), out, opt.OptimSmallError)
+        assert error is not None
+        assert error.index == 1
+        assert math.isnan(out[1])
+        assert struct.pack("d", out[2]) == struct.pack("d", scalar(2, params, 0.75))
+
+
+def check_lengths(batch, params) -> None:
+    """A mismatched output buffer is not modified."""
+    for count in [0, 1, 3]:
+        out = array("d", [17.0] * count)
+        error = failure(batch, params, array("d", [0.5, 0.75]), out, opt.OptimSmallError)
+        assert error is not None
+        assert error.index is None
+        assert list(out) == [17.0] * count
+
+
+def check_buffers(batch, params) -> None:
+    """Output must be writable doubles."""
+    for invalid in [b"abcd", memoryview(array("d", [0.0])).toreadonly()]:
+        error = failure(batch, params, array("d", [0.5]), invalid, TypeError)
+        assert error is not None
 
 
 if __name__ == "__main__":
