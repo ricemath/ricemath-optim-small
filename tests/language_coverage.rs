@@ -87,8 +87,8 @@ const COBOL: &[(&str, &[&str])] = &[
 
 /// Fortran has no exception.
 const FORTRAN_EXCEPTIONS: &[(&str, &str)] = &[];
-/// The XLL adapters take cell ranges and numbers and return numbers; the worksheet cannot give a rule that the
-/// library calls many times (callback), and cannot take or return a text.
+/// The XLL adapters accept cell ranges and numbers and return numeric or text cells.
+/// Worksheet cells cannot provide the C callbacks required by the exceptions below.
 const XLL_EXCEPTIONS: &[(&str, &str)] = &[
     ("bfgs", "needs a callback"),
     ("bfgs_fd", "needs a callback"),
@@ -125,23 +125,6 @@ const XLL_EXCEPTIONS: &[(&str, &str)] = &[
         "error_kind_name",
         "returns a text; a cell adapter returns numbers",
     ),
-    ("version", "returns a text; a cell adapter returns numbers"),
-    (
-        "curve_value",
-        "page docs/excel-xll.md names it as not offered; outside the 19 names of the task",
-    ),
-    (
-        "curve_gradient",
-        "page docs/excel-xll.md names it as not offered; outside the 19 names of the task",
-    ),
-    (
-        "curve_value_u",
-        "page docs/excel-xll.md names it as not offered; outside the 19 names of the task",
-    ),
-    (
-        "curve_start",
-        "page docs/excel-xll.md names it as not offered; outside the 19 names of the task",
-    ),
     (
         "odr_fit",
         "needs a callback; the add-in offers odr_fit_model",
@@ -161,10 +144,6 @@ const XLL_EXCEPTIONS: &[(&str, &str)] = &[
     (
         "odr_fixed",
         "needs a callback; the add-in offers odr_fit_model",
-    ),
-    (
-        "nnls_covariance",
-        "outside the 19 names of the task; named on the page as not offered",
     ),
 ];
 /// COBOL calls the C functions directly (tests and page); it has no exception.

@@ -150,6 +150,48 @@ static XLOPER12 *odr_fit_result(double model, XLOPER12 *x, XLOPER12 *y, XLOPER12
     } else { answer = error(xlerrNum); }
     release(work); release(cov); release(delta); release(values); release(params); release(sy); release(sx); release(ys); release(xs); return answer;
 }
+/* Forward curve operations return a signal, a signal plus gradient, or an uncertain signal. */
+enum CurveForward { forward_value, forward_gradient, forward_uncertain };
+static XLOPER12 *curve_forward(enum CurveForward kind, double curve, XLOPER12 *p, double count, XLOPER12 *cov, double x) {
+    if (!curve_code(curve) || !whole(count, 32)) { return error(xlerrNum); }
+    size_t n = (size_t)count; uint32_t code = (uint32_t)curve;
+    double *params = range(p, n); double *matrix = kind == forward_uncertain ? range(cov, n * n) : NULL;
+    if (params == NULL || (kind == forward_uncertain && matrix == NULL)) { release(matrix); release(params); return error(xlerrNum); }
+    double values[33] = {0}; double deviation = 0; int32_t status = 0;
+    switch (kind) {
+        case forward_value: status = rm_optimsmall_curve_value(code, params, n, x, values, NULL); break;
+        case forward_gradient: status = rm_optimsmall_curve_gradient(code, params, n, x, values + 1, n, values, NULL); break;
+        case forward_uncertain: status = rm_optimsmall_curve_value_u(code, params, n, matrix, n * n, x, values, &deviation, NULL); break;
+    }
+    XLOPER12 *answer = kind == forward_uncertain ? finish_uncertain(status, values[0], deviation) : finish(status, values, kind == forward_gradient ? n + 1 : 1, kind == forward_value);
+    release(matrix); release(params); return answer;
+}
+static XLOPER12 *curve_start_result(double curve, XLOPER12 *x, XLOPER12 *y, double points, double count) {
+    if (!curve_code(curve) || !whole(points, 32767) || !whole(count, 32)) { return error(xlerrNum); }
+    size_t m = (size_t)points; size_t n = (size_t)count;
+    double *xs = range(x, m); double *ys = range(y, m); double params[32] = {0};
+    XLOPER12 *answer = NULL;
+    if (xs != NULL && ys != NULL) {
+        int32_t status = rm_optimsmall_curve_start((uint32_t)curve, xs, m, ys, m, params, n, NULL);
+        answer = finish(status, params, n, 0);
+    } else { answer = error(xlerrNum); }
+    release(ys); release(xs); return answer;
+}
+static XLOPER12 *nnls_covariance_result(XLOPER12 *a, double rows, double columns, XLOPER12 *x, double norm) {
+    if (!whole(rows, 32767) || !whole(columns, 64)) { return error(xlerrNum); }
+    size_t m = (size_t)rows; size_t n = (size_t)columns; size_t length = rm_optimsmall_nnls_work_len(m, n);
+    double *matrix = range(a, m * n); double *params = range(x, n); double *cov = buffer(n * n); double *work = buffer(length);
+    XLOPER12 *answer = NULL;
+    if (matrix != NULL && params != NULL && cov != NULL && work != NULL) {
+        int32_t status = rm_optimsmall_nnls_covariance(matrix, m * n, m, n, params, n, norm, cov, n * n, work, length, NULL);
+        answer = finish(status, cov, n * n, 0);
+    } else { answer = error(xlerrNum); }
+    release(work); release(cov); release(params); release(matrix); return answer;
+}
+static XLOPER12 *version_result(void) {
+    static _Thread_local XCHAR storage[256];
+    result = text(rm_optimsmall_version(), storage); return &result;
+}
 enum Shape { factor, solve, logdet, inverse, errors, correlation };
 static XLOPER12 *calculate(enum Shape shape, XLOPER12 *a, double dimension, XLOPER12 *b) {
     if (!(dimension >= 1 && dimension <= UINT32_MAX) || floor(dimension) != dimension) { return error(xlerrNum); }
@@ -210,6 +252,30 @@ static XLOPER12 *work_length(enum WorkShape shape, double rows, double columns) 
     }
     double value = (double)count; return finish(0, &value, 1, 1);
 }
+#define ARGS_value_shape double curve, XLOPER12 *p, double np, double x
+#define CALL_value_shape curve_forward(forward_value, curve, p, np, NULL, x)
+#define TYPE_value_shape "QBQBB$"
+#define NAMES_value_shape "curve,p,np,x"
+#define ARGS_gradient_shape double curve, XLOPER12 *p, double np, double x
+#define CALL_gradient_shape curve_forward(forward_gradient, curve, p, np, NULL, x)
+#define TYPE_gradient_shape "QBQBB$"
+#define NAMES_gradient_shape "curve,p,np,x"
+#define ARGS_value_u_shape double curve, XLOPER12 *p, double np, XLOPER12 *cov, double x
+#define CALL_value_u_shape curve_forward(forward_uncertain, curve, p, np, cov, x)
+#define TYPE_value_u_shape "QBQBQB$"
+#define NAMES_value_u_shape "curve,p,np,cov,x"
+#define ARGS_start_shape double curve, XLOPER12 *x, XLOPER12 *y, double m, double np
+#define CALL_start_shape curve_start_result(curve, x, y, m, np)
+#define TYPE_start_shape "QBQQBB$"
+#define NAMES_start_shape "curve,x,y,m,np"
+#define ARGS_nnls_cov_shape XLOPER12 *a, double m, double n, XLOPER12 *x, double norm
+#define CALL_nnls_cov_shape nnls_covariance_result(a, m, n, x, norm)
+#define TYPE_nnls_cov_shape "QQBBQB$"
+#define NAMES_nnls_cov_shape "a,m,n,x,residual_norm"
+#define ARGS_version_shape void
+#define CALL_version_shape version_result()
+#define TYPE_version_shape "Q$"
+#define NAMES_version_shape ""
 #define ARGS_factor XLOPER12 *a, double n
 #define ARGS_logdet ARGS_factor
 #define ARGS_solve XLOPER12 *a, double n, XLOPER12 *b

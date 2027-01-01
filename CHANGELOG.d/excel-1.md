@@ -1,0 +1,1 @@
+- Account for 22 Excel C API coverage gaps: document callback and options-record cell limitations and the existing fixed-model ODR worksheet names; add coverage checks and an Excel README.
