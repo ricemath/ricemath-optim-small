@@ -1,0 +1,9 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+curve_value	yes	native	yes	rounded	yes		?	
+curve_gradient	yes	native	-	rounded	yes		?	?
+curve_start	yes	native	-	rounded	yes		?	?
+curve_work_len	-	-	-	-	-			no real number
+curve_fit	yes	native	-	rounded	yes		?	?
+curve_covariance	yes	native	-	rounded	yes		?	?
+curve_inverse	yes	native	yes	rounded	yes		?	
+curve_half_response	yes	native	yes	rounded	yes		?	

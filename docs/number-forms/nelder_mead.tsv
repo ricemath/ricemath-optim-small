@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+nelder_mead_work_len	-	-	-	-	-			no real number
+nelder_mead	yes	native	-	-	-			?
+nelder_mead_bounded	yes	native	-	rounded	yes		?	?

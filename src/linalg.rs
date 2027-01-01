@@ -349,3 +349,8 @@ fn check_factor<T: Float>(l: &[T], n: usize) -> Result<(), Error<T>> {
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/linalg.rs"]
+mod forms;
+pub use forms::*;

@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+nnls_work_len	-	-	-	-	-			no real number
+nnls	yes	native	-	rounded	yes		?	?
+nnls_weighted	yes	native	-	rounded	yes		?	?
+bounded_least_squares	yes	native	-	rounded	yes		?	?
+nnls_covariance	yes	native	-	rounded	yes		?	?
+nnls_with_sum_constraint	yes	native	-	rounded	yes		?	?

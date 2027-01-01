@@ -401,3 +401,8 @@ fn check_inputs<T: Float>(
     }
     Ok(size)
 }
+
+#[rustfmt::skip]
+#[path = "generated/covariance.rs"]
+mod forms;
+pub use forms::*;

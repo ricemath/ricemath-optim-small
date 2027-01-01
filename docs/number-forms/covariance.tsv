@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+covariance	yes	native	-	rounded	yes		?	?
+covariance_unscaled	yes	native	-	rounded	yes		?	?
+standard_errors	yes	native	-	rounded	yes		?	?
+correlation	yes	native	-	rounded	yes		?	?

@@ -448,6 +448,11 @@ impl<T: Float> Simplex<'_, T> {
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/nelder_mead.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::Simplex;

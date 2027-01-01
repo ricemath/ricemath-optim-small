@@ -973,3 +973,8 @@ pub fn nnls_with_sum_constraint<T: Float>(
     };
     finite_outcome(nnls_core(&p, x, work), x)
 }
+
+#[rustfmt::skip]
+#[path = "generated/nnls.rs"]
+mod forms;
+pub use forms::*;

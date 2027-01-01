@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+lm_work_len	-	-	-	-	-			no real number
+levenberg_marquardt	-	-	-	-	-			no real number
+levenberg_marquardt_weighted	-	-	-	-	-			no real number
+levenberg_marquardt_fd	yes	native	-	-	-			?
+lm_robust_work_len	-	-	-	-	-			no real number
+levenberg_marquardt_robust	-	-	-	-	-			no real number

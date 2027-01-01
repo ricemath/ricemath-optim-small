@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+cholesky_factor	yes	native	-	-	-			?
+cholesky_solve	yes	native	-	rounded	yes		?	?
+cholesky_logdet	yes	native	-	rounded	yes		&[1.0_f64], 1	?
+cholesky_inverse	yes	native	-	rounded	yes		?	?
+cholesky_rank1_update	yes	native	-	-	-			?

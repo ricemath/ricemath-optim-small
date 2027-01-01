@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+odr_work_len	-	-	-	-	-			no real number
+odr_fit	-	-	-	-	-			no real number
+odr_fit_cov	-	-	-	-	-			no real number
+odr_fit_fd	-	-	-	-	-			no real number
+odr_fit_implicit	-	-	-	-	-			no real number
+odr_fixed	-	-	-	-	-			no real number
