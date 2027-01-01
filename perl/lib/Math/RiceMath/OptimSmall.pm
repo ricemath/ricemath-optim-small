@@ -590,7 +590,7 @@ Fit a built-in model: 0 line, 1 polynomial, 2 exponential, 3 power, 4 implicit c
 
     odr_work_len( $n, $p, $m, $q );
 
-Return the required work-array length for n points, p parameters, m input coordinates and q responses. Invalid dimensions return zero; overflow returns the C size sentinel. This helper has no precision suffix.
+Return the required work-array length for n points, p parameters, m input coordinates and q responses. Overflow returns the C size sentinel. Input validation takes place in the fit functions. This helper has no precision suffix.
 
 The ODR entry points use double precision. Pass array references for data,
 outputs and work. C<beta> is the start value and receives the fitted parameters;

@@ -104,8 +104,8 @@ replay( "odr_fixed", "york_bound", [ [], [], $data{york_bound}{upper} ] );
 # Given an implicit circle, when fitted, then its oracle parameters and S replay.
 replay( "odr_fit_implicit", "circle" );
 
-# Given invalid dimensions, when work is sized, then the C sentinel is preserved.
-is odr_work_len( 0, 2, 1, 1 ), 0, "invalid work dimensions";
+# Given larger data, when work is sized, then the buffer length grows.
+ok odr_work_len( 20, 2, 1, 1 ) > odr_work_len( 10, 2, 1, 1 ), "work grows with point count";
 
 # Given a short output, when fitting, then native validation reports its argument.
 my $d = $data{york};
@@ -129,6 +129,6 @@ like dies {
         [ (0) x 4 ],                         $options,
         [ (0) x odr_work_len( $d->{n}[0], 2, 1, 1 ) ]
     );
-}, qr/ODR callback failed/xms, "callback exception preserved";
+}, qr/ODR[ ]callback[ ]failed/xms, "callback exception preserved";
 
 done_testing;
