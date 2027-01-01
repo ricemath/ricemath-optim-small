@@ -8,6 +8,37 @@ const LIST: &str = include_str!("../../docs/number-forms.tsv");
 const HEADER: &str = include_str!("../include/ricemath_optimsmall.h");
 const PAGE: &str = include_str!("../../docs/c-api.md");
 
+type Opts = RmOptimsmallOptions<f64>;
+type Scalar = RmOptimsmallScalar<f64>;
+type Bracket = RmOptimsmallBracket<f64>;
+type Detail = RmOptimsmallErrorDetail;
+type Search<A> = unsafe extern "C" fn(
+    RmOptimsmallFn1<f64>,
+    *mut c_void,
+    A,
+    A,
+    *const Opts,
+    *mut Scalar,
+    *mut Detail,
+) -> i32;
+type Brack<A> = unsafe extern "C" fn(
+    RmOptimsmallFn1<f64>,
+    *mut c_void,
+    A,
+    A,
+    *const Opts,
+    *mut Bracket,
+    *mut Detail,
+) -> i32;
+type Slope<A> = unsafe extern "C" fn(
+    RmOptimsmallFn1<f64>,
+    *mut c_void,
+    A,
+    *mut f64,
+    *mut u32,
+    *mut Detail,
+) -> i32;
+
 unsafe extern "C" fn parabola(x: f64, _ctx: *mut c_void) -> f64 {
     (x - 2.0) * (x - 2.0)
 }
@@ -18,17 +49,15 @@ unsafe extern "C" fn square(x: f64, _ctx: *mut c_void) -> f64 {
     x * x
 }
 
-fn options() -> RmOptimsmallOptions<f64> {
-    let mut o = core::mem::MaybeUninit::<RmOptimsmallOptions<f64>>::uninit();
-    // SAFETY: o is writable; detail is null.
-    assert_eq!(
-        unsafe { rm_optimsmall_options_default(o.as_mut_ptr(), ptr::null_mut()) },
-        0
-    );
-    // SAFETY: the call above wrote every field.
+fn options() -> Opts {
+    let mut o = core::mem::MaybeUninit::<Opts>::uninit();
+    // SAFETY: o is writable for one options struct; detail is null.
+    let status = unsafe { rm_optimsmall_options_default(o.as_mut_ptr(), ptr::null_mut()) };
+    assert_eq!(status, 0);
+    // SAFETY: the successful call wrote every field.
     unsafe { o.assume_init() }
 }
-fn scalar() -> RmOptimsmallScalar<f64> {
+fn scalar() -> Scalar {
     RmOptimsmallScalar {
         x: 0.0,
         value: 0.0,
@@ -39,7 +68,7 @@ fn scalar() -> RmOptimsmallScalar<f64> {
         stop: 0,
     }
 }
-fn bracket() -> RmOptimsmallBracket<f64> {
+fn bracket() -> Bracket {
     RmOptimsmallBracket {
         a: 0.0,
         b: 0.0,
@@ -50,199 +79,118 @@ fn bracket() -> RmOptimsmallBracket<f64> {
         evaluations: 0,
     }
 }
+fn detail() -> Detail {
+    RmOptimsmallErrorDetail {
+        code: 0,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: [0; 32],
+        reason: [0; 128],
+    }
+}
 fn ratio(num: i64) -> RmRatio {
     RmRatio { num, den: 1 }
 }
 
-type Search = unsafe extern "C" fn(
-    RmOptimsmallFn1<f64>,
-    *mut c_void,
-    f64,
-    f64,
-    *const RmOptimsmallOptions<f64>,
-    *mut RmOptimsmallScalar<f64>,
-    *mut RmOptimsmallErrorDetail,
-) -> i32;
-type SearchRatio = unsafe extern "C" fn(
-    RmOptimsmallFn1<f64>,
-    *mut c_void,
-    RmRatio,
-    RmRatio,
-    *const RmOptimsmallOptions<f64>,
-    *mut RmOptimsmallScalar<f64>,
-    *mut RmOptimsmallErrorDetail,
-) -> i32;
-type SearchInt = unsafe extern "C" fn(
-    RmOptimsmallFn1<f64>,
-    *mut c_void,
-    i64,
-    i64,
-    *const RmOptimsmallOptions<f64>,
-    *mut RmOptimsmallScalar<f64>,
-    *mut RmOptimsmallErrorDetail,
-) -> i32;
+fn search<A>(f: Search<A>, a: A, b: A, d: Option<&mut Detail>) -> (i32, Scalar) {
+    let (o, mut out) = (options(), scalar());
+    let d = d.map_or(ptr::null_mut(), ptr::from_mut);
+    // SAFETY: every pointer is valid for the call; the callback does not unwind.
+    let status = unsafe {
+        f(
+            Some(parabola),
+            ptr::null_mut(),
+            a,
+            b,
+            &raw const o,
+            &raw mut out,
+            d,
+        )
+    };
+    (status, out)
+}
+fn bracketing<A>(f: Brack<A>, a: A, b: A) -> (i32, Bracket) {
+    let (o, mut out) = (options(), bracket());
+    // SAFETY: every pointer is valid for the call; the callback does not unwind.
+    let status = unsafe {
+        f(
+            Some(parabola),
+            ptr::null_mut(),
+            a,
+            b,
+            &raw const o,
+            &raw mut out,
+            ptr::null_mut(),
+        )
+    };
+    (status, out)
+}
+fn slope<A>(f: Slope<A>, x: A) -> (i32, f64, u32) {
+    let (mut out, mut n) = (0.0, 0);
+    // SAFETY: every pointer is valid for the call; the callback does not unwind.
+    let status = unsafe {
+        f(
+            Some(square),
+            ptr::null_mut(),
+            x,
+            &raw mut out,
+            &raw mut n,
+            ptr::null_mut(),
+        )
+    };
+    (status, out, n)
+}
 
 #[test]
 fn searches_match_the_plain_function() {
-    let o = options();
-    let forms: [(Search, SearchRatio, SearchInt); 2] = [
-        (
-            rm_optimsmall_golden,
-            rm_optimsmall_golden_ratio,
-            rm_optimsmall_golden_i64,
-        ),
-        (
-            rm_optimsmall_brent_min,
-            rm_optimsmall_brent_min_ratio,
-            rm_optimsmall_brent_min_i64,
-        ),
+    let plain = [
+        search(rm_optimsmall_golden, 0.0, 5.0, None),
+        search(rm_optimsmall_brent_min, 0.0, 5.0, None),
     ];
-    for (plain, by_ratio, by_int) in forms {
-        let (mut p, mut r, mut i) = (scalar(), scalar(), scalar());
-        // SAFETY: every pointer is valid for the call; the callback does not unwind.
-        unsafe {
-            assert_eq!(
-                plain(
-                    Some(parabola),
-                    ptr::null_mut(),
-                    0.0,
-                    5.0,
-                    &raw const o,
-                    &raw mut p,
-                    ptr::null_mut()
-                ),
-                0
-            );
-            assert_eq!(
-                by_ratio(
-                    Some(parabola),
-                    ptr::null_mut(),
-                    ratio(0),
-                    ratio(5),
-                    &raw const o,
-                    &raw mut r,
-                    ptr::null_mut()
-                ),
-                0
-            );
-            assert_eq!(
-                by_int(
-                    Some(parabola),
-                    ptr::null_mut(),
-                    0,
-                    5,
-                    &raw const o,
-                    &raw mut i,
-                    ptr::null_mut()
-                ),
-                0
-            );
-        }
-        assert_eq!(p, r);
-        assert_eq!(p, i);
-        // SAFETY: as above, with a ratio 0/5 + 10/2 = the same interval as 0 and 5.
-        let half = RmRatio { num: 10, den: 2 };
-        unsafe {
-            assert_eq!(
-                by_ratio(
-                    Some(parabola),
-                    ptr::null_mut(),
-                    ratio(0),
-                    half,
-                    &raw const o,
-                    &raw mut r,
-                    ptr::null_mut()
-                ),
-                0
-            );
-        }
-        assert_eq!(p, r);
+    let by_ratio = [
+        search(rm_optimsmall_golden_ratio, ratio(0), ratio(5), None),
+        search(rm_optimsmall_brent_min_ratio, ratio(0), ratio(5), None),
+    ];
+    let half = RmRatio { num: 10, den: 2 };
+    let by_fraction = [
+        search(rm_optimsmall_golden_ratio, ratio(0), half, None),
+        search(rm_optimsmall_brent_min_ratio, ratio(0), half, None),
+    ];
+    let by_int = [
+        search(rm_optimsmall_golden_i64, 0, 5, None),
+        search(rm_optimsmall_brent_min_i64, 0, 5, None),
+    ];
+    for i in 0..2 {
+        assert_eq!(plain[i].0, 0);
+        assert_eq!(plain[i], by_ratio[i]);
+        assert_eq!(plain[i], by_fraction[i]);
+        assert_eq!(plain[i], by_int[i]);
     }
 }
 
 #[test]
 fn bracket_and_derivative_match_the_plain_function() {
-    let o = options();
-    let (mut p, mut r, mut i) = (bracket(), bracket(), bracket());
-    let (mut dp, mut dr, mut di) = (0.0_f64, 0.0_f64, 0.0_f64);
-    let (mut n, mut m, mut k) = (0_u32, 0_u32, 0_u32);
-    // SAFETY: every pointer is valid for the call; the callbacks do not unwind.
-    unsafe {
-        assert_eq!(
-            rm_optimsmall_bracket_min(
-                Some(parabola),
-                ptr::null_mut(),
-                5.0,
-                4.0,
-                &raw const o,
-                &raw mut p,
-                ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(
-            rm_optimsmall_bracket_min_ratio(
-                Some(parabola),
-                ptr::null_mut(),
-                ratio(5),
-                ratio(4),
-                &raw const o,
-                &raw mut r,
-                ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(
-            rm_optimsmall_bracket_min_i64(
-                Some(parabola),
-                ptr::null_mut(),
-                5,
-                4,
-                &raw const o,
-                &raw mut i,
-                ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(
-            rm_optimsmall_derivative_richardson(
-                Some(square),
-                ptr::null_mut(),
-                2.0,
-                &raw mut dp,
-                &raw mut n,
-                ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(
-            rm_optimsmall_derivative_richardson_ratio(
-                Some(square),
-                ptr::null_mut(),
-                ratio(2),
-                &raw mut dr,
-                &raw mut m,
-                ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(
-            rm_optimsmall_derivative_richardson_i64(
-                Some(square),
-                ptr::null_mut(),
-                2,
-                &raw mut di,
-                &raw mut k,
-                ptr::null_mut()
-            ),
-            0
-        );
-    }
-    assert_eq!(p, r);
-    assert_eq!(p, i);
-    assert_eq!(dp.to_bits(), dr.to_bits());
-    assert_eq!(dp.to_bits(), di.to_bits());
-    assert_eq!((n, n), (m, k));
+    let plain = bracketing(rm_optimsmall_bracket_min, 5.0, 4.0);
+    assert_eq!(plain.0, 0);
+    assert_eq!(
+        plain,
+        bracketing(rm_optimsmall_bracket_min_ratio, ratio(5), ratio(4))
+    );
+    assert_eq!(plain, bracketing(rm_optimsmall_bracket_min_i64, 5, 4));
+    let slope_plain = slope(rm_optimsmall_derivative_richardson, 2.0);
+    assert_eq!(slope_plain.0, 0);
+    assert_eq!(
+        slope_plain,
+        slope(rm_optimsmall_derivative_richardson_ratio, ratio(2))
+    );
+    assert_eq!(
+        slope_plain,
+        slope(rm_optimsmall_derivative_richardson_i64, 2)
+    );
 }
 
 #[test]
@@ -265,135 +213,87 @@ fn f32_forms_match_and_reject_a_value_above_the_range() {
         evaluations: 0,
         stop: 0,
     };
-    // SAFETY: every pointer is valid for the call; the callback does not unwind.
-    unsafe {
-        assert_eq!(
+    let ok = {
+        let f: RmOptimsmallFn1<f32> = Some(parabola32);
+        // SAFETY: every pointer is valid for the call; the callback does not unwind.
+        unsafe {
             rm_optimsmall_brent_min_f32(
-                Some(parabola32),
+                f,
                 ptr::null_mut(),
                 0.0,
                 5.0,
                 &raw const o,
                 &raw mut out,
-                ptr::null_mut()
-            ),
-            0
-        );
-        assert!((out.x - 2.0).abs() < 1e-2);
-        // 1e39 is above the range of f32 and becomes infinity.
-        let big = 1e39_f64 as f32;
-        assert_ne!(
-            rm_optimsmall_brent_min_f32(
-                Some(parabola32),
                 ptr::null_mut(),
-                big,
-                5.0,
-                &raw const o,
-                &raw mut out,
-                ptr::null_mut()
-            ),
-            0
-        );
-    }
+            )
+        }
+    };
+    assert_eq!(ok, 0);
+    assert!((out.x - 2.0).abs() < 1e-2);
+    // 1e39 is above the range of f32: the value is infinity there.
+    let big = f32::INFINITY;
+    let f: RmOptimsmallFn1<f32> = Some(parabola32);
+    // SAFETY: as above.
+    let bad = unsafe {
+        rm_optimsmall_brent_min_f32(
+            f,
+            ptr::null_mut(),
+            big,
+            5.0,
+            &raw const o,
+            &raw mut out,
+            ptr::null_mut(),
+        )
+    };
+    assert_ne!(bad, 0);
 }
 
 #[test]
-fn an_integer_above_2_pow_53_and_a_zero_denominator_are_errors() {
-    let o = options();
-    let mut out = scalar();
-    let mut d = RmOptimsmallErrorDetail {
-        code: 0,
-        set: 0,
-        expected: 0,
-        found: 0,
-        index: 0,
-        expected_value: 0.0,
-        found_value: 0.0,
-        field: [0; 32],
-        reason: [0; 128],
-    };
+fn an_integer_above_2_pow_53_is_an_error() {
     let exact: i64 = 1 << 53;
-    // SAFETY: every pointer is valid for the call; the callback does not unwind.
-    unsafe {
-        assert_eq!(
-            rm_optimsmall_golden_i64(
-                Some(parabola),
-                ptr::null_mut(),
-                0,
-                exact,
-                &raw const o,
-                &raw mut out,
-                &raw mut d
-            ),
-            0,
-            "2^53 is exact"
-        );
-        let status = rm_optimsmall_golden_i64(
-            Some(parabola),
-            ptr::null_mut(),
-            0,
-            exact + 1,
-            &raw const o,
-            &raw mut out,
-            &raw mut d,
-        );
-        assert_eq!(
-            status,
-            1024 + 1,
-            "2^53 + 1 is an error at the fourth argument"
-        );
-        assert_eq!(status, d.code);
-        assert_eq!(d.field[0], b'b' as core::ffi::c_char);
-        let zero = RmRatio { num: 1, den: 0 };
-        assert_eq!(
-            rm_optimsmall_brent_min_ratio(
-                Some(parabola),
-                ptr::null_mut(),
-                zero,
-                ratio(5),
-                &raw const o,
-                &raw mut out,
-                &raw mut d
-            ),
-            768 + 1
-        );
-        assert_eq!(
-            rm_optimsmall_bracket_min_ratio(
-                Some(parabola),
-                ptr::null_mut(),
-                ratio(0),
-                ratio(exact + 1),
-                &raw const o,
-                ptr::null_mut(),
-                ptr::null_mut()
-            ) & 255,
-            1
-        );
-        let mut x = 0.0_f64;
-        let mut n = 0_u32;
-        assert_eq!(
-            rm_optimsmall_derivative_richardson_i64(
-                Some(square),
-                ptr::null_mut(),
-                i64::MIN,
-                &raw mut x,
-                &raw mut n,
-                ptr::null_mut()
-            ),
-            769
-        );
-        assert_eq!(
-            rm_optimsmall_derivative_richardson_i64(
-                Some(square),
-                ptr::null_mut(),
-                i64::MAX,
-                &raw mut x,
-                &raw mut n,
-                ptr::null_mut()
-            ),
-            769
-        );
-    }
+    assert_eq!(
+        search(rm_optimsmall_golden_i64, 0, exact, None).0,
+        0,
+        "2^53 is exact"
+    );
+    let mut d = detail();
+    let status = search(rm_optimsmall_golden_i64, 0, exact + 1, Some(&mut d)).0;
+    assert_eq!(status, 1024 + 1, "an error at the fourth argument");
+    assert_eq!(status, d.code);
+    assert_eq!(d.field[0], i8::try_from(b'b').unwrap_or(0));
+    assert_eq!(
+        search(rm_optimsmall_golden_ratio, ratio(0), ratio(exact + 1), None).0,
+        1025
+    );
+    assert_eq!(
+        bracketing(rm_optimsmall_bracket_min_i64, 0, -exact - 1).0,
+        1025
+    );
+    assert_eq!(
+        slope(rm_optimsmall_derivative_richardson_i64, i64::MIN).0,
+        769
+    );
+    assert_eq!(
+        slope(rm_optimsmall_derivative_richardson_i64, i64::MAX).0,
+        769
+    );
+}
+
+#[test]
+fn a_zero_denominator_is_an_error() {
+    let zero = RmRatio { num: 1, den: 0 };
+    assert_eq!(
+        search(rm_optimsmall_brent_min_ratio, zero, ratio(5), None).0,
+        769
+    );
+    assert_eq!(
+        bracketing(rm_optimsmall_bracket_min_ratio, ratio(0), zero).0,
+        1025
+    );
+    assert_eq!(
+        slope(rm_optimsmall_derivative_richardson_ratio, zero).0,
+        769
+    );
 }
 
 /// Each form of the list is in the header, or the page names the function and says why not.
@@ -402,8 +302,7 @@ fn every_form_of_the_list_is_there_or_the_page_says_why_not() {
     let mut seen = 0;
     for line in LIST.lines().skip(1) {
         let c: Vec<&str> = line.split('\t').collect();
-        let plain = format!("rm_optimsmall_{}(", c[1]);
-        if !HEADER.contains(&plain) {
+        if !HEADER.contains(&format!("rm_optimsmall_{}(", c[1])) {
             continue; // no C function for it
         }
         for (form, cell) in [("_f32", c[3]), ("_ratio", c[5]), ("_i64", c[6])] {
@@ -411,14 +310,14 @@ fn every_form_of_the_list_is_there_or_the_page_says_why_not() {
             if cell == "-" {
                 assert!(
                     !HEADER.contains(&name) || form == "_f32",
-                    "{name} is there but the list has `-`"
+                    "{name} is there, the list has `-`"
                 );
             } else {
                 let said = PAGE.contains(&format!("`rm_optimsmall_{}`", c[1]))
                     && PAGE.contains("no number form here");
                 assert!(
                     HEADER.contains(&name) || said,
-                    "missing {name}, and the page does not say why"
+                    "{name} is not there and the page is silent"
                 );
                 seen += 1;
             }
