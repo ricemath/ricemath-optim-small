@@ -1,8 +1,8 @@
 """Exercise batch double buffers without a test framework."""
 
-from array import array
 import math
 import struct
+from array import array
 
 import pyrmathoptimsmall as opt
 
@@ -17,7 +17,9 @@ def check_batches() -> None:
         for count in [0, 1, 63, 64, 65, 200]:
             values = array("d", [0.5 + i / 400 for i in range(count)])
             out = array("d", [0.0] * count)
-            batch(2, memoryview(params).toreadonly(), memoryview(values).toreadonly(), out)
+            batch(
+                2, memoryview(params).toreadonly(), memoryview(values).toreadonly(), out
+            )
             expected = array("d", [scalar(2, params, x) for x in values])
             assert out.tobytes() == expected.tobytes()
         for bad in [math.nan, math.inf, -1.0]:

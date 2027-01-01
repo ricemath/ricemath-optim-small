@@ -34,12 +34,20 @@ def _call(name: str, curve: int, p: object, values: object, out: object) -> None
     function = getattr(_native.LIB, "rm_optimsmall_" + name)
     pointer = c.POINTER(c.c_double)
     function.argtypes = [
-        c.c_uint32, pointer, c.c_size_t, pointer, c.c_size_t,
-        pointer, c.c_size_t, c.POINTER(_native.Detail),
+        c.c_uint32,
+        pointer,
+        c.c_size_t,
+        pointer,
+        c.c_size_t,
+        pointer,
+        c.c_size_t,
+        c.POINTER(_native.Detail),
     ]
     function.restype = c.c_int32
     detail = _native.Detail()
-    status = function(int(curve), params, pn, inputs, count, output, on, c.byref(detail))
+    status = function(
+        int(curve), params, pn, inputs, count, output, on, c.byref(detail)
+    )
     check(status, detail)
 
 

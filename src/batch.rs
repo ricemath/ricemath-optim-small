@@ -108,8 +108,3 @@ pub fn curve_inverse_batch<T: Float>(
 ) -> Result<(), (Option<usize>, Error<T>)> {
     apply(curve, p, y, out, curve_inverse)
 }
-
-#[rustfmt::skip]
-#[path = "generated/batch.rs"]
-mod forms;
-pub use forms::*;

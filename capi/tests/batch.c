@@ -20,7 +20,11 @@ static void good_rows(batch_fn batch, scalar_fn scalar, size_t count) {
     for (size_t i = 0; i < count; ++i) {
         double expected = 0.0;
         assert(scalar(2, p, 2, input[i], &expected, NULL) == 0);
-        assert(memcmp(&expected, &out[i], sizeof(expected)) == 0);
+        uint64_t expected_bits = 0;
+        uint64_t actual_bits = 0;
+        memcpy(&expected_bits, &expected, sizeof(expected_bits));
+        memcpy(&actual_bits, &out[i], sizeof(actual_bits));
+        assert(expected_bits == actual_bits);
     }
 }
 

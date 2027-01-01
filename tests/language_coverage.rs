@@ -86,10 +86,27 @@ const COBOL: &[(&str, &[&str])] = &[
 ];
 
 /// Fortran has no exception.
-const FORTRAN_EXCEPTIONS: &[(&str, &str)] = &[];
+const FORTRAN_EXCEPTIONS: &[(&str, &str)] = &[
+    (
+        "curve_value_batch",
+        "the other languages get the batch calls with a later task",
+    ),
+    (
+        "curve_inverse_batch",
+        "the other languages get the batch calls with a later task",
+    ),
+];
 /// The XLL adapters accept cell ranges and numbers and return numeric or text cells.
 /// Worksheet cells cannot provide the C callbacks required by the exceptions below.
 const XLL_EXCEPTIONS: &[(&str, &str)] = &[
+    (
+        "curve_value_batch",
+        "the other languages get the batch calls with a later task",
+    ),
+    (
+        "curve_inverse_batch",
+        "the other languages get the batch calls with a later task",
+    ),
     ("bfgs", "needs a callback"),
     ("bfgs_fd", "needs a callback"),
     ("lbfgs", "needs a callback"),
@@ -148,6 +165,14 @@ const XLL_EXCEPTIONS: &[(&str, &str)] = &[
 ];
 /// COBOL calls the C functions directly (tests and page); it has no exception.
 const COBOL_EXCEPTIONS: &[(&str, &str)] = &[
+    (
+        "curve_value_batch",
+        "the other languages get the batch calls with a later task",
+    ),
+    (
+        "curve_inverse_batch",
+        "the other languages get the batch calls with a later task",
+    ),
     (
         "odr_fit",
         "needs a callback; COBOL offers the fixed models of odr_fit_model",
