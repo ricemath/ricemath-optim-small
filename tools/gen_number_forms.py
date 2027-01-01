@@ -236,6 +236,9 @@ def row_of(f: Function, old: dict[str, str]) -> dict[str, str]:
     f32 = "native" if f.generic else "-" if blocked or not real else "rounded"
     ratio = "-" if f32 == "-" or not (f.reals() or row["formula"]) else "rounded"
     ratio = "exact" if row["formula"] else ratio
+    if "(Option<usize>, Error<" in f.result:
+        # Indexed batch failures cannot be converted to a scalar conversion error.
+        ratio = "-"
     off = [c for c in ("f32", "ratio") if row["reason"] and old.get(c) == "-"]
     row |= {"f64": "yes" if real else "-", "f32": f32, "ratio": ratio} | dict.fromkeys(
         off, "-"

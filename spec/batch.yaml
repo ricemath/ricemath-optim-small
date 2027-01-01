@@ -7,6 +7,7 @@ signatures: |
   pub fn curve_value_batch<T: Float>(curve: Curve, p: &[T], x: &[T], out: &mut [T]) -> Result<(), (Option<usize>, Error<T>)>
   pub fn curve_inverse_batch<T: Float>(curve: Curve, p: &[T], y: &[T], out: &mut [T]) -> Result<(), (Option<usize>, Error<T>)>
 summary: "Row-wise calibration values and inverse values with shared parameters"
+fixture: ../data/calibration_curves.tsv value
 formula: "Delegate each row to the scalar function without changing arithmetic"
 range_note: "Scalar domains; equal input and output lengths; empty slices succeed"
 citations:

@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-curve_value_batch	yes	native	-	rounded	yes		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], &[1.0], &mut [0.0; 1]	uncertain: use the scalar curve_value_u or curve_inverse_u for paired uncertainties
-curve_inverse_batch	yes	native	-	rounded	yes		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], &[1.0], &mut [0.0; 1]	uncertain: use the scalar curve_value_u or curve_inverse_u for paired uncertainties
+curve_value_batch	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], &[1.0], &mut [0.0; 1]	uncertain: use scalar uncertainty pairs; ratio and integer: indexed batch errors differ from scalar conversion errors
+curve_inverse_batch	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], &[1.0], &mut [0.0; 1]	uncertain: use scalar uncertainty pairs; ratio and integer: indexed batch errors differ from scalar conversion errors
