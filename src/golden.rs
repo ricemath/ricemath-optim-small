@@ -156,6 +156,11 @@ pub fn golden<T: Float, F: FnMut(T) -> T>(
     })
 }
 
+#[rustfmt::skip]
+#[path = "generated/golden.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::golden;

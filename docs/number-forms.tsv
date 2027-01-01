@@ -1,0 +1,56 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bfgs	bfgs_work_len	-	-	-	-	-			no real number
+bfgs	bfgs_fd_work_len	-	-	-	-	-			no real number
+bfgs	lbfgs_work_len	-	-	-	-	-			no real number
+bfgs	bfgs	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+bfgs	bfgs_fd	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+bfgs	lbfgs	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+bracket	bracket_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 5.0, 4.0, &Options::default()	?
+brent	brent_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	?
+calibration	curve_value	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+calibration	curve_gradient	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0, &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+calibration	curve_start	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0, 1.5, 1.8], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+calibration	curve_work_len	-	-	-	-	-			no real number
+calibration	curve_fit	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0, 1.5, 1.8], &[1.0; 3], &mut [0.0; 2], &crate::Options::default(), &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+calibration	curve_covariance	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0; 3], &[2.0, 0.0], 1.0, &mut [0.0; 4], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+calibration	curve_inverse	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+calibration	curve_half_response	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0]	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+covariance	covariance	yes	native	-	-	-		&[1.0, 2.0], 2, 1, 1.0, &mut [0.0; 1], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+covariance	covariance_unscaled	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &mut [0.0; 1], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+covariance	standard_errors	yes	native	-	-	-		&[4.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+covariance	correlation	yes	native	-	-	-		&[4.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+diff	gradient_richardson	yes	native	-	-	-			?
+diff	derivative_richardson	yes	native	-	rounded	yes		|x: f64| x * x, 2.0	?
+diff	gradient_fd	yes	native	-	-	-			?
+diff	jacobian_fd	yes	native	-	rounded	yes		?	?
+diff	hessian_fd	yes	native	-	-	-			?
+golden	golden	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	?
+linalg	cholesky_factor	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+linalg	cholesky_solve	yes	native	-	-	-		&[2.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+linalg	cholesky_logdet	yes	native	-	-	-		&[1.0_f64], 1	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+linalg	cholesky_inverse	yes	native	-	-	-		&[2.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+linalg	cholesky_rank1_update	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+lm	lm_work_len	-	-	-	-	-			no real number
+lm	levenberg_marquardt	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+lm	levenberg_marquardt_weighted	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+lm	levenberg_marquardt_fd	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+lm	lm_robust_work_len	-	-	-	-	-			no real number
+lm	levenberg_marquardt_robust	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+nelder_mead	nelder_mead_work_len	-	-	-	-	-			no real number
+nelder_mead	nelder_mead	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+nelder_mead	nelder_mead_bounded	yes	native	-	-	-		|_: &[f64]| 0.0, &mut [0.0; 1], &[0.0], &[1.0], &crate::Options::default(), &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107); generated wrapper also omits the callback type F (E0425)
+nnls	nnls_work_len	-	-	-	-	-			no real number
+nnls	nnls	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &[1.0, 2.0], &mut [0.0; 1], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+nnls	nnls_weighted	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &[1.0, 2.0], &[1.0; 2], &mut [0.0; 1], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+nnls	bounded_least_squares	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &[1.0, 2.0], &[0.0], &[2.0], &mut [0.0; 1], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+nnls	nnls_covariance	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &[1.0], 1.0, &mut [0.0; 1], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+nnls	nnls_with_sum_constraint	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &[1.0, 2.0], 1.0, &mut [0.0; 1], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+odr	odr_work_len	-	-	-	-	-			no real number
+odr	odr_fit	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr	odr_fit_cov	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr	odr_fit_fd	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr	odr_fit_implicit	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr	odr_fixed	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+powell	powell_work_len	-	-	-	-	-			no real number
+powell	powell	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+powell	powell_bounded	yes	native	-	-	-		|_: &[f64]| 0.0, &mut [0.0; 1], &[0.0], &[1.0], &crate::Options::default(), &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107); generated wrapper also omits the callback type F (E0425)

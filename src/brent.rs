@@ -260,6 +260,11 @@ pub fn brent_min<T: Float, F: FnMut(T) -> T>(
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/brent.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::Search;

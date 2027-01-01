@@ -149,3 +149,8 @@ pub fn bracket_min<T: Float, F: FnMut(T) -> T>(
         evaluations,
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/bracket.rs"]
+mod forms;
+pub use forms::*;

@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+gradient_richardson	yes	native	-	-	-			?
+derivative_richardson	yes	native	-	rounded	yes		|x: f64| x * x, 2.0	?
+gradient_fd	yes	native	-	-	-			?
+jacobian_fd	yes	native	-	rounded	yes		?	?
+hessian_fd	yes	native	-	-	-			?
