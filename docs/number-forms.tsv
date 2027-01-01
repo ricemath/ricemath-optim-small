@@ -5,8 +5,8 @@ bfgs	lbfgs_work_len	-	-	-	-	-			no real number
 bfgs	bfgs	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
 bfgs	bfgs_fd	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
 bfgs	lbfgs	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
-bracket	bracket_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 5.0, 4.0, &Options::default()	?
-brent	brent_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	?
+bracket	bracket_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 5.0, 4.0, &Options::default()	no exact formula: searches by evaluating a callback
+brent	brent_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	no exact formula: searches by evaluating a callback
 calibration	curve_value	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 calibration	curve_gradient	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0, &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 calibration	curve_start	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0, 1.5, 1.8], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
@@ -19,12 +19,12 @@ covariance	covariance	yes	native	-	-	-		&[1.0, 2.0], 2, 1, 1.0, &mut [0.0; 1], &
 covariance	covariance_unscaled	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &mut [0.0; 1], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 covariance	standard_errors	yes	native	-	-	-		&[4.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 covariance	correlation	yes	native	-	-	-		&[4.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
-diff	gradient_richardson	yes	native	-	-	-			?
-diff	derivative_richardson	yes	native	-	rounded	yes		|x: f64| x * x, 2.0	?
-diff	gradient_fd	yes	native	-	-	-			?
-diff	jacobian_fd	yes	native	-	rounded	yes		?	?
-diff	hessian_fd	yes	native	-	-	-			?
-golden	golden	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	?
+diff	gradient_richardson	yes	native	-	-	-		&mut [2.0], &mut [0.0]	no exact formula: estimates derivatives by callback evaluations
+diff	derivative_richardson	yes	native	-	rounded	yes		|x: f64| x * x, 2.0	no exact formula: estimates a derivative by callback evaluations
+diff	gradient_fd	yes	native	-	-	-		&mut [2.0], &mut [0.0]	no exact formula: estimates derivatives by callback evaluations
+diff	jacobian_fd	yes	native	-	rounded	yes		(|v, r| { r[0] = 3.0 * v[0] }), &mut [0.0; 1], &[6.0], &mut [0.0; 1], &mut [0.0; 1]	no exact formula: estimates derivatives by callback evaluations
+diff	hessian_fd	yes	native	-	-	-		&mut [2.0], &mut [0.0]	no exact formula: estimates derivatives by callback evaluations
+golden	golden	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	no exact formula: searches by evaluating a callback
 linalg	cholesky_factor	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
 linalg	cholesky_solve	yes	native	-	-	-		&[2.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 linalg	cholesky_logdet	yes	native	-	-	-		&[1.0_f64], 1	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)

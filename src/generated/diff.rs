@@ -41,4 +41,14 @@ mod tests {
         let big = derivative_richardson_ratio(|x: f64| x * x, 9_007_199_254_740_993_i64);
         assert_eq!(big.err(), Some(number::refused("x")));
     }
+
+    #[test]
+    fn jacobian_fd_forms() {
+        let (mut x_f64, mut x_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut jac_f64, mut jac_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(jacobian_fd_ratio((|v, r| { r[0] = 3.0 * v[0] }), &mut x_f64, &[6_i64], &mut jac_f64, &mut work_f64, &mut [0.0; 64]), super::super::jacobian_fd((|v, r| { r[0] = 3.0 * v[0] }), &mut x_f64, &[6.0], &mut jac_f64, &mut work_f64));
+        let big = jacobian_fd_ratio((|v, r| { r[0] = 3.0 * v[0] }), &mut x_f64, &[9_007_199_254_740_993_i64], &mut jac_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("r0")));
+    }
 }
