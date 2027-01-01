@@ -455,7 +455,7 @@ def ratio_form(f: Function, formula: str) -> str:
         text = "gives the exact ratio. No number is rounded"
         error = "`NoResult` when an integer of the calculation does not fit in 128 bits"
     else:
-        call = f"super::{f.name}({', '.join(args)})"
+        call = f"super::{f.name}({', '.join(args)}){mark}"
         lines.append(f"    {call}" if mark else f"    Ok({call})")
         text = (
             "rounds each ratio one time to `f64` and gives the result of the plain form"
