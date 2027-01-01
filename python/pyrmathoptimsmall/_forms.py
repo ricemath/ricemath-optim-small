@@ -67,6 +67,7 @@ def _dispatch(name: str, plain: Callable[..., Any], single: Callable[..., Any]) 
     @wraps(plain)
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
         values = dict(bound.arguments)
         reals = [values[p] for p in params]
         if any(isinstance(v, bool) for v in reals):
