@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import struct
 from array import array
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 import pyrmathoptimsmall as opt
 
@@ -13,14 +13,17 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
+_Error = TypeVar("_Error", bound=Exception)
+
+
 def check_batches() -> None:
     """Compare native buffers with scalar calls, including failed rows and lengths."""
     params = array("d", [2.0, 0.0])
-    for batch, scalar in [
+    for batch, scalar in (
         (opt.curve_value_batch, opt.curve_value),
         (opt.curve_inverse_batch, opt.curve_inverse),
-    ]:
-        for count in [0, 1, 63, 64, 65, 200]:
+    ):
+        for count in (0, 1, 63, 64, 65, 200):
             values = array("d", [0.5 + i / 400 for i in range(count)])
             out = array("d", [0.0] * count)
             batch(2, memoryview(params).toreadonly(), memoryview(values).toreadonly(), out)
@@ -36,8 +39,8 @@ def failure(
     params: object,
     values: object,
     out: object,
-    expected: type[Exception],
-) -> Exception | None:
+    expected: type[_Error],
+) -> _Error | None:
     """Return an expected failure for assertions outside the exception handler."""
     try:
         batch(2, params, values, out)
@@ -48,7 +51,7 @@ def failure(
 
 def check_bad_rows(batch: Callable, scalar: Callable, params: object) -> None:
     """Bad rows retain the scalar error index and do not stop following rows."""
-    for bad in [math.nan, math.inf, -1.0]:
+    for bad in (math.nan, math.inf, -1.0):
         out = array("d", [0.0] * 3)
         error = failure(batch, params, array("d", [0.5, bad, 0.75]), out, opt.OptimSmallError)
         assert error is not None
@@ -59,7 +62,7 @@ def check_bad_rows(batch: Callable, scalar: Callable, params: object) -> None:
 
 def check_lengths(batch: Callable, params: object) -> None:
     """Check that a mismatched output buffer is not modified."""
-    for count in [0, 1, 3]:
+    for count in (0, 1, 3):
         out = array("d", [17.0] * count)
         error = failure(batch, params, array("d", [0.5, 0.75]), out, opt.OptimSmallError)
         assert error is not None
@@ -69,7 +72,7 @@ def check_lengths(batch: Callable, params: object) -> None:
 
 def check_buffers(batch: Callable, params: object) -> None:
     """Output must be writable doubles."""
-    for invalid in [b"abcd", memoryview(array("d", [0.0])).toreadonly()]:
+    for invalid in (b"abcd", memoryview(array("d", [0.0])).toreadonly()):
         error = failure(batch, params, array("d", [0.5]), invalid, TypeError)
         assert error is not None
 

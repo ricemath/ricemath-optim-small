@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import ctypes as c
+from typing import TYPE_CHECKING, cast
 
 from . import _native
 from ._errors import check
 
+if TYPE_CHECKING:
+    from _typeshed import ReadableBuffer
+
 
 def _doubles(value: object, *, writable: bool) -> tuple[object, int]:
     """Validate a native double buffer and return storage with its owner retained."""
-    view = memoryview(value)
+    view = memoryview(cast("ReadableBuffer", value))
     if view.format not in ("d", "@d", "=d") or view.ndim != 1:
         message = "expected a one-dimensional buffer of native doubles"
         raise TypeError(message)
@@ -45,7 +49,7 @@ def _call(name: str, curve: int, p: object, values: object, out: object) -> None
     ]
     function.restype = c.c_int32
     detail = _native.Detail()
-    status = function(int(curve), params, pn, inputs, count, output, on, c.byref(detail))
+    status = function(curve, params, pn, inputs, count, output, on, c.byref(detail))
     check(status, detail)
 
 
