@@ -165,6 +165,21 @@ package body Check_Odr is
          Fit    : O.Fit_Result;
       begin
          Assert (O.Odr_Work_Len (10, 2, 1, 1) = 41, "work length");
+         --  Given York data, built-in line and polynomial fits replay the oracle.
+         for Model in 0 .. 1 loop
+            Beta := Field_Of ("york", "start");
+            Fit := O.Odr_Fit_Model
+              (Model, N, Yk, Yy, Sx, Sy, Beta, Shift, Cov, Tight, Work);
+            Assert (Fit.Ok, "built-in york");
+            Close ("built-in b0", Beta (0), Want (0), Loose * 1.0E-9);
+            Close ("built-in b1", Beta (1), Want (1), Loose * 1.0E-9);
+            Close ("built-in S", Fit.Item.S, Want_S (0), Loose * 1.0E-9);
+         end loop;
+         --  Given an unknown model, dispatch reports the model input.
+         Fit := O.Odr_Fit_Model
+           (5, N, Yk, Yy, Sx, Sy, Beta, Shift, Cov, Tight, Work);
+         Assert (not Fit.Ok, "unknown model");
+         Assert (R.Types.Texts.To_String (Fit.Error.Name) = "model", "model field");
          for Use_Fd in Boolean loop
             Beta := Field_Of ("york", "start");
             if Use_Fd then
