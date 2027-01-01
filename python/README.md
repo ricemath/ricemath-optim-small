@@ -72,6 +72,40 @@ Output:
 error: b - must differ from a
 ```
 
+## Number types
+
+A function that takes a real number looks at the type of the number you give it.
+
+- **Plain form:** all real arguments are `float`. The result has the same bits as before.
+- **Ratio form:** an `int` or a `fractions.Fraction` is in the call and no `float`. The library gets the exact ratio and rounds once.
+- **Integer with a float:** the call uses the plain form. An `int` that a `float` cannot hold (more than 2**53) is an error.
+- **`f32` form:** `numpy.float32` in all real arguments. Python does not import numpy for this; it looks only when you have imported it. The `_f32` names work too, for example `brent_min_f32`.
+- A `bool` is refused with `TypeError`. A ratio with a denominator of 0 is an error. A value above the range of `f32` is an error in the `f32` form.
+
+```python
+from fractions import Fraction
+import pyrmathoptimsmall as optim
+
+def curve(x):
+    return (x - 2.0) * (x - 2.0)
+
+print(round(optim.brent_min(curve, 0.0, 5.0).x, 6))            # plain form
+print(round(optim.brent_min(curve, Fraction(1, 3), 5).x, 6))   # ratio form
+print(round(optim.brent_min(curve, 0, 5).x, 6))                # integer form
+print(round(optim.brent_min_f32(curve, 0.0, 5.0).x, 3))        # f32 form
+```
+
+Output:
+
+```text
+2.0
+2.0
+2.0
+2.0
+```
+
+These functions have the ratio and integer forms: `bracket_min`, `brent_min`, `golden` and `derivative_richardson`. The other functions take lists, structures or arrays, or have no exact formula, and so have only the plain and `_f32` forms. `jacobian_fd` has a rounded ratio form in the list of number forms, but it is not in the C library (its input is a list), so it has none here.
+
 ## Functions
 
 Each function has an `f64` form (64-bit numbers) and an `_f32` form (32-bit numbers), for example `brent_min` and `brent_min_f32`. The section of a function names its `_f32` form.
