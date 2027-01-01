@@ -6,7 +6,7 @@
 use core::ffi::{c_char, c_void};
 #[rustfmt::skip]
 mod forms;
-pub use forms::RmRatio;
+pub use forms::*;
 use ricemath_optim_small::{Bracket, Error, Float, Minimum, Options, Scalar, Stop};
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler.
 #[cfg(all(not(feature = "std"), target_os = "none"))]
