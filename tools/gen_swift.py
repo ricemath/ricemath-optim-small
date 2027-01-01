@@ -110,6 +110,9 @@ def parse_funcs(text: str) -> list[Func]:
     funcs = []
     pattern = re.compile(r"^([\w ]+?\s?\*?)\s?(rm_optimsmall_\w+)\((.*)\);", re.MULTILINE)
     for match in pattern.finditer(text):
+        # The number forms of this language come with its own task (swift/not-in-this-package.tsv).
+        if match.group(2).endswith(("_ratio", "_i64")):
+            continue
         raw = match.group(3).strip()
         params = [] if raw == "void" else [parse_param(p) for p in raw.split(",")]
         funcs.append(Func(match.group(2).removeprefix(PREFIX), params))
@@ -121,6 +124,8 @@ def parse_structs(text: str) -> dict[str, list[tuple[str, str]]]:
     out = {}
     pattern = re.compile(r"^typedef struct (\w+) \{ (.*?) \} \w+;", re.MULTILINE)
     for match in pattern.finditer(text):
+        if match.group(1) == "rm_ratio":
+            continue
         fields = []
         for item in match.group(2).split(";"):
             if item.strip():
