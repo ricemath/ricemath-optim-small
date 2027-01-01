@@ -17,6 +17,7 @@ ricemath-optim-small = { path = "../.." }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
 # The C functions of capi/ go into the module file (src/keep.rs), so a source package needs no built C library.
 ricemath-optim-small-capi = { path = "../../capi" }
+ricemath-core = { version = "0.1.3", path = "../../vendor/generated/num-core" }
 
 [features]
 default = ["abi3"]
@@ -62,3 +63,7 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+# The checked copy of the shared number crate (vendor/generated/num-core/, never edited here).
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }

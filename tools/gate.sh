@@ -322,7 +322,8 @@ def fail(message):
 
 
 run = subprocess.run(
-    ["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+    ["cargo", "--config", "patch.crates-io.ricemath-core.path='" + os.getcwd() + "/vendor/generated/num-core'",
+     "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
 )
 if run.returncode != 0:
     fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip()[-400:])
@@ -370,8 +371,11 @@ def fail(message):
 
 for old in glob.glob("target/package/" + CRATE + "-*.crate"):
     os.remove(old)
+# The offline index does not list the shared number crate at its version: the checked copy is the patch.
+PATCH = "patch.crates-io.ricemath-core.path='" + os.getcwd() + "/vendor/generated/num-core'"
 made = subprocess.run(
-    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+    ["cargo", "--config", PATCH, "package", "--no-verify", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False
 )
 if made.returncode != 0:
     fail("cargo package failed: " + made.stderr.strip()[-400:])
@@ -406,8 +410,9 @@ try:
     env["PATH"] = bindir
     env["CARGO_TARGET_DIR"] = os.path.join(repo, "target", "package-test")
     env["CARGO_NET_OFFLINE"] = "true"
+    env["RICEMATH_CORE_DIR"] = os.path.join(repo, "vendor", "generated", "num-core")
     run = subprocess.run(
-        ["cargo", "test", "--offline"], cwd=folders[0], env=env, capture_output=True, text=True, check=False
+        ["cargo", "--config", PATCH, "test", "--offline"], cwd=folders[0], env=env, capture_output=True, text=True, check=False
     )
     if run.returncode != 0:
         sys.stdout.write(run.stdout[-12000:])

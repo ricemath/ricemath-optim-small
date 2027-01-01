@@ -171,20 +171,47 @@ function evaluator = callbacks(root, cargo)
                                     '--message-format=json --manifest-path "' ...
                                     fullfile(root, 'Cargo.toml') ...
                                     '" -p ricemath-optim-small'])), '\n');
-    for k = 1:numel(records)
-        record = jsondecode(records{k});
-        if isfield(record, 'target') && strcmp(record.target.name, 'ricemath_optim_small')
-            core = record.filenames{1};
-        end
+    [core, dependencies] = artifact_paths(records);
+    assert(~isempty(core), 'Cargo did not report the optim-small rlib');
+    search = '';
+    for k = 1:numel(dependencies)
+        search = [search ' -L dependency="' dependencies{k} '"'];
     end
     run(['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
-         '-L dependency="' fileparts(core) '" --extern ricemath_optim_small="' core '" "' ...
+         search ' --extern ricemath_optim_small="' core '" "' ...
          fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"']);
     run(['TMPDIR="' folder '" mkoctfile --mex "' fullfile(folder, 'callback.c') ...
          '" -L"' folder '" -lcallback -Wl,-rpath,"' folder '" -o "' ...
          fullfile(folder, 'replay_callback.mex') '"']);
     addpath(folder);
     evaluator = @replay_callback;
+end
+
+function [core, dependencies] = artifact_paths(records)
+    dependencies = {};
+    core = '';
+    for k = 1:numel(records)
+        record = jsondecode(records{k});
+        if isfield(record, 'filenames')
+            [core, dependencies] = add_artifacts(record, core, dependencies);
+        end
+    end
+    assert(~isempty(core), 'Cargo did not report the optim-small rlib');
+end
+
+function [core, dependencies] = add_artifacts(record, core, dependencies)
+    for j = 1:numel(record.filenames)
+        filename = record.filenames{j};
+        if endsWith(filename, '.rlib')
+            dependency = fileparts(filename);
+            if ~any(strcmp(dependencies, dependency))
+                dependencies{end + 1} = dependency;
+            end
+            if isfield(record, 'target') && strcmp(record.target.name, 'ricemath_optim_small')
+                core = filename;
+            end
+        end
+    end
 end
 
 function text = run(command)
