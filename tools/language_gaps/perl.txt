@@ -1,12 +1,4 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
-bracket_min_i64
-bracket_min_ratio
-brent_min_i64
-brent_min_ratio
-derivative_richardson_i64
-derivative_richardson_ratio
-golden_i64
-golden_ratio
 odr_fit_cov_f32
 odr_fit_f32
 odr_fit_fd_f32
