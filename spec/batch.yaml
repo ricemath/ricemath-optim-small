@@ -1,5 +1,6 @@
 name: batch
 module: batch
+functions: [curve_value_batch, curve_inverse_batch]
 status: implemented
 row: OPTIM-BATCH-CALLS-AND-BENCHMARK-PAGE
 items: [curve_value_batch, curve_inverse_batch]
