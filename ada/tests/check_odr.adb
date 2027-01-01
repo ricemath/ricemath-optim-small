@@ -346,11 +346,28 @@ package body Check_Odr is
             end loop;
          end;
          --  Given positive x and y = x, the power law starts at an exact fit.
-         Beta := [1.0, 1.0];
-         Fit :=
-           O.Odr_Fit_Model
-             (3, N, Yk, Yk, Sx, Sy, Beta, Shift, Cov, Tight, Work);
-         Assert (Fit.Ok and then Fit.Item.S = 0.0, "power law exact");
+         declare
+            Positive_X : L.Vector := Yk;
+         begin
+            for V of Positive_X loop
+               V := abs V + 1.0;
+            end loop;
+            Beta := [1.0, 1.0];
+            Fit :=
+              O.Odr_Fit_Model
+                (3,
+                 N,
+                 Positive_X,
+                 Positive_X,
+                 Sx,
+                 Sy,
+                 Beta,
+                 Shift,
+                 Cov,
+                 Tight,
+                 Work);
+            Assert (Fit.Ok and then Fit.Item.S = 0.0, "power law exact");
+         end;
          --  Given each fixed-size model with one parameter, reject beta.
          for Model in 0 .. 4 loop
             declare

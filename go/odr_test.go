@@ -236,6 +236,18 @@ func TestOdrModelPower(t *testing.T) {
 	if o[0] != 12 || g[0] != 4 || g[1] != 12*math.Log(2) || xd[0] != 12 {
 		t.Fatalf("%v %v %v", o, g, xd)
 	}
+	f := odrCase(t, "york")
+	d := odrYork(f)
+	for i := range d.X {
+		d.X[i] = math.Abs(d.X[i]) + 1
+	}
+	d.Y = append([]float64(nil), d.X...)
+	beta := []float64{1, 1}
+	out := OdrOut[float64]{make([]float64, d.N), make([]float64, 4)}
+	r, err := OdrFitModel(3, d, beta, out, odrTight(), make([]float64, OdrWorkLen(d.N, 2, 1, 1)))
+	if err != nil || r.S != 0 {
+		t.Fatalf("power law exact fit: %v %v", r, err)
+	}
 }
 
 // Given float32 York data, when the line runs, then the reference fit is recovered.
