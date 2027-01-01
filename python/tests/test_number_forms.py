@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from fractions import Fraction
 from pathlib import Path
+from typing import Any, cast
 
 import pyrmathoptimsmall as optim
 import pytest
@@ -36,8 +37,9 @@ def test_each_form_of_the_list_is_here_or_named() -> None:
     for name, reason in _forms.MISSING.items():
         assert reason.startswith("not in the C library"), name
         assert name in optim.__dict__
-    assert "_ratio" not in " ".join(optim.__all__)
-    assert "_i64" not in " ".join(optim.__all__)
+    exported = " ".join(vars(optim)["__all__"])
+    assert "_ratio" not in exported
+    assert "_i64" not in exported
 
 
 def _other_layers() -> set[str]:
@@ -106,7 +108,7 @@ def test_bool_is_refused() -> None:
     with pytest.raises(TypeError):
         optim.golden(_square, *(True, 5))
     with pytest.raises(TypeError):
-        optim.golden(_square, 0, "5")
+        optim.golden(_square, 0, cast("Any", "5"))
 
 
 def test_numpy_float32_takes_the_f32_form() -> None:
