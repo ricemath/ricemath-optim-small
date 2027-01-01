@@ -78,23 +78,22 @@ def _dispatch(name: str, plain: Callable[..., Any], single: Callable[..., Any]) 
         exact = [isinstance(v, int | Fraction) for v in reals]
         if not any(exact):
             return plain(**values)
-        if all(isinstance(v, float) or e for v, e in zip(reals, exact, strict=True)) and not all(
-            exact
-        ):
-            for p, v, e in zip(params, reals, exact, strict=True):
-                values[p] = _checked_float(v) if e and isinstance(v, int) else v
-            if any(isinstance(v, Fraction) for v in reals):
-                message = f"{name}: a Fraction beside a float has no exact form"
-                raise TypeError(message)
-            return plain(**values)
-        if not all(exact):
+        if not all(isinstance(v, float) or e for v, e in zip(reals, exact, strict=True)):
             message = f"{name}: the real arguments are of types that have no form"
             raise TypeError(message)
+        if not all(exact):
+            for p, v in zip(params, reals, strict=True):
+                if isinstance(v, int):
+                    values[p] = _checked_float(v)
+                elif isinstance(v, Fraction):
+                    values[p] = float(v)
+            return plain(**values)
         if any(isinstance(v, Fraction) for v in reals):
             values.update({p: _ratio(values[p]) for p in params})
             return _functions._invoke(f"{name}_ratio", values, single=False)  # noqa: SLF001
-        for v in reals:
+        for p, v in zip(params, reals, strict=True):
             _ratio(v)
+            values[p] = int(v)
         return _functions._invoke(f"{name}_i64", values, single=False)  # noqa: SLF001
 
     return function
