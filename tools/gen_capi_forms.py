@@ -144,12 +144,16 @@ def render() -> str:
                 "/// cannot hold is an error.\n///\n/// # Safety\n"
                 "/// The same as the plain function; the real inputs are values, not pointers."
             )
-            out.append("#[unsafe(no_mangle)]")
-            out.append(f'pub unsafe extern "C" fn {name}_{suffix}({",".join(parts)})->i32 {{')
-            out.extend(body)
-            out.append("    // SAFETY: the caller keeps the contract of the plain function.")
-            out.append(f"    unsafe {{ super::{name}({','.join(call)}) }}")
-            out.append("}")
+            out.extend(
+                (
+                    "#[unsafe(no_mangle)]",
+                    f'pub unsafe extern "C" fn {name}_{suffix}({",".join(parts)})->i32 {{',
+                    *body,
+                    "    // SAFETY: the caller keeps the contract of the plain function.",
+                    f"    unsafe {{ super::{name}({','.join(call)}) }}",
+                    "}",
+                )
+            )
     return "\n".join(out) + "\n"
 
 
