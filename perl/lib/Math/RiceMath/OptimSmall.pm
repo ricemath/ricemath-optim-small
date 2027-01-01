@@ -60,10 +60,17 @@ curve_inverse|curve p y|curve +p #p y val|value
 curve_inverse_u|curve p cov y sigma_y|curve +p #p +cov #cov y sigma_y val sd|pair
 curve_half_response|curve p|curve +p #p val|value
 curve_half_response_u|curve p cov|curve +p #p +cov #cov val sd|pair
+odr_fit|model deriv n m q x y sigma_x sigma_y beta delta cov options work|5 6 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_fd|model n m q x y sigma_x sigma_y beta delta cov options work|5 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_implicit|model deriv n m q x y sigma_x sigma_y beta delta cov options work|5 6 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fixed|model deriv n m q x y sigma_x sigma_y fixed lower upper beta delta cov options work|5 6 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y fixed #fixed +lower #lower +upper #upper +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_cov|model deriv n m q x y err_cov beta delta cov options work|5 6 ctx n m q +x #x +y #y +err_cov #err_cov +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_model|model_id n x y sigma_x sigma_y beta delta cov options work|model_id n +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_work_len|n p m q|n p m q|size
 TABLE
 
 for my $row (@table) {
-    for my $single ( 0, 1 ) {
+    for my $single ( $row->[0] =~ /\Aodr_/xms ? (0) : ( 0, 1 ) ) {
         my $name = $row->[0] . ( $single ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         *{ qualify_to_ref( $name, __PACKAGE__ ) } = sub {
