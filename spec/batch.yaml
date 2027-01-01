@@ -1,0 +1,26 @@
+name: batch
+module: batch
+status: implemented
+row: OPTIM-BATCH-CALLS-AND-BENCHMARK-PAGE
+items: [curve_value_batch, curve_inverse_batch]
+signatures: |
+  pub fn curve_value_batch<T: Float>(curve: Curve, p: &[T], x: &[T], out: &mut [T]) -> Result<(), (Option<usize>, Error<T>)>
+  pub fn curve_inverse_batch<T: Float>(curve: Curve, p: &[T], y: &[T], out: &mut [T]) -> Result<(), (Option<usize>, Error<T>)>
+summary: "Row-wise calibration values and inverse values with shared parameters"
+formula: "Delegate each row to the scalar function without changing arithmetic"
+range_note: "Scalar domains; equal input and output lengths; empty slices succeed"
+citations:
+  - source: "Existing scalar calibration definitions in src/calibration.rs"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Scalar calibration oracle tests in tests/calibration.rs remain the numerical reference"
+    test: tests/calibration.rs
+  - route: X
+    what: "Bit comparison with the scalar definition for each model and required length"
+    test: tests/batch.rs
+  - route: P
+    what: "NaN, infinity, invalid row, first error, length errors and continued output"
+    test: tests/batch.rs
+types: [f32, f64]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 
+from ._batch import curve_inverse_batch, curve_value_batch
 from . import _errors, _functions
 from ._curves import (
     Curve,
@@ -194,9 +195,11 @@ __all__ = [
     "curve_half_response",
     "curve_half_response_u",
     "curve_inverse",
+    "curve_inverse_batch",
     "curve_inverse_u",
     "curve_start",
     "curve_value",
+    "curve_value_batch",
     "curve_value_u",
     "curve_work_len",
     "derivative_richardson",

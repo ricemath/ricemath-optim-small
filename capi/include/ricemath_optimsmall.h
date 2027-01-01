@@ -220,6 +220,12 @@ int32_t rm_optimsmall_nnls_covariance_f32(const float * a, size_t a_len, size_t 
 int32_t rm_optimsmall_nnls_with_sum_constraint(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double total, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_nnls_with_sum_constraint_f32(const float * a, size_t a_len, size_t m, size_t n, const float * b, size_t b_len, float total, float * x, size_t x_len, float * work, size_t work_len, float * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
 size_t rm_optimsmall_nnls_work_len(size_t m, size_t n);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_value_batch(uint32_t curve, const double * p, size_t p_len, const double * x, size_t x_len, double * out, size_t out_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_value_batch_f32(uint32_t curve, const float * p, size_t p_len, const float * x, size_t x_len, float * out, size_t out_len, rm_optimsmall_error_detail * detail);
+/* Calls the corresponding core method, preserving its slice mutations on every status. */
+int32_t rm_optimsmall_curve_inverse_batch(uint32_t curve, const double * p, size_t p_len, const double * y, size_t y_len, double * out, size_t out_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_inverse_batch_f32(uint32_t curve, const float * p, size_t p_len, const float * y, size_t y_len, float * out, size_t out_len, rm_optimsmall_error_detail * detail);
 #ifdef __cplusplus
 }
 #endif

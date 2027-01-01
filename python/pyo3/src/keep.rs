@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 /// One pointer for each exported C function of the `capi` crate.
 #[used]
 #[rustfmt::skip]
-pub(crate) static KEEP: [AtomicPtr<()>; 113] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 117] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_fd as *mut ()),
@@ -45,12 +45,16 @@ pub(crate) static KEEP: [AtomicPtr<()>; 113] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_half_response_u as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_half_response_u_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_inverse as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_inverse_batch as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_inverse_batch_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_inverse_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_inverse_u as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_inverse_u_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_start as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_start_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_value as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_value_batch as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_value_batch_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_value_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_value_u as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_value_u_f32 as *mut ()),
