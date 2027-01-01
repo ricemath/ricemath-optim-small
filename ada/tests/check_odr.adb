@@ -165,7 +165,7 @@ package body Check_Odr is
          Fit    : O.Fit_Result;
       begin
          Assert (O.Odr_Work_Len (10, 2, 1, 1) = 41, "work length");
-         --  Given York data, built-in line and polynomial fits replay the oracle.
+         --  Built-in line and polynomial fits replay the York oracle.
          for Model in 0 .. 1 loop
             Beta := Field_Of ("york", "start");
             Fit :=

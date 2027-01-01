@@ -636,7 +636,13 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-### bfgsWorkLen and bfgsFdWorkLen
+### bfgsWorkLen
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+### bfgsFdWorkLen
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
 
 `long bfgsWorkLen(long n)` gives the BFGS workspace length, `n*n + 7*n`.
 `long bfgsFdWorkLen(long n)` adds `n` entries for finite differences.
