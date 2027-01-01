@@ -45,9 +45,7 @@ def _call(name: str, curve: int, p: object, values: object, out: object) -> None
     ]
     function.restype = c.c_int32
     detail = _native.Detail()
-    status = function(
-        int(curve), params, pn, inputs, count, output, on, c.byref(detail)
-    )
+    status = function(int(curve), params, pn, inputs, count, output, on, c.byref(detail))
     check(status, detail)
 
 

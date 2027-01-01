@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import importlib
 
-from ._batch import curve_inverse_batch, curve_value_batch
 from . import _errors, _functions
+from ._batch import curve_inverse_batch, curve_value_batch
 from ._curves import (
     Curve,
     curve_covariance,
