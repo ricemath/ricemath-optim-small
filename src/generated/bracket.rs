@@ -8,7 +8,7 @@ use crate::{Error, ExactNumber, number};
 ///
 /// # Errors
 /// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn bracket_min_ratio(
+pub fn bracket_min_ratio<F>(
     f: F,
     a: impl ExactNumber,
     b: impl ExactNumber,

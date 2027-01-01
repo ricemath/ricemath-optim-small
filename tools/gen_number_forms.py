@@ -388,6 +388,9 @@ def body_of(f: Function, form: str) -> tuple[list[str], list[str], list[str]]:
             params.append(f"{p.name}: {'f32' if single else 'impl ExactNumber'}")
             exact = f'number::real({p.name}, "{p.name}")?'
             args.append(f"f64::from({p.name})" if single else exact)
+        elif p.kind == "same" and p.type == "F":
+            params.append(f"{p.name}: F")
+            args.append(p.name)
         else:
             params.append(f"{p.name}: {p.type}")
             args.append(p.name)
@@ -468,9 +471,10 @@ def ratio_form(f: Function, formula: str) -> str:
         "/// # Errors",
         f"/// As the plain form, `Invalid` for a ratio with the denominator 0, and {error}.",
     ]
-    return "\n".join(
-        [*docs, signature(f, "ratio", params, f"Result<{inner}, Error>"), *lines, "}\n"]
-    )
+    result = f"Result<{inner}, Error>" if f.result.startswith("Result") else f"Result<{inner}, Error>"
+    generic = "<F>" if any(p.kind == "same" and p.type == "F" for p in f.params) else ""
+    text = signature(f, "ratio", params, result).replace(f"{f.name}_ratio(", f"{f.name}_ratio{generic}(", 1)
+    return "\n".join([*docs, text, *lines, "}\n"])
 
 
 def literal(value: Fraction) -> str:
