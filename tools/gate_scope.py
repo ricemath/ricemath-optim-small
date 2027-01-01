@@ -70,6 +70,20 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
+def named_owner(name: str) -> str | None:
+    """Return the language of a gate part, language gap or lint file by a word of its name."""
+    base = re.sub(r"^\d+-", "", name.rsplit("/", 1)[1])
+    words = [w for w in re.split(r"[-_.]+", base) if w]
+    whole = "-".join(words[:2])
+    hits = {lang for lang, (_, _, stems) in LANGUAGES.items() if whole in stems}
+    hits = hits or {
+        lang
+        for lang, (_, _, stems) in LANGUAGES.items()
+        if {ALIASES.get(w, w) for w in words[:1]} & set(stems)
+    }
+    return hits.pop() if len(hits) == 1 else None
+
+
 def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
     if name.startswith(NEUTRAL):
@@ -77,16 +91,7 @@ def owner(name: str) -> str | None:
     if name.startswith("tests/"):
         return CORE_TAG
     if name.startswith(NAMED):
-        base = re.sub(r"^\d+-", "", name.rsplit("/", 1)[1])
-        words = [w for w in re.split(r"[-_.]+", base) if w]
-        whole = "-".join(words[:2])
-        hits = {lang for lang, (_, _, stems) in LANGUAGES.items() if whole in stems}
-        hits = hits or {
-            lang
-            for lang, (_, _, stems) in LANGUAGES.items()
-            if {ALIASES.get(w, w) for w in words[:1]} & set(stems)
-        }
-        return hits.pop() if len(hits) == 1 else None
+        return named_owner(name)
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -94,9 +99,7 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    if name in PAGES or name.startswith(PAGES[2]):
-        return ""
-    return None
+    return "" if name in PAGES or name.startswith(PAGES[2]) else None
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -190,7 +193,11 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or (CORE.match(title) and CORE_TAG not in langs) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and CORE_TAG not in langs)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
