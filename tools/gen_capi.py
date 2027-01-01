@@ -35,7 +35,8 @@ def ctype(rust: str, suffix: str) -> str:
         return "rm_ratio"
     primitives = {"T": "float" if suffix else "double", "f64": "double", "f32": "float",
                   "i64": "int64_t", "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t",
-                  "i32": "int32_t", "usize": "size_t", "c_void": "void", "c_char": "char", "()": "void"}
+                  "i32": "int32_t", "usize": "size_t", "c_void": "void", "c_char": "char",
+                  "()": "void"}
     if rust.startswith(("*const ", "*mut ")):
         prefix = "const " if rust.startswith("*const ") else ""
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
