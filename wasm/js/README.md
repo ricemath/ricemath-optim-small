@@ -1160,6 +1160,19 @@ If your callback throws, the wrapper throws the same value again after the call 
 - `f64` calculates in 64-bit floating point.
 - `f32` calculates in 32-bit floating point. It rounds inputs and callback values to f32. It widens outputs exactly.
 - A count above 2^53 is a `bigint`.
+- The forms come from the list `docs/number-forms.tsv`. The generator `tools/gen_wasm_forms.py` writes them to `optim-small-forms.js`.
+- `nameF32` (on `f64`) rounds each real number with `Math.fround` and calculates in single precision. Its result is a single-precision number.
+- `nameRatio` (on `f64`) takes a `bigint` or `{ num, den }` with `bigint` parts for each real input, also mixed. It gives the result of the plain function, rounded to a `number`. A `bigint` outside the range of a 64-bit integer, a value above 2^53 or a denominator of 0 is an `OptimSmallError` with the status `INVALID_INPUT`.
+- These functions have an `F32` form: all functions that take real numbers, except the `WorkLen` functions, which take counts only.
+- These functions have a `Ratio` form: `golden`, `brentMin`, `bracketMin` and `derivativeRichardson`. The other functions have none, because their exact result is not a formula or they take lists. `jacobianFd` is not in the C library with this form (its input is a list), so it has no `Ratio` form here.
+- The `Uncertain` forms do not exist yet in this package.
+
+```js
+m.f64.derivativeRichardsonF32((x) => x * x, 2).derivative; // 3.999997854232788
+m.f64.derivativeRichardsonRatio((x) => x * x, { num: 4n, den: 2n }).derivative; // 4.000000000000015
+m.f64.derivativeRichardsonRatio((x) => x * x, 2n ** 53n + 1n); // throws: INVALID_INPUT (argument 2): is above 2^53 and has no exact double
+```
+
 - A list can have at most 16777216 values.
 - You define the units of parameters, objective values and residuals. Scale residuals to compatible units.
 - One module instance serves one thread. Make one instance for each worker thread.
