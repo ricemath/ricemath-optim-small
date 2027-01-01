@@ -325,3 +325,66 @@ curve_half_response <- function(curve, p) .Call(C_curve, 8L, curve, p, NULL, NUL
 #' @rdname curves
 #' @export
 curve_half_response_u <- function(curve, p, cov) .Call(C_curve, 9L, curve, p, cov, NULL, NULL, NULL)
+
+# Fits with measurement errors in both axes. Arrays and callback slopes use row order.
+.odr_call <- function(kind, model, deriv, x, y, sigma_x, sigma_y, beta,
+                      options, m, q, err_cov = numeric(0), fixed = numeric(0),
+                      lower = numeric(0), upper = numeric(0)) {
+  .Call(C_odr, as.integer(kind), list(model, deriv, x, y, sigma_x, sigma_y,
+        beta, opts(options), m, q, err_cov, fixed, lower, upper), environment())
+}
+
+#' Fit a model with errors in both axes
+#' @param model A function of x and beta returning q model values.
+#' @param deriv A function of x and beta returning list(g, xd), the row-order
+#'   derivatives with respect to beta (q by p) and x (q by m).
+#' @param x,y,sigma_x,sigma_y Data and standard deviations in row order.
+#' @param beta Start parameters; the input vector is not changed.
+#' @param options Tolerances from optim_options(), or NULL.
+#' @param m,q Number of x coordinates and responses per point.
+#' @return A list with beta, delta, cov, s, scale, dof, iterations, evaluations, stop.
+#' @export
+odr_fit <- function(model, deriv, x, y, sigma_x, sigma_y, beta, options = NULL, m = 1, q = 1)
+  .odr_call(0L, model, deriv, x, y, sigma_x, sigma_y, beta, options, m, q)
+
+#' Fit with a full measurement covariance for each point
+#' @param err_cov Covariance blocks of side m + q, x first, in row order.
+#' @inheritParams odr_fit
+#' @export
+odr_fit_cov <- function(model, deriv, x, y, err_cov, beta, options = NULL, m = 1, q = 1)
+  .odr_call(1L, model, deriv, x, y, numeric(0), numeric(0), beta, options, m, q, err_cov)
+
+#' Fit with slopes computed by finite differences
+#' @inheritParams odr_fit
+#' @export
+odr_fit_fd <- function(model, x, y, sigma_x, sigma_y, beta, options = NULL, m = 1, q = 1)
+  .odr_call(2L, model, NULL, x, y, sigma_x, sigma_y, beta, options, m, q)
+
+#' Fit the implicit equation model(x, beta) = 0
+#' @inheritParams odr_fit
+#' @export
+odr_fit_implicit <- function(model, deriv, x, sigma_x, beta, options = NULL, m = 2)
+  .odr_call(3L, model, deriv, x, numeric(0), sigma_x, numeric(0), beta, options, m, 1)
+
+#' Fit with fixed parameters and bounds
+#' @param fixed Optional vector of p flags, 1 for a fixed parameter, 0 for a free one.
+#' @param lower,upper Optional vectors of p bounds.
+#' @inheritParams odr_fit
+#' @export
+odr_fixed <- function(model, deriv, x, y, sigma_x, sigma_y, beta,
+                      fixed = numeric(0), lower = numeric(0), upper = numeric(0),
+                      options = NULL, m = 1, q = 1)
+  .odr_call(4L, model, deriv, x, y, sigma_x, sigma_y, beta, options, m, q,
+            fixed = fixed, lower = lower, upper = upper)
+
+#' Fit a built-in model, without R callbacks
+#' @param model Code: 0 line, 1 polynomial, 2 exponential, 3 power law, 4 implicit circle.
+#' @inheritParams odr_fit
+#' @export
+odr_fit_model <- function(model, x, y, sigma_x, sigma_y, beta, options = NULL)
+  .odr_call(5L, model, NULL, x, y, sigma_x, sigma_y, beta, options, 1, 1)
+
+#' Work vector length for an ODR fit (the package allocates it automatically)
+#' @param n,p,m,q Number of points, parameters, x coordinates and responses.
+#' @export
+odr_work_len <- function(n, p, m, q) .Call(C_odr_work_len, n, p, m, q)

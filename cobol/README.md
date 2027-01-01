@@ -133,6 +133,19 @@ Numbers are `COMP-2` (64 bits) and counts are `UNSIGNED-LONG`. The tables are pl
 
 The functions below use the units of your own rule. A slope has the units of the result per unit of the input.
 
+### `version`
+
+Gives the version text of the C library as a pointer to a null-terminated string.
+It takes no arguments and has no error-detail record. The library owns the text;
+do not change it or free it. `cobol/tests/check.cob` checks that the pointer is not null.
+
+```cobol
+CALL "rm_optimsmall_version" RETURNING VER-PTR
+```
+
+Declare `VER-PTR` as `USAGE POINTER`. Set the address of a based `PIC X` field
+to this pointer and read up to the first null character, as in the error-name example.
+
 ### `golden`
 
 **In plain words:** Finds the lowest point of a curve with one valley, between two known limits. Use it when your curve is rough and you want a safe search.

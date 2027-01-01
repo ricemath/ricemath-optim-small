@@ -11,3 +11,5 @@ export(optim_version, optim_options, golden, brent_min, bracket_min,
        curve_value, curve_gradient, curve_start, curve_fit, curve_covariance,
        curve_value_u, curve_inverse, curve_inverse_u, curve_half_response,
        curve_half_response_u)
+
+export(odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fixed, odr_fit_model, odr_work_len)

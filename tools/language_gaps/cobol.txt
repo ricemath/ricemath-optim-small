@@ -49,4 +49,3 @@ options_default_f32
 powell_bounded_f32
 powell_f32
 standard_errors_f32
-version

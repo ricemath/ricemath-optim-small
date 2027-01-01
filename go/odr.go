@@ -1,5 +1,7 @@
 package optimsmall
 
+import "math"
+
 // Curve fits with errors in x and in y (orthogonal distance regression), translated from the
 // Rust module odr. Matrices are row-major. model(x, beta, out) writes q values; deriv(x, beta, g, xd)
 // writes G = df/dbeta (q by p) and X = df/dx (q by m) at the true point x + delta.
@@ -649,4 +651,72 @@ func odrFdDeriv[T Float](f func(x, beta, out []T), x, beta, g, xd []T) {
 // OdrFitImplicit fits beta to an implicit model f(x, beta) = 0 (a circle, an ellipse): q is 1, Y and SigmaY are ignored and the sum of squares is of the orthogonal distances in the units of f. Errors are those of OdrFixed.
 func OdrFitImplicit[T Float](model func(x, beta, out []T), deriv func(x, beta, g, xd []T), data *OdrData[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error) {
 	return odrSigmaProb(data, len(beta), true).run(odrCb[T]{model, deriv}, odrLim[T]{}, beta, out, options, work)
+}
+
+// OdrFitModel fits a built-in model: 0 line, 1 polynomial (1 to 6 parameters),
+// 2 a*exp(b*x), 3 a*x^b, or 4 implicit circle (cx, cy, radius).
+// Data.M and Data.Q are inferred from model; all other arguments, units, and
+// errors are those of OdrFit. Unknown codes and wrong parameter counts give
+// InvalidInputError named model or beta before any output is changed.
+func OdrFitModel[T Float](model uint32, data *OdrData[T], beta []T, out OdrOut[T], options *Options[T], work []T) (OdrOutcome[T], error) {
+	if model > 4 {
+		return OdrOutcome[T]{}, &InvalidInputError{Name: "model", Reason: "the model number is unknown"}
+	}
+	p := len(beta)
+	if (model == 1 && (p < 1 || p > 6)) || (model == 4 && p != 3) || (model != 1 && model != 4 && p != 2) {
+		return OdrOutcome[T]{}, &InvalidInputError{Name: "beta", Reason: "wrong number of parameters for the model"}
+	}
+	d := *data
+	d.M, d.Q = 1, 1
+	if model == 4 {
+		d.M = 2
+	}
+	f := func(x, b, o []T) { odrModelValue(model, x, b, o) }
+	deriv := func(x, b, g, xd []T) { odrModelDeriv(model, x, b, g, xd) }
+	if model == 4 {
+		return OdrFitImplicit(f, deriv, &d, beta, out, options, work)
+	}
+	return OdrFit(f, deriv, &d, beta, out, options, work)
+}
+
+func odrModelValue[T Float](model uint32, x, b, o []T) {
+	switch model {
+	case 0, 1:
+		v := T(0)
+		for i := len(b) - 1; i >= 0; i-- {
+			v = T(v*x[0]) + b[i]
+		}
+		o[0] = v
+	case 2:
+		o[0] = b[0] * T(math.Exp(float64(b[1])*float64(x[0])))
+	case 3:
+		o[0] = b[0] * T(math.Pow(float64(x[0]), float64(b[1])))
+	case 4:
+		o[0] = T((x[0]-b[0])*(x[0]-b[0])) + T((x[1]-b[1])*(x[1]-b[1])) - T(b[2]*b[2])
+	}
+}
+
+func odrModelDeriv[T Float](model uint32, x, b, g, xd []T) {
+	switch model {
+	case 0, 1:
+		power := T(1)
+		for i := range g {
+			g[i] = power
+			power *= x[0]
+		}
+		slope := T(0)
+		for i := len(b) - 1; i > 0; i-- {
+			slope = T(slope*x[0]) + T(T(i)*b[i])
+		}
+		xd[0] = slope
+	case 2:
+		e := T(math.Exp(float64(b[1]) * float64(x[0])))
+		g[0], g[1], xd[0] = e, b[0]*x[0]*e, b[0]*b[1]*e
+	case 3:
+		v := math.Pow(float64(x[0]), float64(b[1]))
+		g[0], g[1], xd[0] = T(v), b[0]*T(v*math.Log(float64(x[0]))), b[0]*T(float64(b[1])*v/float64(x[0]))
+	case 4:
+		g[0], g[1], g[2] = -2*(x[0]-b[0]), -2*(x[1]-b[1]), -2*b[2]
+		xd[0], xd[1] = 2*(x[0]-b[0]), 2*(x[1]-b[1])
+	}
 }

@@ -392,6 +392,28 @@ fun odrFitModel(
     OptimSmall.odrFitModel(model, n, x, y, sigmaX, sigmaY, beta, options)
 
 /**
+ * Gives the number of scalars needed by BFGS.
+ *
+ * @param n number of variables, interpreted as an unsigned C size
+ * @return workspace length, or unsigned SIZE_MAX (-1L) on overflow
+ */
+fun bfgsWorkLen(
+    n: Long,
+): Long =
+    OptimSmall.bfgsWorkLen(n)
+
+/**
+ * Gives the number of scalars needed by BFGS with finite differences.
+ *
+ * @param n number of variables, interpreted as an unsigned C size
+ * @return workspace length, or unsigned SIZE_MAX (-1L) on overflow
+ */
+fun bfgsFdWorkLen(
+    n: Long,
+): Long =
+    OptimSmall.bfgsFdWorkLen(n)
+
+/**
  * Returns the number of workspace values that `curveFit(int, double[], double[], double[], double[], Options)` needs.
  *
  * @param curve the curve code, `LOGISTIC4`, `LOGISTIC5` or `MICHAELIS_MENTEN`

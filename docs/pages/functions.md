@@ -1014,6 +1014,11 @@ assert_eq!(nnls_work_len(3, 2), 20);
 
 ## Fitting with errors in x and in y
 
+The [R binding](https://github.com/ricemath/ricemath-optim-small/blob/main/r/README.md#fits-with-measurement-errors-in-both-axes)
+offers `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`,
+`odr_fit_model` and `odr_work_len` in double precision. It allocates the work
+memory and returns fitted parameters, corrections, covariance and counts in a list.
+
 ### odr_fit
 
 Perl provides `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`,

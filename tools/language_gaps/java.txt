@@ -1,8 +1,6 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
 bfgs_f32
 bfgs_fd_f32
-bfgs_fd_work_len
-bfgs_work_len
 bounded_least_squares_f32
 bracket_min_f32
 brent_min_f32
