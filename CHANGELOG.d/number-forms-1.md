@@ -1,0 +1,1 @@
+- Complete the number-form lists for bfgs, calibration, covariance, linalg, lm, nelder_mead, nnls, odr and powell. Record unsupported wrappers and their compile errors; preserve the native generic f32 APIs and validate the listed examples.
