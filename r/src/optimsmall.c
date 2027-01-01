@@ -567,7 +567,12 @@ SEXP C_curve(SEXP op, SEXP cv, SEXP a, SEXP b, SEXP c, SEXP d, SEXP opts) {
   return r;
 }
 
+SEXP C_odr(SEXP kind, SEXP args, SEXP rho);
+SEXP C_odr_work_len(SEXP n, SEXP p, SEXP m, SEXP q);
+
 static const R_CallMethodDef calls[] = {
+    {"C_odr", (DL_FUNC)&C_odr, 3},
+    {"C_odr_work_len", (DL_FUNC)&C_odr_work_len, 4},
     {"C_curve", (DL_FUNC)&C_curve, 7},
     {"C_version", (DL_FUNC)&C_version, 0},
     {"C_options_default", (DL_FUNC)&C_options_default, 0},
