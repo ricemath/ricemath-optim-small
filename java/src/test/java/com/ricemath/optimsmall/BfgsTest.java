@@ -35,6 +35,11 @@ public final class BfgsTest {
         List<String> lines = Files.readAllLines(Path.of("tests/data/bfgs.tsv"));
         OptimSmall.Options d = OptimSmall.optionsDefault();
         OptimSmall.Options o = new OptimSmall.Options(0, 0, 0, 0, 1e-11, d.maxIter(), d.maxEvals());
+        // Given workspace dimensions, when sized, then C lengths and overflow agree.
+        check(OptimSmall.bfgsWorkLen(0) == 0, "empty bfgs work");
+        check(OptimSmall.bfgsFdWorkLen(0) == 0, "empty fd work");
+        check(OptimSmall.bfgsWorkLen(Long.MAX_VALUE) == -1L, "bfgs overflow");
+        check(OptimSmall.bfgsFdWorkLen(Long.MAX_VALUE) == -1L, "fd overflow");
         int rows = 0;
         for (String line : lines.subList(2, lines.size())) {
             String[] c = line.split("\t");
@@ -42,6 +47,8 @@ public final class BfgsTest {
                 continue;
             }
             int n = Integer.parseInt(c[2]);
+            check(OptimSmall.bfgsWorkLen(n) == (long) n * n + 6L * n, "bfgs work n=" + n);
+            check(OptimSmall.bfgsFdWorkLen(n) == (long) n * n + 7L * n, "fd work n=" + n);
             String[] want = c[3].split(",");
             double[] x = new double[n];
             double[] y = new double[n];
