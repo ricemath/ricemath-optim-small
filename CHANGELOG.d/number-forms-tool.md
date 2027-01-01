@@ -1,0 +1,1 @@
+- `tools/gen_number_forms.py` writes the `_f32` and `_ratio` forms of public functions and their lists; the gate checks that generated files match the source.
