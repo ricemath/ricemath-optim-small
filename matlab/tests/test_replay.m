@@ -171,14 +171,34 @@ function evaluator = callbacks(root, cargo)
                                     '--message-format=json --manifest-path "' ...
                                     fullfile(root, 'Cargo.toml') ...
                                     '" -p ricemath-optim-small'])), '\n');
+    dependencies = {};
+    core = '';
     for k = 1:numel(records)
         record = jsondecode(records{k});
-        if isfield(record, 'target') && strcmp(record.target.name, 'ricemath_optim_small')
-            core = record.filenames{1};
+        if isfield(record, 'filenames')
+            for j = 1:numel(record.filenames)
+                filename = record.filenames{j};
+                if endsWith(filename, '.rlib')
+                    dependency = fileparts(filename);
+                    if ~any(strcmp(dependencies, dependency))
+                        dependencies{end + 1} = dependency;
+                    end
+                end
+                if isfield(record, 'target') && ...
+                        strcmp(record.target.name, 'ricemath_optim_small') && ...
+                        endsWith(filename, '.rlib')
+                    core = filename;
+                end
+            end
         end
     end
+    assert(~isempty(core), 'Cargo did not report the optim-small rlib');
+    search = '';
+    for k = 1:numel(dependencies)
+        search = [search ' -L dependency="' dependencies{k} '"'];
+    end
     run(['TMPDIR="' folder '" nice -n 10 rustc --edition=2024 --crate-type=cdylib ' ...
-         '-L dependency="' fileparts(core) '" --extern ricemath_optim_small="' core '" "' ...
+         search ' --extern ricemath_optim_small="' core '" "' ...
          fullfile(folder, 'callback.rs') '" -o "' fullfile(folder, 'libcallback.so') '"']);
     run(['TMPDIR="' folder '" mkoctfile --mex "' fullfile(folder, 'callback.c') ...
          '" -L"' folder '" -lcallback -Wl,-rpath,"' folder '" -o "' ...
