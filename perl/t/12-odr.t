@@ -81,7 +81,7 @@ sub replay {
     }
     elsif ( $name eq "odr_fit_cov" ) {
         my @errors;
-        for my $i ( 0 .. $n - 1 ) {
+        for my $i ( 0 .. ( $d->{cov} ? -1 : $n - 1 ) ) {
             push @errors, $d->{sx}[$i]**2, 0, 0, $d->{sy}[$i]**2;
         }
         splice @args, -2, 2, $d->{cov} // \@errors;
