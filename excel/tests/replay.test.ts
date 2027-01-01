@@ -50,7 +50,9 @@ function invoke(name: string, args: number[]): unknown {
 }
 
 await test("Given wrapper members, when coverage runs, then every non-callback member is bound", async (): Promise<void> => {
-  assert.equal(table.length, Object.keys(module.f64).length - 1);
+  // The F32 and Ratio forms of the number-forms list are not Excel functions: cells hold doubles only.
+  const plain = Object.keys(module.f64).filter((key: string): boolean => !/(F32|Ratio)$/.test(key));
+  assert.equal(table.length, plain.length - 1);
   coverage(functions);
   const docs = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
   for (const entry of bound) {

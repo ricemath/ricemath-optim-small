@@ -93,5 +93,4 @@ lines of finished functions.
 | perl | *_i64 | The number forms of this language come with their own task. |
 | r | *_ratio | The number forms of this language come with their own task. |
 | r | *_i64 | The number forms of this language come with their own task. |
-| wasm | *_ratio | The number forms of this language come with their own task. |
 | wasm | *_i64 | The number forms of this language come with their own task. |
