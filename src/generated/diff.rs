@@ -7,11 +7,8 @@ use crate::{Error, ExactNumber, number};
 ///
 /// # Errors
 /// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn derivative_richardson_ratio<F: FnMut(f64) -> f64>(
-    f: F,
-    x: impl ExactNumber,
-) -> Result<Result<(f64, u32), Error<f64>>, Error<f64>> {
-    Ok(super::derivative_richardson(f, number::real(x, "x")?))
+pub fn derivative_richardson_ratio<F: FnMut(f64) -> f64>(f: F, x: impl ExactNumber) -> Result<(f64, u32), Error<f64>> {
+    super::derivative_richardson(f, number::real(x, "x")?)?
 }
 
 /// [`jacobian_fd`](super::jacobian_fd) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
@@ -26,9 +23,9 @@ pub fn jacobian_fd_ratio<F: FnMut(&[f64], &mut [f64])>(
     jac: &mut [f64],
     work: &mut [f64],
     work_f64: &mut [f64],
-) -> Result<Result<u32, Error<f64>>, Error<f64>> {
+) -> Result<u32, Error<f64>> {
     let (r0_f64, _work_f64) = number::fill(r0, work_f64, "r0")?;
-    Ok(super::jacobian_fd(f, x, r0_f64, jac, work))
+    super::jacobian_fd(f, x, r0_f64, jac, work)?
 }
 
 #[cfg(test)]

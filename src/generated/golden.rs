@@ -13,8 +13,8 @@ pub fn golden_ratio<F: FnMut(f64) -> f64>(
     a: impl ExactNumber,
     b: impl ExactNumber,
     options: &Options<f64>,
-) -> Result<Result<Scalar<f64>, Error<f64>>, Error<f64>> {
-    Ok(super::golden(f, number::real(a, "a")?, number::real(b, "b")?, options))
+) -> Result<Scalar<f64>, Error<f64>> {
+    super::golden(f, number::real(a, "a")?, number::real(b, "b")?, options)?
 }
 
 #[cfg(test)]

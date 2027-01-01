@@ -13,8 +13,8 @@ pub fn bracket_min_ratio<F: FnMut(f64) -> f64>(
     a: impl ExactNumber,
     b: impl ExactNumber,
     options: &Options<f64>,
-) -> Result<Result<Bracket<f64>, Error<f64>>, Error<f64>> {
-    Ok(super::bracket_min(f, number::real(a, "a")?, number::real(b, "b")?, options))
+) -> Result<Bracket<f64>, Error<f64>> {
+    super::bracket_min(f, number::real(a, "a")?, number::real(b, "b")?, options)?
 }
 
 #[cfg(test)]

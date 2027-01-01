@@ -257,7 +257,7 @@ def reason_of(f: Function, *, real: bool, blocked: bool) -> str:
         return "?"
     if not f.reals():
         return "no real parameter"
-    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    inner = re.sub(r"^Result<(.*), Error(?:<.*>)?>$", r"\1", f.result)
     return (
         "uncertain: the result is not a real number"
         if inner in {*WHOLE, "bool"}
@@ -336,7 +336,7 @@ def signature(f: Function, form: str, params: list[str], result: str) -> str:
 
 def single_result(f: Function, *, fallible: bool) -> tuple[str, str]:
     """Return the result type of the `_f32` form and the lines that make it from `value`."""
-    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    inner = re.sub(r"^Result<(.*), Error(?:<.*>)?>$", r"\1", f.result)
     checked = fallible or inner != f.result
     if inner == "f64":
         return (
@@ -437,7 +437,7 @@ def f32_form(f: Function) -> str:
 def ratio_form(f: Function, formula: str) -> str:
     """Return the text of `name_ratio`."""
     params, lines, args = body_of(f, "ratio")
-    inner = re.sub(r"^Result<(.*), Error>$", r"\1", f.result)
+    inner = re.sub(r"^Result<(.*), Error(?:<.*>)?>$", r"\1", f.result)
     mark = "?" if inner != f.result else ""
     if formula:
         reals = [p.name for p in f.params if p.kind == "real"]
