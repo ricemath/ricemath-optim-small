@@ -226,3 +226,37 @@ func TestOdrFitModelInvalid(t *testing.T) {
 		}
 	}
 }
+
+// Given a power law, when evaluated and differentiated, then analytic values agree.
+func TestOdrModelPower(t *testing.T) {
+	x, b := []float64{2}, []float64{3, 2}
+	o, g, xd := make([]float64, 1), make([]float64, 2), make([]float64, 1)
+	odrModelValue(3, x, b, o)
+	odrModelDeriv(3, x, b, g, xd)
+	if o[0] != 12 || g[0] != 4 || g[1] != 12*math.Log(2) || xd[0] != 12 {
+		t.Fatalf("%v %v %v", o, g, xd)
+	}
+}
+
+// Given float32 York data, when the line runs, then the reference fit is recovered.
+func TestOdrFitModelFloat32(t *testing.T) {
+	f := odrCase(t, "york")
+	cv := func(v []float64) []float32 {
+		a := make([]float32, len(v))
+		for i := range v {
+			a[i] = float32(v[i])
+		}
+		return a
+	}
+	d := &OdrData[float32]{N: len(f["x"]), X: cv(f["x"]), Y: cv(f["y"]), SigmaX: cv(f["sx"]), SigmaY: cv(f["sy"])}
+	beta := cv(f["start"])
+	out := OdrOut[float32]{make([]float32, d.N), make([]float32, 4)}
+	r, err := OdrFitModel(0, d, beta, out, nil, make([]float32, OdrWorkLen(d.N, 2, 1, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	odrClose(t, float64(r.S), f["s"][0], 1e-4)
+	for i, v := range beta {
+		odrClose(t, float64(v), f["beta"][i], 1e-3)
+	}
+}
