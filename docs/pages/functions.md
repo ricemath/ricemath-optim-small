@@ -828,7 +828,7 @@ Module `ricemath_optim_small::nnls`. The functions need no allocation. `nnls_wor
 
 Guide: [numbers with an uncertainty](../guide/numbers-with-an-uncertainty.md).
 
-These functions are in Rust, the C library, Python, C#, Java, Perl, R, Go, Ada, JavaScript and WebAssembly. The Excel add-in has them as `NNLS` and the related names. Fortran, COBOL and the Excel XLL have `nnls`, `nnls_weighted`, `bounded_least_squares` and `nnls_with_sum_constraint` (the XLL names are `NNLS`, `NNLS_WEIGHTED`, `BOUNDED_LEAST_SQUARES` and `NNLS_WITH_SUM_CONSTRAINT`). Fortran and COBOL also have `nnls_covariance` and `nnls_work_len`; the Excel XLL does not offer `nnls_covariance` or `nnls_work_len`. MATLAB and Octave do not have them yet. See each language page.
+These functions are in Rust, the C library, Python, C#, Java, Perl, R, Go, Ada, JavaScript and WebAssembly. The Excel add-in has them as `NNLS` and the related names. Fortran, COBOL and the Excel XLL have `nnls`, `nnls_weighted`, `bounded_least_squares` and `nnls_with_sum_constraint` (the XLL names are `NNLS`, `NNLS_WEIGHTED`, `BOUNDED_LEAST_SQUARES` and `NNLS_WITH_SUM_CONSTRAINT`). Fortran and COBOL also have `nnls_covariance` and `nnls_work_len`; the Excel XLL has `NNLS_COVARIANCE` and allocates its workspace internally. MATLAB and Octave do not have them yet. See each language page.
 
 ### nnls
 
@@ -1020,6 +1020,10 @@ offers `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`,
 memory and returns fitted parameters, corrections, covariance and counts in a list.
 
 ### odr_fit
+
+Perl provides `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`,
+`odr_fit_model` and `odr_work_len`. See the [Perl API](../perl.md#orthogonal-distance-regression)
+and the module POD for signatures and callback layouts.
 
 **In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
 

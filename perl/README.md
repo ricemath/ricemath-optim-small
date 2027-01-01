@@ -20,6 +20,17 @@ The file is `libricemath_optim_small_capi.so` on Linux, `libricemath_optim_small
     my $minimum = golden( sub { ( $_[0] - 2 )**2 }, 0, 4 );
     printf "golden x = %.2f\n", $minimum->{x};
 
+## Orthogonal distance regression
+
+Double-precision ODR fits account for errors in both axes. The functions are
+`odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`,
+`odr_fit_model` and `odr_work_len`. Allocate beta, delta, covariance and work arrays
+before calling a fit. The model callback fills `out` from `(x, beta, out)`; its
+derivative fills `(g, xd)` from `(x, beta, g, xd)`, with matrices stored row by row.
+The result hash carries `beta`, `delta`, `cov`, `s`, `scale`, `dof`, counts and `stop`.
+See the module POD for argument order. The ODR replay tests use `tests/data/odr.tsv`
+when run from a repository checkout.
+
 ## More
 
 Read [docs/perl.md](https://github.com/ricemath/ricemath-optim-small/blob/HEAD/docs/perl.md) for the full function list.
