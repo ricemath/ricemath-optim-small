@@ -9,7 +9,13 @@ import re
 import sys
 from pathlib import Path
 
-from gen_swift import camel
+
+
+def camel(name: str) -> str:
+    """Return a lower camel case name from a snake case name."""
+    head, *rest = name.split("_")
+    return head + "".join(w.capitalize() for w in rest)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "wasm/js/optim-small.js"
