@@ -29,12 +29,13 @@ def fail(source: str, offset: int, message: str) -> NoReturn:
 
 def ctype(rust: str, suffix: str) -> str:
     """Translate one supported Rust ABI type; reject everything else."""
-    rust = rust.strip().replace("$t", "T").replace("<f64>", "<T>")
+    rust = rust.strip().replace("$t", "T")
+    rust = rust.replace("<f64>", "<T>")
     if rust == "RmRatio":
         return "rm_ratio"
     primitives = {"T": "float" if suffix else "double", "f64": "double", "f32": "float",
-                  "i64": "int64_t", "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t",
-                  "usize": "size_t", "c_void": "void", "c_char": "char", "()": "void"}
+                  "i64": "int64_t", "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t",
+                  "i32": "int32_t", "usize": "size_t", "c_void": "void", "c_char": "char", "()": "void"}
     if rust.startswith(("*const ", "*mut ")):
         prefix = "const " if rust.startswith("*const ") else ""
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
