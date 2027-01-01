@@ -1,9 +1,9 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-curve_value	yes	native	yes	rounded	yes		?	
-curve_gradient	yes	native	-	rounded	yes		?	?
-curve_start	yes	native	-	rounded	yes		?	?
+curve_value	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+curve_gradient	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0, &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+curve_start	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0, 1.5, 1.8], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 curve_work_len	-	-	-	-	-			no real number
-curve_fit	yes	native	-	rounded	yes		?	?
-curve_covariance	yes	native	-	rounded	yes		?	?
-curve_inverse	yes	native	yes	rounded	yes		?	
-curve_half_response	yes	native	yes	rounded	yes		?	
+curve_fit	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0, 1.5, 1.8], &[1.0; 3], &mut [0.0; 2], &crate::Options::default(), &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+curve_covariance	yes	native	-	-	-		crate::calibration::Curve::MichaelisMenten, &[1.0, 2.0, 3.0], &[1.0; 3], &[2.0, 0.0], 1.0, &mut [0.0; 4], &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+curve_inverse	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+curve_half_response	yes	native	yes	-	-		crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0]	ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)

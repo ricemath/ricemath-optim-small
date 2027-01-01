@@ -380,8 +380,3 @@ fn clip<T: Float>(x: &mut [T], bounds: Option<(&[T], &[T])>) {
         }
     }
 }
-
-#[rustfmt::skip]
-#[path = "generated/powell.rs"]
-mod forms;
-pub use forms::*;

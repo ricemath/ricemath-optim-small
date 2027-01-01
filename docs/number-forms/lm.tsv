@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 lm_work_len	-	-	-	-	-			no real number
-levenberg_marquardt	-	-	-	-	-			no real number
-levenberg_marquardt_weighted	-	-	-	-	-			no real number
-levenberg_marquardt_fd	yes	native	-	-	-			?
+levenberg_marquardt	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+levenberg_marquardt_weighted	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+levenberg_marquardt_fd	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
 lm_robust_work_len	-	-	-	-	-			no real number
-levenberg_marquardt_robust	-	-	-	-	-			no real number
+levenberg_marquardt_robust	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do

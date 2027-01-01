@@ -1008,8 +1008,3 @@ pub fn curve_half_response_u<T: Float>(
     }
     Ok((x, x * quad_form(cov, curve.param_count(), &h).sqrt()))
 }
-
-#[rustfmt::skip]
-#[path = "generated/calibration.rs"]
-mod forms;
-pub use forms::*;
