@@ -79,18 +79,14 @@ def owner(name: str) -> str | None:
     if name.startswith(NAMED):
         base = re.sub(r"^\d+-", "", name.rsplit("/", 1)[1])
         words = [w for w in re.split(r"[-_.]+", base) if w]
-        found = {ALIASES.get(w, w) for w in words}
-        hits = [
+        whole = "-".join(words[:2])
+        hits = {lang for lang, (_, _, stems) in LANGUAGES.items() if whole in stems}
+        hits = hits or {
             lang
             for lang, (_, _, stems) in LANGUAGES.items()
-            if any(stem in found or f"{stem}" == "-".join(words[:2]) for stem in stems)
-        ]
-        hits += [lang for lang, (_, _, stems) in LANGUAGES.items() if "-".join(words[:2]) in stems]
-        if len(set(hits)) == 1:
-            return hits[0]
-        if name.startswith("tools/gate.d/") or not hits:
-            return None
-        return None
+            if {ALIASES.get(w, w) for w in words[:1]} & set(stems)
+        }
+        return hits.pop() if len(hits) == 1 else None
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -274,9 +270,11 @@ def self_test() -> int:
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
     core, _ = shorten(text, {CORE_TAG})
-    none, left = shorten(text, set())
-    if not any(CORE.match(t) for t in left) and CORE.search(text):
-        errors.append("core steps are left out for a change of no language")
+    _, left = shorten(text, {CORE_TAG})
+    if any(CORE.match(t) for t in left) or any(language(t) for t in left) is False:
+        errors.append("the gate for tests/ leaves out a core step")
+    if not any(language(t) for t in left):
+        errors.append("the gate for tests/ keeps the steps of a language")
     if not valid(core) or "GATE GREEN (SCOPED)" not in core:
         errors.append("the gate for tests/ is wrong")
     print("\n".join(errors) or "gate_scope self-test: ok")
