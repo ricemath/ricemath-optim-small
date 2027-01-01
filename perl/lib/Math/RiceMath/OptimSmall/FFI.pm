@@ -278,7 +278,8 @@ sub odr_callback {
                     my $x        = $native->cast( 'opaque', "double[$m]", $xp );
                     my $beta     = $native->cast( 'opaque', "double[$p]", $bp );
                     my $function = $state->{values}{ $derivative ? 'deriv' : 'model' };
-                    $function->( $x, $beta, $g, $dx );
+                    if ($derivative) { $function->( $x, $beta, $g, $dx ); }
+                    else             { $function->( $x, $beta, $g ); }
                     1;
                 };
                 if ( !$ok ) { $state->{exception} = $EVAL_ERROR; $state->{failed} = 1; }
