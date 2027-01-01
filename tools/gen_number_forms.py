@@ -471,9 +471,24 @@ def ratio_form(f: Function, formula: str) -> str:
         "/// # Errors",
         f"/// As the plain form, `Invalid` for a ratio with the denominator 0, and {error}.",
     ]
-    result = f"Result<{inner}, Error>" if f.result.startswith("Result") else f"Result<{inner}, Error>"
+    result = (
+        f"Result<{inner}, Error<f64>>"
+        if f.result.startswith("Result")
+        else f"Result<{inner}, Error<f64>>"
+    )
     generic = "<F>" if any(p.kind == "same" and p.type == "F" for p in f.params) else ""
-    text = signature(f, "ratio", params, result).replace(f"{f.name}_ratio(", f"{f.name}_ratio{generic}(", 1)
+    if generic:
+        callback = next(p.name for p in f.params if p.kind == "same" and p.type == "F")
+        call = next(p for p in f.params if p.name == callback)
+        trait = (
+            "FnMut(f64) -> f64"
+            if "&mut [" not in " ".join(p.type for p in f.params)
+            else "FnMut(&[f64], &mut [f64])"
+        )
+        generic = f"<F: {trait}>"
+    text = signature(f, "ratio", params, result).replace(
+        f"{f.name}_ratio(", f"{f.name}_ratio{generic}(", 1
+    )
     return "\n".join([*docs, text, *lines, "}\n"])
 
 
