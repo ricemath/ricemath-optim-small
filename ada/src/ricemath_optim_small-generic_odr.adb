@@ -906,4 +906,125 @@ package body Ricemath_Optim_Small.Generic_Odr is
            Options,
            Work);
    end Odr_Fixed;
+   function Odr_Fit_Model
+     (Model, N               : Natural;
+      X, Y, Sigma_X, Sigma_Y : Vector;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result
+   is
+      procedure Value (Point, B : Vector; Out_V : out Vector);
+      procedure Deriv (Point, B : Vector; G, Xd : out Vector);
+      procedure Value (Point, B : Vector; Out_V : out Vector) is
+         V : Real := 0.0;
+      begin
+         case Model is
+            when 0 | 1  =>
+               for K in reverse B'Range loop
+                  V := V * Point (0) + B (K);
+               end loop;
+
+            when 2      =>
+               V := B (0) * F.Exp (B (1) * Point (0));
+
+            when 3      =>
+               V := B (0) * F.Exp (B (1) * F.Log (Point (0)));
+
+            when others =>
+               V :=
+                 (Point (0) - B (0))
+                 * (Point (0) - B (0))
+                 + (Point (1) - B (1)) * (Point (1) - B (1))
+                 - B (2) * B (2);
+         end case;
+         Out_V := [others => V];
+      end Value;
+      procedure Deriv (Point, B : Vector; G, Xd : out Vector) is
+         V : Real := 1.0;
+      begin
+         G := [others => 0.0];
+         Xd := [others => 0.0];
+         case Model is
+            when 0 | 1  =>
+               for K in G'Range loop
+                  G (K) := V;
+                  V := V * Point (0);
+               end loop;
+               for K in reverse 1 .. B'Last loop
+                  Xd (0) := Xd (0) * Point (0) + Real (K) * B (K);
+               end loop;
+
+            when 2      =>
+               V := F.Exp (B (1) * Point (0));
+               G (0) := V;
+               G (1) := B (0) * Point (0) * V;
+               Xd (0) := B (0) * B (1) * V;
+
+            when 3      =>
+               V := F.Exp (B (1) * F.Log (Point (0)));
+               G (0) := V;
+               G (1) := B (0) * V * F.Log (Point (0));
+               Xd (0) := B (0) * B (1) * V / Point (0);
+
+            when others =>
+               G (0) := -2.0 * (Point (0) - B (0));
+               G (1) := -2.0 * (Point (1) - B (1));
+               G (2) := -2.0 * B (2);
+               Xd (0) := 2.0 * (Point (0) - B (0));
+               Xd (1) := 2.0 * (Point (1) - B (1));
+         end case;
+      end Deriv;
+   begin
+      if Model > 4 then
+         return
+           (Ok    => False,
+            Error => Types.Invalid ("model", "the model number is unknown"));
+      end if;
+      if (Model = 1 and then Beta'Length not in 1 .. 6)
+        or else (Model = 4 and then Beta'Length /= 3)
+        or else (Model not in 1 | 4 and then Beta'Length /= 2)
+      then
+         return
+           (Ok    => False,
+            Error =>
+              Types.Invalid
+                ("beta", "wrong number of parameters for the model"));
+      end if;
+      if Model = 4 then
+         return
+           Odr_Fit_Implicit
+             (Value'Access,
+              Deriv'Access,
+              N,
+              2,
+              1,
+              X,
+              Y,
+              Sigma_X,
+              Sigma_Y,
+              Beta,
+              Shift,
+              Cov,
+              Options,
+              Work);
+      end if;
+      return
+        Odr_Fit
+          (Value'Access,
+           Deriv'Access,
+           N,
+           1,
+           1,
+           X,
+           Y,
+           Sigma_X,
+           Sigma_Y,
+           Beta,
+           Shift,
+           Cov,
+           Options,
+           Work);
+   end Odr_Fit_Model;
 end Ricemath_Optim_Small.Generic_Odr;

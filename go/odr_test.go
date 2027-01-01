@@ -180,27 +180,49 @@ func TestOdrInvalidInput(t *testing.T) {
 
 // Given reference data, when a built-in model runs, then the fit matches the oracle.
 func TestOdrFitModelReference(t *testing.T) {
- for _, c := range []struct{name string; model uint32}{{"york", 0}, {"york", 1}, {"expo", 2}, {"circle", 4}} {
-  f := odrCase(t, c.name)
-  d := odrYork(f)
-  if c.model == 4 { d.M = 2; d.N /= 2 }
-  beta := append([]float64(nil), f["start"]...)
-  out := OdrOut[float64]{make([]float64, d.N*d.M), make([]float64, len(beta)*len(beta))}
-  r, err := OdrFitModel(c.model, d, beta, out, odrTight(), make([]float64, OdrWorkLen(d.N, len(beta), d.M, 1)))
-  if err != nil { t.Fatal(err) }
-  odrClose(t, r.S, f["s"][0], 1e-6)
-  for i, v := range beta { if math.Abs(v-f["beta"][i]) > 1e-6*math.Max(1, math.Abs(v)) { t.Fatalf("model %d beta %v", c.model, beta) } }
- }
+	for _, c := range []struct {
+		name  string
+		model uint32
+	}{{"york", 0}, {"york", 1}, {"expo", 2}, {"circle", 4}} {
+		f := odrCase(t, c.name)
+		d := odrYork(f)
+		if c.model == 4 {
+			d.M = 2
+			d.N /= 2
+		}
+		beta := append([]float64(nil), f["start"]...)
+		out := OdrOut[float64]{make([]float64, d.N*d.M), make([]float64, len(beta)*len(beta))}
+		r, err := OdrFitModel(c.model, d, beta, out, odrTight(), make([]float64, OdrWorkLen(d.N, len(beta), d.M, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		odrClose(t, r.S, f["s"][0], 1e-6)
+		for i, v := range beta {
+			if math.Abs(v-f["beta"][i]) > 1e-6*math.Max(1, math.Abs(v)) {
+				t.Fatalf("model %d beta %v", c.model, beta)
+			}
+		}
+	}
 }
 
 // Given invalid model codes or parameter counts, when dispatched, then inputs stay unchanged.
 func TestOdrFitModelInvalid(t *testing.T) {
- f := odrCase(t, "york")
- for _, c := range []struct{model uint32; p int; field string}{{5,2,"model"},{0,1,"beta"},{1,7,"beta"},{2,3,"beta"},{3,1,"beta"},{4,2,"beta"}} {
-  beta := make([]float64, c.p)
-  _, err := OdrFitModel(c.model, odrYork(f), beta, OdrOut[float64]{}, nil, nil)
-  var bad *InvalidInputError
-  if !errors.As(err, &bad) || bad.Name != c.field { t.Fatalf("%+v: %v", c, err) }
-  for _, v := range beta { if v != 0 { t.Fatal("changed beta") } }
- }
+	f := odrCase(t, "york")
+	for _, c := range []struct {
+		model uint32
+		p     int
+		field string
+	}{{5, 2, "model"}, {0, 1, "beta"}, {1, 7, "beta"}, {2, 3, "beta"}, {3, 1, "beta"}, {4, 2, "beta"}} {
+		beta := make([]float64, c.p)
+		_, err := OdrFitModel(c.model, odrYork(f), beta, OdrOut[float64]{}, nil, nil)
+		var bad *InvalidInputError
+		if !errors.As(err, &bad) || bad.Name != c.field {
+			t.Fatalf("%+v: %v", c, err)
+		}
+		for _, v := range beta {
+			if v != 0 {
+				t.Fatal("changed beta")
+			}
+		}
+	}
 }
