@@ -10,6 +10,7 @@ typedef struct rm_optimsmall_minimum { double value; uint32_t iterations; uint32
 typedef struct rm_optimsmall_minimum_f32 { float value; uint32_t iterations; uint32_t evaluations; uint32_t jacobians; int32_t stop; } rm_optimsmall_minimum_f32;
 typedef struct rm_optimsmall_odr { double s; double scale; uint64_t dof; uint32_t iterations; uint32_t evaluations; int32_t stop; } rm_optimsmall_odr;
 typedef struct rm_optimsmall_odr_f32 { float s; float scale; uint64_t dof; uint32_t iterations; uint32_t evaluations; int32_t stop; } rm_optimsmall_odr_f32;
+typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;
 typedef double (*rm_optimsmall_fn1)(double x, void * ctx);
 typedef float (*rm_optimsmall_fn1_f32)(float x, void * ctx);
 typedef double (*rm_optimsmall_fn_n)(const double * x, size_t n, void * ctx);
@@ -135,3 +136,11 @@ int32_t rm_optimsmall_nnls_covariance_f32(const float * a, size_t a_len, size_t 
 int32_t rm_optimsmall_nnls_with_sum_constraint(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double total, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_nnls_with_sum_constraint_f32(const float * a, size_t a_len, size_t m, size_t n, const float * b, size_t b_len, float total, float * x, size_t x_len, float * work, size_t work_len, float * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
 size_t rm_optimsmall_nnls_work_len(size_t m, size_t n);
+int32_t rm_optimsmall_bracket_min_ratio(rm_optimsmall_fn1 f, void * ctx, rm_ratio a, rm_ratio b, const rm_optimsmall_options * options, rm_optimsmall_bracket * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_bracket_min_i64(rm_optimsmall_fn1 f, void * ctx, int64_t a, int64_t b, const rm_optimsmall_options * options, rm_optimsmall_bracket * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_brent_min_ratio(rm_optimsmall_fn1 f, void * ctx, rm_ratio a, rm_ratio b, const rm_optimsmall_options * options, rm_optimsmall_scalar * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_brent_min_i64(rm_optimsmall_fn1 f, void * ctx, int64_t a, int64_t b, const rm_optimsmall_options * options, rm_optimsmall_scalar * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_derivative_richardson_ratio(rm_optimsmall_fn1 f, void * ctx, rm_ratio x, double * out, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_derivative_richardson_i64(rm_optimsmall_fn1 f, void * ctx, int64_t x, double * out, uint32_t * out_evaluations, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_golden_ratio(rm_optimsmall_fn1 f, void * ctx, rm_ratio a, rm_ratio b, const rm_optimsmall_options * options, rm_optimsmall_scalar * out, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_golden_i64(rm_optimsmall_fn1 f, void * ctx, int64_t a, int64_t b, const rm_optimsmall_options * options, rm_optimsmall_scalar * out, rm_optimsmall_error_detail * detail);

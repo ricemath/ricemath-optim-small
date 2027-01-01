@@ -1,1 +1,9 @@
 # function	reason (one line each, tab between)
+rm_optimsmall_bracket_min_ratio	the forms of this language come with its own task
+rm_optimsmall_bracket_min_i64	the forms of this language come with its own task
+rm_optimsmall_brent_min_ratio	the forms of this language come with its own task
+rm_optimsmall_brent_min_i64	the forms of this language come with its own task
+rm_optimsmall_golden_ratio	the forms of this language come with its own task
+rm_optimsmall_golden_i64	the forms of this language come with its own task
+rm_optimsmall_derivative_richardson_ratio	the forms of this language come with its own task
+rm_optimsmall_derivative_richardson_i64	the forms of this language come with its own task

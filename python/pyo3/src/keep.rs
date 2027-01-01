@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 /// One pointer for each exported C function of the `capi` crate.
 #[used]
 #[rustfmt::skip]
-pub(crate) static KEEP: [AtomicPtr<()>; 113] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 121] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bfgs_fd as *mut ()),
@@ -16,8 +16,12 @@ pub(crate) static KEEP: [AtomicPtr<()>; 113] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bounded_least_squares_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min_i64 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_bracket_min_ratio as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_brent_min as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_brent_min_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_brent_min_i64 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_brent_min_ratio as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_cholesky_factor as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_cholesky_factor_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_cholesky_inverse as *mut ()),
@@ -57,10 +61,14 @@ pub(crate) static KEEP: [AtomicPtr<()>; 113] = [
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_curve_work_len as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_derivative_richardson as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_derivative_richardson_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_derivative_richardson_i64 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_derivative_richardson_ratio as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_error_kind as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_error_kind_name as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_golden as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_golden_f32 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_golden_i64 as *mut ()),
+    AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_golden_ratio as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_gradient_fd as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_gradient_fd_f32 as *mut ()),
     AtomicPtr::new(ricemath_optim_small_capi::rm_optimsmall_gradient_richardson as *mut ()),

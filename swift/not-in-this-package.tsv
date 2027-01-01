@@ -1,1 +1,9 @@
 # function<TAB>reason. One line for each C function that this package does not call.
+rm_optimsmall_bracket_min_ratio	the forms of this language come with its own task
+rm_optimsmall_bracket_min_i64	the forms of this language come with its own task
+rm_optimsmall_brent_min_ratio	the forms of this language come with its own task
+rm_optimsmall_brent_min_i64	the forms of this language come with its own task
+rm_optimsmall_golden_ratio	the forms of this language come with its own task
+rm_optimsmall_golden_i64	the forms of this language come with its own task
+rm_optimsmall_derivative_richardson_ratio	the forms of this language come with its own task
+rm_optimsmall_derivative_richardson_i64	the forms of this language come with its own task

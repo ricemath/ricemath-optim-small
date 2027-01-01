@@ -8,3 +8,11 @@ rm_optimsmall_lbfgs_work_len	Java makes the work space by itself.
 rm_optimsmall_lm_work_len	Java makes the work space by itself.
 rm_optimsmall_lm_robust_work_len	Java makes the work space by itself.
 rm_optimsmall_nnls_work_len	Java makes the work space by itself.
+rm_optimsmall_bracket_min_ratio	the forms of this language come with its own task
+rm_optimsmall_bracket_min_i64	the forms of this language come with its own task
+rm_optimsmall_brent_min_ratio	the forms of this language come with its own task
+rm_optimsmall_brent_min_i64	the forms of this language come with its own task
+rm_optimsmall_golden_ratio	the forms of this language come with its own task
+rm_optimsmall_golden_i64	the forms of this language come with its own task
+rm_optimsmall_derivative_richardson_ratio	the forms of this language come with its own task
+rm_optimsmall_derivative_richardson_i64	the forms of this language come with its own task

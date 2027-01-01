@@ -30,9 +30,13 @@ def fail(source: str, offset: int, message: str) -> NoReturn:
 def ctype(rust: str, suffix: str) -> str:
     """Translate one supported Rust ABI type; reject everything else."""
     rust = rust.strip().replace("$t", "T")
+    rust = rust.replace("<f64>", "<T>")
+    if rust == "RmRatio":
+        return "rm_ratio"
     primitives = {"T": "float" if suffix else "double", "f64": "double", "f32": "float",
-                  "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t",
-                  "usize": "size_t", "c_void": "void", "c_char": "char", "()": "void"}
+                  "i64": "int64_t", "u8": "uint8_t", "u32": "uint32_t", "u64": "uint64_t",
+                  "i32": "int32_t", "usize": "size_t", "c_void": "void", "c_char": "char",
+                  "()": "void"}
     if rust.startswith(("*const ", "*mut ")):
         prefix = "const " if rust.startswith("*const ") else ""
         return prefix + ctype(rust.split(" ", 1)[1], suffix) + " *"
@@ -150,6 +154,8 @@ def generate(source: str) -> str:
             fail(source, sum(len(s) + 1 for s in source.splitlines()[:line_number]),
                  "unsupported constant")
     output.extend(records(source))
+    output.append("typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio; "
+                  "/* Exact ratio num / den for the number forms; den 0 is an error. */")
     callback = r'pub type (\w+)<T> =\s*Option<\s*unsafe extern "C" fn\((.*?)\)(?: -> (T))?,?\s*>;'
     for match in re.finditer(r"pub type RmOptimsmall[^;]*;", source):
         try:
@@ -168,6 +174,7 @@ def generate(source: str) -> str:
 def main() -> int:
     """Write the header or check it without modifying any file."""
     source = (ROOT / "capi/src/lib.rs").read_text(encoding="utf-8")
+    source += "\n" + (ROOT / "capi/src/forms.rs").read_text(encoding="utf-8")
     text = generate(source)
     target = ROOT / HEADER
     if sys.argv[1:] == ["--check"]:

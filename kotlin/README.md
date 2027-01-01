@@ -649,7 +649,7 @@ fun optionsF32(xtolAbs: Double, xtolRel: Double, ftolAbs: Double, ftolRel: Doubl
     gtol: Double, maxIter: Int, maxEvals: Int): Options
 ```
 
-Not in this language: error_kind, error_kind_name, nelder_mead_work_len, powell_work_len, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len, lm_work_len, lm_robust_work_len, nnls_work_len.
+Not in this language: error_kind, error_kind_name, nelder_mead_work_len, powell_work_len, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len, lm_work_len, lm_robust_work_len, nnls_work_len, bracket_min_ratio, bracket_min_i64, brent_min_ratio, brent_min_i64, golden_ratio, golden_i64, derivative_richardson_ratio, derivative_richardson_i64.
 
 <!-- functions:end -->
 

@@ -52,6 +52,11 @@ public final class CoverageTest {
         while (h.find()) {
             String name = h.group(1);
             count++;
+            // The number forms of this language come with their own task.
+            if ((name.endsWith("_ratio") || name.endsWith("_i64"))
+                && header.contains(" " + name.substring(0, name.lastIndexOf('_')) + "(")) {
+                continue;
+            }
             boolean f32 = name.endsWith("_f32");
             String base = camel((f32 ? name.substring(0, name.length() - 4) : name).substring("rm_optimsmall_".length()));
             boolean found = listed.contains(name);

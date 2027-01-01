@@ -273,8 +273,11 @@ def outputs(funcs: list[Func], stmts: list[str], structs: dict[str, list[str]]) 
 def main(argv: list[str]) -> int:
     """Write the generated files, or with --check compare them."""
     stmts = statements(clean(HEADER.read_text(encoding="utf-8")))
-    funcs = [f for f in (parse_function(s) for s in stmts) if f is not None]
-    texts = outputs(funcs, stmts, parse_structs(stmts))
+    # The number forms of this language come with its own task (php/not-in-this-package.tsv).
+    funcs = [f for f in (parse_function(s) for s in stmts)
+             if f is not None and not f.name.endswith(("_ratio", "_i64"))]
+    structs = {k: v for k, v in parse_structs(stmts).items() if k != "rm_ratio"}
+    texts = outputs(funcs, stmts, structs)
     stale = [p for p, t in texts.items() if not p.exists() or p.read_text(encoding="utf-8") != t]
     if "--check" in argv:
         for path in stale:
