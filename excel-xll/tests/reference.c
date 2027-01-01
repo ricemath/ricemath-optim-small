@@ -17,6 +17,10 @@ typedef XLOPER12 *(WINAPI *Summed)(XLOPER12 *, double, double, XLOPER12 *, doubl
 typedef XLOPER12 *(WINAPI *Bounded)(XLOPER12 *, double, double, XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *Inverse)(double, XLOPER12 *, double, double);
 typedef XLOPER12 *(WINAPI *InverseU)(double, XLOPER12 *, double, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *ValueU)(double, XLOPER12 *, double, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Start)(double, XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *NnlsCov)(XLOPER12 *, double, double, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Version)(void);
 typedef XLOPER12 *(WINAPI *Half)(double, XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *HalfU)(double, XLOPER12 *, double, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *Covariance)(double, XLOPER12 *, double, XLOPER12 *, XLOPER12 *, double, double);
@@ -24,7 +28,7 @@ typedef XLOPER12 *(WINAPI *Fit)(double, XLOPER12 *, XLOPER12 *, XLOPER12 *, doub
 static XLOPER12 pool[slots][capacity];
 static XLOPER12 handles[slots];
 static struct Procs { Nnls nnls; Weighted weighted; Summed summed; Bounded bounded; Inverse inverse; InverseU inverse_u; Half half;
-    HalfU half_u; Covariance covariance; Fit fit; } procs;
+    HalfU half_u; Covariance covariance; Fit fit; Inverse value; Inverse gradient; ValueU value_u; Start start; NnlsCov nnls_cov; Version version; } procs;
 static unsigned nnls_rows; static unsigned bounded_rows; static unsigned curve_rows;
 
 static XLOPER12 *fill(size_t slot, const double *values, size_t count) {
@@ -101,6 +105,10 @@ static void nnls_row(char **f) {
     values[n] = norm; double total = 0; for (size_t j = 0; j < n; ++j) { total += values[j]; }
     check(fabs(total - 2.0) < 1e-6);
     check(same(procs.summed(fill(0, a, na), (double)m, (double)n, fill(1, b, nb), 2.0), values, n + 1));
+    length = rm_optimsmall_nnls_work_len(m, n);
+    int32_t cov_status = rm_optimsmall_nnls_covariance(a, na, m, n, want, n, want_norm, values, n * n, work, length, NULL);
+    const XLOPER12 *cov = procs.nnls_cov(fill(0, a, na), (double)m, (double)n, fill(1, want, n), want_norm);
+    check(cov_status == 0 ? same(cov, values, n * n) : cov->xltype == xltypeErr);
     ++nnls_rows;
 }
 static void bounded_row(char **f) {
@@ -138,6 +146,7 @@ static int curve_fit_case(uint32_t code) {
     static double start[64]; double c = (double)code;
     memset(start, 0, sizeof(start));
     check(rm_optimsmall_curve_start(code, cxs, cnx, cys, cny, start, cnp, NULL) == 0);
+    check(same(procs.start(c, fill(0, cxs, cnx), fill(1, cys, cny), (double)cnx, (double)cnp), start, cnp));
     const XLOPER12 *answer = procs.fit(c, fill(0, cxs, cnx), fill(1, cys, cny), fill(2, cws, cnw), (double)cnx, fill(3, start, cnp), (double)cnp);
     check(columns(answer) == cnp + 1);
     for (size_t j = 0; j < cnp && j < cnr; ++j) { check(near_to(cell(answer, j), want[j], 1e-6, 1e-6)); }
@@ -152,8 +161,23 @@ static uint32_t curve_code(const char *name) {
     if (strcmp(name, "logistic4") == 0) { return 0u; }
     return strcmp(name, "logistic5") == 0 ? 1u : 2u;
 }
+static int curve_value_case(double c, int uncertain) {
+    if (uncertain != 0) {
+        const XLOPER12 *answer = procs.value_u(c, fill(0, cp, cnp), (double)cnp, fill(1, ccov, cnc), cxs[0]);
+        check(columns(answer) == 3 && near_to(cell(answer, 0), want[0], 1e-9, 1e-12) && near_to(cell(answer, 1), want[1], 1e-7, 1e-12));
+        check(answer->xltype == xltypeMulti && answer->val.array.lparray[2].xltype == xltypeStr); return 1;
+    }
+    check(near_to(cell(procs.value(c, fill(0, cp, cnp), (double)cnp, cxs[0]), 0), want[0], 1e-9, 1e-12));
+    const XLOPER12 *answer = procs.gradient(c, fill(0, cp, cnp), (double)cnp, cxs[0]);
+    check(columns(answer) == cnr);
+    check(same(&handles[0], cp, cnp));
+    for (size_t j = 0; j < cnr; ++j) { check(near_to(cell(answer, j), want[j], 1e-9, 1e-12)); }
+    return 1;
+}
 static int curve_dispatch(const char *kind, uint32_t code) {
     double c = (double)code;
+    if (strcmp(kind, "value") == 0 && cnx > 0) { return curve_value_case(c, 0); }
+    if (strcmp(kind, "value_u") == 0 && cnx > 0) { return curve_value_case(c, 1); }
     if (strcmp(kind, "inverse") == 0 && cny > 0) { return curve_inverse_case(c); }
     if (strcmp(kind, "inverse_u") == 0 && cny > 0 && cne > 0) { return curve_inverse_u_case(c); }
     if (strcmp(kind, "half") == 0) { return curve_half_case(c, 0); }
@@ -187,6 +211,20 @@ static void invalid_inputs(void) {
     static const double one[] = {1, 0, 0, 1}; static const double rhs[] = {1, 1}; static const double bad[] = {-1, 1};
     static const double low[] = {2, 0}; static const double high[] = {1, 1}; static const double curve_p[] = {0.05, 1.3, 0.9, 3.2};
     XLOPER12 *a_range = fill(0, one, 4); XLOPER12 *b_range = fill(1, rhs, 2);
+    check(is_error(procs.nnls_cov(a_range, 0, 2, b_range, 1)));
+    check(is_error(procs.nnls_cov(a_range, 2, 65, b_range, 1)));
+    check(is_error(procs.value(9, fill(4, curve_p, 4), 4, 1)));
+    check(is_error(procs.gradient(0, fill(4, curve_p, 4), 3.5, 1)));
+    check(is_error(procs.value_u(0, fill(4, curve_p, 4), 4, fill(5, one, 4), 1)));
+    check(is_error(procs.start(0, a_range, b_range, 0, 4)));
+    check(is_error(procs.start(9, a_range, b_range, 2, 4)));
+    check(is_error(procs.start(0, a_range, b_range, 3, 4)));
+    check(is_error(procs.value(0, NULL, 4, 1)));
+    check(is_error(procs.value(0, fill(4, curve_p, 4), 4, (double)NAN)));
+    check(is_error(procs.gradient(0, fill(4, curve_p, 4), 33, 1)));
+    check(is_error(procs.nnls_cov(a_range, 2, 2, b_range, -1)));
+    check(is_error(procs.nnls_cov(a_range, 2, 2.5, b_range, 1)));
+    check(is_error(procs.nnls_cov(NULL, 2, 2, b_range, 1)));
     check(is_error(procs.nnls(a_range, 0, 2, b_range)));
     check(is_error(procs.weighted(a_range, 2, 2, b_range, fill(2, bad, 2))));
     check(is_error(procs.summed(a_range, 2, 2, b_range, -1)));
@@ -200,14 +238,20 @@ static void invalid_inputs(void) {
 }
 static void bind(HMODULE module) {
     static const char *const exports[] = {"xll_nnls", "xll_nnls_weighted", "xll_nnls_with_sum_constraint", "xll_bounded_least_squares",
-        "xll_curve_inverse", "xll_curve_inverse_u", "xll_curve_half_response", "xll_curve_half_response_u", "xll_curve_covariance", "xll_curve_fit"};
-    FARPROC found[10];
-    for (size_t i = 0; i < 10; ++i) { found[i] = GetProcAddress(module, exports[i]); if (found[i] == NULL) { printf("Missing UDF %s\n", exports[i]); check(0); } }
+        "xll_curve_inverse", "xll_curve_inverse_u", "xll_curve_half_response", "xll_curve_half_response_u", "xll_curve_covariance", "xll_curve_fit", "xll_curve_value", "xll_curve_gradient", "xll_curve_value_u", "xll_curve_start", "xll_nnls_covariance", "xll_version"};
+    FARPROC found[16];
+    for (size_t i = 0; i < 16; ++i) { found[i] = GetProcAddress(module, exports[i]); if (found[i] == NULL) { printf("Missing UDF %s\n", exports[i]); check(0); } }
     memcpy((void *)&procs.nnls, (const void *)&found[0], sizeof(FARPROC)); memcpy((void *)&procs.weighted, (const void *)&found[1], sizeof(FARPROC));
     memcpy((void *)&procs.summed, (const void *)&found[2], sizeof(FARPROC)); memcpy((void *)&procs.bounded, (const void *)&found[3], sizeof(FARPROC));
     memcpy((void *)&procs.inverse, (const void *)&found[4], sizeof(FARPROC)); memcpy((void *)&procs.inverse_u, (const void *)&found[5], sizeof(FARPROC));
     memcpy((void *)&procs.half, (const void *)&found[6], sizeof(FARPROC)); memcpy((void *)&procs.half_u, (const void *)&found[7], sizeof(FARPROC));
     memcpy((void *)&procs.covariance, (const void *)&found[8], sizeof(FARPROC)); memcpy((void *)&procs.fit, (const void *)&found[9], sizeof(FARPROC));
+    memcpy((void *)&procs.value, (const void *)&found[10], sizeof(FARPROC));
+    memcpy((void *)&procs.gradient, (const void *)&found[11], sizeof(FARPROC));
+    memcpy((void *)&procs.value_u, (const void *)&found[12], sizeof(FARPROC));
+    memcpy((void *)&procs.start, (const void *)&found[13], sizeof(FARPROC));
+    memcpy((void *)&procs.nnls_cov, (const void *)&found[14], sizeof(FARPROC));
+    memcpy((void *)&procs.version, (const void *)&found[15], sizeof(FARPROC));
 }
 typedef XLOPER12 *(WINAPI *OdrModel)(double, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, XLOPER12 *, double);
 /* The york case of tests/data/odr.tsv through the fixed line model, with the tolerance 1e-6 of the Rust test. */
@@ -243,8 +287,14 @@ void reference_check(HMODULE module, const char *nnls_path, const char *curves_p
     bind(module);
     if (procs.nnls == NULL || procs.weighted == NULL || procs.summed == NULL || procs.bounded == NULL || procs.inverse == NULL ||
         procs.inverse_u == NULL || procs.half == NULL || procs.half_u == NULL || procs.covariance == NULL || procs.fit == NULL) { return; }
+    if (procs.value == NULL || procs.gradient == NULL || procs.value_u == NULL || procs.start == NULL || procs.nnls_cov == NULL || procs.version == NULL) { return; }
+    const XLOPER12 *version = procs.version(); const char *expected_version = rm_optimsmall_version();
+    check(version != NULL && version->xltype == xltypeStr && version->val.str[0] == strlen(expected_version));
+    if (version != NULL && version->xltype == xltypeStr) {
+        for (size_t i = 0; i < strlen(expected_version); ++i) { check(version->val.str[i + 1] == (unsigned char)expected_version[i]); }
+    }
     invalid_inputs(); replay_file(nnls_path, 0); replay_file(curves_path, 1);
-    check(nnls_rows == 80 && bounded_rows == 363 && curve_rows == 54);
+    check(nnls_rows == 80 && bounded_rows == 363 && curve_rows == 102);
     char odr_path[512]; size_t path_length = strlen(nnls_path);
     if (path_length >= 8 && path_length < sizeof(odr_path) - 8) {
         memcpy(odr_path, nnls_path, path_length - 8); memcpy(odr_path + path_length - 8, "odr.tsv", 8); odr_check(module, odr_path);

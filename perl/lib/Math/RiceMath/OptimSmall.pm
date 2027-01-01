@@ -60,10 +60,17 @@ curve_inverse|curve p y|curve +p #p y val|value
 curve_inverse_u|curve p cov y sigma_y|curve +p #p +cov #cov y sigma_y val sd|pair
 curve_half_response|curve p|curve +p #p val|value
 curve_half_response_u|curve p cov|curve +p #p +cov #cov val sd|pair
+odr_fit|model deriv n m q x y sigma_x sigma_y beta delta cov options work|5 6 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_fd|model n m q x y sigma_x sigma_y beta delta cov options work|5 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_implicit|model deriv n m q x y sigma_x sigma_y beta delta cov options work|5 6 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fixed|model deriv n m q x y sigma_x sigma_y fixed lower upper beta delta cov options work|5 6 ctx n m q +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y fixed #fixed +lower #lower +upper #upper +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_cov|model deriv n m q x y err_cov beta delta cov options work|5 6 ctx n m q +x #x +y #y +err_cov #err_cov +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_fit_model|model_id n x y sigma_x sigma_y beta delta cov options work|model_id n +x #x +y #y +sigma_x #sigma_x +sigma_y #sigma_y +beta #beta +delta #delta +cov #cov options +work #work res|Odr
+odr_work_len|n p m q|n p m q|size
 TABLE
 
 for my $row (@table) {
-    for my $single ( 0, 1 ) {
+    for my $single ( $row->[0] =~ /\Aodr_/xms ? (0) : ( 0, 1 ) ) {
         my $name = $row->[0] . ( $single ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         *{ qualify_to_ref( $name, __PACKAGE__ ) } = sub {
@@ -542,6 +549,57 @@ C<curve_half_response_u(curve, p, cov)>. Returns an array reference with the hal
 =head2 curve_half_response_u_f32
 
 Single precision form of L</curve_half_response_u>. Example: C<< my ( $c, $sd ) = @{ curve_half_response_u_f32( 0, \@p, \@cov ) }; >>.
+
+=head2 odr_fit
+
+    odr_fit( $model, $deriv, $n, $m, $q, $x, $y, $sigma_x, $sigma_y, $beta, $delta, $cov, $options, $work );
+
+Fit an explicit model with errors in x and y. The model receives x, beta and an output array of q values. The derivative receives x, beta, g and xd; fill g (q by p) and xd (q by m) row by row.
+
+=head2 odr_fit_cov
+
+    odr_fit_cov( $model, $deriv, $n, $m, $q, $x, $y, $err_cov, $beta, $delta, $cov, $options, $work );
+
+Fit with a full error covariance for each point. Each matrix has side m + q, with x entries before y entries, stored row by row.
+
+=head2 odr_fit_fd
+
+    odr_fit_fd( $model, $n, $m, $q, $x, $y, $sigma_x, $sigma_y, $beta, $delta, $cov, $options, $work );
+
+Fit an explicit model using finite differences instead of a derivative callback.
+
+=head2 odr_fit_implicit
+
+    odr_fit_implicit( $model, $deriv, $n, $m, $q, $x, $y, $sigma_x, $sigma_y, $beta, $delta, $cov, $options, $work );
+
+Fit a scalar implicit equation. The model writes one value that is zero on the curve. Use q = 1 and empty y and sigma_y arrays; m is the number of coordinates per point.
+
+=head2 odr_fixed
+
+    odr_fixed( $model, $deriv, $n, $m, $q, $x, $y, $sigma_x, $sigma_y, $fixed, $lower, $upper, $beta, $delta, $cov, $options, $work );
+
+Fit an explicit model with fixed parameters and bounds. The fixed array has byte flags (0 free, 1 fixed). Each limits array may be empty, or have one element per parameter.
+
+=head2 odr_fit_model
+
+    odr_fit_model( $model_id, $n, $x, $y, $sigma_x, $sigma_y, $beta, $delta, $cov, $options, $work );
+
+Fit a built-in model: 0 line, 1 polynomial, 2 exponential, 3 power, 4 implicit circle. For a circle, x has two coordinates per point and y and sigma_y are empty.
+
+=head2 odr_work_len
+
+    odr_work_len( $n, $p, $m, $q );
+
+Return the required work-array length for n points, p parameters, m input coordinates and q responses. Overflow returns the C size sentinel. Input validation takes place in the fit functions. This helper has no precision suffix.
+
+The ODR entry points use double precision. Pass array references for data,
+outputs and work. C<beta> is the start value and receives the fitted parameters;
+C<delta> has n * m entries and C<cov> has p * p entries. All fit functions return
+a hash with those three caller arrays, C<s>, C<scale>, C<dof>, C<iterations>,
+C<evaluations> and C<stop>. Options occupy a required argument position; pass
+C<undef> for defaults. Callback exceptions are rethrown after the native call.
+An iteration limit throws the usual error and leaves the best parameters in
+C<beta>. Other input errors use the native argument details.
 
 =head1 ERRORS
 

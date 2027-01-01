@@ -1,0 +1,11 @@
+src/calibration.rs
+src/covariance.rs
+src/diff.rs
+src/error.rs
+src/float.rs
+src/lib.rs
+src/linalg.rs
+src/nnls.rs
+src/options.rs
+src/outcome.rs
+src/powell.rs
