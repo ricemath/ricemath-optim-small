@@ -33,7 +33,7 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### cholesky_extras
 
-**In plain words:** Gives extra tools to reuse and update a table already prepared for solving linked equations. Use them when a calculation needs the reverse of that table or must account for added information without starting the preparation again.
+**In plain words:** Gives extra tools to reuse and update a table already prepared for solving linked equations. Use them when you need to reverse a calculation or account for added information without starting the preparation again.
 
 ### lm_robust
 
@@ -45,7 +45,7 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### covariance_extras
 
-**In plain words:** Gives estimates of uncertainty in fitted values and shows how their errors move together. Use these tools after fitting a curve to assess its settings and see which estimates are closely linked.
+**In plain words:** Gives estimates of uncertainty in fitted settings and shows how their errors move together. Use these tools after fitting a curve to assess its settings and see which estimates are closely linked.
 
 ### lm_weighted
 
