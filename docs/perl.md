@@ -32,7 +32,7 @@ perl -I perl/lib perl/examples/example.pl
 - Perl 5.20 or newer, and FFI::Platypus 2.00 or newer. The tests need Test2::V0.
 - The module runs on each platform that has a Rust build of the C library, and FFI::Platypus.
 - The loader looks in `target/release`. To use another build, set `RICEMATH_OPTIM_SMALL_LIB` to the full path of the shared library. A missing library throws `Math::RiceMath::OptimSmall::Error::LibraryNotFound`.
-- Import line: `use Math::RiceMath::OptimSmall qw(golden brent_min);`. The module exports nothing by default. Each function also has a `_f32` form for single precision.
+- Import line: `use Math::RiceMath::OptimSmall qw(golden brent_min);`. The module exports nothing by default. Functions outside the ODR group also have a `_f32` form for single precision.
 
 ## Quick start
 
@@ -1734,3 +1734,12 @@ Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fi
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Orthogonal distance regression
+
+The double-precision Perl entry points are `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`, `odr_fit_model`, `odr_work_len`.
+
+The model callback fills `(x, beta, out)`; the derivative fills `(x, beta, g, xd)`.
+Allocate the output arrays and work before fitting. Fits return `beta`, `delta`,
+`cov`, `s`, `scale`, `dof`, iteration and evaluation counts, and `stop`. The module
+POD documents argument order and built-in model numbers.

@@ -9,7 +9,7 @@ my %schemas = (
     Scalar  => 't:x t:value t:lo t:hi uint32:iterations uint32:evaluations sint32:stop',
     Bracket => 't:a t:b t:c t:fa t:fb t:fc uint32:evaluations',
     Minimum => 't:value uint32:iterations uint32:evaluations uint32:jacobians sint32:stop',
-    Odr => 'double:s double:scale uint64:dof uint32:iterations uint32:evaluations sint32:stop',
+    Odr     => 'double:s double:scale uint64:dof uint32:iterations uint32:evaluations sint32:stop',
     Detail  =>
         'sint32:code uint32:set uint64:expected uint64:found uint64:index double:expected_value double:found_value string(32):field string(128):reason',
 );
@@ -105,7 +105,7 @@ my %fields = (
     Scalar  => [qw(x value lo hi iterations evaluations stop)],
     Bracket => [qw(a b c fa fb fc evaluations)],
     Minimum => [qw(value iterations evaluations jacobians stop)],
-    Odr => [qw(s scale dof iterations evaluations stop)],
+    Odr     => [qw(s scale dof iterations evaluations stop)],
 );
 
 # FFI::Platypus is loaded on first use, so that the file compiles without it.
@@ -271,20 +271,20 @@ sub odr_callback {
     return $native->closure(
         sub {
             my ( $xp, $m, $bp, $p, $out, $len, $xd, $xd_len ) = @_;
-            my $g = [ ( 0 + 'NaN' ) x $len ];
+            my $g  = [ ( 0 + 'NaN' ) x $len ];
             my $dx = [ ( 0 + 'NaN' ) x ( $derivative ? $xd_len : 0 ) ];
             if ( !$state->{failed} ) {
                 my $ok = eval {
-                    my $x = $native->cast( 'opaque', "double[$m]", $xp );
-                    my $beta = $native->cast( 'opaque', "double[$p]", $bp );
+                    my $x        = $native->cast( 'opaque', "double[$m]", $xp );
+                    my $beta     = $native->cast( 'opaque', "double[$p]", $bp );
                     my $function = $state->{values}{ $derivative ? 'deriv' : 'model' };
                     $function->( $x, $beta, $g, $dx );
                     1;
                 };
                 if ( !$ok ) { $state->{exception} = $EVAL_ERROR; $state->{failed} = 1; }
             }
-            odr_output( $out, $g, $len, $state );
-            odr_output( $xd, $dx, $xd_len, $state ) if $derivative;
+            odr_output( $out, $g,  $len,    $state );
+            odr_output( $xd,  $dx, $xd_len, $state ) if $derivative;
             return;
         }
     );
@@ -292,9 +292,8 @@ sub odr_callback {
 
 sub odr_output {
     my ( $pointer, $values, $length, $state ) = @_;
-    my @out = map {
-        $state->{failed} || !defined $values->[$_] ? 0 + 'NaN' : 0 + $values->[$_]
-    } 0 .. $length - 1;
+    my @out = map { $state->{failed} || !defined $values->[$_] ? 0 + 'NaN' : 0 + $values->[$_] }
+        0 .. $length - 1;
     my $bytes = pack 'd*', @out;
     memcpy( $pointer, scalar_to_pointer($bytes), length $bytes );
     return;
@@ -302,10 +301,11 @@ sub odr_output {
 
 sub odr_argument {
     my ( $token, $state ) = @_;
-    return ( 'uint32', $state->{values}{model_id} ) if $token eq 'model_id';
+    return ( 'uint32',  $state->{values}{model_id} ) if $token eq 'model_id';
     return ( 'uint8[]', @{ $state->{values}{fixed} } ? $state->{values}{fixed} : [0] )
         if $token eq 'fixed';
-    my $signature = $token eq '5'
+    my $signature
+        = $token eq '5'
         ? '(opaque,size_t,opaque,size_t,opaque,size_t,opaque)->void'
         : '(opaque,size_t,opaque,size_t,opaque,size_t,opaque,size_t,opaque)->void';
     return ( $signature, odr_callback( $token eq '6', $state ) );
@@ -394,8 +394,8 @@ sub invoke {
     die $state->{exception}                                               if $state->{failed};    ## no critic (ErrorHandling::RequireCarping) -- Rethrow the saved callback exception unchanged.
     Math::RiceMath::OptimSmall::Error->throw( $status, $state->{detail} ) if $status;
     return {
-        ( $result eq 'Odr' ? ( map { $_ => $values{$_} } qw(beta delta cov) ) : () ),
-        ( $result eq 'Minimum' ? ( $carry => $values{$carry} ) : () ),
+        ( $result eq 'Odr'     ? ( map { $_ => $values{$_} } qw(beta delta cov) ) : () ),
+        ( $result eq 'Minimum' ? ( $carry => $values{$carry} )                    : () ),
         map { $_ => $output->$_ } @{ $fields{$result} }
         }
         if $output;
