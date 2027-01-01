@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+nelder_mead_work_len	-	-	-	-	-			no real number
+nelder_mead	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+nelder_mead_bounded	yes	native	-	-	-		|_: &[f64]| 0.0, &mut [0.0; 1], &[0.0], &[1.0], &crate::Options::default(), &mut [0.0; 128]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107); generated wrapper also omits the callback type F (E0425)

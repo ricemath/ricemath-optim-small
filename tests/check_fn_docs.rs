@@ -133,3 +133,40 @@ fn given_crate_when_checked_then_accept() {
         })
     });
 }
+
+#[test]
+fn given_generated_forms_when_scanned_then_only_handwritten_docs_are_required() {
+    if !python_available() {
+        return;
+    }
+    let output = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            r"
+import pathlib
+import runpy
+import tempfile
+
+checker = runpy.run_path('tools/lint/check_fn_docs.py')
+main = checker['main']
+with tempfile.TemporaryDirectory() as tmp:
+    root = pathlib.Path(tmp)
+    generated = root / 'src' / 'generated'
+    generated.mkdir(parents=True)
+    (generated / 'sample.rs').write_text('pub fn sample_ratio() {}\n', encoding='utf-8')
+    main.__globals__['ROOT'] = root
+    assert main() == 0, 'generated forms inherit their documentation'
+    (root / 'src' / 'sample.rs').write_text('pub fn sample_ratio() {}\n', encoding='utf-8')
+    assert main() == 1, 'handwritten functions still need all sections'
+",
+        ])
+        .output()
+        .expect("start directory scan regression");
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

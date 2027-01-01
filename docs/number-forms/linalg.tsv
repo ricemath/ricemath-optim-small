@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+cholesky_factor	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+cholesky_solve	yes	native	-	-	-		&[2.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+cholesky_logdet	yes	native	-	-	-		&[1.0_f64], 1	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+cholesky_inverse	yes	native	-	-	-		&[2.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+cholesky_rank1_update	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs

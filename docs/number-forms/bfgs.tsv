@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bfgs_work_len	-	-	-	-	-			no real number
+bfgs_fd_work_len	-	-	-	-	-			no real number
+lbfgs_work_len	-	-	-	-	-			no real number
+bfgs	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+bfgs_fd	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs
+lbfgs	yes	native	-	-	-			uncertain: to do; ratio and integer: the generator does not support callbacks or exclusively mutable real inputs

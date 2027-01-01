@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+odr_work_len	-	-	-	-	-			no real number
+odr_fit	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr_fit_cov	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr_fit_fd	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr_fit_implicit	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
+odr_fixed	-	-	-	-	-			generic real inputs and callbacks or records are not resolved by the generator; use the plain generic function for f32; uncertain: to do
