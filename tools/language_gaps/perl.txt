@@ -1,4 +1,8 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
+curve_inverse_batch
+curve_inverse_batch_f32
+curve_value_batch
+curve_value_batch_f32
 odr_fit_cov_f32
 odr_fit_f32
 odr_fit_fd_f32

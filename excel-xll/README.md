@@ -28,3 +28,5 @@ adapter results with the C ABI, checks version text and exercises invalid inputs
 checks registration signatures; `tests/docs.c` checks every registered function against the guide.
 The XLL steps of the project gate build these tests with mingw-w64, run static analysis and run
 this harness under Wine.
+
+Batch calls pending: `rm_optimsmall_curve_inverse_batch`, `rm_optimsmall_curve_inverse_batch_f32`, `rm_optimsmall_curve_value_batch`, `rm_optimsmall_curve_value_batch_f32`: the other languages get the batch calls with a later task.

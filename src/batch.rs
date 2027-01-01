@@ -36,6 +36,14 @@ fn apply<T: Float>(
 
 /// Evaluate [`curve_value`] for each concentration with shared curve parameters.
 ///
+/// # Usage
+///
+/// Pass shared curve parameters and equally sized input and output slices.
+///
+/// # See also
+///
+/// [`curve_value`], [`curve_inverse`].
+///
 /// # Errors
 ///
 /// Unequal input and output lengths return `(None, InvalidInput)` before writing.
@@ -60,6 +68,14 @@ pub fn curve_value_batch<T: Float>(
 }
 
 /// Evaluate [`curve_inverse`] for each response with shared curve parameters.
+///
+/// # Usage
+///
+/// Pass shared curve parameters and equally sized input and output slices.
+///
+/// # See also
+///
+/// [`curve_value`], [`curve_inverse`].
 ///
 /// # Errors
 ///

@@ -1,1 +1,5 @@
 # function<TAB>reason. One line for each C function that this package does not call.
+rm_optimsmall_curve_inverse_batch	the other languages get the batch calls with a later task
+rm_optimsmall_curve_inverse_batch_f32	the other languages get the batch calls with a later task
+rm_optimsmall_curve_value_batch	the other languages get the batch calls with a later task
+rm_optimsmall_curve_value_batch_f32	the other languages get the batch calls with a later task

@@ -649,7 +649,7 @@ fun optionsF32(xtolAbs: Double, xtolRel: Double, ftolAbs: Double, ftolRel: Doubl
     gtol: Double, maxIter: Int, maxEvals: Int): Options
 ```
 
-Not in this language: error_kind, error_kind_name, nelder_mead_work_len, powell_work_len, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len, lm_work_len, lm_robust_work_len, nnls_work_len.
+Not in this language: error_kind, error_kind_name, nelder_mead_work_len, powell_work_len, bfgs_work_len, bfgs_fd_work_len, lbfgs_work_len, lm_work_len, lm_robust_work_len, nnls_work_len, curve_inverse_batch, curve_value_batch.
 
 <!-- functions:end -->
 

@@ -42,4 +42,19 @@ pub fn curve_inverse_batch_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn curve_value_batch_forms() {
+        let mut out_f64 = [0.0; 1];
+        assert_eq!(curve_value_batch_ratio(crate::calibration::Curve::MichaelisMenten, &[2_i64, 0_i64], &[1_i64], &mut out_f64, &mut [0.0; 64]), super::super::curve_value_batch(crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], &[1.0], &mut out_f64));
+        let big = curve_value_batch_ratio(crate::calibration::Curve::MichaelisMenten, &[9_007_199_254_740_993_i64, 0_i64], &[1_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("p")));
+    }
+
+    #[test]
+    fn curve_inverse_batch_forms() {
+        let mut out_f64 = [0.0; 1];
+        assert_eq!(curve_inverse_batch_ratio(crate::calibration::Curve::MichaelisMenten, &[2_i64, 0_i64], &[1_i64], &mut out_f64, &mut [0.0; 64]), super::super::curve_inverse_batch(crate::calibration::Curve::MichaelisMenten, &[2.0, 0.0], &[1.0], &mut out_f64));
+        let big = curve_inverse_batch_ratio(crate::calibration::Curve::MichaelisMenten, &[9_007_199_254_740_993_i64, 0_i64], &[1_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("p")));
+    }
 }

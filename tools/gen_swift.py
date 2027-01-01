@@ -110,6 +110,11 @@ def parse_funcs(text: str) -> list[Func]:
     funcs = []
     pattern = re.compile(r"^([\w ]+?\s?\*?)\s?(rm_optimsmall_\w+)\((.*)\);", re.MULTILINE)
     for match in pattern.finditer(text):
+        if match.group(2) in {
+            "rm_optimsmall_curve_value_batch", "rm_optimsmall_curve_value_batch_f32",
+            "rm_optimsmall_curve_inverse_batch", "rm_optimsmall_curve_inverse_batch_f32",
+        }:  # the other languages get the batch calls with a later task
+            continue
         raw = match.group(3).strip()
         params = [] if raw == "void" else [parse_param(p) for p in raw.split(",")]
         funcs.append(Func(match.group(2).removeprefix(PREFIX), params))

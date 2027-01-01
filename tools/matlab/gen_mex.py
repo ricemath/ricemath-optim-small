@@ -64,6 +64,8 @@ def functions() -> tuple[list[tuple], dict]:
             twin = raw.get(full + "_f32")
             name = full[len(PREFIX) :]
             mode, reason = classify(ret, params, structs)
+            if name in {"curve_value_batch", "curve_inverse_batch"}:
+                mode, reason = "", "the other languages get the batch calls with a later task"
             if name.startswith("odr_") and any("_fn" in t for t, _n in params):
                 mode, reason = "", ODR_REASON
             result.append((name, ret, params, doc or f"Call the C export {name}.",
