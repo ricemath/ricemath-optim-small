@@ -60,6 +60,7 @@ test_that("ODR implicit circle replays a multidimensional reference", {
   r <- odr_fit_implicit(model, deriv, f$x, f$sx, f$start, m = f$m, options = odr_tight())
   odr_check(r, f, 1e-6)
   expect_equal(r$dof, f$n - length(f$beta))
+  odr_check(odr_fit_model(4, f$x, numeric(0), f$sx, numeric(0), f$start, odr_tight()), f, 1e-6)
 })
 
 test_that("ODR rejects invalid inputs and callback failures without ending R", {

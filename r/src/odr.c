@@ -96,6 +96,7 @@ SEXP C_odr(SEXP kind, SEXP args, SEXP rho) {
   if (k != 5 && !Rf_isFunction(c.model)) Rf_error("status -1: model must be a function");
   if (k != 2 && k != 5 && !Rf_isFunction(c.deriv)) Rf_error("status -1: deriv must be a function");
   size_t m = odr_count(VECTOR_ELT(args, 8)), q = odr_count(VECTOR_ELT(args, 9));
+  if (k == 5 && odr_count(c.model) == 4) m = 2;
   if (m == 0 || m > 8 || q == 0 || q > 8) Rf_error("status -1: m and q must be in 1 to 8");
   size_t lens[6];
   double *v[6];

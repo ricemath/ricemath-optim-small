@@ -378,7 +378,7 @@ odr_fixed <- function(model, deriv, x, y, sigma_x, sigma_y, beta,
             fixed = fixed, lower = lower, upper = upper)
 
 #' Fit a built-in model, without R callbacks
-#' @param model Code: 0 line, 1 polynomial, 2 exponential, 3 rational, 4 sine.
+#' @param model Code: 0 line, 1 polynomial, 2 exponential, 3 power law, 4 implicit circle.
 #' @inheritParams odr_fit
 #' @export
 odr_fit_model <- function(model, x, y, sigma_x, sigma_y, beta, options = NULL)

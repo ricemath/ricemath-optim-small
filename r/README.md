@@ -439,3 +439,105 @@ Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fi
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Fits with measurement errors in both axes
+
+The ODR functions fit a smooth model when both the coordinates and the responses have
+measurement errors. All arrays are numeric vectors in row order, one point after another.
+There are `n` points, `m` coordinates per point and `q` responses per point.
+`beta` contains the start parameters; the package copies it and allocates work memory.
+The callback `model(x, beta)` receives one point and returns `q` numbers.
+The callback `deriv(x, beta)` returns `list(g, xd)`: the `q` by `p` parameter
+slopes and the `q` by `m` coordinate slopes, each as a vector in row order.
+
+### `odr_fit`
+
+```r
+odr_fit(model, deriv, x, y, sigma_x, sigma_y, beta, options = NULL, m = 1, q = 1)
+```
+
+Fits the explicit model to the points. `sigma_x` and `sigma_y` give one standard
+deviation for every coordinate and response, in their respective units. The result
+is a list with fitted `beta`, coordinate corrections `delta`, the unscaled parameter
+covariance `cov` in row order, sum of squares `s`, `scale = s / dof`, degrees of
+freedom `dof`, `iterations`, `evaluations` and `stop`. Multiply `cov` by `scale`
+to estimate a covariance scaled by the residual variance.
+
+### `odr_fit_cov`
+
+```r
+odr_fit_cov(model, deriv, x, y, err_cov, beta, options = NULL, m = 1, q = 1)
+```
+
+Uses a full measurement covariance block for each point instead of standard deviations.
+Each block has side `m + q`, coordinates first, in squared measurement units.
+Flatten the blocks in row order. The result is the same list as `odr_fit`.
+
+### `odr_fit_fd`
+
+```r
+odr_fit_fd(model, x, y, sigma_x, sigma_y, beta, options = NULL, m = 1, q = 1)
+```
+
+Computes the slopes by finite differences. The model must be smooth. Inputs and
+result are as for `odr_fit`, with no derivative callback.
+
+### `odr_fit_implicit`
+
+```r
+odr_fit_implicit(model, deriv, x, sigma_x, beta, options = NULL, m = 2)
+```
+
+Fits an equation `model(x, beta) = 0`, such as a circle. The model returns one
+number. Give all coordinates in `x` and their standard deviations in `sigma_x`.
+There is no response vector. The result is as for `odr_fit`, with `dof = n - p`.
+
+### `odr_fixed`
+
+```r
+odr_fixed(model, deriv, x, y, sigma_x, sigma_y, beta,
+          fixed = numeric(0), lower = numeric(0), upper = numeric(0),
+          options = NULL, m = 1, q = 1)
+```
+
+Keeps parameters with flag 1 in `fixed` at their start values; flag 0 means free.
+`lower` and `upper` bound the parameters. Each optional vector is empty or has
+`p` entries. Infinite bounds are permitted, NaN is not. The result is as for
+`odr_fit`; its covariance has zero rows and columns for fixed parameters, and
+its degrees of freedom count only free parameters.
+
+### `odr_fit_model`
+
+```r
+odr_fit_model(model, x, y, sigma_x, sigma_y, beta, options = NULL)
+```
+
+Uses a built-in model, with no R callbacks. Codes are 0 for a line, 1 for a
+polynomial (one to six coefficients in ascending power order), 2 for `a * exp(b * x)`,
+3 for `a * x^b`, and 4 for an implicit circle. For the circle, `x` has two
+coordinates per point, `beta` is centre x, centre y, radius, and `y` and `sigma_y`
+are `numeric(0)`. Other models have one coordinate and one response per point.
+The result is the same list as `odr_fit`.
+
+### `odr_work_len`
+
+```r
+odr_work_len(n, p, m, q)
+```
+
+Returns the work vector length of the C API. The R fits allocate this memory
+automatically; callers do not need to pass a work vector.
+
+For all fits, invalid dimensions, inconsistent array lengths, invalid measurement
+errors or singular covariance give an R error starting with `status`. A callback
+that fails or returns the wrong shape gives `status -2`. Use `tryCatch` to handle
+these errors. Fits support 1 to 32 parameters and 1 to 8 coordinates and responses.
+Start near the solution: a curved model can have several local minima.
+
+```r
+odr_line <- function(x, beta) beta[1] + beta[2] * x[1]
+odr_slopes <- function(x, beta) list(g = c(1, x[1]), xd = beta[2])
+fit <- odr_fit(odr_line, odr_slopes, 1:4, c(2.1, 3.9, 6.1, 8),
+               rep(0.1, 4), rep(0.1, 4), c(0, 1))
+round(fit$beta, 3)
+```
