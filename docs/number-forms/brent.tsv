@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-brent_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	?
+brent_min	yes	native	-	rounded	yes		|x: f64| (x - 2.0) * (x - 2.0), 0.0, 5.0, &Options::default()	no exact formula: searches by evaluating a callback
