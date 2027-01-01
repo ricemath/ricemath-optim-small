@@ -4,6 +4,9 @@
 //! Optional caller-owned detail is reset on every call. Returned strings are static and must not be freed.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::{c_char, c_void};
+#[rustfmt::skip]
+mod forms;
+pub use forms::RmRatio;
 use ricemath_optim_small::{Bracket, Error, Float, Minimum, Options, Scalar, Stop};
 // The core functions return errors and do not panic. A static library is the last Rust artifact of a firmware image, so it must hold the handler.
 #[cfg(all(not(feature = "std"), target_os = "none"))]
