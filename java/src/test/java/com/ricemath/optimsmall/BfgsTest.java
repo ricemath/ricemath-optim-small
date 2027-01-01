@@ -47,8 +47,8 @@ public final class BfgsTest {
                 continue;
             }
             int n = Integer.parseInt(c[2]);
-            check(OptimSmall.bfgsWorkLen(n) == (long) n * n + 6L * n, "bfgs work n=" + n);
-            check(OptimSmall.bfgsFdWorkLen(n) == (long) n * n + 7L * n, "fd work n=" + n);
+            check(OptimSmall.bfgsWorkLen(n) == (long) n * n + 7L * n, "bfgs work n=" + n);
+            check(OptimSmall.bfgsFdWorkLen(n) == (long) n * n + 8L * n, "fd work n=" + n);
             String[] want = c[3].split(",");
             double[] x = new double[n];
             double[] y = new double[n];

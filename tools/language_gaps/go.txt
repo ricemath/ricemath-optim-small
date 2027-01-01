@@ -43,7 +43,6 @@ odr_fit_cov_f32
 odr_fit_f32
 odr_fit_fd_f32
 odr_fit_implicit_f32
-odr_fit_model
 odr_fit_model_f32
 odr_fixed_f32
 options_default_f32

@@ -33,10 +33,8 @@ levenberg_marquardt_f32
 levenberg_marquardt_fd_f32
 levenberg_marquardt_robust_f32
 levenberg_marquardt_weighted_f32
-lm_robust_work_len
 nelder_mead_bounded_f32
 nelder_mead_f32
-nelder_mead_work_len
 nnls_covariance_f32
 nnls_f32
 nnls_weighted_f32
@@ -45,12 +43,9 @@ odr_fit_cov_f32
 odr_fit_f32
 odr_fit_fd_f32
 odr_fit_implicit_f32
-odr_fit_model
 odr_fit_model_f32
 odr_fixed_f32
-options_default
 options_default_f32
 powell_bounded_f32
 powell_f32
-powell_work_len
 standard_errors_f32
