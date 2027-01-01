@@ -6,11 +6,11 @@ import csv
 from fractions import Fraction
 from pathlib import Path
 
+import pyrmathoptimsmall as optim
 import pytest
+from pyrmathoptimsmall import _forms, _functions, _native
 
 ROOT = Path(__file__).resolve().parents[2]
-import pyrmathoptimsmall as optim
-from pyrmathoptimsmall import _forms, _functions, _native
 
 
 def _rows() -> list[dict[str, str]]:
