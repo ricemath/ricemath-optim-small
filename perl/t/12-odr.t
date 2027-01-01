@@ -22,8 +22,8 @@ while ( my $line = <$input> ) {
 close $input or croak $OS_ERROR;
 
 sub line_model {
-    croak "model argument count" if @_ != 3;
     my ( $x, $b, $out ) = @_;
+    croak "model argument count" if @_ != 3;
     $out->[0] = $b->[0] + $b->[1] * $x->[0];
     return;
 }
@@ -109,8 +109,12 @@ sub replay {
     if ( $row->{delta} ) {
         ok abs( $delta[$_] - $row->{delta}[$_] ) < 1e-5, "$name delta $_" for 0 .. $#delta;
     }
-    ok $out->{evaluations} > 0, "$name evaluation count";
-    ok $cov[0] >= 0,            "$name covariance diagonal";
+    my $free = @beta - ( $row->{fixed} ? grep {$_} @{ $row->{fixed} } : 0 );
+    is $out->{dof}, $n * $q - $free, "$name degrees of freedom";
+    ok abs( $out->{scale} - $out->{s} / $out->{dof} ) < 1e-10, "$name variance scale";
+    ok $out->{stop} >= 0 && $out->{stop} <= 3,                 "$name stop reason";
+    ok $out->{evaluations} > 0,                                "$name evaluation count";
+    ok $cov[0] >= 0,                                           "$name covariance diagonal";
     return $out;
 }
 

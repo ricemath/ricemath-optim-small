@@ -1712,6 +1712,15 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 To report a fault or ask a question, open an issue: https://github.com/ricemath/ricemath-optim-small/issues
 
+## Orthogonal distance regression
+
+The double-precision Perl entry points are `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`, `odr_fit_model`, `odr_work_len`.
+
+The model callback fills `(x, beta, out)`; the derivative fills `(x, beta, g, xd)`.
+Allocate the output arrays and work before fitting. Fits return `beta`, `delta`,
+`cov`, `s`, `scale`, `dof`, iteration and evaluation counts, and `stop`. The module
+POD documents argument order and built-in model numbers.
+
 ## Technical notes
 
 This section is for maintainers.
@@ -1734,12 +1743,3 @@ Not in this language: odr_fit, odr_fit_cov, odr_fit_fd, odr_fit_implicit, odr_fi
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Orthogonal distance regression
-
-The double-precision Perl entry points are `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`, `odr_fit_model`, `odr_work_len`.
-
-The model callback fills `(x, beta, out)`; the derivative fills `(x, beta, g, xd)`.
-Allocate the output arrays and work before fitting. Fits return `beta`, `delta`,
-`cov`, `s`, `scale`, `dof`, iteration and evaluation counts, and `stop`. The module
-POD documents argument order and built-in model numbers.

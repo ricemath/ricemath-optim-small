@@ -1016,6 +1016,10 @@ assert_eq!(nnls_work_len(3, 2), 20);
 
 ### odr_fit
 
+Perl provides `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`,
+`odr_fit_model` and `odr_work_len`. See the [Perl API](../perl.md#orthogonal-distance-regression)
+and the module POD for signatures and callback layouts.
+
 **In plain words:** Fits a model when both x and y have errors, and you can give the slopes of the model.
 
 **Inputs:** `model(x, beta, out)` writes the q model values at the m x values; `deriv(x, beta, g, xd)` writes `df/dbeta` (q by p) and `df/dx` (q by m), row by row; `data` holds n points with x, y and the standard deviations of both (0 is allowed when the errors do not make a singular matrix); `beta` is the start value (1 to 32 values; m and q at most 8; n q at least p); `out` holds the lists for the corrections (n m) and the covariance (p p); `work` of at least `odr_work_len(n, p, m, q)` numbers. Give a good start value.
@@ -1116,8 +1120,3 @@ assert_eq!(nnls_work_len(3, 2), 20);
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-optim-small/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-### Perl ODR bindings
-
-Perl provides `odr_fit`, `odr_fit_cov`, `odr_fit_fd`, `odr_fit_implicit`, `odr_fixed`, `odr_fit_model`, `odr_work_len`.
-See the [Perl API](../perl.md#orthogonal-distance-regression) and the module POD for signatures and callback layouts.
