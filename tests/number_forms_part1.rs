@@ -40,12 +40,16 @@ fn given_module_lists_when_read_then_every_missing_form_has_a_reason() {
 }
 
 #[test]
-fn given_list_examples_when_plain_functions_run_then_they_succeed() {
+fn given_curve_value_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_value(api::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0)
             .is_ok(),
         "curve_value"
     );
+}
+
+#[test]
+fn given_curve_gradient_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_gradient(
             api::calibration::Curve::MichaelisMenten,
@@ -56,6 +60,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "curve_gradient"
     );
+}
+
+#[test]
+fn given_curve_start_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_start(
             api::calibration::Curve::MichaelisMenten,
@@ -66,6 +74,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "curve_start"
     );
+}
+
+#[test]
+fn given_curve_fit_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_fit(
             api::calibration::Curve::MichaelisMenten,
@@ -79,6 +91,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "curve_fit"
     );
+}
+
+#[test]
+fn given_curve_covariance_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_covariance(
             api::calibration::Curve::MichaelisMenten,
@@ -92,11 +108,19 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "curve_covariance"
     );
+}
+
+#[test]
+fn given_curve_inverse_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_inverse(api::calibration::Curve::MichaelisMenten, &[2.0, 0.0], 1.0)
             .is_ok(),
         "curve_inverse"
     );
+}
+
+#[test]
+fn given_curve_half_response_example_when_called_then_succeeds() {
     assert!(
         api::calibration::curve_half_response(
             api::calibration::Curve::MichaelisMenten,
@@ -105,35 +129,67 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "curve_half_response"
     );
+}
+
+#[test]
+fn given_covariance_example_when_called_then_succeeds() {
     assert!(
         api::covariance::covariance(&[1.0, 2.0], 2, 1, 1.0, &mut [0.0; 1], &mut [0.0; 2]).is_ok(),
         "covariance"
     );
+}
+
+#[test]
+fn given_covariance_unscaled_example_when_called_then_succeeds() {
     assert!(
         api::covariance::covariance_unscaled(&[1.0, 2.0], 2, 1, &mut [0.0; 1], &mut [0.0; 2])
             .is_ok(),
         "covariance_unscaled"
     );
+}
+
+#[test]
+fn given_standard_errors_example_when_called_then_succeeds() {
     assert!(
         api::covariance::standard_errors(&[4.0], 1, &mut [0.0; 1]).is_ok(),
         "standard_errors"
     );
+}
+
+#[test]
+fn given_correlation_example_when_called_then_succeeds() {
     assert!(
         api::covariance::correlation(&[4.0], 1, &mut [0.0; 1]).is_ok(),
         "correlation"
     );
+}
+
+#[test]
+fn given_cholesky_solve_example_when_called_then_succeeds() {
     assert!(
         api::linalg::cholesky_solve(&[2.0], 1, &mut [0.0; 1]).is_ok(),
         "cholesky_solve"
     );
+}
+
+#[test]
+fn given_cholesky_logdet_example_when_called_then_succeeds() {
     assert!(
         api::linalg::cholesky_logdet(&[1.0_f64], 1).is_ok(),
         "cholesky_logdet"
     );
+}
+
+#[test]
+fn given_cholesky_inverse_example_when_called_then_succeeds() {
     assert!(
         api::linalg::cholesky_inverse(&[2.0], 1, &mut [0.0; 1]).is_ok(),
         "cholesky_inverse"
     );
+}
+
+#[test]
+fn given_nelder_mead_bounded_example_when_called_then_succeeds() {
     assert!(
         api::nelder_mead::nelder_mead_bounded(
             |_: &[f64]| 0.0,
@@ -146,6 +202,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "nelder_mead_bounded"
     );
+}
+
+#[test]
+fn given_nnls_example_when_called_then_succeeds() {
     assert!(
         api::nnls::nnls(
             &[1.0, 2.0],
@@ -158,6 +218,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "nnls"
     );
+}
+
+#[test]
+fn given_nnls_weighted_example_when_called_then_succeeds() {
     assert!(
         api::nnls::nnls_weighted(
             &[1.0, 2.0],
@@ -171,6 +235,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "nnls_weighted"
     );
+}
+
+#[test]
+fn given_bounded_least_squares_example_when_called_then_succeeds() {
     assert!(
         api::nnls::bounded_least_squares(
             &[1.0, 2.0],
@@ -185,6 +253,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "bounded_least_squares"
     );
+}
+
+#[test]
+fn given_nnls_covariance_example_when_called_then_succeeds() {
     assert!(
         api::nnls::nnls_covariance(
             &[1.0, 2.0],
@@ -198,6 +270,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "nnls_covariance"
     );
+}
+
+#[test]
+fn given_nnls_with_sum_constraint_example_when_called_then_succeeds() {
     assert!(
         api::nnls::nnls_with_sum_constraint(
             &[1.0, 2.0],
@@ -211,6 +287,10 @@ fn given_list_examples_when_plain_functions_run_then_they_succeed() {
         .is_ok(),
         "nnls_with_sum_constraint"
     );
+}
+
+#[test]
+fn given_powell_bounded_example_when_called_then_succeeds() {
     assert!(
         api::powell::powell_bounded(
             |_: &[f64]| 0.0,
