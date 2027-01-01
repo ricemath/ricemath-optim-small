@@ -35,7 +35,11 @@ test_that("ODR analytic, finite difference, covariance and built-in fits replay 
   odr_check(rc, f)
   expect_equal(rc$cov, r$cov, tolerance = 1e-7)
   odr_check(do.call(odr_fit_model, c(list(model = 0), a)), f)
-  expect_gt(odr_work_len(f$n, length(f$beta), 1, 1), length(f$x))
+  n <- f$n
+  p <- length(f$beta)
+  expect_equal(odr_work_len(n, p, 1, 1), n + 2 * p^2 + 4 * p + 1 + 2 + 3 + 2 * p + 3 + 2)
+  expect_identical(a$beta, f$start)
+  expect_identical(a$x, f$x)
 })
 
 test_that("ODR fixed parameters and active bounds replay their references", {
@@ -83,4 +87,23 @@ test_that("ODR rejects invalid inputs and callback failures without ending R", {
   expect_error(odr_fixed(odr_line, odr_slopes, f$x, f$y, f$sx, f$sy, f$start, fixed = c(1, 0, 0)), "status")
   expect_error(odr_fit_model(99, f$x, f$y, f$sx, f$sy, f$start), "status")
   expect_equal(optim_version(), optim_version())
+})
+
+# Given correlated multi-response data, when flattened slopes cross C, then row order is preserved.
+test_that("ODR full covariance replays two correlated responses", {
+  f <- odr_case("two_response")
+  model <- function(x, b) c(b[1] + b[2] * x[1], b[1] + b[3] * x[1]^2)
+  deriv <- function(x, b) list(g = c(1, x[1], 0, 1, 0, x[1]^2),
+                               xd = c(b[2], 2 * b[3] * x[1]))
+  r <- odr_fit_cov(model, deriv, f$x, f$y, f$cov, f$start,
+                   options = odr_tight(), m = f$m, q = f$q)
+  odr_check(r, f)
+  expect_equal(r$delta, f$delta, tolerance = 1e-6)
+  expect_equal(r$dof, f$n * f$q - length(f$beta))
+})
+
+# Given the exponential reference, when its built-in model runs, then the fit replays.
+test_that("ODR built-in exponential replays the reference", {
+  f <- odr_case("expo")
+  odr_check(odr_fit_model(2, f$x, f$y, f$sx, f$sy, f$start, odr_tight()), f)
 })

@@ -16,7 +16,7 @@ typedef struct {
 static size_t odr_count(SEXP v) {
   double d = Rf_asReal(v);
   if (!Rf_isNumeric(v) || XLENGTH(v) != 1 || !R_FINITE(d) ||
-      d < 0 || d > 4294967295.0 || floor(d) != d)
+      d < 0 || d > (double)UINT32_MAX || floor(d) != d)
     Rf_error("status -1: a size must be an integer count");
   return (size_t)d;
 }
@@ -105,12 +105,12 @@ SEXP C_odr(SEXP kind, SEXP args, SEXP rho) {
   size_t nx = lens[0], ny = lens[1], nsx = lens[2], nsy = lens[3], p = lens[4];
   if (nx % m != 0 || p == 0 || p > 32) Rf_error("status -1: invalid x or beta length");
   size_t n = nx / m;
-  if (n > 4294967295ULL) Rf_error("status -1: too many points");
+  if (n > UINT32_MAX) Rf_error("status -1: too many points");
   size_t no;
   double *o = odr_copy(VECTOR_ELT(args, 7), &no);
   if (no != 7) Rf_error("status -1: options must hold 7 numbers");
   for (size_t i = 5; i < 7; i++)
-    if (!R_FINITE(o[i]) || o[i] < 0 || o[i] > 4294967295.0 || floor(o[i]) != o[i])
+    if (!R_FINITE(o[i]) || o[i] < 0 || o[i] > (double)UINT32_MAX || floor(o[i]) != o[i])
       Rf_error("status -1: option limits must be integer counts");
   rm_optimsmall_options options = {o[0], o[1], o[2], o[3], o[4], (uint32_t)o[5], (uint32_t)o[6]};
   double *delta = (double *)R_alloc(nx ? nx : 1, sizeof(double));
