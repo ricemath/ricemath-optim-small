@@ -471,11 +471,7 @@ def ratio_form(f: Function, formula: str) -> str:
         "/// # Errors",
         f"/// As the plain form, `Invalid` for a ratio with the denominator 0, and {error}.",
     ]
-    result = (
-        f"Result<{inner}, Error<f64>>"
-        if f.result.startswith("Result")
-        else f"Result<{inner}, Error<f64>>"
-    )
+    result = f"Result<{inner}, Error<f64>>"
     generic = "<F>" if any(p.kind == "same" and p.type == "F" for p in f.params) else ""
     if generic:
         callback = next(p.name for p in f.params if p.kind == "same" and p.type == "F")
