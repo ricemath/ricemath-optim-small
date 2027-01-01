@@ -110,10 +110,11 @@ def parse_funcs(text: str) -> list[Func]:
     funcs = []
     pattern = re.compile(r"^([\w ]+?\s?\*?)\s?(rm_optimsmall_\w+)\((.*)\);", re.MULTILINE)
     for match in pattern.finditer(text):
-        if match.group(2) in {
-            "rm_optimsmall_curve_value_batch", "rm_optimsmall_curve_value_batch_f32",
-            "rm_optimsmall_curve_inverse_batch", "rm_optimsmall_curve_inverse_batch_f32",
-        }:  # the other languages get the batch calls with a later task
+        # The number forms and the batch calls of this language come with their own tasks
+        # (swift/not-in-this-package.tsv).
+        if match.group(2).endswith(("_ratio", "_i64")) or match.group(2).endswith(
+            ("_batch", "_batch_f32")
+        ):
             continue
         raw = match.group(3).strip()
         params = [] if raw == "void" else [parse_param(p) for p in raw.split(",")]
@@ -126,6 +127,8 @@ def parse_structs(text: str) -> dict[str, list[tuple[str, str]]]:
     out = {}
     pattern = re.compile(r"^typedef struct (\w+) \{ (.*?) \} \w+;", re.MULTILINE)
     for match in pattern.finditer(text):
+        if match.group(1) == "rm_ratio":
+            continue
         fields = []
         for item in match.group(2).split(";"):
             if item.strip():

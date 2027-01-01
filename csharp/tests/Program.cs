@@ -64,6 +64,13 @@ public static class Program
         {
             string name = m.Groups[1].Value;
             count++;
+            // The number forms of this language come with their own task.
+            if ((name.EndsWith("_ratio", StringComparison.Ordinal) || name.EndsWith("_i64", StringComparison.Ordinal))
+                && header.Contains(" " + name[..name.LastIndexOf('_')] + "(", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             bool f32 = name.EndsWith("_f32", StringComparison.Ordinal);
             string stem = name["rm_optimsmall_".Length..];
             string baseName = Camel(f32 ? stem[..^4] : stem);

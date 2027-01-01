@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-covariance	yes	native	-	-	-		&[1.0, 2.0], 2, 1, 1.0, &mut [0.0; 1], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
+covariance	yes	native	-	-	-		&[1.0, 2.0], 2, 1, 1.0, &mut [0.0; 1], &mut [0.0; 2]	uncertain: matrix result from a list input (the Jacobian), one number for each element without the correlations is misleading; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 covariance_unscaled	yes	native	-	-	-		&[1.0, 2.0], 2, 1, &mut [0.0; 1], &mut [0.0; 2]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 standard_errors	yes	native	-	-	-		&[4.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)
 correlation	yes	native	-	-	-		&[4.0], 1, &mut [0.0; 1]	uncertain: to do; ratio and integer: generated wrapper does not compile because Error requires a type parameter (E0107)

@@ -103,6 +103,7 @@ precisions call the same unsuffixed C function.
 | `nelder_mead`, `nelder_mead_f32` | `rm_optimsmall_nelder_mead`, `rm_optimsmall_nelder_mead_f32` | Minimum; best x |
 | `powell`, `powell_f32` | `rm_optimsmall_powell`, `rm_optimsmall_powell_f32` | Minimum; best x |
 | `nelder_mead_bounded`, `nelder_mead_bounded_f32` | `rm_optimsmall_nelder_mead_bounded`, `rm_optimsmall_nelder_mead_bounded_f32` | Minimum; best x within lower and upper bounds |
+| `curve_value_batch`, `curve_inverse_batch` | `rm_optimsmall_curve_value_batch`, `rm_optimsmall_curve_inverse_batch` | Writes one result per row into the caller buffer of doubles; returns the first bad index or none |
 | `powell_bounded`, `powell_bounded_f32` | `rm_optimsmall_powell_bounded`, `rm_optimsmall_powell_bounded_f32` | Minimum; best x within lower and upper bounds |
 | `bfgs`, `bfgs_f32` | `rm_optimsmall_bfgs`, `rm_optimsmall_bfgs_f32` | Minimum; best x |
 | `bfgs_fd`, `bfgs_fd_f32` | `rm_optimsmall_bfgs_fd`, `rm_optimsmall_bfgs_fd_f32` | Minimum; best x |

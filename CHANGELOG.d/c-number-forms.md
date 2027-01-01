@@ -1,0 +1,1 @@
+- Adds the C number forms `_ratio` and `_i64` for `golden`, `brent_min`, `bracket_min` and `derivative_richardson`, written by tools/gen_capi_forms.py; page section Number types.

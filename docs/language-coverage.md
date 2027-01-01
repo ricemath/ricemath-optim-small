@@ -71,3 +71,27 @@ lines of finished functions.
 | matlab | odr_fit_fd | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
 | matlab | odr_fit_implicit | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
 | matlab | odr_fixed | The model callback returns a vector and takes two arguments; the MEX gateway adapts only scalar and vector callbacks. Use odr_fit_model for fixed models. |
+| ada | *_ratio | The number forms of this language come with their own task. |
+| ada | *_i64 | The number forms of this language come with their own task. |
+| cobol | *_ratio | The number forms of this language come with their own task. |
+| cobol | *_i64 | The number forms of this language come with their own task. |
+| csharp | *_ratio | The number forms of this language come with their own task. |
+| csharp | *_i64 | The number forms of this language come with their own task. |
+| excel | *_ratio | The number forms of this language come with their own task. |
+| excel | *_i64 | The number forms of this language come with their own task. |
+| excel-xll | *_ratio | The number forms of this language come with their own task. |
+| excel-xll | *_i64 | The number forms of this language come with their own task. |
+| fortran | *_ratio | The number forms of this language come with their own task. |
+| fortran | *_i64 | The number forms of this language come with their own task. |
+| go | *_ratio | The number forms of this language come with their own task. |
+| go | *_i64 | The number forms of this language come with their own task. |
+| java | *_ratio | The number forms of this language come with their own task. |
+| java | *_i64 | The number forms of this language come with their own task. |
+| matlab | *_ratio | The number forms of this language come with their own task. |
+| matlab | *_i64 | The number forms of this language come with their own task. |
+| perl | *_ratio | The number forms of this language come with their own task. |
+| perl | *_i64 | The number forms of this language come with their own task. |
+| r | *_ratio | The number forms of this language come with their own task. |
+| r | *_i64 | The number forms of this language come with their own task. |
+| wasm | *_ratio | The number forms of this language come with their own task. |
+| wasm | *_i64 | The number forms of this language come with their own task. |
