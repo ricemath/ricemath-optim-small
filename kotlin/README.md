@@ -102,6 +102,8 @@ Each line of the table is one function. The `Float` form shares the line of the 
 | `odrFitImplicit` | `model`: (DoubleArray, DoubleArray, DoubleArray) -> Unit, the model; `deriv`: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, the derivatives of the model; `n`: Int, the number of points; `m`: Int, the number of x values of a point; `q`: Int, the number of model values of a point; `x`: DoubleArray or FloatArray, the x values, n rows of m; `y`: DoubleArray or FloatArray, the y values, n rows of q; `sigmaX`: DoubleArray or FloatArray, the errors of x; `sigmaY`: DoubleArray or FloatArray, the errors of y; `beta`: DoubleArray or FloatArray, the start parameters; they hold the fitted parameters after the call; `options`: Options, the options | `OdrResult`: the result |
 | `odrFixed` | `model`: (DoubleArray, DoubleArray, DoubleArray) -> Unit, the model; `deriv`: (DoubleArray, DoubleArray, DoubleArray, DoubleArray) -> Unit, the derivatives of the model; `n`: Int, the number of points; `m`: Int, the number of x values of a point; `q`: Int, the number of model values of a point; `x`: DoubleArray or FloatArray, the x values, n rows of m; `y`: DoubleArray or FloatArray, the y values, n rows of q; `sigmaX`: DoubleArray or FloatArray, the errors of x; `sigmaY`: DoubleArray or FloatArray, the errors of y; `fixed`: BooleanArray, one flag for each parameter: true keeps the start value; `lower`: DoubleArray or FloatArray, the lower bounds of the parameters; `upper`: DoubleArray or FloatArray, the upper bounds of the parameters; `beta`: DoubleArray or FloatArray, the start parameters; they hold the fitted parameters after the call; `options`: Options, the options | `OdrResult`: the result |
 | `odrFitModel` | `model`: Int, the model number: `ODR_LINE`, `ODR_POLYNOMIAL`, `ODR_EXPONENTIAL`, `ODR_POWER` or `ODR_CIRCLE`; `n`: Int, the number of points; `x`: DoubleArray or FloatArray, the x values; `y`: DoubleArray or FloatArray, the y values; `sigmaX`: DoubleArray or FloatArray, the errors of x; `sigmaY`: DoubleArray or FloatArray, the errors of y; `beta`: DoubleArray or FloatArray, the start parameters; they hold the fitted parameters after the call; `options`: Options, the options | `OdrResult`: the result |
+| `bfgsWorkLen` | `n`: Long, number of variables, interpreted as an unsigned C size | `Long`: workspace length, or unsigned SIZE_MAX (-1L) on overflow |
+| `bfgsFdWorkLen` | `n`: Long, number of variables, interpreted as an unsigned C size | `Long`: workspace length, or unsigned SIZE_MAX (-1L) on overflow |
 | `curveWorkLen` | `curve`: Int, the curve code, `LOGISTIC4`, `LOGISTIC5` or `MICHAELIS_MENTEN`; `m`: Int, the number of readings | `Long`: the length, or 0 when the curve code is unknown |
 | `curveValue` | `curve`: Int, the curve code; `p`: DoubleArray or FloatArray, the parameters of the curve; `x`: Double or Float, the concentration, above zero | `Double or Float`: the response |
 | `curveGradient` | `curve`: Int, the curve code; `p`: DoubleArray or FloatArray, the parameters of the curve; `x`: Double or Float, the concentration, above zero | `CurveGradient`: the value and the derivatives |
@@ -210,6 +212,22 @@ fun odrFixed(model: (DoubleArray, DoubleArray, DoubleArray) -> Unit, deriv: (Dou
 ```kotlin
 fun odrFitModel(model: Int, n: Int, x: DoubleArray, y: DoubleArray, sigmaX: DoubleArray, sigmaY: DoubleArray, beta: DoubleArray, options: Options = OptimSmall.optionsDefault()): OdrResult
 fun odrFitModel(model: Int, n: Int, x: FloatArray, y: FloatArray, sigmaX: FloatArray, sigmaY: FloatArray, beta: FloatArray, options: Options = OptimSmall.optionsDefaultF32()): OdrResult
+```
+
+### bfgsWorkLen
+
+**In plain words:** Tells you how many spare numbers `bfgs` needs. Call it before you make the `work` list.
+
+```kotlin
+fun bfgsWorkLen(n: Long): Long
+```
+
+### bfgsFdWorkLen
+
+**In plain words:** Tells you how many spare numbers `bfgs_fd` needs. Call it before you make the `work` list.
+
+```kotlin
+fun bfgsFdWorkLen(n: Long): Long
 ```
 
 ### curveWorkLen

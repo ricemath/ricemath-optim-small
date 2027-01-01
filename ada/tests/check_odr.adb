@@ -165,6 +165,24 @@ package body Check_Odr is
          Fit    : O.Fit_Result;
       begin
          Assert (O.Odr_Work_Len (10, 2, 1, 1) = 41, "work length");
+         --  Built-in line and polynomial fits replay the York oracle.
+         for Model in 0 .. 1 loop
+            Beta := Field_Of ("york", "start");
+            Fit :=
+              O.Odr_Fit_Model
+                (Model, N, Yk, Yy, Sx, Sy, Beta, Shift, Cov, Tight, Work);
+            Assert (Fit.Ok, "built-in york");
+            Close ("built-in b0", Beta (0), Want (0), Loose * 1.0E-9);
+            Close ("built-in b1", Beta (1), Want (1), Loose * 1.0E-9);
+            Close ("built-in S", Fit.Item.S, Want_S (0), Loose * 1.0E-9);
+         end loop;
+         --  Given an unknown model, dispatch reports the model input.
+         Fit :=
+           O.Odr_Fit_Model
+             (5, N, Yk, Yy, Sx, Sy, Beta, Shift, Cov, Tight, Work);
+         Assert (not Fit.Ok, "unknown model");
+         Assert
+           (R.Types.Texts.To_String (Fit.Error.Name) = "model", "model field");
          for Use_Fd in Boolean loop
             Beta := Field_Of ("york", "start");
             if Use_Fd then
@@ -243,6 +261,24 @@ package body Check_Odr is
             Close ("expo b0", Beta (0), Ew (0), 1.0E-7 * Loose);
             Close ("expo b1", Beta (1), Ew (1), 1.0E-7 * Loose);
             Close ("expo S", Fit.Item.S, Es (0), 1.0E-7 * Loose);
+            Beta := Field_Of ("expo", "start");
+            Fit :=
+              O.Odr_Fit_Model
+                (2,
+                 Nx,
+                 Ex,
+                 Ey,
+                 Field_Of ("expo", "sx"),
+                 Field_Of ("expo", "sy"),
+                 Beta,
+                 Sh,
+                 Cov,
+                 Tight,
+                 Wk);
+            Assert (Fit.Ok, "built-in expo");
+            Close ("built-in expo b0", Beta (0), Ew (0), 1.0E-7 * Loose);
+            Close ("built-in expo b1", Beta (1), Ew (1), 1.0E-7 * Loose);
+            Close ("built-in expo S", Fit.Item.S, Es (0), 1.0E-7 * Loose);
             for I in Ed'Range loop
                Assert (abs (Sh (I) - Ed (I)) < 1.0E-7 * Loose, "expo delta");
             end loop;
@@ -286,7 +322,68 @@ package body Check_Odr is
             end loop;
             Close ("circle S", Fit.Item.S, Cs (0), 1.0E-6 * Loose);
             Assert (Fit.Item.Dof = Np - 3, "circle dof");
+            Cb := Field_Of ("circle", "start");
+            Fit :=
+              O.Odr_Fit_Model
+                (4,
+                 Np,
+                 Cx,
+                 [],
+                 Field_Of ("circle", "sx"),
+                 [],
+                 Cb,
+                 Sh,
+                 Cc,
+                 Tight,
+                 Wk);
+            Assert (Fit.Ok, "built-in circle");
+            Close ("built-in circle S", Fit.Item.S, Cs (0), 1.0E-6 * Loose);
+            for K in 0 .. 2 loop
+               Assert
+                 (abs (Cb (K) - Cw (K))
+                  < 1.0E-6 * Loose * F.Max (abs Cw (K), 1.0),
+                  "built-in circle beta");
+            end loop;
          end;
+         --  Given positive x and y = x, the power law starts at an exact fit.
+         declare
+            Positive_X : L.Vector := Yk;
+         begin
+            for V of Positive_X loop
+               V := abs V + 1.0;
+            end loop;
+            Beta := [1.0, 1.0];
+            Fit :=
+              O.Odr_Fit_Model
+                (3,
+                 N,
+                 Positive_X,
+                 Positive_X,
+                 Sx,
+                 Sy,
+                 Beta,
+                 Shift,
+                 Cov,
+                 Tight,
+                 Work);
+            Assert (Fit.Ok and then Fit.Item.S = 0.0, "power law exact");
+         end;
+         --  Given each fixed-size model with one parameter, reject beta.
+         for Model in 0 .. 4 loop
+            declare
+               B : L.Vector (0 .. 0) := [1.0];
+            begin
+               if Model /= 1 then
+                  Fit :=
+                    O.Odr_Fit_Model
+                      (Model, N, Yk, Yy, Sx, Sy, B, Shift, Cov, Tight, Work);
+                  Assert (not Fit.Ok, "wrong beta count");
+                  Assert
+                    (R.Types.Texts.To_String (Fit.Error.Name) = "beta",
+                     "beta field");
+               end if;
+            end;
+         end loop;
          --  A short sigma_x list is an invalid input.
          Beta := [1.0, 1.0];
          Fit :=

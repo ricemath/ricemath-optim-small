@@ -720,6 +720,24 @@ public final class OptimSmall {
         };
     }
 
+    /**
+     * Gives the number of scalars needed by BFGS.
+     * @param n number of variables, interpreted as an unsigned C size
+     * @return workspace length, or unsigned SIZE_MAX (-1L) on overflow
+     */
+    public static long bfgsWorkLen(long n) {
+        return len("bfgs_work_len", n);
+    }
+
+    /**
+     * Gives the number of scalars needed by BFGS with finite differences.
+     * @param n number of variables, interpreted as an unsigned C size
+     * @return workspace length, or unsigned SIZE_MAX (-1L) on overflow
+     */
+    public static long bfgsFdWorkLen(long n) {
+        return len("bfgs_fd_work_len", n);
+    }
+
     private static long len(String name, long... args) {
         Object[] boxed = new Object[args.length];
         for (int i = 0; i < args.length; i++) {

@@ -137,4 +137,22 @@ package Ricemath_Optim_Small.Generic_Odr with SPARK_Mode => Off is
        and then Shift'First = 0
        and then Cov'First = 0
        and then Work'First = 0;
+   --  Built-in models: 0 line, 1 polynomial (1 to 6 coefficients),
+   --  2 a exp (b x), 3 a x**b, 4 implicit circle (cx, cy, radius).
+   --  M and Q are inferred; other arguments and errors are as Odr_Fit.
+   --  Invalid model or parameter count reports model or beta first.
+   function Odr_Fit_Model
+     (Model, N               : Natural;
+      X, Y, Sigma_X, Sigma_Y : Vector;
+      Beta                   : in out Vector;
+      Shift                  : out Vector;
+      Cov                    : out Vector;
+      Options                : Types.Options_Type;
+      Work                   : Vector) return Fit_Result
+   with
+     Pre =>
+       Beta'First = 0
+       and then Shift'First = 0
+       and then Cov'First = 0
+       and then Work'First = 0;
 end Ricemath_Optim_Small.Generic_Odr;
