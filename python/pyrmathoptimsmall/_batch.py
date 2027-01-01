@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ctypes as c
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from . import _native
 from ._errors import check
@@ -12,9 +12,9 @@ if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
 
 
-def _doubles(value: object, *, writable: bool) -> tuple[object, int]:
+def _doubles(value: ReadableBuffer, *, writable: bool) -> tuple[object, int]:
     """Validate a native double buffer and return storage with its owner retained."""
-    view = memoryview(cast("ReadableBuffer", value))
+    view = memoryview(value)
     if view.format not in ("d", "@d", "=d") or view.ndim != 1:
         message = "expected a one-dimensional buffer of native doubles"
         raise TypeError(message)
@@ -30,7 +30,9 @@ def _doubles(value: object, *, writable: bool) -> tuple[object, int]:
     return array(*view), size
 
 
-def _call(name: str, curve: int, p: object, values: object, out: object) -> None:
+def _call(
+    name: str, curve: int, p: ReadableBuffer, values: ReadableBuffer, out: ReadableBuffer
+) -> None:
     """Keep buffers alive until the C batch finishes and exposes its error index."""
     params, pn = _doubles(p, writable=False)
     inputs, count = _doubles(values, writable=False)
@@ -53,11 +55,15 @@ def _call(name: str, curve: int, p: object, values: object, out: object) -> None
     check(status, detail)
 
 
-def curve_value_batch(curve: int, p: object, x: object, out: object) -> None:
+def curve_value_batch(
+    curve: int, p: ReadableBuffer, x: ReadableBuffer, out: ReadableBuffer
+) -> None:
     """Write scalar curve values; failed rows are NaN and the error carries the first index."""
     _call("curve_value_batch", curve, p, x, out)
 
 
-def curve_inverse_batch(curve: int, p: object, y: object, out: object) -> None:
+def curve_inverse_batch(
+    curve: int, p: ReadableBuffer, y: ReadableBuffer, out: ReadableBuffer
+) -> None:
     """Write scalar inverse values; length errors leave the output buffer unchanged."""
     _call("curve_inverse_batch", curve, p, y, out)
