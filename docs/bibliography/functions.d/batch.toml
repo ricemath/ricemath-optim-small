@@ -1,0 +1,7 @@
+["curve_value_batch"]
+kind = "same-as"
+of = "curve_value"
+
+["curve_inverse_batch"]
+kind = "same-as"
+of = "curve_inverse"

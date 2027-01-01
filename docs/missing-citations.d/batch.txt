@@ -1,2 +1,0 @@
-curve_value_batch	delegates each row to curve_value; no new numerical method
-curve_inverse_batch	delegates each row to curve_inverse; no new numerical method

@@ -40,6 +40,11 @@ fn apply<T: Float>(
 ///
 /// Pass shared curve parameters and equally sized input and output slices.
 ///
+/// # References
+///
+/// Same method as `curve_value`; see its sources.
+/// - Status: complete.
+///
 /// # See also
 ///
 /// [`curve_value`], [`curve_inverse`].
@@ -72,6 +77,11 @@ pub fn curve_value_batch<T: Float>(
 /// # Usage
 ///
 /// Pass shared curve parameters and equally sized input and output slices.
+///
+/// # References
+///
+/// Same method as `curve_inverse`; see its sources.
+/// - Status: complete.
 ///
 /// # See also
 ///
