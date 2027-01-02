@@ -12,7 +12,22 @@ const module = await load(await readFile(path));
 setEngine(module);
 const rows = await results();
 const source = await readFile(new URL("../../wasm/js/optim-small.js", import.meta.url), "utf8");
-const table = [...source.matchAll(/\['(\w+)', '(\w+)', '([^']+)', '\w+'\]/g)];
+// C names that Excel does not have yet (a later task): read from the language gap list, no fixed list here.
+const gapText = await readFile(new URL("../../tools/language_gaps/excel.txt", import.meta.url), "utf8");
+const gaps = new Set(
+  gapText
+    .split("\n")
+    .map((line: string): string => line.trim())
+    .filter((line: string): boolean => line !== "" && !line.startsWith("#")),
+);
+const table = [...source.matchAll(/\['(\w+)', '(\w+)', '([^']+)', '\w+'\]/g)].filter(
+  (entry: RegExpMatchArray): boolean => !gaps.has(entry[2] ?? ""),
+);
+const absent = new Set(
+  [...source.matchAll(/\['(\w+)', '(\w+)', '([^']+)', '\w+'\]/g)]
+    .filter((entry: RegExpMatchArray): boolean => gaps.has(entry[2] ?? ""))
+    .map((entry: RegExpMatchArray): string => entry[1] ?? ""),
+);
 const bound = table.filter(
   (entry: RegExpMatchArray): boolean => !/:[SVRGM]\b/.test(entry[3] ?? ""),
 );
@@ -51,7 +66,10 @@ function invoke(name: string, args: number[]): unknown {
 
 await test("Given wrapper members, when coverage runs, then every non-callback member is bound", async (): Promise<void> => {
   // The F32 and Ratio forms of the number-forms list are not Excel functions: cells hold doubles only.
-  const plain = Object.keys(module.f64).filter((key: string): boolean => !/(F32|Ratio)$/.test(key));
+  // Members whose C name is in tools/language_gaps/excel.txt (the batch calls) are left out: Excel gets them later.
+  const plain = Object.keys(module.f64).filter(
+    (key: string): boolean => !/(F32|Ratio)$/.test(key) && !absent.has(key),
+  );
   assert.equal(table.length, plain.length - 1);
   coverage(functions);
   const docs = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
