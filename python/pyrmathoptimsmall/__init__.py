@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib
 
-from . import _errors, _functions
+from . import _errors, _forms, _functions
 from ._batch import curve_inverse_batch, curve_value_batch
 from ._curves import (
     Curve,
@@ -43,7 +43,9 @@ else:
     # The pyo3 functions raise the classes of _errors.py, so one `except` catches both layers.
     vars(_native_pyo3)["_ERRORS"] = _errors
 # Each public name comes from the pyo3 module when it has it, else from the ctypes layer.
-_PUBLIC = {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
+_PUBLIC = _forms.apply(
+    {name: getattr(_native_pyo3, name, f) for name, f in _functions.PUBLIC.items()}
+)
 
 odr_fit = _ODR["odr_fit"]
 odr_fit_f32 = _ODR["odr_fit_f32"]

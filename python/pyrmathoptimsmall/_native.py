@@ -120,6 +120,12 @@ FIXED = {
 }
 
 
+class Ratio(c.Structure):
+    """Mirror of `rm_ratio`: the exact number num / den; den 0 is an error in C."""
+
+    _fields_ = (("num", c.c_int64), ("den", c.c_int64))
+
+
 def argtype(kind: str, *, single: bool) -> object:
     t = c.c_float if single else c.c_double
     fixed = {
@@ -129,6 +135,8 @@ def argtype(kind: str, *, single: bool) -> object:
         "n": c.c_size_t,
         "u32": c.POINTER(c.c_uint32),
         "i": c.c_int32,
+        "r": Ratio,
+        "i64": c.c_int64,
         "f1": c.CFUNCTYPE(t, t, c.c_void_p),
         "fn": c.CFUNCTYPE(t, c.POINTER(t), c.c_size_t, c.c_void_p),
         "fg": c.CFUNCTYPE(t, c.POINTER(t), c.c_size_t, c.POINTER(t), c.c_void_p),

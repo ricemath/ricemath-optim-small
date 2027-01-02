@@ -9,6 +9,8 @@
   "files": [
     "optim-small.js",
     "optim-small.d.ts",
+    "optim-small-forms.js",
+    "optim-small-forms.d.ts",
     "optim-small.wasm",
     "README.md",
     "LICENSE-MIT",

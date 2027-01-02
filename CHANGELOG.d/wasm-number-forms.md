@@ -1,0 +1,1 @@
+- JavaScript package: the forms `nameF32` (single precision) and `nameRatio` (`bigint` or `{ num, den }`) of the number-forms list, written by `tools/gen_wasm_forms.py`.

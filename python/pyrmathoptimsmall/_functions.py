@@ -246,6 +246,17 @@ def _invoke(name: str, values: dict[str, Any], *, single: bool) -> object:
     return _result(result, outputs)
 
 
+def invoke(name: str, values: dict[str, Any]) -> object:
+    """Call the f64 C function `name` (a number form such as `golden_ratio`) with `values`."""
+    return _invoke(name, values, single=False)
+
+
+def add_form(name: str, key: str, prototype: str) -> None:
+    """Give the number form `key` of function `name` the same table row and its own C kinds."""
+    _TABLE[key] = _TABLE[name]
+    _native.PROTOTYPES[key] = prototype
+
+
 def _copy_back(name: str, values: dict, keep: dict) -> None:
     """Preserve native mutations, including partial results on errors."""
     for written in _WRITTEN | {"l"} if name == "cholesky_rank1_update" else _WRITTEN:
