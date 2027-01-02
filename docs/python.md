@@ -146,6 +146,8 @@ precisions call the same unsuffixed C function.
 | `nnls_work_len` | `rm_optimsmall_nnls_work_len` | int workspace element count |
 | `Curve` | curve codes of `rm_optimsmall_curve_*` | IntEnum: `LOGISTIC4` 0, `LOGISTIC5` 1, `MICHAELIS_MENTEN` 2 |
 | `curve_value` | `rm_optimsmall_curve_value` | float response at concentration x |
+| `curve_value_batch` | `rm_optimsmall_curve_value_batch` | buffer of doubles: the responses for a table of concentrations, each with the bits of `curve_value` |
+| `curve_inverse_batch` | `rm_optimsmall_curve_inverse_batch` | buffer of doubles: the concentrations for a table of responses, each with the bits of `curve_inverse` |
 | `curve_gradient` | `rm_optimsmall_curve_gradient` | float response; writes the slopes for the parameters into `grad` |
 | `curve_start` | `rm_optimsmall_curve_start` | None; writes a start guess into `p` |
 | `curve_fit` | `rm_optimsmall_curve_fit` | Minimum; the fit is written into `p` |

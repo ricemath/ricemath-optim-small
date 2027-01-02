@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import array
 import ctypes as c
 import dataclasses
 import enum
@@ -13,7 +14,7 @@ from ._functions import Minimum, Stop
 from ._functions import build_options as options_struct
 
 if TYPE_CHECKING:
-    from collections.abc import MutableSequence, Sequence
+    from collections.abc import Buffer, MutableSequence, Sequence
 
 
 class Curve(enum.IntEnum):
@@ -67,6 +68,48 @@ def curve_work_len(curve: int, m: int) -> int:
 def curve_value(curve: int, p: Sequence[float], x: float, *, single: bool = False) -> float:
     """Return the response of the curve at the concentration `x`."""
     return _one("value", curve, p, x, single=single)
+
+
+def _doubles(values: Buffer, *, write: bool) -> tuple[c.Array[c.c_double], int]:
+    """Return a ctypes view of any buffer of doubles, with its length; a read only input is copied."""
+    view = memoryview(values).cast("B").cast("d")
+    n = len(view)
+    if write:
+        return (c.c_double * max(n, 1)).from_buffer(view), n
+    if view.readonly:
+        return (c.c_double * max(n, 1)).from_buffer_copy(view.tobytes() or bytes(8)), n
+    return (c.c_double * max(n, 1)).from_buffer(view), n
+
+
+def _batch(name: str, curve: int, p: Sequence[float], table: Buffer, out: Buffer | None) -> Buffer:
+    """Call `rm_optimsmall_curve_<name>_batch` on a table; a bad row raises after `out` is written."""
+    source, n = _doubles(table, write=False)
+    result = array.array("d", bytes(8 * n)) if out is None else out
+    target, n_out = _doubles(result, write=True)
+    _call(
+        name + "_batch",
+        c.c_uint32(int(curve)),
+        _array(p, single=False),
+        _n(p),
+        source,
+        c.c_size_t(n),
+        target,
+        c.c_size_t(n_out),
+        single=False,
+    )
+    return result
+
+
+def curve_value_batch(
+    curve: int, p: Sequence[float], x: Buffer, out: Buffer | None = None
+) -> Buffer:
+    """Return the responses at a table `x` of concentrations (any buffer of doubles).
+
+    Each element has the bits of `curve_value`. The result goes into `out` (a writable buffer of
+    the length of `x`), or into a new `array.array("d")`. An element with an invalid input is NaN,
+    and the error of the first such element is raised after `out` is written.
+    """
+    return _batch("value", curve, p, x, out)
 
 
 def curve_gradient(
@@ -223,6 +266,18 @@ def curve_value_u(
 def curve_inverse(curve: int, p: Sequence[float], y: float, *, single: bool = False) -> float:
     """Return the concentration that gives the response `y`."""
     return _one("inverse", curve, p, y, single=single)
+
+
+def curve_inverse_batch(
+    curve: int, p: Sequence[float], y: Buffer, out: Buffer | None = None
+) -> Buffer:
+    """Return the concentrations for a table `y` of responses (any buffer of doubles).
+
+    Each element has the bits of `curve_inverse`. The result goes into `out` (a writable buffer of
+    the length of `y`), or into a new `array.array("d")`. An element with an invalid input is NaN,
+    and the error of the first such element is raised after `out` is written.
+    """
+    return _batch("inverse", curve, p, y, out)
 
 
 def curve_inverse_u(
