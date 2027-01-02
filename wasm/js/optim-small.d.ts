@@ -88,6 +88,8 @@ export interface Functions {
   odrFitImplicit(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, options: Options, beta: Numbers): OdrResult;
   odrFixed(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, fixed: ArrayLike<boolean>, lower: Numbers, upper: Numbers, options: Options, beta: Numbers): OdrResult;
   odrWorkLen(n: number, p: number, m: number, q: number): Count;
+  curveValueBatch(curve: CurveName, p: Numbers, x: Numbers): readonly number[];
+  curveInverseBatch(curve: CurveName, p: Numbers, y: Numbers): readonly number[];
   powellBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
   curveValue(curve: CurveName, p: Numbers, x: number): number;
   curveGradient(curve: CurveName, p: Numbers, x: number): ValueGradient;

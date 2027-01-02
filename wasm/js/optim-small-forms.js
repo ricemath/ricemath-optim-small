@@ -5,6 +5,8 @@
  * @param {{ round: (v: any) => any, exact: (a: any[], at: number[]) => any[] }} h */
 export function forms(plain, single, h) {
   return {
+    curveValueBatchF32: (...a) => single.curveValueBatch(...a.map(h.round)),
+    curveInverseBatchF32: (...a) => single.curveInverseBatch(...a.map(h.round)),
     bfgsF32: (...a) => single.bfgs(...a.map(h.round)),
     bfgsFdF32: (...a) => single.bfgsFd(...a.map(h.round)),
     lbfgsF32: (...a) => single.lbfgs(...a.map(h.round)),
