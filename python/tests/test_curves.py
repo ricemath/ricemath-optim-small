@@ -87,3 +87,35 @@ def test_invalid_curve_code() -> None:
     """A wrong curve code raises InvalidInputError."""
     with pytest.raises(optim.InvalidInputError):
         optim.curve_value(9, [0.05, 1.3, 0.9, 3.2], 1.0)
+
+
+def test_batch_has_the_bits_of_the_plain_functions() -> None:
+    """Given a table as an array, a list and a memoryview, the batch calls match the plain ones."""
+    import array
+
+    p = [2.0, 1.5, 0.25, 0.5]
+    x = [0.1 + 0.003 * i for i in range(65)]
+    want = [optim.curve_value(optim.Curve.LOGISTIC4, p, v) for v in x]
+    for table in (array.array("d", x), memoryview(array.array("d", x)), bytes(array.array("d", x))):
+        got = optim.curve_value_batch(optim.Curve.LOGISTIC4, p, table)
+        assert [v.hex() for v in got] == [v.hex() for v in want]
+    back = optim.curve_inverse_batch(optim.Curve.LOGISTIC4, p, want)
+    assert [v.hex() for v in back] == [
+        optim.curve_inverse(optim.Curve.LOGISTIC4, p, v).hex() for v in want
+    ]
+
+
+def test_batch_bad_row_and_length_error() -> None:
+    """Given a NaN row, the error is raised and the row is NaN; a length error writes nothing."""
+    import array
+
+    p = [2.0, 1.5, 0.25, 0.5]
+    out = array.array("d", [0.0] * 3)
+    with pytest.raises(optim.InvalidInputError):
+        optim.curve_value_batch(optim.Curve.LOGISTIC4, p, [0.5, float("nan"), 0.7], out)
+    assert out[1] != out[1]
+    assert out[0] == out[0]
+    short = array.array("d", [7.0, 7.0])
+    with pytest.raises(optim.InvalidInputError):
+        optim.curve_inverse_batch(optim.Curve.LOGISTIC4, p, [1.0, 1.0, 1.0], short)
+    assert list(short) == [7.0, 7.0]

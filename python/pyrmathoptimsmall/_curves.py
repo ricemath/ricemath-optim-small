@@ -6,7 +6,7 @@ import array
 import ctypes as c
 import dataclasses
 import enum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import _native
 from ._errors import check
@@ -14,7 +14,7 @@ from ._functions import Minimum, Stop
 from ._functions import build_options as options_struct
 
 if TYPE_CHECKING:
-    from collections.abc import Buffer, MutableSequence, Sequence
+    from collections.abc import MutableSequence, Sequence
 
 
 class Curve(enum.IntEnum):
@@ -70,9 +70,13 @@ def curve_value(curve: int, p: Sequence[float], x: float, *, single: bool = Fals
     return _one("value", curve, p, x, single=single)
 
 
-def _doubles(values: Buffer, *, write: bool) -> tuple[c.Array[c.c_double], int]:
+def _doubles(values: Any, *, write: bool) -> tuple[c.Array[c.c_double], int]:
     """Return a ctypes view of any buffer of doubles, with its length; a read only input is copied."""
-    view = memoryview(values).cast("B").cast("d")
+    try:
+        view = memoryview(values).cast("B").cast("d")
+    except TypeError:
+        # A list or another sequence of numbers is copied into a buffer of doubles.
+        view = memoryview(array.array("d", values))
     n = len(view)
     if write:
         return (c.c_double * max(n, 1)).from_buffer(view), n
@@ -81,7 +85,7 @@ def _doubles(values: Buffer, *, write: bool) -> tuple[c.Array[c.c_double], int]:
     return (c.c_double * max(n, 1)).from_buffer(view), n
 
 
-def _batch(name: str, curve: int, p: Sequence[float], table: Buffer, out: Buffer | None) -> Buffer:
+def _batch(name: str, curve: int, p: Sequence[float], table: Any, out: Any | None) -> Any:
     """Call `rm_optimsmall_curve_<name>_batch` on a table; a bad row raises after `out` is written."""
     source, n = _doubles(table, write=False)
     result = array.array("d", bytes(8 * n)) if out is None else out
@@ -101,8 +105,8 @@ def _batch(name: str, curve: int, p: Sequence[float], table: Buffer, out: Buffer
 
 
 def curve_value_batch(
-    curve: int, p: Sequence[float], x: Buffer, out: Buffer | None = None
-) -> Buffer:
+    curve: int, p: Sequence[float], x: Any, out: Any | None = None
+) -> Any:
     """Return the responses at a table `x` of concentrations (any buffer of doubles).
 
     Each element has the bits of `curve_value`. The result goes into `out` (a writable buffer of
@@ -269,8 +273,8 @@ def curve_inverse(curve: int, p: Sequence[float], y: float, *, single: bool = Fa
 
 
 def curve_inverse_batch(
-    curve: int, p: Sequence[float], y: Buffer, out: Buffer | None = None
-) -> Buffer:
+    curve: int, p: Sequence[float], y: Any, out: Any | None = None
+) -> Any:
     """Return the concentrations for a table `y` of responses (any buffer of doubles).
 
     Each element has the bits of `curve_inverse`. The result goes into `out` (a writable buffer of
