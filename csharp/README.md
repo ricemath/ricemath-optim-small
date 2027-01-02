@@ -383,6 +383,39 @@ double CurveValue(Curve curve, ReadOnlySpan<double> p, double x)
 OptimSmall.CurveValue(Curve.Logistic4, new double[] { 2.0, 1.5, 0.0, 0.0 }, 1.0); // 1.0
 ```
 
+### CurveValueBatch
+
+**In plain words:** Gives the response of the curve at each concentration of a table, in one call.
+
+```csharp
+void CurveValueBatch(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> x, Span<double> result)
+```
+
+**Inputs:** the inputs of [curve_value](#curve_value), with `x` a list of concentrations, and `result`, a list of the same length as `x`.
+
+**Result:** `result` holds one response for each concentration, with the bits of `CurveValue`. An element with an input that is not valid is NaN.
+
+**It fails when:** `p` is not valid, or `result` has a different length from `x`, or an element of `x` is out of range. The exception has the index of the first bad element.
+
+```csharp
+var r = new double[2];
+OptimSmall.CurveValueBatch(Curve.Logistic4, new double[] { 2.0, 1.5, 0.0, 0.0 }, new double[] { 1.0, 2.0 }, r); // r[0] is 1.0
+```
+
+### CurveInverseBatch
+
+**In plain words:** Gives the concentration for each response of a table, in one call.
+
+```csharp
+void CurveInverseBatch(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> y, Span<double> result)
+```
+
+**Inputs:** the inputs of [curve_inverse](#curve_inverse), with `y` a list of responses, and `result`, a list of the same length as `y`.
+
+**Result:** `result` holds one concentration for each response, with the bits of `CurveInverse`. An element with an input that is not valid is NaN.
+
+**It fails when:** `p` is not valid, or `result` has a different length from `y`, or an element of `y` is out of range. The exception has the index of the first bad element.
+
 ### CurveGradient
 
 **In plain words:** Gives the response and its slope with respect to each parameter.

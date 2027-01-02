@@ -14,6 +14,14 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int CurveValue(uint curve, double* p, nuint p_len, double x, double* out_, NativeDetail* detail);
 
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_curve_value_batch")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int CurveValueBatch(uint curve, double* p, nuint p_len, double* x, nuint x_len, double* out_, nuint out_len, NativeDetail* detail);
+
+    [LibraryImport(Library, EntryPoint = "rm_optimsmall_curve_inverse_batch")]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int CurveInverseBatch(uint curve, double* p, nuint p_len, double* y, nuint y_len, double* out_, nuint out_len, NativeDetail* detail);
+
     [LibraryImport(Library, EntryPoint = "rm_optimsmall_curve_gradient")]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial int CurveGradient(uint curve, double* p, nuint p_len, double x, double* grad, nuint grad_len, double* out_, NativeDetail* detail);

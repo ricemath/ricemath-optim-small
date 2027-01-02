@@ -37,6 +37,38 @@ public static unsafe partial class OptimSmall
         return r;
     }
 
+    /// <summary>Writes the response of a calibration curve at each concentration of x into result, in one call. The spans x and result must have the same length.</summary>
+    public static void CurveValueBatch(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> x, Span<double> result)
+    {
+        State? st = null;
+        NativeDetail d = default;
+        double dd = default;
+        fixed (double* pp_ = p, px_ = x, po_ = result)
+        {
+            var pp = Nz(pp_, &dd);
+            var px = Nz(px_, &dd);
+            var po = Nz(po_, &dd);
+            int s = Native.CurveValueBatch((uint)curve, pp, (nuint)p.Length, px, (nuint)x.Length, po, (nuint)result.Length, &d);
+            Finish(s, &d, st);
+        }
+    }
+
+    /// <summary>Writes the concentration that gives each response of y into result, in one call. The spans y and result must have the same length.</summary>
+    public static void CurveInverseBatch(Curve curve, ReadOnlySpan<double> p, ReadOnlySpan<double> y, Span<double> result)
+    {
+        State? st = null;
+        NativeDetail d = default;
+        double dd = default;
+        fixed (double* pp_ = p, py_ = y, po_ = result)
+        {
+            var pp = Nz(pp_, &dd);
+            var py = Nz(py_, &dd);
+            var po = Nz(po_, &dd);
+            int s = Native.CurveInverseBatch((uint)curve, pp, (nuint)p.Length, py, (nuint)y.Length, po, (nuint)result.Length, &d);
+            Finish(s, &d, st);
+        }
+    }
+
     /// <summary>Returns the response of a calibration curve and writes its derivatives with respect to the parameters into grad.</summary>
     public static double CurveGradient(Curve curve, ReadOnlySpan<double> p, double x, Span<double> grad)
     {

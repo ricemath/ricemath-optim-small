@@ -98,6 +98,32 @@ public static class CurveTests
         float fv = OptimSmall.CurveValue(Curve.Logistic4, pf, 1.5f);
         Near(OptimSmall.CurveInverse(Curve.Logistic4, pf, fv), 1.5, 1e-3, 0, "f32 round trip");
 
+        var bp = new double[] { 0.05, 1.3, 0.9, 3.2 };
+        var bx = new double[] { 0.5, 1.5, 4.0 };
+        var bv = new double[bx.Length];
+        OptimSmall.CurveValueBatch(Curve.Logistic4, bp, bx, bv);
+        var bi = new double[bx.Length];
+        OptimSmall.CurveInverseBatch(Curve.Logistic4, bp, bv, bi);
+        for (int i = 0; i < bx.Length; i++)
+        {
+            if (BitConverter.DoubleToInt64Bits(bv[i]) != BitConverter.DoubleToInt64Bits(OptimSmall.CurveValue(Curve.Logistic4, bp, bx[i])))
+            {
+                throw new InvalidOperationException("batch value bits " + i);
+            }
+
+            if (BitConverter.DoubleToInt64Bits(bi[i]) != BitConverter.DoubleToInt64Bits(OptimSmall.CurveInverse(Curve.Logistic4, bp, bv[i])))
+            {
+                throw new InvalidOperationException("batch inverse bits " + i);
+            }
+        }
+
+        Assert.Throws<OptimSmallException>(() => OptimSmall.CurveValueBatch(Curve.Logistic4, bp, bx, new double[2]));
+        var badBatch = Assert.Throws<OptimSmallException>(() => OptimSmall.CurveValueBatch(Curve.Logistic4, bp, new double[] { 1.0, -1.0 }, new double[2]));
+        if (badBatch.Index != 1)
+        {
+            throw new InvalidOperationException("batch index " + badBatch.Index);
+        }
+
         var bad = Assert.Throws<OptimSmallException>(() => OptimSmall.CurveValue((Curve)9, new double[] { 0.05, 1.3, 0.9, 3.2 }, 1.0));
         if (bad.Kind != ErrorKind.InvalidInput)
         {
