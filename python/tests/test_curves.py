@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import array
 from pathlib import Path
 
 import pyrmathoptimsmall as optim
@@ -91,8 +92,6 @@ def test_invalid_curve_code() -> None:
 
 def test_batch_has_the_bits_of_the_plain_functions() -> None:
     """Given a table as an array, a list and a memoryview, the batch calls match the plain ones."""
-    import array
-
     p = [2.0, 1.5, 0.25, 0.5]
     x = [0.1 + 0.003 * i for i in range(65)]
     want = [optim.curve_value(optim.Curve.LOGISTIC4, p, v) for v in x]
@@ -107,8 +106,6 @@ def test_batch_has_the_bits_of_the_plain_functions() -> None:
 
 def test_batch_bad_row_and_length_error() -> None:
     """Given a NaN row, the error is raised and the row is NaN; a length error writes nothing."""
-    import array
-
     p = [2.0, 1.5, 0.25, 0.5]
     out = array.array("d", [0.0] * 3)
     with pytest.raises(optim.InvalidInputError):
