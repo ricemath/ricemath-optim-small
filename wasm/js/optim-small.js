@@ -107,6 +107,8 @@ const TABLE = [
   ['odrFitImplicit', 'odr_fit_implicit', 'model:M deriv:M n m q x:L y:L sigmaX:L sigmaY:L options:O beta:X', 'odr'],
   ['odrFixed', 'odr_fixed', 'model:M deriv:M n m q x:L y:L sigmaX:L sigmaY:L fixed:B lower:L upper:L options:O beta:X', 'odr'],
   ['odrWorkLen', 'odr_work_len', 'n p m q', 'count'],
+  ['curveValueBatch', 'curve_value_batch', 'curve:C p:L x:X', 'array'],
+  ['curveInverseBatch', 'curve_inverse_batch', 'curve:C p:L y:X', 'array'],
 ].map(([member, name, spec, result]) => ({
   member,
   name,

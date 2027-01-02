@@ -14,6 +14,8 @@ pub enum Fault {
     BadCall(&'static str),
     /// The core rejected an input or reached a limit.
     Core(c::Fault),
+    /// A batch call failed at a row (`None`: a length error before any row).
+    Batch(c::Fault, Option<usize>),
 }
 macro_rules! helpers { ($($name:ident [$($generic:tt)*] ($($args:tt)*) -> $ret:ty $body:block)*) => { $(fn $name<$($generic)*>($($args)*) -> $ret $body)* }; }
 helpers! { exact [] (found: usize, expected: usize) -> Result<(), Fault> { if found == expected { Ok(()) } else { Err(bad()) } } }
@@ -114,7 +116,7 @@ macro_rules! invoke {
 macro_rules! rows {
     ($p:ident,$out:ident,$inputs:ident; $($id:literal $name:literal [$($input:literal),*] $body:block $sample:expr => $direct:block;)*) => {
         /// Function numbers, preserving the existing C export order before the appended functions.
-        pub const FUNCTION_NAMES: [&CStr; 58] = [$($name),*];
+        pub const FUNCTION_NAMES: [&CStr; 60] = [$($name),*];
         fn dispatch<T: Float>(function: u32, args: &[f64], $out: &mut Vec<f64>) -> Result<(), Fault> {
             let mut $p = Reader(args); match function { $($id => { let $inputs: &[&str] = &[$($input),*]; let _ = $inputs; $body },)* _ => return Err(bad()) } Ok(())
         }
@@ -184,6 +186,8 @@ rows! { p,out,inputs;
 55 c"odr_fit_implicit" ["model","deriv","ctx","n","m","q","x","y","sigma_x","sigma_y","options","beta"] { odr_dispatch::<T>(3,&mut p,inputs,out)?; } odr_sample_args(3) => { odr_sample::<T>(3) };
 56 c"odr_fixed" ["model","deriv","ctx","n","m","q","x","y","sigma_x","sigma_y","fixed","lower","upper","options","beta"] { odr_dispatch::<T>(4,&mut p,inputs,out)?; } odr_sample_args(4) => { odr_sample::<T>(4) };
 57 c"odr_work_len" ["n","p","m","q"] { let (n,pp,m,q)=(p.len()?,p.len()?,p.len()?,p.len()?); p.end()?; out.push(integer(core_api::odr_work_len(n,pp,m,q))); } [3.0,1.0,1.0,1.0] => { Ok(vec![integer(core_api::odr_work_len(3,1,1,1))]) };
+58 c"curve_value_batch" ["curve","p","p_len","x","x_len","out","out_len","detail"] { let c=curve(p.uint()?)?; let q=p.slice::<T>()?; let v=p.rest::<T>(); let mut r=zeros(v.len())?; match core_api::batch::curve_value_batch(c,&q,&v,&mut r) { Ok(())=>append(out,&r), Err((i,e))=>return Err(Fault::Batch(c::fault_of(&e,inputs),i)) } } [2.0,2.0,2.0,0.0,1.0,3.0] => { let mut r=[T::ZERO;2]; core_api::batch::curve_value_batch(cal::Curve::MichaelisMenten,&[2.0,0.0].map(T::from_f64),&[1.0,3.0].map(T::from_f64),&mut r).map_err(|(_,e)| e)?; Ok(r.iter().map(|v| v.to_f64()).collect()) };
+59 c"curve_inverse_batch" ["curve","p","p_len","y","y_len","out","out_len","detail"] { let c=curve(p.uint()?)?; let q=p.slice::<T>()?; let v=p.rest::<T>(); let mut r=zeros(v.len())?; match core_api::batch::curve_inverse_batch(c,&q,&v,&mut r) { Ok(())=>append(out,&r), Err((i,e))=>return Err(Fault::Batch(c::fault_of(&e,inputs),i)) } } [2.0,2.0,2.0,0.0,0.5,1.0] => { let mut r=[T::ZERO;2]; core_api::batch::curve_inverse_batch(cal::Curve::MichaelisMenten,&[2.0,0.0].map(T::from_f64),&[0.5,1.0].map(T::from_f64),&mut r).map_err(|(_,e)| e)?; Ok(r.iter().map(|v| v.to_f64()).collect()) };
 }
 #[cfg(test)]
 const DIAG: [f64; 16] = [
@@ -486,7 +490,7 @@ struct State {
     invalid: bool,
 }
 std::thread_local! { static STATE: RefCell<State> = RefCell::new(State { args: Vec::new(), out: Vec::new(), detail: { let mut d=empty(); d.code=0; d }, invalid:false }); }
-helpers! { run [T: Float] (function: u32) -> i32 { STATE.with(|state| { let Ok(mut s) = state.try_borrow_mut() else { return 100; }; let State { args, out, detail, invalid, } = &mut *s; let result = if *invalid { out.clear(); Err(bad()) } else { call::<T>(function, args, out) }; *detail = empty(); detail.code = 0; match result { Ok(()) => 0, Err(Fault::Core(e)) => { *detail = e.detail(); detail.code } Err(Fault::BadCall(reason)) => { detail.code = 100; for (to, from) in detail.reason.iter_mut().zip(reason.bytes()) { *to = core::ffi::c_char::from_ne_bytes([from]); } 100 } } }) } }
+helpers! { run [T: Float] (function: u32) -> i32 { STATE.with(|state| { let Ok(mut s) = state.try_borrow_mut() else { return 100; }; let State { args, out, detail, invalid, } = &mut *s; let result = if *invalid { out.clear(); Err(bad()) } else { call::<T>(function, args, out) }; *detail = empty(); detail.code = 0; match result { Ok(()) => 0, Err(Fault::Core(e)) => { *detail = e.detail(); detail.code } Err(Fault::Batch(e, i)) => { *detail = e.detail(); if let Some(i) = i.and_then(|i| u64::try_from(i).ok()) { detail.index = i; detail.set |= c::RM_OPTIMSMALL_DETAIL_INDEX; } detail.code } Err(Fault::BadCall(reason)) => { detail.code = 100; for (to, from) in detail.reason.iter_mut().zip(reason.bytes()) { *to = core::ffi::c_char::from_ne_bytes([from]); } 100 } } }) } }
 helpers! { address [T] (p: *const T) -> u32 { u32::try_from(p as usize).unwrap_or(0) } }
 macro_rules! exports {
     ($($name:ident($($arg:ident:$ty:ty),*) -> $ret:ty $body:block)*) => { $(
@@ -501,7 +505,7 @@ exports! {
     rm_optimsmall_wasm_result_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(s.out.as_ptr()))) }
     rm_optimsmall_wasm_result_len()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| u32::try_from(s.out.len()).unwrap_or(0))) }
     rm_optimsmall_wasm_error_ptr()->u32 { STATE.with(|s| s.try_borrow().map_or(0,|s| address(&raw const s.detail))) }
-    rm_optimsmall_wasm_function_count()->u32 { 58 }
+    rm_optimsmall_wasm_function_count()->u32 { 60 }
     rm_optimsmall_wasm_function_name(function:u32)->u32 { usize::try_from(function).ok().and_then(|n| FUNCTION_NAMES.get(n)).map_or(0,|s| address(s.as_ptr())) }
     rm_optimsmall_wasm_status_name(status:i32)->u32 { address(if status==100 { c"bad_call".as_ptr() } else { c::rm_optimsmall_error_kind_name(status) }) }
     rm_optimsmall_wasm_version()->u32 { address(c::rm_optimsmall_version()) }
@@ -598,9 +602,9 @@ mod tests {
         names_follow_c_exports {
             let source=include_str!("../../capi/src/lib.rs");
             let exports:Vec<_>=source.lines().filter(|l| l.starts_with("method_1d! {") || l.starts_with("bracket! {") || l.starts_with("pair! {")).filter(|l| !l.contains("rm_optimsmall_odr_")).filter_map(|l| l.split("rm_optimsmall_").nth(1)).filter_map(|s| s.split(',').next()).collect();
-            assert_eq!(exports.len()+3,31); assert_eq!(FUNCTION_NAMES.len(),58); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
+            assert_eq!(exports.len()+3,31); assert_eq!(FUNCTION_NAMES.len(),60); for name in FUNCTION_NAMES.iter().skip(12).take(3) { assert!(source.contains(&format!("pub extern \"C\" fn rm_optimsmall_{}(",name.to_string_lossy()))); }
             for (name,expected) in FUNCTION_NAMES.iter().take(12).chain(FUNCTION_NAMES.iter().skip(15).take(6)).zip(exports.into_iter().filter(|e| !e.contains("bfgs"))) { assert_eq!(name.to_bytes(),expected.as_bytes()); }
-            assert_eq!(rm_optimsmall_wasm_function_count(),58); assert_eq!(rm_optimsmall_wasm_function_name(58),0);
+            assert_eq!(rm_optimsmall_wasm_function_count(),60); assert_eq!(rm_optimsmall_wasm_function_name(60),0);
         }
         bad_counts_and_state_reset {
             for (id,args) in [(0,vec![]),(0,vec![0.0;11]),(3,vec![1.0]),(4,vec![1.0,9.0]),(3,vec![-1.0]),(3,vec![0.5]),(3,vec![f64::NAN]),(99,vec![])] {
