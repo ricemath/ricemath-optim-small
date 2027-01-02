@@ -72,8 +72,7 @@ fn run(
 ///
 /// # References
 ///
-/// - How it works: `docs/methods/calibration.md#curve_value`.
-/// - Kind: definition; the plain function is the definition.
+/// Same method as `curve_value`; see its sources.
 /// - Status: complete.
 ///
 /// # See also
@@ -115,8 +114,7 @@ pub fn curve_value_batch(
 ///
 /// # References
 ///
-/// - How it works: `docs/methods/calibration.md#curve_inverse`.
-/// - Kind: definition; the plain function is the definition.
+/// Same method as `curve_inverse`; see its sources.
 /// - Status: complete.
 ///
 /// # See also
