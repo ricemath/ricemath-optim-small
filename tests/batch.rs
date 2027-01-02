@@ -12,7 +12,9 @@ const CURVES: [(Curve, &[f64]); 3] = [
 
 /// A table of `n` concentrations from the integers (no typed reference value).
 fn xs(n: usize) -> Vec<f64> {
-    (0..n).map(|i| 0.003 * (i as f64 + 1.0) + 0.1).collect()
+    (0..u32::try_from(n).unwrap())
+        .map(|i| 0.003 * (f64::from(i) + 1.0) + 0.1)
+        .collect()
 }
 
 type Plain = fn(Curve, &[f64], f64) -> Result<f64, Error<f64>>;
@@ -135,7 +137,7 @@ fn a_length_error_writes_nothing_and_names_the_result_slice() {
             let e = call(Curve::Logistic4, &p, &xs(n_in), &mut out).unwrap_err();
             assert_eq!(e.index, usize::MAX);
             assert!(matches!(e.error, Error::InvalidInput { name: "out", .. }));
-            assert!(out.iter().all(|&v| v == 7.0));
+            assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
         }
     }
 }
