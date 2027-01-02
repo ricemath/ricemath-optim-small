@@ -423,6 +423,38 @@ double curveValue(int curve, double[] p, double x)
 OptimSmall.curveValue(OptimSmall.LOGISTIC4, new double[] {2.0, 1.5, 0.0, 0.0}, 1.0); // 1.0
 ```
 
+### curveValueBatch
+
+**In plain words:** Gives the response of the curve at each concentration of a list, in one call.
+
+```java
+double[] curveValueBatch(int curve, double[] p, double[] x)
+```
+
+**Inputs:** `curve` and `p` as in [curveValue](#curvevalue); `x`, the concentrations.
+
+**Result:** a list of responses, as long as `x`.
+
+**It fails when:** the inputs of [curveValue](#curvevalue) are not valid for one concentration.
+
+```java
+OptimSmall.curveValueBatch(OptimSmall.LOGISTIC4, new double[] {2.0, 1.5, 0.0, 0.0}, new double[] {1.0, 2.0});
+```
+
+### curveInverseBatch
+
+**In plain words:** Gives the concentration for each response of a list, in one call.
+
+```java
+double[] curveInverseBatch(int curve, double[] p, double[] y)
+```
+
+**Inputs:** `curve` and `p` as in [curveValue](#curvevalue); `y`, the responses.
+
+**Result:** a list of concentrations, as long as `y`.
+
+**It fails when:** the inputs of [curveInverse](#curveinverse) are not valid for one response.
+
 ### curveGradient
 
 **In plain words:** Gives the response and its slope with respect to each parameter.

@@ -855,6 +855,40 @@ public final class OptimSmall {
         return (float) curveScalar(true, "curve_value", curve, toD(p), (double) x);
     }
 
+    private static double[] curveBatch(String base, int curve, double[] p, double[] v) {
+        try (Call c = new Call(false)) {
+            MemorySegment out = c.out(v.length);
+            c.run(base, curve, c.in(p), (long) p.length, c.in(v), (long) v.length, out, (long) v.length);
+            return c.read(out, v.length);
+        }
+    }
+
+    /**
+     * Returns the value of a calibration curve at each concentration, in one call.
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param x the concentrations, each above zero
+     * @return the responses, one for each concentration
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static double[] curveValueBatch(int curve, double[] p, double[] x) {
+        return curveBatch("curve_value_batch", curve, p, x);
+    }
+
+    /**
+     * Returns the concentration of a calibration curve for each response, in one call.
+     *
+     * @param curve the curve code
+     * @param p the parameters of the curve
+     * @param y the responses
+     * @return the concentrations, one for each response
+     * @throws OptimSmallException when an input is invalid
+     */
+    public static double[] curveInverseBatch(int curve, double[] p, double[] y) {
+        return curveBatch("curve_inverse_batch", curve, p, y);
+    }
+
     /**
      * Returns the value of a calibration curve and its derivatives with respect to the parameters.
      *

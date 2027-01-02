@@ -103,6 +103,14 @@ public final class CurveTest {
         float fv = OptimSmall.curveValue(OptimSmall.LOGISTIC4, new float[] {0.05f, 1.3f, 0.9f, 3.2f}, 1.5f);
         float fx = OptimSmall.curveInverse(OptimSmall.LOGISTIC4, new float[] {0.05f, 1.3f, 0.9f, 3.2f}, fv);
         near(fx, 1.5, 1e-3, 0, "f32 round trip");
+        double[] bp = {0.05, 1.3, 0.9, 3.2};
+        double[] bx = {0.5, 1.5, 2.5};
+        double[] bv = OptimSmall.curveValueBatch(OptimSmall.LOGISTIC4, bp, bx);
+        double[] bi = OptimSmall.curveInverseBatch(OptimSmall.LOGISTIC4, bp, bv);
+        for (int i = 0; i < bx.length; i++) {
+            near(bv[i], OptimSmall.curveValue(OptimSmall.LOGISTIC4, bp, bx[i]), 0, 0, "batch value");
+            near(bi[i], bx[i], 1e-9, 0, "batch inverse");
+        }
         try {
             OptimSmall.curveValue(9, new double[] {0.05, 1.3, 0.9, 3.2}, 1.0);
             System.out.println("FAIL: an unknown curve code gave no exception");
