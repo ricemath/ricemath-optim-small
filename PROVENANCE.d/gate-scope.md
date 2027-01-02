@@ -1,0 +1,1 @@
+| ricemath/ricemath-psychro `tools/gate_scope.py`, branch dev-001, merge 0f24005d3 | as merged | same owner (own project) | the rules of the review gate | `tools/gate_scope.py`: rules for tests/, gate parts, language gap files, lint files and pages; ported with this library's languages and step titles |
