@@ -1078,6 +1078,63 @@ curve_pair! { curve_inverse,rm_optimsmall_curve_inverse,rm_optimsmall_curve_inve
 curve_pair! { curve_inverse_u,rm_optimsmall_curve_inverse_u,rm_optimsmall_curve_inverse_u_f32 }
 curve_pair! { curve_half_response,rm_optimsmall_curve_half_response,rm_optimsmall_curve_half_response_f32 }
 curve_pair! { curve_half_response_u,rm_optimsmall_curve_half_response_u,rm_optimsmall_curve_half_response_u_f32 }
+/// The batch calls work on `f64` only: there is no `_f32` form.
+const BATCH_INPUTS: &[&str] = &["curve", "p", "p_len", "x", "x_len", "out", "out_len", "detail"];
+type CurveBatch = fn(
+    ricemath_optim_small::calibration::Curve,
+    &[f64],
+    &[f64],
+    &mut [f64],
+) -> Result<(), ricemath_optim_small::batch::BatchError>;
+/// Turns the first bad row of a batch call into a fault that names the row in the detail index.
+fn batch_fault(e: &ricemath_optim_small::batch::BatchError) -> Fault {
+    let mut fault = fault_of(&e.error, BATCH_INPUTS);
+    if e.index != usize::MAX {
+        fault.index = u64::try_from(e.index).ok();
+    }
+    fault
+}
+/// Checks the pointers of a batch call and runs the core batch function on the slices.
+fn curve_batch(core: CurveBatch, curve: u32, table: (*const f64, usize), pout: (*const f64, usize, *mut f64, usize)) -> Result<(), Fault> {
+    let (p, p_len, out, out_len) = pout;
+    let (x, x_len) = table;
+    let null = |name| Fault::new(position(RM_OPTIMSMALL_NULL_POINTER, name, BATCH_INPUTS), name, "the pointer is null");
+    for (pointer, name) in [(p, "p"), (x, "x"), (out.cast_const(), "out")] {
+        if pointer.is_null() {
+            return Err(null(name));
+        }
+    }
+    let curve = curve_of(curve, BATCH_INPUTS)?;
+    let result = caught(|| Ok::<_, Error<f64>>(core(curve, slice_ref!(p, p_len), slice_ref!(x, x_len), slice_mut!(out, out_len))))?;
+    match result {
+        Ok(batch) => batch.map_err(|e| batch_fault(&e)),
+        Err(e) => Err(fault_of(&e, BATCH_INPUTS)),
+    }
+}
+/// The response of the curve at each of `x_len` concentrations, written into `out` (`out_len` must equal `x_len`).
+/// Each element has the bits of `rm_optimsmall_curve_value`; an element with an invalid input is NaN.
+/// The status and detail are those of the first such element, and `detail.index` is its position
+/// (`RM_OPTIMSMALL_DETAIL_INDEX` in `detail.set`); a length error has no index and writes nothing.
+///
+/// # Safety
+/// `p`, `x` and `out` must be non-null, aligned and valid for their lengths; `out` must not overlap the others.
+/// `detail` may be null; otherwise it must be writable, aligned and disjoint from all other storage.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_optimsmall_curve_value_batch(curve:u32,p:*const f64,p_len:usize,x:*const f64,x_len:usize,out:*mut f64,out_len:usize,detail:*mut RmOptimsmallErrorDetail)->i32 {
+    finish(curve_batch(ricemath_optim_small::batch::curve_value_batch, curve, (x, x_len), (p, p_len, out, out_len)), detail)
+}
+/// The concentration of the curve for each of `y_len` responses, written into `out` (`out_len` must equal `y_len`).
+/// Each element has the bits of `rm_optimsmall_curve_inverse`; an element with an invalid input is NaN.
+/// The status and detail are those of the first such element, and `detail.index` is its position
+/// (`RM_OPTIMSMALL_DETAIL_INDEX` in `detail.set`); a length error has no index and writes nothing.
+///
+/// # Safety
+/// `p`, `y` and `out` must be non-null, aligned and valid for their lengths; `out` must not overlap the others.
+/// `detail` may be null; otherwise it must be writable, aligned and disjoint from all other storage.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_optimsmall_curve_inverse_batch(curve:u32,p:*const f64,p_len:usize,y:*const f64,y_len:usize,out:*mut f64,out_len:usize,detail:*mut RmOptimsmallErrorDetail)->i32 {
+    finish(curve_batch(ricemath_optim_small::batch::curve_inverse_batch, curve, (y, y_len), (p, p_len, out, out_len)), detail)
+}
 /// Returns the core workspace length of `rm_optimsmall_curve_fit` for a curve code and m readings; an unknown code gives 0.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_optimsmall_curve_work_len(curve: u32, m: usize) -> usize {
