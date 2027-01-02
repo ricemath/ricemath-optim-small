@@ -16,8 +16,8 @@ export const STATUS = Object.freeze({
 
 /** Error of a call: `status` is the full code, `code` the kind name, `input` the detail field. */
 export class OptimSmallError extends Error {
-  /** @param {number} status @param {string} code @param {string} input @param {string} reason @param {number[]} values raw result list */
-  constructor(status, code, input, reason, values = []) {
+  /** @param {number} status @param {string} code @param {string} input @param {string} reason @param {number[]} values raw result list @param {number} [index] failed row of a batch call */
+  constructor(status, code, input, reason, values = [], index = undefined) {
     super(`${code}${input ? ` (${input})` : ''}: ${reason}`);
     this.name = 'OptimSmallError';
     this.status = status;
@@ -25,6 +25,7 @@ export class OptimSmallError extends Error {
     this.input = input;
     this.reason = reason;
     this.values = values;
+    this.index = index;
   }
 }
 
@@ -276,7 +277,9 @@ export async function load(source) {
     const values = length === 0 ? [] : Array.from(new Float64Array(memory.buffer, api('result_ptr')(), length));
     if (status === 0) return values;
     const base = api('error_ptr')();
-    throw new OptimSmallError(status, text(api('status_name')(status & 255), 64), text(base + 48, 32), text(base + 80, 128), values);
+    const view = new DataView(memory.buffer, base, 32);
+    const index = (view.getUint32(4, true) & 4) === 0 ? undefined : Number(view.getBigUint64(24, true));
+    throw new OptimSmallError(status, text(api('status_name')(status & 255), 64), text(base + 48, 32), text(base + 80, 128), values, index);
   }
 
   /**
