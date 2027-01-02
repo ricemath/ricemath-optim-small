@@ -130,3 +130,22 @@ fn a_length_error_writes_nothing_and_names_the_result_slice() {
         }
     }
 }
+
+#[test]
+fn the_benchmark_page_gives_a_decision_and_a_reason_for_each_chosen_function() {
+    // The crate file that users get has no docs/ folder: read the page at run time.
+    let page = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/benchmarks.md");
+    let Ok(text) = std::fs::read_to_string(&page) else {
+        println!("no docs/benchmarks.md here: the page test is skipped");
+        return;
+    };
+    for name in ["curve_value_batch", "curve_inverse_batch"] {
+        let row = text
+            .lines()
+            .find(|l| l.starts_with(&format!("| `{name}` | ")))
+            .unwrap_or_else(|| panic!("no decision row for {name}"));
+        let cells: Vec<&str> = row.split('|').map(str::trim).collect();
+        assert!(cells[2] == "yes" || cells[2] == "no", "{name}: the decision");
+        assert!(cells[3].len() > 20, "{name}: the reason");
+    }
+}
