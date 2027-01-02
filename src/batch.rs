@@ -26,7 +26,10 @@ fn run(
     if input.len() != out.len() {
         return Err(BatchError {
             index: usize::MAX,
-            error: invalid("out", "the result slice must have the length of the input slice"),
+            error: invalid(
+                "out",
+                "the result slice must have the length of the input slice",
+            ),
         });
     }
     let mut first = None;
