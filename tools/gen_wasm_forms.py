@@ -108,7 +108,7 @@ def generate() -> tuple[str, str, list[str]]:
         if row["f32"] == row["ratio"] == "-":
             continue
         if member not in kinds and row["function"] in gaps:
-            # The batch calls of this language come with their own task (tools/language_gaps/wasm.txt).
+            # The wrapper gets this function with a later task (tools/language_gaps/wasm.txt).
             continue
         if member not in kinds:
             sys.exit(f"{row['function']}: not in the function table of the wrapper")
