@@ -61,7 +61,7 @@ test('Given package.json, then it is public, has the crate version and lists the
   assert.equal(Object.hasOwn(pkg, 'private'), false);
   assert.equal(pkg.name, '@ricemath/optim-small');
   assert.equal(pkg.version, /^version = "([^"]+)"/m.exec(cargo)?.[1]);
-  assert.deepEqual([...pkg.files].sort(), ['optim-small.js', 'optim-small.d.ts', 'README.md', ...COPIED].sort());
+  assert.deepEqual([...pkg.files].sort(), ['optim-small.js', 'optim-small.d.ts', 'optim-small-forms.js', 'optim-small-forms.d.ts', 'README.md', ...COPIED].sort());
   assert.deepEqual(pkg.publishConfig, { access: 'public' });
   assert.equal(pkg.repository.directory, 'wasm/js');
 });
