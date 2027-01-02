@@ -1,0 +1,3 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+curve_inverse_batch
+curve_value_batch

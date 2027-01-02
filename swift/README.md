@@ -157,6 +157,8 @@ Units: `x` is the unit of the input of your function. `value` is the unit of the
 | `curveInverseU` | `curve` (count or index), `p` (unit of the curve parameters), `cov`, `y` (unit of y), `sigmaY` | `CurveInverseUResult` | Gives the concentration for a reading and its standard uncertainty |
 | `curveHalfResponse` | `curve` (count or index), `p` (unit of the curve parameters) | `Double` | Gives the concentration where the curve is half way between its two plateaus |
 | `curveHalfResponseU` | `curve` (count or index), `p` (unit of the curve parameters), `cov` | `CurveHalfResponseUResult` | Gives the half-response concentration and its standard uncertainty |
+| `curveValueBatch` | `curve` (count or index), `p` (unit of the curve parameters), `x` (unit of x), `out` | nothing | Calls the C function `rm_optimsmall_curve_value_batch` |
+| `curveInverseBatch` | `curve` (count or index), `p` (unit of the curve parameters), `y` (unit of y), `out` | nothing | Calls the C function `rm_optimsmall_curve_inverse_batch` |
 | `curveWorkLen` | `curve` (count), `m` (count) | `Int` (count of values) | Tells how many spare numbers [curve_fit](#curve_fit) and [curve_covariance](#curve_covariance) need for `m` points |
 | `lmRobustWorkLen` | `m` (count), `n` (count) | `Int` (count of values) | Gives the number of work values that the call needs |
 | `nnls` | `a` (unit of x), `m` (count or index), `n` (count or index), `b` (unit of x), `x` (unit of x) | `NnlsResult` | Finds the best non-negative amounts `x` so that `A x` is close to `b` |

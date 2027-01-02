@@ -607,6 +607,18 @@ final class OptimSmall
         return Native::call('rm_optimsmall_curve_half_response_u_f32', [$curve, $p, $cov]);
     }
 
+    /** Call rm_optimsmall_curve_value_batch. */
+    public static function curveValueBatch(int $curve, array $p, array $x, array $out): Result
+    {
+        return Native::call('rm_optimsmall_curve_value_batch', [$curve, $p, $x, $out]);
+    }
+
+    /** Call rm_optimsmall_curve_inverse_batch. */
+    public static function curveInverseBatch(int $curve, array $p, array $y, array $out): Result
+    {
+        return Native::call('rm_optimsmall_curve_inverse_batch', [$curve, $p, $y, $out]);
+    }
+
     /** Call rm_optimsmall_curve_work_len. */
     public static function curveWorkLen(int $curve, int $m): int|string
     {

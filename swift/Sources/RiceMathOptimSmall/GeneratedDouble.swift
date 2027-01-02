@@ -1251,6 +1251,38 @@ public func curveHalfResponseU(_ curve: UInt32, _ p: [Double], _ cov: [Double]) 
     return CurveHalfResponseUResult(value: c_out, sigma: c_out_sigma)
 }
 
+/// Calls `rm_optimsmall_curve_value_batch`; throws `OptimSmallError` when the status is not 0.
+public func curveValueBatch(_ curve: UInt32, _ p: [Double], _ x: [Double], _ out: inout [Double]) throws {
+    var detail = rm_optimsmall_error_detail()
+    var status: Int32 = 0
+    p.withUnsafeBufferPointer { p_p in
+        x.withUnsafeBufferPointer { p_x in
+            out.withUnsafeMutableBufferPointer { p_out in
+                status = rm_optimsmall_curve_value_batch(curve, inPtr(p_p), p_p.count, inPtr(p_x), p_x.count, outPtr(p_out), p_out.count, &detail)
+            }
+        }
+    }
+    if status != 0 {
+        throw OptimSmallError(status: status, detail: detail)
+    }
+}
+
+/// Calls `rm_optimsmall_curve_inverse_batch`; throws `OptimSmallError` when the status is not 0.
+public func curveInverseBatch(_ curve: UInt32, _ p: [Double], _ y: [Double], _ out: inout [Double]) throws {
+    var detail = rm_optimsmall_error_detail()
+    var status: Int32 = 0
+    p.withUnsafeBufferPointer { p_p in
+        y.withUnsafeBufferPointer { p_y in
+            out.withUnsafeMutableBufferPointer { p_out in
+                status = rm_optimsmall_curve_inverse_batch(curve, inPtr(p_p), p_p.count, inPtr(p_y), p_y.count, outPtr(p_out), p_out.count, &detail)
+            }
+        }
+    }
+    if status != 0 {
+        throw OptimSmallError(status: status, detail: detail)
+    }
+}
+
 /// Calls `rm_optimsmall_curve_work_len`.
 public func curveWorkLen(_ curve: UInt32, _ m: Int) -> Int {
     rm_optimsmall_curve_work_len(curve, m)

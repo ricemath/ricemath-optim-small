@@ -149,6 +149,8 @@ Each function has a `float` form that ends in `F32` (it uses 32-bit numbers). Th
 | `curveInverseU` / `curveInverseUF32` | `rm_optimsmall_curve_inverse_u` / `rm_optimsmall_curve_inverse_u_f32` | `$curve`, `$p`, `$cov`, `$y` (as the input), `$sigma_y` (as the input) | `out`, `out_sigma` |
 | `curveHalfResponse` / `curveHalfResponseF32` | `rm_optimsmall_curve_half_response` / `rm_optimsmall_curve_half_response_f32` | `$curve`, `$p` | `out` |
 | `curveHalfResponseU` / `curveHalfResponseUF32` | `rm_optimsmall_curve_half_response_u` / `rm_optimsmall_curve_half_response_u_f32` | `$curve`, `$p`, `$cov` | `out`, `out_sigma` |
+| `curveValueBatch` | `rm_optimsmall_curve_value_batch` | `$curve`, `$p`, `$x`, `$out` | `out` |
+| `curveInverseBatch` | `rm_optimsmall_curve_inverse_batch` | `$curve`, `$p`, `$y`, `$out` | `out` |
 | `curveWorkLen` | `rm_optimsmall_curve_work_len` | `$curve`, `$m` | value |
 | `lmRobustWorkLen` | `rm_optimsmall_lm_robust_work_len` | `$m`, `$n` | value |
 | `nnls` / `nnlsF32` | `rm_optimsmall_nnls` / `rm_optimsmall_nnls_f32` | `$a`, `$m`, `$n`, `$b`, `$x` | `x`, `out_residual_norm`, `out_iterations`, `out_free_count` |

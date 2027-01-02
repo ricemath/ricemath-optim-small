@@ -123,6 +123,8 @@ int32_t rm_optimsmall_curve_half_response(uint32_t curve, const double * p, size
 int32_t rm_optimsmall_curve_half_response_f32(uint32_t curve, const float * p, size_t p_len, float * out, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_curve_half_response_u(uint32_t curve, const double * p, size_t p_len, const double * cov, size_t cov_len, double * out, double * out_sigma, rm_optimsmall_error_detail * detail);
 int32_t rm_optimsmall_curve_half_response_u_f32(uint32_t curve, const float * p, size_t p_len, const float * cov, size_t cov_len, float * out, float * out_sigma, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_value_batch(uint32_t curve, const double * p, size_t p_len, const double * x, size_t x_len, double * out, size_t out_len, rm_optimsmall_error_detail * detail);
+int32_t rm_optimsmall_curve_inverse_batch(uint32_t curve, const double * p, size_t p_len, const double * y, size_t y_len, double * out, size_t out_len, rm_optimsmall_error_detail * detail);
 size_t rm_optimsmall_curve_work_len(uint32_t curve, size_t m);
 size_t rm_optimsmall_lm_robust_work_len(size_t m, size_t n);
 int32_t rm_optimsmall_nnls(const double * a, size_t a_len, size_t m, size_t n, const double * b, size_t b_len, double * x, size_t x_len, double * work, size_t work_len, double * out_residual_norm, uint32_t * out_iterations, size_t * out_free_count, rm_optimsmall_error_detail * detail);
