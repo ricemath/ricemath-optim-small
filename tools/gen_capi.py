@@ -91,6 +91,13 @@ def records(source: str) -> list[str]:
     return output
 
 
+def flat(signature: str) -> str:
+    """Join a possibly multi-line signature: one line, no trailing comma, compact arrow."""
+    text = re.sub(r"\s+", " ", signature).strip()
+    text = re.sub(r",\s*\)", ")", text)
+    return re.sub(r"\)\s*->\s*", ")->", text)
+
+
 def declarations(source: str) -> list[str]:
     """Expand export macros, rejecting unknown shapes and missing detail arguments."""
     macros = dict(re.findall(r"macro_rules! (\w+) \{\n(.*?)^\}", source, re.MULTILINE | re.DOTALL))
@@ -99,17 +106,18 @@ def declarations(source: str) -> list[str]:
               "powell_work_len", "bfgs_work_len", "bfgs_fd_work_len", "lbfgs_work_len",
               "lm_work_len", "odr_work_len", "lm_robust_work_len", "nnls_work_len",
               "curve_work_len"}
-    for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^\n{]+)',
+    for match in re.finditer(r'#\[unsafe\(no_mangle\)\]\s*pub (?:unsafe )?extern "C" fn ([^{]+)',
                              source):
-        if match[1].split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(
-                r"(?:detail|\$detail):\s*\*mut RmOptimsmallErrorDetail\)->i32", match[1]):
+        signature = flat(match[1])
+        if signature.split("(")[0].removeprefix("rm_optimsmall_") not in exempt and not re.search(
+                r"(?:detail|\$detail):\s*\*mut RmOptimsmallErrorDetail\)->i32", signature):
             fail(source, match.start(), "export requires last argument detail")
-    pattern = (r'pub (?:unsafe )?extern "C" fn rm_optimsmall_[^\n{]+'
+    pattern = (r'pub (?:unsafe )?extern "C" fn rm_optimsmall_[^{]+'
                r'|^\w+![^\n]*rm_optimsmall_[^\n]*')
     for match in re.finditer(pattern, source, re.MULTILINE):
         try:
             if match[0].startswith("pub"):
-                name, args, ret = required(r"fn (\w+)\(([^)]*)\)\s*->\s*(.+)", match[0]).groups()
+                name, args, ret = required(r"fn (\w+)\(([^)]*)\)->(.+)", flat(match[0])).groups()
                 output.append(f"{ctype(ret, '')} {name}({arguments(args, '')});")
                 continue
             shape, doc, first, _second = required(
