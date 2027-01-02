@@ -97,3 +97,13 @@ test('Given f32, when a value and its inverse run, then the round trip holds to 
   const y = m.f32.curveValue('logistic4', p, 2.5);
   close(m.f32.curveInverse('logistic4', p, y), 2.5, 1e-3, 0, 'round trip');
 });
+
+test('Given a list of values, when the batch calls run, then each entry equals the scalar call and a bad entry names its index', () => {
+  const p = [2, 0];
+  const batch = m.f64.curveValueBatch('michaelisMenten', p, [1, 2, 3]);
+  assert.deepEqual(batch, [1, 2, 3].map((x) => m.f64.curveValue('michaelisMenten', p, x)));
+  assert.deepEqual(m.f64.curveInverseBatch('michaelisMenten', p, [1, 0.5]), [1, 0.5].map((y) => m.f64.curveInverse('michaelisMenten', p, y)));
+  assert.deepEqual(m.f64.curveValueBatchF32('michaelisMenten', p, [1, 2]), m.f32.curveValueBatch('michaelisMenten', p, [1, 2]));
+  assert.throws(() => m.f64.curveInverseBatch('michaelisMenten', p, [1, 5, 0.5]), (error) => error instanceof OptimSmallError && error.index === 1);
+  assert.throws(() => m.f64.curveValue('michaelisMenten', [2], 1), (error) => error instanceof OptimSmallError && error.index === undefined);
+});
