@@ -650,3 +650,5 @@ The units are scalars. Both call the C workspace helpers and return unsigned
 `SIZE_MAX` (`-1L`) on overflow; `n` has the unsigned C `size_t` representation.
 The high-level fit methods allocate their own workspace. `BfgsTest` checks these
 helpers for each dimension in `tests/data/bfgs.tsv`, zero, and overflow.
+
+Batch calls pending: `rm_optimsmall_curve_inverse_batch`, `rm_optimsmall_curve_inverse_batch_f32`, `rm_optimsmall_curve_value_batch`, `rm_optimsmall_curve_value_batch_f32`: the other languages get the batch calls with a later task.

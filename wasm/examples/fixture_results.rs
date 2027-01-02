@@ -403,7 +403,7 @@ fn run() -> Result<(), String> {
         let kinds = "-,InvalidInput,NonFiniteValue,IterationLimit,NotPositiveDefinite";
         let (status, field) = match (&result, &c.error) {
             (Ok(()), None) => (0, "-".to_string()),
-            (Err(Fault::Core(f)), Some(e))
+            (Err(Fault::Core(f) | Fault::Batch(f, _)), Some(e))
                 if e.split(':').next()
                     == kinds
                         .split(',')
@@ -430,7 +430,7 @@ fn run() -> Result<(), String> {
                 .chain(meta)
                 .nth(usize::try_from(c.func).unwrap_or(usize::MAX))
                 .unwrap_or("unknown");
-            let detail = if let Err(Fault::Core(f)) = &result {
+            let detail = if let Err(Fault::Core(f) | Fault::Batch(f, _)) = &result {
                 let d = f.detail();
                 // SAFETY: the C detail contains a nul-terminated reason array.
                 let reason = unsafe { CStr::from_ptr(d.reason.as_ptr()) };
@@ -556,7 +556,7 @@ mod tests {
         };
         match execute(single, &c, &mut out) {
             Ok(()) => Ok(out),
-            Err(Fault::Core(f)) => {
+            Err(Fault::Core(f) | Fault::Batch(f, _)) => {
                 let d = f.detail();
                 // SAFETY: detail.field is a live, nul-terminated C character array.
                 let field = unsafe { CStr::from_ptr(d.field.as_ptr()) };

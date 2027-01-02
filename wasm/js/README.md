@@ -97,6 +97,7 @@ const fromModule = await load(module);
 | `choleskyLogdet`, `choleskyInverse` | `n, l` | Calculate the log determinant or the inverse from the factor. |
 | `choleskyRank1Update` | `n, l, v` | Update the factor with one vector. |
 | `curveValue`, `curveGradient`, `curveInverse` | `curve, p, x` (`y` for `curveInverse`) | Calibration curve: response, slopes, or the concentration for a reading. |
+| `curveValueBatch`, `curveInverseBatch` | `curve, p, x` (`y` for `curveInverseBatch`) | Calibration curve: the same as `curveValue` or `curveInverse` for a list of values. |
 | `curveStart`, `curveFit`, `curveCovariance` | see the sections below | Calibration curve: start values, weighted fit, error bars of the fit. |
 | `curveValueU`, `curveInverseU`, `curveHalfResponse`, `curveHalfResponseU`, `curveWorkLen` | see the sections below | Calibration curve: values with uncertainty, half response, work length. |
 | `covariance` | `m, n, cost, jac` | Calculate the covariance of fitted parameters. |
@@ -799,6 +800,48 @@ console.log(m.f64.curveInverse('logistic4', [0.1, 1.3, 0.7, 4.0], 2.0).toFixed(6
 ```
 
 - **Method:** The formula solved for `x`.
+
+### `curveValueBatch`
+
+**In plain words:** Gives the responses of one calibration curve at many concentrations in one call.
+
+- **Call:** `m.f64.curveValueBatch(curve, p, x)`
+- **Inputs:** as `curveValue`, but `x` is a list of concentrations.
+- **Result:** `readonly number[]`, one response for each entry of `x`, in the same order.
+- **Errors:** as `curveValue`. The call evaluates all entries. If one entry is not valid, the call throws an error for the first such entry, and `index` gives its position, counted from 0.
+- **Example:**
+
+```js
+console.log(m.f64.curveValueBatch('michaelisMenten', [2, 0], [1, 2]).map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+1.000000 1.333333
+```
+
+- **Method:** The same as `curveValue` for each entry, computed as in the Rust function `curve_value_batch`.
+- **Single precision:** use `m.f32.curveValueBatch` or `m.f64.curveValueBatchF32`.
+
+### `curveInverseBatch`
+
+**In plain words:** Gives the concentrations that make many readings of one calibration curve in one call.
+
+- **Call:** `m.f64.curveInverseBatch(curve, p, y)`
+- **Inputs:** as `curveInverse`, but `y` is a list of readings.
+- **Result:** `readonly number[]`, one concentration for each entry of `y`, in the same order.
+- **Errors:** as `curveInverse`. The call evaluates all entries. If one entry is not valid, the call throws an error for the first such entry, and `index` gives its position, counted from 0.
+- **Example:**
+
+```js
+console.log(m.f64.curveInverseBatch('michaelisMenten', [2, 0], [1, 0.5]).map((v) => v.toFixed(6)).join(' '));
+```
+
+```text
+1.000000 0.333333
+```
+
+- **Method:** The same as `curveInverse` for each entry, computed as in the Rust function `curve_inverse_batch`.
+- **Single precision:** use `m.f32.curveInverseBatch` or `m.f64.curveInverseBatchF32`.
 
 ### `curveInverseU`
 

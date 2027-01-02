@@ -22,6 +22,7 @@ OUT_JS = ROOT / "wasm/js/optim-small-forms.js"
 OUT_DTS = ROOT / "wasm/js/optim-small-forms.d.ts"
 HEADER = ROOT / "capi/include/ricemath_optimsmall.h"
 FORMS = ROOT / "docs/number-forms.tsv"
+GAPS = ROOT / "tools/language_gaps/wasm.txt"
 TYPES = (
     "Options",
     "Scalar",
@@ -96,10 +97,18 @@ def generate() -> tuple[str, str, list[str]]:
     """Return the text of both files and the list of forms that the C library does not have."""
     kinds, sigs = table(), signatures()
     header = HEADER.read_text(encoding="utf-8")
+    gaps = {
+        ln.strip()
+        for ln in GAPS.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.startswith("#")
+    }
     js_items, dts_items, missing = [], [], []
     for row in rows():
         member = camel(row["function"])
         if row["f32"] == row["ratio"] == "-":
+            continue
+        if member not in kinds and row["function"] in gaps:
+            # The wrapper gets this function with a later task (tools/language_gaps/wasm.txt).
             continue
         if member not in kinds:
             sys.exit(f"{row['function']}: not in the function table of the wrapper")

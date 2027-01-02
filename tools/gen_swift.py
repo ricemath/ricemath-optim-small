@@ -110,8 +110,11 @@ def parse_funcs(text: str) -> list[Func]:
     funcs = []
     pattern = re.compile(r"^([\w ]+?\s?\*?)\s?(rm_optimsmall_\w+)\((.*)\);", re.MULTILINE)
     for match in pattern.finditer(text):
-        # The number forms of this language come with its own task (swift/not-in-this-package.tsv).
-        if match.group(2).endswith(("_ratio", "_i64")):
+        # The number forms and the batch calls of this language come with their own tasks
+        # (swift/not-in-this-package.tsv).
+        if match.group(2).endswith(("_ratio", "_i64")) or match.group(2).endswith(
+            ("_batch", "_batch_f32")
+        ):
             continue
         raw = match.group(3).strip()
         params = [] if raw == "void" else [parse_param(p) for p in raw.split(",")]

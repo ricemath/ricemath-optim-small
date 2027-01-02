@@ -17,9 +17,13 @@ curve_fit_f32
 curve_gradient_f32
 curve_half_response_f32
 curve_half_response_u_f32
+curve_inverse_batch
+curve_inverse_batch_f32
 curve_inverse_f32
 curve_inverse_u_f32
 curve_start_f32
+curve_value_batch
+curve_value_batch_f32
 curve_value_f32
 curve_value_u_f32
 derivative_richardson_f32

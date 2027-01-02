@@ -5,12 +5,13 @@ export type { Exact, Forms } from './optim-small-forms.js';
 export const STATUS: Readonly<{ OK: 0; INVALID_INPUT: 1; NON_FINITE_VALUE: 2; ITERATION_LIMIT: 3; NOT_POSITIVE_DEFINITE: 4; NULL_POINTER: 5; PANIC: 6; UNKNOWN_ERROR: 7; BAD_CALL: 100 }>;
 
 export class OptimSmallError extends Error {
-  constructor(status: number, code: string, input: string, reason: string, values?: number[]);
+  constructor(status: number, code: string, input: string, reason: string, values?: number[], index?: number);
   status: number; // the C code, or 100 for a malformed call
   code: string; // name of the error kind
   input: string; // detail field: the failed input, empty if none
   reason: string;
   values: number[]; // raw result list
+  index: number | undefined; // failed row of a batch call, else undefined
 }
 
 export interface Options { xtol_abs: number; xtol_rel: number; ftol_abs: number; ftol_rel: number; gtol: number; max_iter: number; max_evals: number }
@@ -88,6 +89,8 @@ export interface Functions {
   odrFitImplicit(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, options: Options, beta: Numbers): OdrResult;
   odrFixed(model: OdrModel, deriv: OdrDeriv, n: number, m: number, q: number, x: Numbers, y: Numbers, sigmaX: Numbers, sigmaY: Numbers, fixed: ArrayLike<boolean>, lower: Numbers, upper: Numbers, options: Options, beta: Numbers): OdrResult;
   odrWorkLen(n: number, p: number, m: number, q: number): Count;
+  curveValueBatch(curve: CurveName, p: Numbers, x: Numbers): readonly number[];
+  curveInverseBatch(curve: CurveName, p: Numbers, y: Numbers): readonly number[];
   powellBounded(f: (x: number[]) => number, options: Options, x: Numbers, lower: Numbers, upper: Numbers): Minimum;
   curveValue(curve: CurveName, p: Numbers, x: number): number;
   curveGradient(curve: CurveName, p: Numbers, x: number): ValueGradient;

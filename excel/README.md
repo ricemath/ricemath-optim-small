@@ -32,3 +32,5 @@ there is no cell representation of the native options object to return or pass t
 The other `tests/*.test.ts` files replay native results and reference data, check registration and
 validate the add-in. The Excel steps of `../tools/gate.sh` run them over the built wasm module,
 along with TypeScript, ESLint, Prettier, generated metadata and manifest checks.
+
+Batch calls pending: `rm_optimsmall_curve_inverse_batch`, `rm_optimsmall_curve_inverse_batch_f32`, `rm_optimsmall_curve_value_batch`, `rm_optimsmall_curve_value_batch_f32`: the other languages get the batch calls with a later task.

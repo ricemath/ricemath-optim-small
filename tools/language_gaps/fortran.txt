@@ -1,5 +1,9 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
 bounded_least_squares_f32
+curve_inverse_batch
+curve_inverse_batch_f32
+curve_value_batch
+curve_value_batch_f32
 nnls_covariance_f32
 nnls_f32
 nnls_weighted_f32

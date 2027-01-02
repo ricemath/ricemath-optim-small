@@ -5,6 +5,8 @@ import type { Options, Scalar, Bracket, Derivative, Fill, Numbers, Count, Loss, 
 export type Exact = bigint | { num: bigint; den: bigint };
 
 export interface Forms {
+  curveValueBatchF32(curve: CurveName, p: Numbers, x: Numbers): readonly number[];
+  curveInverseBatchF32(curve: CurveName, p: Numbers, y: Numbers): readonly number[];
   bfgsF32(f: (x: number[], g: Float64Array) => number, options: Options, x: Numbers): Minimum;
   bfgsFdF32(f: (x: number[]) => number, options: Options, x: Numbers): Minimum;
   lbfgsF32(f: (x: number[], g: Float64Array) => number, history: number, options: Options, x: Numbers): Minimum;

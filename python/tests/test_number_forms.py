@@ -45,6 +45,8 @@ def test_each_form_of_the_list_is_here_or_named() -> None:
 def _other_layers() -> set[str]:
     return {
         "curve_value",
+        "curve_value_batch",
+        "curve_inverse_batch",
         "curve_gradient",
         "curve_start",
         "curve_fit",

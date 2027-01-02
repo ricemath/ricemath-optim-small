@@ -131,6 +131,11 @@ def parse_function(stmt: str) -> Func | None:
     match = re.fullmatch(rf"(.*?)\s*({PREFIX}\w+)\((.*)\);", stmt)
     if match is None or stmt.startswith("typedef"):
         return None
+    if match.group(2) in {
+        "rm_optimsmall_curve_value_batch", "rm_optimsmall_curve_value_batch_f32",
+        "rm_optimsmall_curve_inverse_batch", "rm_optimsmall_curve_inverse_batch_f32",
+    }:  # the other languages get the batch calls with a later task
+        return None
     body = match.group(3).strip()
     raw = [] if body == "void" else [split_param(p) for p in body.split(",")]
     params = tuple(Param(classify(raw, i), r[3], r[1], r[0]) for i, r in enumerate(raw))
