@@ -12,8 +12,11 @@ const module = await load(await readFile(path));
 setEngine(module);
 const rows = await results();
 const source = await readFile(new URL("../../wasm/js/optim-small.js", import.meta.url), "utf8");
-// C names that Excel does not have yet (a later task): read from the language gap list, no fixed list here.
-const gapText = await readFile(new URL("../../tools/language_gaps/excel.txt", import.meta.url), "utf8");
+// C names that Excel does not have yet (a later task): read from the language gap list.
+const gapText = await readFile(
+  new URL("../../tools/language_gaps/excel.txt", import.meta.url),
+  "utf8",
+);
 const gaps = new Set(
   gapText
     .split("\n")
