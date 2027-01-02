@@ -75,6 +75,8 @@ def _doubles(values: Any, *, write: bool) -> tuple[c.Array[c.c_double], int]:
     try:
         view = memoryview(values).cast("B").cast("d")
     except TypeError:
+        if write:
+            raise
         # A list or another sequence of numbers is copied into a buffer of doubles.
         view = memoryview(array.array("d", values))
     n = len(view)
